@@ -1,3 +1,4 @@
+import { buildTelegramMessage } from "../../digest/digest-message";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 
@@ -5,7 +6,6 @@ let fetchSpy = mockFetch([], { requireMatch: true });
 
 const {
   answerCallbackQuery,
-  buildTelegramMessage,
   editMessage,
   schedulePerChatBatches,
   sendPhotoBytesToChat,

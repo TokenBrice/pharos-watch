@@ -33,7 +33,7 @@ import {
 } from "../independent-pool-value";
 import { parsePoolSymbols } from "../pool-helpers";
 import { normalizeProtocol } from "../../../lib/dex-liquidity-pool-identity/normalize-protocol";
-import { buildDirectApiPoolIdentity } from "../direct-source-helpers";
+import { buildDirectApiPoolIdentity } from "../../../lib/dex-market-primitives/direct-source-helpers";
 import {
   buildPrimaryPoolKey,
   countPoolIdentityKeys,
@@ -54,7 +54,7 @@ import {
   type DirectApiExecutionTargetContext,
 } from "../process-pool-execution-capability";
 
-import type { PaginatedDexApiFetchResult } from "../source-pagination-state";
+import type { PaginatedDexApiFetchResult } from "../../../lib/dex-market-primitives/source-pagination-state";
 /**
  * Whether a provider's response is an exhaustive census of its protocol on the
  * chains it declares, or only a bounded sample of it. Only an exhaustive census

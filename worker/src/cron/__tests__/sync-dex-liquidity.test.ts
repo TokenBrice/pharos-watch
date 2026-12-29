@@ -7,8 +7,8 @@ import { createLatestSchemaSqlite as mkSqlite } from "@shared/test-utils/latest-
 import { matchFirst, mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
 import { createKnownPoolIdentityIndex } from "../../lib/dex-liquidity-pool-identity/pool-identity";
-import { indexFluidSwapStatuses, type FluidSwapStatusIndex } from "../dex-liquidity/fluid-swap-status";
-import type { DexApiPool } from "../../lib/dex-api-types";
+import { indexFluidSwapStatuses } from "../dex-liquidity/fluid-swap-status";
+import type { DexApiPool, FluidSwapStatusIndex } from "../../lib/dex-api-types";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type { CronProgressReporter, CronProgressUpdate, CronResult } from "../../lib/cron-logger";
 import type { LlamaPool, PoolEntry } from "../dex-liquidity/types";
@@ -116,7 +116,7 @@ import * as regPersist from "../dex-discovery/persistence";
 import { stagedPool } from "../dex-discovery/__tests__/discovery.test-support";
 import { makeV3Target } from "../measured-execution/__tests__/measured-execution.test-support";
 import { rememberPricingProbeTargets } from "../measured-execution/persistence";
-import { readDexSourcePaginationState as readPag } from "../dex-liquidity/source-pagination-state";
+import { readDexSourcePaginationState as readPag } from "../../lib/dex-market-primitives/source-pagination-state";
 
 const vm = vi.mocked, js = JSON.stringify, jp = JSON.parse, nowS = () => Math.floor(Date.now() / 1e3);
 const ETH_USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", USDT = "usdt-tether", USDC = "usdc-circle", GK = "graph-key", STG_JOB = "sync-dex-liquidity-stage";

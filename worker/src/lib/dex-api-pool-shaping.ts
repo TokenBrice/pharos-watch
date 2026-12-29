@@ -1,5 +1,5 @@
-import type { DexPriceObs, GtNewPool, LiquidityFallbackCounters } from "../cron/dex-liquidity/types";
-import type { SymbolLookups } from "../cron/dex-liquidity/types";
+import type { DexPriceObs, GtNewPool, LiquidityFallbackCounters } from "./dex-market-primitives/types";
+import type { SymbolLookups } from "./dex-market-primitives/token-resolution-types";
 import { QUALITY_MULTIPLIERS, normalizeDexSymbol, trackedSideBalanceRatio } from "./dex-cron-constants";
 import {
   buildDexPriceObservationIdentity,

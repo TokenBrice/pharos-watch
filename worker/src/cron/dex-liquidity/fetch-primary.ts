@@ -37,7 +37,7 @@ import {
   classifyPoolType,
   isCryptoSwap,
 } from "./pool-helpers";
-import { buildPoolFingerprint } from "./pool-normalization";
+import { buildPoolFingerprint } from "../../lib/dex-market-primitives/pool-normalization";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { resolvePermanentLiquidity } from "./permanent-liquidity";
 import { resolveCurveBasePoolOverlap } from "./process-pool-protocol-enrichment";
@@ -82,7 +82,7 @@ import { ExpectedPoolInputError, POOL_REJECTION_POOL_ID_LIMIT, type PoolProcessi
 import { attachReviewedQuoterV2SourcePoolIdentities } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 
 import { curveApiCoinBalance, curveApiTotalBalance } from "./curve-api-balances";
-import { parseStrictFiniteDecimal } from "./direct-api-json";
+import { parseStrictFiniteDecimal } from "../../lib/dex-market-primitives/direct-api-json";
 import { DEX_CURVE_FETCH_CONCURRENCY } from "@shared/lib/cron-jobs";
 const PRIMARY_SOURCE_JSON_TIMEOUT_MS = 30_000;
 const POOL_IDENTITY_PHASE_BUDGET_MS = 30_000;

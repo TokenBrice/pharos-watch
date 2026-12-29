@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { InlineDisclosureToggle } from "@/components/stablecoin-detail/disclosure-toggles";
+import { InlineDisclosureToggle } from "@/components/module-shell/disclosure-toggles";
 import { cn } from "@/lib/utils";
 
 /** Notes shorter than this fit the clamp at every width. */

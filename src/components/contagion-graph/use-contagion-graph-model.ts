@@ -10,7 +10,7 @@ import {
   type FocusMode,
   type ResolvedLink,
 } from "@/components/contagion-graph/contagion-graph-graph";
-import { useContagionGraphDrag } from "@/hooks/use-contagion-graph-drag";
+import { useContagionGraphDrag } from "./use-contagion-graph-drag";
 import {
   buildGraphData,
   buildSupernodeState,

@@ -15,9 +15,9 @@ import type {
   FailureScenarioDefenderVerdict,
 } from "@shared/types/failure-scenarios";
 import { IntentLink } from "@/components/intent-link";
-import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
-import { EvidenceModule } from "@/components/stablecoin-detail/evidence-module";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
+import { EvidenceFooter } from "@/components/module-shell/evidence-footer";
+import { EvidenceModule } from "@/components/module-shell/evidence-module";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
 import { Badge } from "@/components/ui/badge";
 import { findSummaryBudgetViolations, SUMMARY_PROSE_MAX_WORDS } from "@shared/lib/summary-budget";
 import { readLocationHashId, revealAnchorId } from "@/lib/anchor-reveal";

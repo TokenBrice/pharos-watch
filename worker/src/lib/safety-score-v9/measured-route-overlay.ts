@@ -19,8 +19,7 @@ import {
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { logWorkerEvent } from "../structured-log";
 import { safeErrorMessage } from "../safe-error-message";
-import type { LoadedDexMeasuredQuoteEvidence } from "../../cron/measured-execution/persistence";
-import type { LoadedDexMeasuredQuote } from "../../cron/measured-execution/join";
+import type { LoadedDexMeasuredQuote, LoadedDexMeasuredQuoteEvidence } from "../dex-market-primitives/measured-quote";
 
 /**
  * The measured-execution reads the overlay needs, injected by the cron caller (ADR-2: `worker/src/lib` never

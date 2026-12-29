@@ -6,11 +6,9 @@ import {
 import type { CommodityQuoteUnit } from "@shared/lib/commodity-median";
 import { isAuthoritativeDepegPegReference } from "@shared/lib/peg-reference-trust";
 import { deriveDepegSignal, type DepegSignal } from "@shared/lib/depeg-signals";
+import type { AuthoritativePegSignalRejectionReason } from "../lib/depeg-detection-types";
 
-export type AuthoritativePegSignalRejectionReason =
-  | "non-authoritative-reference"
-  | "invalid-reference"
-  | "invalid-price";
+export type { AuthoritativePegSignalRejectionReason };
 
 export interface PegReferenceEvidence {
   pegType: string | undefined;

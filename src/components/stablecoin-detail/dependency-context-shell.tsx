@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { IntentLink } from "@/components/intent-link";
-import { StablecoinModuleTitle } from "@/components/stablecoin-detail/module-title";
+import { StablecoinModuleTitle } from "@/components/module-shell/module-title";
 import {
   DETAIL_MODULE_BODY_CLASS,
   DETAIL_MODULE_HEADER_CLASS,
   DETAIL_MODULE_SHELL_CLASS,
   DETAIL_MODULE_TITLE_CLASS,
-} from "@/components/stablecoin-detail/section-title-class";
+} from "@/components/module-shell/section-title-class";
 
 /** The exported variant links and the live lists share a single module frame. */
 export function DependencyContextShell({ stablecoinId, children }: { stablecoinId: string; children: ReactNode }) {

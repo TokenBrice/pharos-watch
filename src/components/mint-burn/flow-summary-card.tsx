@@ -4,11 +4,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { StablecoinModuleTitle } from "@/components/stablecoin-detail/module-title";
+import { StablecoinModuleTitle } from "@/components/module-shell/module-title";
 import {
   DETAIL_MODULE_SHELL_CLASS,
   DETAIL_MODULE_TITLE_CLASS,
-} from "@/components/stablecoin-detail/section-title-class";
+} from "@/components/module-shell/section-title-class";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   formatBankRunGaugeScore,
@@ -39,7 +39,7 @@ import {
 import { describeUnpricedEvents, type MintBurnSignedNetView } from "@shared/lib/mint-burn-valuation-display";
 import { FlowSignedNetValue, FlowVolumeValue } from "@/components/mint-burn/flow-valuation-value";
 import { MethodologyHint, MethodologyLabel } from "@/components/methodology-hint";
-import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
+import { EvidenceFooter } from "@/components/module-shell/evidence-footer";
 import { QueryStateNotice } from "@/components/query-error-notice";
 import { FreshnessIndicator } from "@/components/status/freshness-indicator";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";

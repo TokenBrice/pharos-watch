@@ -7,7 +7,7 @@ import {
 } from "@shared/types/exit-route-identity";
 import { normalizeProtocol } from "./normalize-protocol";
 import { suiClmmFamily, suiCoinType, suiObjectId } from "./sui-identity";
-import type { LlamaPool } from "../../cron/dex-liquidity/types";
+import type { LlamaPool } from "../dex-market-primitives/types";
 
 /** Exact reviewed provider alias only; token fingerprints never select a pool. */
 export function getReviewedQuoterV2SourcePoolPolicy(

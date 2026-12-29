@@ -23,7 +23,7 @@ import {
   loadTelegramPendingCapacity,
   toPendingDeliveryBacklog,
   type TelegramPendingCapacitySnapshot,
-} from "../../telegram/outbox/pending-capacity";
+} from "../../telegram/delivery/pending-capacity";
 
 const TELEGRAM_DELIVERY_ACCEPTANCE_DEFINITION = "telegram_bot_api_accepted_not_user_receipt" as const;
 

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { fetchOrcaPools } from "../fetch-orca";
-import { acknowledgeDexSourcePagination } from "../source-pagination-state";
+import { acknowledgeDexSourcePagination } from "../../../lib/dex-market-primitives/source-pagination-state";
 import { convertToGtNewPools, normalizeDexApiPoolsForMerge } from "../../../lib/dex-api-pool-shaping";
 
 const fixtures = createLatestSchemaFixtureTracker();

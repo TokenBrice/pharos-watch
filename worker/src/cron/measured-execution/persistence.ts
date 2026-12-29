@@ -20,7 +20,7 @@ import {
   D1_RESOURCE_WINDOW_MS,
   runWithOverloadRetry,
 } from "../../lib/d1-overload-retry";
-import { runCappedPruneFamily } from "../shared/capped-delete";
+import { runCappedPruneFamily } from "../../lib/capped-delete";
 import {
   MeasuredTargetReadLimitError,
   compareMeasuredKey,
@@ -48,7 +48,7 @@ import {
 } from "./generation-store";
 export { buildDexMeasuredQuoteGenerationId, buildDexShadowMeasuredQuoteGenerationId } from "./generation-store";
 export { isOperationalDexMeasuredFailure, loadLatestPublishedDexMeasuredQuoteEvidence, materializeDexMeasuredQuoteProfile } from "./evidence-reader";
-export type { LoadedDexMeasuredQuoteEvidence } from "./evidence-reader";
+export type { LoadedDexMeasuredQuoteEvidence } from "../../lib/dex-market-primitives/measured-quote";
 
 /**
  * Retain the complete scoring window plus one missed producer cycle. This must

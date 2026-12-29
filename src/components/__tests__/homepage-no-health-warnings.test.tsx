@@ -54,7 +54,7 @@ vi.mock("@/hooks/use-depeg-resolver-surfaces", () => ({ useDepegResolverSurfaces
 vi.mock("@/hooks/use-coin-states", () => ({ useCoinStates: () => ({ byId: new Map(), liveReady: false }) }));
 vi.mock("@/hooks/use-mint-burn-flows", () => ({ useMintBurnFlows: hooks.useMintBurnFlows }));
 vi.mock("@/hooks/use-stablecoins", () => ({ useStablecoins: hooks.useStablecoins }));
-vi.mock("@/hooks/use-home-alt-filters", () => ({ useHomeAltFilters: () => ({ activeFilters: [], activePeg: "all", setActivePeg: vi.fn(), activeUniverse: "catalog", setActiveUniverse: vi.fn() }) }));
+vi.mock("@/components/homepage/use-home-alt-filters", () => ({ useHomeAltFilters: () => ({ activeFilters: [], activePeg: "all", setActivePeg: vi.fn(), activeUniverse: "catalog", setActiveUniverse: vi.fn() }) }));
 vi.mock("@/hooks/use-pinned-stablecoins", () => ({ usePinnedStablecoins: () => ({ pinnedIds: [], togglePinned: vi.fn() }) }));
 vi.mock("@/hooks/use-hydrated", () => ({ useHydrated: () => true }));
 vi.mock("@/components/homepage/home-alt-hero-chart-gate", () => ({ HomeAltHeroChartGate: () => <div /> }));

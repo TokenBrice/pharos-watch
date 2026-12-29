@@ -1,5 +1,5 @@
 import type { DigestCalmNarrativeFrame, DigestInputData } from "@shared/types/digest";
-import { signedCurrency } from "./digest-intelligence-utils";
+import { signedCurrency } from "../digest/editorial/digest-intelligence-utils";
 import { classifyRegime } from "./prompt/regime";
 
 export function buildCalmNarrativeFrame(

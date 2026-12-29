@@ -69,7 +69,7 @@ import { evidenceGapClassificationsFor } from "../src/lib/safety-score-v9/fact-s
 import { getSafetyScoreV9MechanismOverlayEvidence } from "../src/lib/safety-score-v9/extension-mechanism";
 import { resolveReviewedReserveAdmission } from "../src/lib/safety-score-v9/extension-reserves";
 import { REVIEWED_ECONOMIC_SUPPLY_PLAN_QUARANTINES } from "../src/lib/safety-score-v9/supply-attribution-contract";
-import { DEPLOYED_EXPOSURE_MAX_AGE_SEC } from "../src/cron/reserve-adapters/erc4626-single-asset";
+import { DEPLOYED_EXPOSURE_MAX_AGE_SEC } from "../src/lib/live-reserves/deployed-exposure";
 import {
   assertCliUsage,
   parseCliInteger,

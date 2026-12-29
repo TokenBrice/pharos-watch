@@ -12,15 +12,15 @@ import { DataTableShell, type DataTableColumn } from "@/components/data-table-sh
 import { TableCell, TableRow } from "@/components/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { QueryErrorNotice } from "@/components/query-error-notice";
-import { StablecoinModuleTitle } from "@/components/stablecoin-detail/module-title";
+import { StablecoinModuleTitle } from "@/components/module-shell/module-title";
 import {
   DETAIL_MODULE_BODY_CLASS,
   DETAIL_MODULE_HEADER_CLASS,
   DETAIL_MODULE_SHELL_CLASS,
   DETAIL_MODULE_TITLE_CLASS,
-} from "@/components/stablecoin-detail/section-title-class";
+} from "@/components/module-shell/section-title-class";
 import { RelatedIncidentsRail } from "@/components/related-incidents-rail";
-import { ShowAllToggle } from "@/components/stablecoin-detail/disclosure-toggles";
+import { ShowAllToggle } from "@/components/module-shell/disclosure-toggles";
 import { formatChartDate, formatDuration, formatBps, formatCurrency, formatUtcDayLabel } from "@shared/lib/format";
 import { formatPegOccupancy } from "@shared/lib/peg-format";
 import { hasUnverifiedDepegPeak } from "@/lib/depeg-event-config";

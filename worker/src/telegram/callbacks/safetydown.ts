@@ -1,5 +1,5 @@
 import { executeAtomicBatch } from "../../lib/db";
-import { prepareCoinSettingStatements } from "../webhook/telegram-webhook-settings-mutations";
+import { prepareCoinSettingStatements } from "../settings/settings-mutations";
 import {
   callbackUsername,
   hasExactParts,

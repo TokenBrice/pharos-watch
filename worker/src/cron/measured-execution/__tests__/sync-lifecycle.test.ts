@@ -38,7 +38,7 @@ vi.mock("../../../lib/evm-rpc", async (importOriginal) => ({
   fetchEvmBlockNumber: mocks.block,
   fetchEvmBlockHeader: mocks.header,
 }));
-vi.mock("../../dex-liquidity/source-pagination-state", () => ({
+vi.mock("../../../lib/dex-market-primitives/source-pagination-state", () => ({
   readDexSourcePaginationState: vi.fn(async () => ({ cursor: null, cycleStartedAt: null })),
   writeDexSourcePaginationState: vi.fn(async () => ({ written: true })),
 }));

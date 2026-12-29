@@ -10,7 +10,7 @@ import { logosById } from "@/lib/logos";
 import { useDexLiquidityTable, usePegSummary, useReportCardsV9Table } from "@/hooks/api-hooks";
 import { usePinnedStablecoins } from "@/hooks/use-pinned-stablecoins";
 import { useCoinStates } from "@/hooks/use-coin-states";
-import { useHomeAltFilters, type HomeAltPegFilter, type HomeAltUniverse } from "@/hooks/use-home-alt-filters";
+import { useHomeAltFilters, type HomeAltPegFilter, type HomeAltUniverse } from "./use-home-alt-filters";
 import {
   buildHomepageCriticalViewModel,
   buildHomepageOptionalViewModel,

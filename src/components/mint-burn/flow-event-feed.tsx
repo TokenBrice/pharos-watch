@@ -5,7 +5,7 @@ import { TableCell, TableRow } from "@/components/table";
 import { DataTableEmptyRow, DataTableShell, type DataTableColumn } from "@/components/data-table-shell";
 import { ExternalLink } from "lucide-react";
 import { useMintBurnEvents } from "@/hooks/use-mint-burn-flows";
-import { ShowAllToggle } from "@/components/stablecoin-detail/disclosure-toggles";
+import { ShowAllToggle } from "@/components/module-shell/disclosure-toggles";
 import { EventFeedSkeleton } from "@/components/event-feed-state";
 import { QueryStateNotice } from "@/components/query-error-notice";
 import {

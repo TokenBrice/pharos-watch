@@ -2,7 +2,7 @@ import { DAY_SECONDS } from "@shared/lib/time-constants";
 import type { CronResult } from "../lib/cron-logger";
 import { createCronResult } from "../lib/cron-result";
 import { throwIfAborted } from "../lib/abort";
-import { includeActiveTrackedIds } from "./shared/exclude-frozen";
+import { includeActiveTrackedIds } from "../lib/exclude-frozen";
 import { MINT_BURN_CONFIGS } from "../lib/mint-burn-contracts";
 import { hasMintBurnClassificationReview } from "../lib/mint-burn-classification";
 import { summarizeMintBurnClassification } from "@shared/lib/mint-burn-classification";

@@ -8,7 +8,7 @@ import {
   toSelectorInput,
   type SelectorStep,
 } from "@/lib/selector-state";
-import { useSelectorState } from "@/hooks/use-selector-state";
+import { useSelectorState } from "./use-selector-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { useIsMobile } from "@/hooks/use-is-mobile";

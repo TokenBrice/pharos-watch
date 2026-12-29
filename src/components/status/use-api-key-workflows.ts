@@ -21,7 +21,7 @@ import {
   type CreateKeyState,
   type EditableKeyState,
 } from "@/lib/api-key-admin-view-model";
-import { useApiKeyInventoryController } from "@/hooks/use-api-key-inventory-controller";
+import { useApiKeyInventoryController } from "./use-api-key-inventory-controller";
 import {
   buildAdminMutationReceiptMetadata,
   type AdminMutationReceiptMetadata,

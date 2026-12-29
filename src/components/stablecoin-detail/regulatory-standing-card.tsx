@@ -2,12 +2,12 @@
 
 import type { ReactNode } from "react";
 import { Check } from "lucide-react";
-import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
-import { EvidenceModule } from "@/components/stablecoin-detail/evidence-module";
-import { FactGrid, type FactGridItem } from "@/components/stablecoin-detail/fact-grid";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
-import { RailCard } from "@/components/stablecoin-detail/rail-card";
-import { SourceLinkList } from "@/components/stablecoin-detail/source-link-list";
+import { EvidenceFooter } from "@/components/module-shell/evidence-footer";
+import { EvidenceModule } from "@/components/module-shell/evidence-module";
+import { FactGrid, type FactGridItem } from "@/components/module-shell/fact-grid";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
+import { RailCard } from "@/components/module-shell/rail-card";
+import { SourceLinkList } from "@/components/module-shell/source-link-list";
 import { Badge } from "@/components/ui/badge";
 import type {
   IssuerDisclosureRow,

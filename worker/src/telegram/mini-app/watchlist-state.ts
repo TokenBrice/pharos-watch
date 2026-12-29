@@ -3,43 +3,11 @@
  * its preview/undo fingerprints. Each row packs to `<id>~<base36 bitfield>`.
  */
 
+import type { WatchlistDirectState } from "../store/types";
 import { fnv1a32Hex } from "@shared/lib/fnv1a";
 import { TELEGRAM_MINI_APP_CATALOG_VERSION } from "@shared/lib/telegram-mini-app-catalog";
 
 export const WATCHLIST_REGISTRY_VERSION = TELEGRAM_MINI_APP_CATALOG_VERSION;
-
-export interface WatchlistDirectState {
-  stablecoinId: string;
-  alertDews: boolean;
-  alertDepeg: boolean;
-  alertSafety: boolean;
-  alertLaunch: boolean;
-  alertReserve: boolean;
-  alertFreeze?: boolean;
-  overrideDews: boolean;
-  overrideDepeg: boolean;
-  overrideSafety: boolean;
-  overrideLaunch: boolean;
-  overrideReserve: boolean;
-  overrideFreeze?: boolean;
-  dewsMinBand: "ALERT" | "WARNING" | "DANGER" | null;
-  safetyMode: "all" | "downgrade-only" | "upgrade-only" | null;
-  depegWorseningBpsStep: 100 | 250 | 500 | null;
-}
-
-export interface WatchlistPresetState {
-  presetId: string;
-  alertDews: boolean;
-  alertDepeg: boolean;
-  alertSafety: boolean;
-  depegWorseningBpsStep: 100 | 250 | 500 | null;
-}
-
-export interface WatchlistState {
-  registryVersion: string;
-  direct: WatchlistDirectState[];
-  presets: WatchlistPresetState[];
-}
 
 function bit(value: boolean, position: number): number {
   return value ? (1 << position) : 0;

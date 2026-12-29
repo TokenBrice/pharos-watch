@@ -61,7 +61,7 @@
       "sources": [
         "worker/src/cron/depeg-detection/**","worker/src/cron/detect-depegs.ts","worker/src/cron/confirm-pending-depegs.ts",
         "worker/src/cron/pending-depeg-*.ts","worker/src/lib/depeg-lifecycle.ts","worker/src/lib/depeg-pending.ts",
-        "worker/src/lib/depeg-ledger-clock.ts"
+        "worker/src/lib/depeg-ledger-clock.ts","worker/src/lib/depeg-detection-types.ts"
       ]
     },
     {
@@ -113,12 +113,13 @@
       "sources": [
         "worker/src/telegram/delivery/**","worker/src/telegram/store/**","worker/src/telegram/commands/**",
         "worker/src/telegram/callbacks/**","worker/src/telegram/admin/**","worker/src/cron/telegram/**",
+        "worker/src/telegram/settings/**","worker/src/telegram/presentation/**","worker/src/telegram/ops/**",
         "worker/src/handlers/scheduled/five-minute-telegram.ts"
       ]
     },
     {
       "path": "docs/runbooks/telegram-digest-outbox.md", "label": "Telegram digest outbox recovery", "kind": "symptom",
-      "sources": ["worker/src/telegram/outbox/digest-outbox.ts","worker/src/telegram/digest/**","worker/src/handlers/scheduled/daily-digest-slot.ts"]
+      "sources": ["worker/src/telegram/digest/**","worker/src/handlers/scheduled/daily-digest-slot.ts"]
     },
     {
       "path": "docs/runbooks/telegram-mini-app-operations.md", "label": "Telegram Mini App auth and BotFather operations", "kind": "symptom",
@@ -126,7 +127,7 @@
     },
     {
       "path": "docs/runbooks/telegram-webhook.md", "label": "Telegram webhook ingress, retries, secrets and admin gate", "kind": "symptom",
-      "sources": ["worker/src/telegram/webhook/**","worker/src/routes/messaging-routes.ts","shared/lib/telegram-bot-registration.ts"]
+      "sources": ["worker/src/telegram/webhook/**","worker/src/telegram/ops/**","worker/src/telegram/common/parsing.ts","worker/src/routes/messaging-routes.ts","shared/lib/telegram-bot-registration.ts"]
     },
     {
       "path": "docs/runbooks/workflow-incidents.md", "label": "Workflow failure triage", "kind": "symptom",
@@ -136,7 +137,7 @@
       "path": "docs/runbooks/yield-benchmark-fallback-stale.md", "label": "Yield benchmark fallback or stale state", "kind": "symptom",
       "sources": [
         "worker/src/cron/yield-sync/benchmark*.ts","worker/src/lib/yield-benchmark-monitor-read.ts",
-        "shared/lib/yield-benchmark-freshness.ts","worker/src/cron/fetch-tbill-rate.ts","worker/src/cron/tbill-sources/**"
+        "shared/lib/yield-benchmark-freshness.ts","worker/src/cron/fetch-tbill-rate.ts","worker/src/cron/tbill-sources/**","worker/src/lib/tbill-sources/**"
       ]
     },
     {
@@ -784,7 +785,7 @@
       "doc": "docs/dex-liquidity.md#discovery-cron",
       "sources": [
         "worker/src/cron/dex-discovery/**","worker/src/cron/dex-liquidity/**","worker/src/cron/dex-exit-route-turnover-watchdog.ts",
-        "worker/src/lib/dex*.ts","worker/src/lib/dex-liquidity-*/**","worker/src/lib/paged-token-pools.ts",
+        "worker/src/lib/dex*.ts","worker/src/lib/dex-market-primitives/**","worker/src/lib/dex-liquidity-*/**","worker/src/lib/paged-token-pools.ts",
         "worker/src/lib/solana-whirlpool/**","worker/src/handlers/scheduled/dex-*.ts","worker/src/handlers/scheduled/hourly-dex-source.ts",
         "worker/src/api/dex-liquidity*.ts","worker/src/data/dex-liquidity/**","shared/lib/dex-*.ts","shared/types/dex-liquidity*.ts"
       ]
@@ -793,7 +794,7 @@
       "id": "measured-execution", "label": "Measured DEX execution and quote cohorts", "risk": "high",
       "doc": "docs/data-flow-map.md#measured-dex-execution-flow",
       "sources": [
-        "worker/src/cron/measured-execution/**","worker/src/cron/dex-liquidity/execution-target*/**",
+        "worker/src/cron/measured-execution/**","worker/src/lib/dex-market-primitives/measured-quote.ts","worker/src/lib/dex-market-primitives/candidate-types.ts","worker/src/cron/dex-liquidity/execution-target*/**",
         "worker/src/cron/dex-liquidity/execution-target-registry.ts","worker/src/lib/exit-execution/**",
         "worker/src/handlers/scheduled/half-hourly-measured-execution.ts","shared/types/measured-execution.ts",
         "shared/types/dex-execution*.ts"
@@ -804,7 +805,7 @@
       "doc": "docs/yield-intelligence-operations.md",
       "sources": [
         "worker/src/cron/yield-*.ts","worker/src/cron/yield-*/**","worker/src/cron/sync-yield*.ts","worker/src/cron/fetch-tbill-rate.ts",
-        "worker/src/cron/tbill-sources/**","worker/src/lib/dl-yield-pools-cache.ts","worker/src/lib/yield-*.ts","worker/src/lib/yield-*/**","worker/src/lib/morpho-rate-limit.ts",
+        "worker/src/cron/tbill-sources/**","worker/src/lib/tbill-sources/**","worker/src/lib/dl-yield-pools-cache.ts","worker/src/lib/yield-*.ts","worker/src/lib/yield-*/**","worker/src/lib/morpho-rate-limit.ts",
         "worker/src/handlers/scheduled/*yield*.ts","worker/src/api/yield-*.ts","shared/lib/yield-*.ts","shared/types/yield*.ts",
         "shared/data/yield/**","worker/scripts/yield-history-cleanup.ts"
       ]
@@ -847,7 +848,7 @@
       "doc": "docs/digest-pipeline.md",
       "sources": [
         "data/digests.json","shared/types/digest*.ts","worker/src/lib/digest-safety-map.ts","worker/src/cron/daily-digest.ts",
-        "worker/src/cron/daily-digest/**","worker/src/cron/digest/**","worker/src/cron/digest-publication-watchdog.ts",
+        "worker/src/cron/daily-digest/**","worker/src/cron/digest/**","worker/src/telegram/digest/**","worker/src/cron/digest-publication-watchdog.ts",
         "worker/src/handlers/scheduled/digest-trigger-poll.ts","worker/src/lib/digest-*.ts","worker/src/lib/twitter*.ts",
         "worker/src/cron/digest-*.ts","worker/src/cron/weekly-recap.ts","worker/src/cron/weekly-recap/**",
         "worker/src/handlers/scheduled/daily-digest-slot.ts","worker/src/api/*digest*.ts","shared/lib/digest-*.ts","functions/digest/**",
@@ -889,11 +890,16 @@
       "sources": ["worker/src/lib/og-*.ts","worker/src/api/og*.tsx","worker/src/api/og-*.ts"]
     },
     {
+      "id": "module-shell", "label": "Shared evidence-module and card shell primitives", "risk": "medium",
+      "doc": "docs/design-language.md#stablecoin-detail-module-contract",
+      "sources": ["src/components/module-shell/**"]
+    },
+    {
       "id": "stablecoin-detail", "label": "Stablecoin detail and live summary", "risk": "medium",
       "doc": "docs/stablecoin-detail-page.md",
       "sources": [
         "src/app/stablecoin/**","src/components/stablecoin-detail/**","src/lib/stablecoin-detail-*.ts",
-        "src/lib/stablecoin-live-summary-query.ts","src/hooks/use-stablecoin-detail*.ts","worker/src/api/stablecoin-detail.ts",
+        "src/lib/stablecoin-live-summary-query.ts","worker/src/api/stablecoin-detail.ts",
         "worker/src/api/stablecoin-detail/**","worker/src/api/stablecoin-live-summary.ts","functions/stablecoin/**"
       ]
     },

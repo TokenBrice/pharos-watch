@@ -1,3 +1,4 @@
+import type { TelegramCallbackQuery } from "../common/types";
 /**
  * Shared context, types, and helpers used by every callback handler in
  * `worker/src/telegram/callbacks/`. Mirrors `worker/src/telegram/commands/context.ts` plus the
@@ -12,8 +13,8 @@ import {
 } from "../store/usage-analytics";
 import { logTelegramEvent } from "../common/log";
 import { SNOOZE_SECONDS } from "../common/constants";
-import { isSubscribableCoin } from "../store/subscription-eligibility";
-import { requireGroupAdminForCallback } from "../webhook/telegram-webhook-auth";
+import { isSubscribableCoin } from "../common/eligibility";
+import { requireGroupAdminForCallback } from "../ops/group-admin";
 
 export { SNOOZE_SECONDS };
 
@@ -250,13 +251,6 @@ export async function runReadOnlyCoinCallback(params: {
   } finally {
     await params.answerCallback({ text: sent ? params.ackText : "Status not sent." });
   }
-}
-
-export interface TelegramCallbackQuery {
-  id: string;
-  data?: string;
-  from?: { id?: number; username?: string };
-  message?: { chat?: { id?: number; type?: string }; message_id?: number };
 }
 
 /**

@@ -6,13 +6,13 @@ import type { ReactNode } from "react";
 import { CircleCheck, CircleDashed, CircleSlash } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ControlRoleTag, SCORE_PILL_TONE_CLASS } from "@/components/stablecoin-detail/control-role-tag";
-import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
-import { EvidenceModule, type EvidenceModuleVariant } from "@/components/stablecoin-detail/evidence-module";
-import { FactGrid, type FactGridItem } from "@/components/stablecoin-detail/fact-grid";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
+import { EvidenceFooter } from "@/components/module-shell/evidence-footer";
+import { EvidenceModule, type EvidenceModuleVariant } from "@/components/module-shell/evidence-module";
+import { FactGrid, type FactGridItem } from "@/components/module-shell/fact-grid";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
 import { RailArrow, RailStation, StationLabel } from "@/components/stablecoin-detail/rail-station";
 import { ScoreBandSpectrum } from "@/components/stablecoin-detail/score-band-spectrum";
-import { DETAIL_MODULE_TITLE_CLASS, SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
+import { DETAIL_MODULE_TITLE_CLASS, SECTION_SCROLL_MT } from "@/components/module-shell/section-title-class";
 import type { ControlComponentRoles, ControlStripComponent } from "@/lib/pillar-evidence-strips";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import {

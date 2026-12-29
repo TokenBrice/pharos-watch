@@ -16,8 +16,8 @@ import {
   dependencyRowAriaLabel,
 } from "./collateral-usage-section";
 import { formatDependencyShare, groupCoverageByReason, type DetailDependencyContext, type PublishedCollateralUsageEntry } from "./dependency-context-model";
-import { ShowAllToggle } from "./disclosure-toggles";
-import { DETAIL_MODULE_TITLE_CLASS } from "./section-title-class";
+import { ShowAllToggle } from "@/components/module-shell/disclosure-toggles";
+import { DETAIL_MODULE_TITLE_CLASS } from "@/components/module-shell/section-title-class";
 
 const PREVIEW_COUNT = 6;
 

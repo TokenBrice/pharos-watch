@@ -24,6 +24,8 @@ describe("Worker memory qualification harness", () => {
   it.each([
     "worker/src/api/og.tsx", "worker/src/telegram/webhook/telegram-webhook.ts",
     "worker/src/telegram/commands/start.ts", "worker/src/telegram/callbacks/confirm.ts",
+    "worker/src/telegram/settings/settings.ts", "worker/src/telegram/presentation/messages.ts",
+    "worker/src/telegram/ops/telegram-pulse.ts",
     "worker/src/telegram/mini-app/telegram-mini-app.ts",
     "worker/src/telegram/admin/admin-telegram-broadcast.ts", "worker/src/telegram/webhook/telegram-ingress-abuse.ts",
     "worker/src/handlers/http/request-dispatch.ts", "worker/src/routes/public-routes.ts",

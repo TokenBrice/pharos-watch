@@ -28,9 +28,9 @@ import type { PriceValidationReferences } from "../../lib/price-validation";
 import { mergeCgPools, mergeGtPools } from "./fetch-crawlers";
 import { buildCgTickerPriceObservations } from "./coingecko-tickers-shared";
 import type { AuthoritativeStagedPoolConfirmationIndex } from "./orchestrator-phases/authoritative";
-import { classifyCgPool } from "./coingecko-onchain-shared";
+import { classifyCgPool } from "../../lib/dex-market-primitives/coingecko-onchain-shared";
 import { parsePoolSymbols } from "./pool-helpers";
-import { getGtDexQuality } from "./pool-normalization";
+import { getGtDexQuality } from "../../lib/dex-market-primitives/pool-normalization";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
 import type {
@@ -63,7 +63,7 @@ import {
   getHorizonValuationAt, getRegistryCurveOverlap, getRegistryPriceObservedAt, isCurveWriteback, isPancakeV3Writeback,
 } from "./registry-writeback-evidence";
 import { DEX_VOLUME_TRADE_VERIFIED_ZERO_SOURCES } from "./constants";
-import { retainedPoolVolumeSanityRejection } from "./pool-volume-sanity";
+import { retainedPoolVolumeSanityRejection } from "../../lib/dex-market-primitives/pool-volume-sanity";
 import { isDeadPool } from "./scoring-helpers";
 import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC, classifyDexPoolVolumeObservation } from "@shared/lib/dex-volume-availability";

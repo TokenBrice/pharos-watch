@@ -16,12 +16,12 @@ import type { RedemptionBackstopEntry } from "@shared/types/redemption";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { formatHeroNativePrice } from "@/components/stablecoin-detail/hero-card-metrics";
-import { StablecoinModuleTitle } from "@/components/stablecoin-detail/module-title";
+import { StablecoinModuleTitle } from "@/components/module-shell/module-title";
 import {
   DETAIL_MODULE_HEADER_CLASS,
   DETAIL_MODULE_SHELL_CLASS,
   DETAIL_MODULE_TITLE_CLASS,
-} from "@/components/stablecoin-detail/section-title-class";
+} from "@/components/module-shell/section-title-class";
 import type { StablecoinDetailCoinMeta } from "@/lib/stablecoin-detail-client-coin";
 import type { DetailQuote } from "@/lib/stablecoin-detail-view-model-types";
 import { normalizeWhitespace } from "@shared/lib/metadata-copy";

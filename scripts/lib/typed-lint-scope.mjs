@@ -10,6 +10,8 @@ export const TYPED_LINT_ROOT_FILES = [
   "functions/**/*.{ts,tsx}",
   "src/lib/**/*.{ts,tsx}",
   "src/hooks/**/*.{ts,tsx}",
+  "src/app/**/use-*.{ts,tsx}",
+  "src/components/**/use-*.{ts,tsx}",
 ];
 
 export const TYPED_LINT_PATTERNS = [

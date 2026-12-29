@@ -18,7 +18,7 @@ import {
   missingTelegramCredentialNames,
   missingTwitterCredentialNames,
 } from "../../lib/runtime-credentials";
-import { drainTelegramDigestOutbox } from "../../telegram/outbox/digest-outbox";
+import { drainTelegramDigestOutbox } from "../../telegram/digest/digest-outbox";
 import {
   classifyDigestFailure, DIGEST_TRIGGER_POLL_SURFACE, MAX_ATTEMPTS, processDigestForceRun,
 } from "../../cron/digest/force-run-state";

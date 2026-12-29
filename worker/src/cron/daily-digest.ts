@@ -11,11 +11,11 @@ import { DEPEG_LIFECYCLE_FLAGS_CACHE_KEY } from "../lib/depeg-lifecycle";
 import { buildDailyDigestInput, buildDigestSafetyMapCapture } from "./daily-digest/input";
 import { buildUserPrompt, SYSTEM_PROMPT } from "./daily-digest/prompt";
 import { reportCronProgress } from "../lib/cron-progress";
-import { logDailyDigestLlmCall } from "./daily-digest/runtime-helpers";
+import { logDailyDigestLlmCall } from "./digest/editorial/runtime-helpers";
 import { NON_BLOCKED_DIGEST_SQL_FILTER, NON_INTERNAL_DIGEST_SQL_FILTER, NON_WEEKLY_DIGEST_SQL_FILTER } from "../lib/digest-sql-filters";
 import { buildCriticalDailyLeadRequirements } from "./daily-digest/critical-lead-requirements";
 import { attachDigestEditorialAudit } from "./daily-digest/digest-intelligence";
-import { comparableDepegs } from "./daily-digest/digest-evidence";
+import { comparableDepegs } from "./digest/editorial/digest-evidence";
 import { logWorkerEvent } from "../lib/structured-log";
 import {
   resolveDigestSafetyMap,
@@ -27,10 +27,10 @@ import {
   recoverDigestEdition,
   publishDigestEdition,
   readStoredDigest,
-  type DigestCredentialDiagnostics,
 } from "./digest/publish";
 import {
   buildDigestQualityAssessment,
+  type DigestCredentialDiagnostics,
   finalizeDigestCronResult,
   reportDigestCircuitOpen,
   reportDigestGenerationComplete,

@@ -1,4 +1,4 @@
-import { FactGrid } from "@/components/stablecoin-detail/fact-grid";
+import { FactGrid } from "@/components/module-shell/fact-grid";
 import { cn } from "@/lib/utils";
 import { MissingDefenseMark, ScenarioFigureValue, StepNumber } from "./scenario-glyphs";
 import {

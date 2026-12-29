@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
-import { describeGlobalAlertSettings } from "../../webhook/telegram-webhook-messages";
-import { toggleGlobalAlert } from "../../webhook/telegram-webhook-settings-mutations";
+import { describeGlobalAlertSettings } from "../../presentation/messages";
+import { toggleGlobalAlert } from "../../settings/settings-mutations";
 import { buildSubscriberUpsert, loadSubscriberByChat, prepareUpsertSubscriberRow, upsertSubscriberRow, type UpsertSubscriberInput } from "../subscribers";
 
 const fixtures = setupSqliteFixtures(afterEach);

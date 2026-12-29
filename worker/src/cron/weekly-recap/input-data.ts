@@ -1,8 +1,8 @@
 import { getLatestSupplyPerimeterChange } from "@shared/lib/supply-perimeter-changes";
 import { CORE_STABLECOIN_AGGREGATE_UNIVERSE } from "@shared/lib/stablecoins/aggregate-universe";
 import type { DigestEventPeriod, DigestSafetyContext } from "@shared/types/digest";
-import { isWatchdogCriticalDigestDegradedSource } from "../digest-input-quality";
-import { rollupDigestInputs, type RollupSummary } from "../daily-digest/collectors-shared";
+import { isWatchdogCriticalDigestDegradedSource } from "../digest/editorial/digest-input-quality";
+import { rollupDigestInputs, type RollupSummary } from "./rollup";
 import {
   summarizeWeeklyBlacklistActivity,
   WEEKLY_BLACKLIST_QUERY_UNAVAILABLE,

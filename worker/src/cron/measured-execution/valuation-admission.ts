@@ -21,7 +21,7 @@ import {
 } from "../../lib/dex-api-token-pricing";
 import { isCanonicalChainlinkOracleKey } from "@shared/lib/chainlink-market-feeds";
 import { getNaturalFxCadence } from "../../lib/fx-cadence";
-import { DEX_LIQUIDITY_SCORING_STAGE_MAX_AGE_SEC } from "../dex-liquidity/scoring-stage-contract";
+import { DEX_LIQUIDITY_SCORING_STAGE_MAX_AGE_SEC } from "../../lib/dex-cron-constants";
 import { buildPriceValidationContext } from "../../lib/price-validation";
 import { canonicalExitRouteAssetKey as buildChainAddressKey } from "@shared/types/exit-route-identity";
 import { CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID, getCurveCryptoSwapReviewedPolicy } from "./curve-cryptoswap";

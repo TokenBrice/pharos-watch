@@ -1,33 +1,26 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Download, Rows2, Rows3, Search } from "lucide-react";
 import { TableToolbarFrame } from "@/components/table";
 import { TableExportMenu, type TableExportMenuProps } from "@/components/table-export-menu";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ColumnVisibilityDropdown } from "./stablecoin-directory/stablecoin-table-column-visibility";
 import type { TableDensity } from "@/hooks/use-table-density";
-import type { ColumnId } from "@/hooks/use-preferences";
 
 export interface TableToolbarProps<T = unknown> {
   density?: TableDensity;
   onDensityChange?: (density: TableDensity) => void;
 
-  visibleColumns?: ColumnId[];
-  onVisibleColumnsChange?: (value: ColumnId[] | ((prev: ColumnId[]) => ColumnId[])) => void;
-  onResetColumns?: () => void;
-  defaultColumns?: ColumnId[];
-  /** Columns selected by the user but temporarily hidden to fit the container width. */
-  hiddenByFit?: readonly ColumnId[];
-  /** Optional handler to reveal fit-hidden columns directly from the Columns menu. */
-  onShowAllColumns?: () => void;
+  /** Feature-owned column visibility picker slot rendered beside density and export controls. */
+  columnVisibilityControl?: ReactNode;
 
   onExport?: () => void;
   /** Provenance-bearing multi-format export menu (CSV, NDJSON, Markdown). */
   exportMenu?: TableExportMenuProps<T>;
   exportDisabled?: boolean;
 
-  additionalActions?: React.ReactNode;
+  additionalActions?: ReactNode;
 
   // Search — when `onSearchChange` is supplied the toolbar renders a search
   // field on the leading edge of the row.
@@ -144,12 +137,7 @@ function TableSearchField({
 export function TableToolbar<T = unknown>({
   density,
   onDensityChange,
-  visibleColumns,
-  onVisibleColumnsChange,
-  onResetColumns,
-  defaultColumns,
-  hiddenByFit,
-  onShowAllColumns,
+  columnVisibilityControl,
   onExport,
   exportMenu,
   exportDisabled,
@@ -203,18 +191,7 @@ export function TableToolbar<T = unknown>({
       {density && onDensityChange ? (
         <DensitySegmented value={density} onChange={onDensityChange} variant={variant} />
       ) : null}
-      {visibleColumns && onVisibleColumnsChange && onResetColumns && defaultColumns ? (
-        <ColumnVisibilityDropdown
-          visibleColumns={visibleColumns}
-          setVisibleColumns={onVisibleColumnsChange}
-          resetColumns={onResetColumns}
-          defaultColumns={defaultColumns}
-          hiddenByFit={hiddenByFit}
-          onShowAllColumns={onShowAllColumns}
-          triggerClassName={isOverview ? "h-11 w-auto rounded-md px-2.5 sm:h-8 sm:px-3" : undefined}
-          compactOnMobile={isOverview}
-        />
-      ) : null}
+      {columnVisibilityControl}
       {exportControl}
     </>
   );

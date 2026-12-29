@@ -48,17 +48,17 @@ import type {
 } from "./collectors-shared";
 import { collectorDegraded, collectorResult } from "./collectors-shared";
 import { reconcilePartialDigestLifecycleQueue, type DigestLifecycleFlag } from "./lifecycle-review";
-import { buildRecentDigestMeta, type RecentDigestMetaEntry } from "./runtime-helpers";
+import { buildRecentDigestMeta, type RecentDigestMetaEntry } from "../digest/editorial/runtime-helpers";
 import {
   NON_BLOCKED_DIGEST_SQL_FILTER,
   NON_INTERNAL_DIGEST_SQL_FILTER,
   NON_WEEKLY_DIGEST_SQL_FILTER,
 } from "../../lib/digest-sql-filters";
-import { buildEditorialCandidates } from "./editorial-candidates";
+import { buildEditorialCandidates } from "../digest/editorial/editorial-candidates";
 import { buildStandingConditions, collectCauseContext } from "./cause-context";
 import { buildDigestIntelligence, parseStoredDigestInput } from "./digest-intelligence";
 import { tryParseJson } from "../../lib/json-parse";
-import type { DigestEvidence } from "./digest-evidence";
+import type { DigestEvidence } from "../digest/editorial/digest-evidence";
 
 function aggregateCollectorReasons(
   results: readonly CollectorResult<unknown>[],

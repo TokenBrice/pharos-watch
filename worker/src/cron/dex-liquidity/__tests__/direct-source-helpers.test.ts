@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 import * as rpc from "../../../lib/evm-rpc";
 import { refreshTempoPathUsdPrice } from "../tempo-price";
-import { classifyClPoolType } from "../direct-source-helpers";
+import { classifyClPoolType } from "../../../lib/dex-market-primitives/direct-source-helpers";
 import { QUALITY_MULTIPLIERS } from "../../../lib/dex-cron-constants";
 
 describe("classifyClPoolType", () => {

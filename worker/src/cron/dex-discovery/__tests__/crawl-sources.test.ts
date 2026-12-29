@@ -8,8 +8,8 @@ const fetchDsTokenPairsWithStatusMock = vi.hoisted(() => vi.fn());
 const fetchDsTokenPoolsWithStatusMock = vi.hoisted(() => vi.fn());
 const censusStageMocks = vi.hoisted(() => ({ aquarius: vi.fn(), tezos: vi.fn() }));
 
-vi.mock("../../dex-liquidity/geckoterminal-shared", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../../dex-liquidity/geckoterminal-shared")>();
+vi.mock("../../../lib/dex-market-primitives/geckoterminal-shared", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../../lib/dex-market-primitives/geckoterminal-shared")>();
   return { ...actual, fetchGtTokenPools: vi.fn() };
 });
 
@@ -58,7 +58,7 @@ import {
 } from "../crawl-dexscreener-pools";
 import { createCrawlStageContext, knownPoolIdKey } from "../staged-pool";
 import { classifyDexDeploymentOutcomes } from "../deployment-outcomes";
-import { fetchGtTokenPools } from "../../dex-liquidity/geckoterminal-shared";
+import { fetchGtTokenPools } from "../../../lib/dex-market-primitives/geckoterminal-shared";
 import { dsRateLimit, fetchDsTokenPairsWithStatus as fetchPairs, fetchDsTokenPoolsWithStatus } from "../../../lib/dexscreener";
 import { fetchCgTokenPoolsWithStatus } from "../../../lib/coingecko-onchain";
 import { fetchJsonWithRetry } from "../../../lib/fetch-retry";

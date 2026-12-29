@@ -6,8 +6,8 @@ import {
   prepareCompoundCoinEditStatements,
   prepareSubscriberAndSubscriptionStatements,
 } from "../subscriptions";
-import { prepareCoinSettingStatements } from "../../webhook/telegram-webhook-settings-mutations";
-import type { ParsedSetCommand } from "../../webhook/telegram-webhook-shared";
+import { prepareCoinSettingStatements } from "../../settings/settings-mutations";
+import type { ParsedSetCommand } from "../types";
 import type { TelegramMiniAppOperation } from "@shared/lib/telegram-mini-app-contract";
 import { applyTelegramMiniAppMutation } from "../../mini-app/telegram-mini-app-mutations";
 import { D1_MAX_BOUND_PARAMETERS } from "../../../lib/d1-primitives";

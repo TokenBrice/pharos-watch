@@ -9,7 +9,7 @@ import {
   LIVE_RESERVE_QUEUE_HASH,
   SYNC_ORDERED_CONFIGURED_COINS,
 } from "./live-reserves/sync-queue-roster";
-import type { LiveReserveCohortGrading } from "../cron/sync-live-reserves-shared";
+import type { LiveReserveCohortGrading } from "./live-reserves/types";
 import { runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
 import { runVerifiedCas } from "./fenced-atomic-publish";
 import { logWorkerEvent } from "./structured-log";

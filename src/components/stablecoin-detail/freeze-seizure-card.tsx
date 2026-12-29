@@ -3,9 +3,9 @@
 import { Fragment, type ReactNode } from "react";
 import { Flame, Lock, LockOpen, ShieldQuestion, Snowflake, UserLock, type LucideIcon } from "lucide-react";
 import { MethodologyHint } from "@/components/methodology-hint";
-import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
-import { EvidenceModule, type EvidenceModuleVariant } from "@/components/stablecoin-detail/evidence-module";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
+import { EvidenceFooter } from "@/components/module-shell/evidence-footer";
+import { EvidenceModule, type EvidenceModuleVariant } from "@/components/module-shell/evidence-module";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
 import {
   RailArrow,
   RailStationChip,

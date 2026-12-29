@@ -1,7 +1,7 @@
 import { PAUSE_SENTINEL_TS } from "@shared/lib/telegram-delivery-policy";
 import { clearAlertSnooze, setSubscriberSnooze } from "../store/snooze";
 import { unixNow } from "../store/subscribers";
-import { cmdForChat } from "../webhook/telegram-webhook-messages";
+import { cmdForChat } from "../presentation/messages";
 import {
   callbackChatType,
   callbackUsername,

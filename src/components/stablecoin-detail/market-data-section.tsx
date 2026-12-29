@@ -4,13 +4,13 @@ import type { ReactNode } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { ChartBrush } from "@/components/chart-primitives/chart-brush";
 import { MarketDataChartSyncProvider, useMarketDataChartSync } from "@/components/chart-primitives/sync";
-import { StablecoinModuleTitle } from "@/components/stablecoin-detail/module-title";
+import { StablecoinModuleTitle } from "@/components/module-shell/module-title";
 import {
   DETAIL_MODULE_BODY_CLASS,
   DETAIL_MODULE_HEADER_CLASS,
   DETAIL_MODULE_SHELL_CLASS,
   DETAIL_MODULE_TITLE_CLASS,
-} from "@/components/stablecoin-detail/section-title-class";
+} from "@/components/module-shell/section-title-class";
 import { LazySection } from "@/components/lazy-section";
 import { McapChart } from "@/components/chart-primitives/mcap-chart";
 import { PegDeviationChart } from "@/components/chart-primitives/peg-deviation-chart";

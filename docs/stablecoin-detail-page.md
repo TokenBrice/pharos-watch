@@ -16,10 +16,10 @@ See also [Profile FAQ and structured data](./stablecoin-detail-seo-and-variants.
 
 - **Client entrypoint / compositor:** `src/app/stablecoin/[id]/client.tsx` delegates to `src/app/stablecoin/[id]/detail-content.tsx`, which composes the adjacent section-group modules under the same route
 - **Yield workbench.** `src/app/yield/coin/page.tsx` hosts the shared per-coin workbench at `/yield/coin/?id=<id>`.
-- **Primary hook:** `src/hooks/use-stablecoin-detail-view-model.ts`
+- **Primary hook:** `src/app/stablecoin/[id]/use-stablecoin-detail-view-model.ts`
 - **Pure view-model facade:** `src/lib/stablecoin-detail-view-model.ts`
 - **View-model owners:** `src/lib/stablecoin-detail-query-view-model.ts`, `src/lib/stablecoin-detail-hero-view-model.ts`, and `src/lib/stablecoin-detail-view-model-types.ts`
-- **Section components:** `src/components/stablecoin-detail/*`
+- **Section components:** `src/components/stablecoin-detail/*` (shared evidence/card shells live in `src/components/module-shell/*`)
 
 `StablecoinModuleTitle` prefixes each module label with the screen-reader-only symbol, so raw and hydrated headings read `{SYM} {module label}` (e.g. `USDT Reserves`). The visible muted `text-xs text-muted-foreground` logo and ticker start at `md`. On phones the page already identifies the coin. The unique label leads in `text-foreground font-semibold`. Outside the identity provider, labels stay generic. `ContractDeployments` looks up `coinId` in `CLIENT_TRACKED_META_BY_ID` to prefix both literal H2s, otherwise keeping `Contracts`. One in-flow card owns `#contracts`. The rail uses `data-anchor-twin="contracts"`.
 

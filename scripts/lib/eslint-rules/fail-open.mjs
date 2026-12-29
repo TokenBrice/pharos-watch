@@ -37,6 +37,7 @@ export const readRules = {
         || relPath.startsWith("shared/lib/");
       const isProseSurface =
         relPath.startsWith("worker/src/cron/daily-digest/")
+        || relPath.startsWith("worker/src/cron/digest/editorial/")
         || relPath.startsWith("worker/src/cron/telegram/")
         || relPath.startsWith("worker/src/telegram/");
       const sourceCode = context.sourceCode;

@@ -17,7 +17,7 @@ import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { BRIDGE_TIER_LABELS } from "@shared/lib/classification";
 import { buildStablecoinStaticMeta } from "@/lib/stablecoin-static-meta";
 import { makeReportCardsV9Response as v9Res, makeV9Card as v9 } from "@/test/fixtures/safety-score-v9";
-import { DISABLED_DETAIL_QUERY_CONTROLS } from "@/hooks/__tests__/use-stablecoin-detail-view-model.test-support";
+import { DISABLED_DETAIL_QUERY_CONTROLS } from "./use-stablecoin-detail-view-model.test-support";
 import failureScenarios from "@data/failure-scenarios.json";
 import { projectFailureScenarioPreview } from "@/components/stablecoin-detail/failure-scenario/scenario-preview";
 import type { StablecoinAiSummary } from "@shared/types/editorial";
@@ -29,7 +29,7 @@ const { nearVP, scrollspyMock, useNearMock, useVmMock } = vi.hoisted(() => ({
 
 vi.mock("./detail-lazy-sections", async () => createDetailLazySectionsMock());
 vi.mock("next/link", async () => createNextLinkMock());
-vi.mock("@/hooks/use-stablecoin-detail-view-model", () => createViewModelMock(useVmMock));
+vi.mock("./use-stablecoin-detail-view-model", () => createViewModelMock(useVmMock));
 vi.mock("@/hooks/use-near-viewport", () => ({ useNearViewport: useNearMock }));
 vi.mock("@/hooks/use-depeg-events", () => createDepegEventsMock());
 vi.mock("@/lib/logos", () => createLogosMock());

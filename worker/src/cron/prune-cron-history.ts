@@ -9,7 +9,7 @@ import {
   RETENTION_SMALL_DELETE_BATCH_LIMIT, RETENTION_SMALL_DELETE_RUN_LIMIT,
 } from "../lib/bounded-prune";
 import { SAFETY_SCORE_PUBLICATION_JOURNAL_RETENTION_SEC } from "../lib/safety-score-v9/publication-journal";
-import { RetentionGroupError, runRetentionPolicies, type CappedDeleteResult } from "./shared/capped-delete";
+import { RetentionGroupError, runRetentionPolicies, type CappedDeleteResult } from "../lib/capped-delete";
 
 /**
  * Stop starting new policies well inside the default five-minute task timeout

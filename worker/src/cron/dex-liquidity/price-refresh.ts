@@ -11,8 +11,8 @@ import { CG_ONCHAIN_MIN_RESERVE_USD, fetchCgPoolsByAddressesWithStatus, fetchCgP
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import type { SlotDeadline } from "../../lib/cron-timeouts";
 import type { PriceValidationReferences } from "../../lib/price-validation";
-import { parseCgPool } from "./coingecko-onchain-shared";
-import { evaluatePoolPriceCoherence } from "./pool-price-coherence";
+import { parseCgPool } from "../../lib/dex-market-primitives/coingecko-onchain-shared";
+import { evaluatePoolPriceCoherence } from "../../lib/dex-market-primitives/pool-price-coherence";
 import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
 import { applyPoolVolumeEligibility, buildDexPriceObservationsFromRetainedPools, filterRetainedPools, hasDexPricePrimaryReference, oldestPriceObservation, quarantineProtocolTvlOutliers } from "./scoring-helpers";
 import { suiCoinType } from "../../lib/dex-liquidity-pool-identity/sui-identity";

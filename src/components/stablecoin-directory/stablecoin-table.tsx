@@ -19,6 +19,7 @@ import { useWatchlist } from "@/hooks/use-watchlist";
 import { buildLiveCompareUrl } from "@/lib/compare-links";
 import type { StablecoinTableSortKey, StablecoinTableSourceGenerations } from "@/components/stablecoin-directory/stablecoin-table-logic";
 import { ColumnFitToggle } from "@/components/stablecoin-directory/stablecoin-table-columns";
+import { ColumnVisibilityDropdown } from "@/components/stablecoin-directory/stablecoin-table-column-visibility";
 import { useStablecoinTableColumns, useStablecoinTableRows } from "@/components/stablecoin-directory/stablecoin-table-model";
 import { StablecoinTableView, StablecoinOverviewSkeleton } from "@/components/stablecoin-directory/stablecoin-table-view";
 
@@ -144,16 +145,24 @@ export function StablecoinTable({
     />
   ) : null;
 
+  const columnVisibilityControl = (
+    <ColumnVisibilityDropdown
+      visibleColumns={columns.visibleColumns}
+      setVisibleColumns={columns.setVisibleColumns}
+      resetColumns={columns.resetColumns}
+      defaultColumns={columns.deviceDefault}
+      hiddenByFit={columns.hiddenByFit}
+      onShowAllColumns={columns.hiddenByFit.length > 0 ? () => columns.setFitToWidth(false) : undefined}
+      triggerClassName={isFigmaOverview ? "h-11 w-auto rounded-md px-2.5 sm:h-8 sm:px-3" : undefined}
+      compactOnMobile={isFigmaOverview}
+    />
+  );
+
   const tableToolbar = (
     <TableToolbar
       density={columns.density}
       onDensityChange={columns.setDensity}
-      visibleColumns={columns.visibleColumns}
-      onVisibleColumnsChange={columns.setVisibleColumns}
-      onResetColumns={columns.resetColumns}
-      defaultColumns={columns.deviceDefault}
-      hiddenByFit={columns.hiddenByFit}
-      onShowAllColumns={columns.hiddenByFit.length > 0 ? () => columns.setFitToWidth(false) : undefined}
+      columnVisibilityControl={columnVisibilityControl}
       onExport={rows.handleCsvExport}
       exportDisabled={rows.displayed.length === 0}
       additionalActions={

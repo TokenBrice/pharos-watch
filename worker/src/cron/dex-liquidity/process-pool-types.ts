@@ -14,7 +14,7 @@ import type {
 import type {
   UniswapV4ExecutionCandidate,
   UniV3ExecutionCandidate,
-} from "../measured-execution/candidate-types";
+} from "../../lib/dex-market-primitives/candidate-types";
 import type { PricingOnlyCapture } from "../measured-execution/inventory";
 
 export { POOL_REJECTION_POOL_ID_LIMIT } from "./pool-rejection-types";

@@ -16,16 +16,15 @@ import { timingSafeCompare } from "../../lib/auth";
 import { executeAtomicBatch } from "../../lib/db";
 import { bytesToHex } from "../../lib/hash";
 import type { StablecoinsCacheLoadResult } from "../../lib/stablecoins-cache";
-import { isSubscribableCoin } from "../store/subscription-eligibility";
+import { isSubscribableCoin } from "../common/eligibility";
 import {
   computeDirectStateFingerprint,
   emptyWatchlistDirectState,
   packWatchlistDirectState,
   WATCHLIST_REGISTRY_VERSION,
   type StoredDirectFingerprintRow,
-  type WatchlistDirectState,
-  type WatchlistState,
 } from "./watchlist-state";
+import type { WatchlistDirectState, WatchlistState } from "../store/types";
 import type { TelegramMiniAppAuthContext } from "./mini-app-auth";
 import {
   TELEGRAM_PRESET_LABEL_BY_ID,

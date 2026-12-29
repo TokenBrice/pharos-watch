@@ -5,7 +5,7 @@
  * The codec encodes only non-default fields; null is expressed as a missing key.
  *
  * The transition function is pure. The URL-backed React adapter lives in
- * `src/hooks/use-selector-state.ts`.
+ * `src/app/screener/picker/use-selector-state.ts`.
  */
 
 import {

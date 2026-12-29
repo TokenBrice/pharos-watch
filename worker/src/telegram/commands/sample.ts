@@ -1,7 +1,7 @@
 import { loadFollowState } from "../store/follow-state";
-import { isGroupChatType } from "../webhook/telegram-webhook-auth";
-import { buildManageAlertsKeyboard, followsNothing } from "../webhook/telegram-webhook-messages";
-import { buildOnboardingKeyboard, buildSampleAlertMessage } from "../webhook/telegram-webhook-setup";
+import { isGroupChatType } from "../common/chat";
+import { buildManageAlertsKeyboard, followsNothing } from "../presentation/messages";
+import { buildOnboardingKeyboard, buildSampleAlertMessage } from "../settings/setup";
 import type { WebhookCommandHandler } from "./context";
 
 /**

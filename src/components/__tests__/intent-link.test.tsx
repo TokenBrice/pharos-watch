@@ -11,7 +11,7 @@ import { RouteSeeAlsoFooter } from "../route-see-also-footer";
 import { SeeAlsoFooter } from "../see-also-footer";
 import { SEE_ALSO_GRAPH } from "@/lib/see-also-graph";
 import { ShortcutsSection } from "@/components/homepage/shortcuts-section";
-import { DEFAULT_SHORTCUT_HREFS } from "@/hooks/use-shortcuts";
+import { DEFAULT_SHORTCUT_HREFS } from "@/components/homepage/use-shortcuts";
 import { guessRoute } from "@/lib/route-guess";
 
 const { pathnameMock, searchMock } = vi.hoisted(() => ({

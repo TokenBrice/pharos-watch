@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { MethodologyHint } from "@/components/methodology-hint";
-import { EvidenceFooter } from "./evidence-footer";
-import { EvidenceModule, type EvidenceModuleVariant } from "./evidence-module";
-import { ScorePill } from "./score-pill";
+import { EvidenceFooter } from "@/components/module-shell/evidence-footer";
+import { EvidenceModule, type EvidenceModuleVariant } from "@/components/module-shell/evidence-module";
+import { ScorePill } from "@/components/module-shell/score-pill";
 import { redemptionRouteId } from "@shared/lib/redemption-route-identity";
 import {
   REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS,

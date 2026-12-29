@@ -2,10 +2,11 @@ import {
   classifyTelegramStartSource,
   recordTelegramUsageEvent,
 } from "../store/usage-analytics";
-import { parseStartPayload } from "../webhook/telegram-webhook-parsing";
-import { sendOnboarding } from "../webhook/telegram-webhook-setup";
-import { isGroupAdminActor, isGroupChatType } from "../webhook/telegram-webhook-auth";
-import { buildManageAlertsKeyboard } from "../webhook/telegram-webhook-messages";
+import { parseStartPayload } from "../common/parsing";
+import { sendOnboarding } from "../settings/setup";
+import { isGroupAdminActor } from "../ops/group-admin";
+import { isGroupChatType } from "../common/chat";
+import { buildManageAlertsKeyboard } from "../presentation/messages";
 import { TELEGRAM_BOT_URL } from "@shared/lib/telegram-bot-registration";
 import type { WebhookCommandHandler } from "./context";
 import { handleSubscribe } from "./subscribe";

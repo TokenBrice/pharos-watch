@@ -10,7 +10,7 @@ import {
   isDepegStepValue,
   type TelegramDepegStepBps,
 } from "@shared/lib/telegram-alert-vocabulary";
-import { TELEGRAM_SUBSCRIBABLE_STABLECOINS } from "../store/subscription-eligibility";
+import { TELEGRAM_SUBSCRIBABLE_STABLECOINS } from "./eligibility";
 import { isTelegramReservedTargetToken } from "@shared/lib/telegram-command-vocabulary";
 import { TELEGRAM_LAUNCH_RETIRED_MESSAGE } from "@shared/lib/telegram-alert-families";
 

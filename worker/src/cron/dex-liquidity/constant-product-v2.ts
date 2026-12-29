@@ -28,7 +28,7 @@ import {
   captureBatches, evmCodeHashFailure, runPinnedBlockCapture,
 } from "../../lib/evm-multicall-capture";
 import { decodeAddressResult as decodeEvmAddressResult } from "../../lib/evm-abi-codec";
-import { buildPoolFingerprint } from "./pool-normalization";
+import { buildPoolFingerprint } from "../../lib/dex-market-primitives/pool-normalization";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { resolveUniqueTrackedTokenIndex } from "./scoring-helpers";
 import type { EvmV2ExecutionCandidate, SourcePoolGraph, PoolEntry, SymbolLookups } from "./types";

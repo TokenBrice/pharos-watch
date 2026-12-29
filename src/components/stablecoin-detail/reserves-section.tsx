@@ -12,10 +12,10 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { EvidenceFooter, FooterStamp, type EvidenceFooterSource } from "@/components/stablecoin-detail/evidence-footer";
-import { EvidenceModule, type EvidenceModuleVariant } from "@/components/stablecoin-detail/evidence-module";
-import { FactGrid, type FactGridItem } from "@/components/stablecoin-detail/fact-grid";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
+import { EvidenceFooter, FooterStamp, type EvidenceFooterSource } from "@/components/module-shell/evidence-footer";
+import { EvidenceModule, type EvidenceModuleVariant } from "@/components/module-shell/evidence-module";
+import { FactGrid, type FactGridItem } from "@/components/module-shell/fact-grid";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
 import {
   buildReserveCompositionNote,
   buildReserveFeedStatus,
@@ -31,7 +31,7 @@ import {
   type ReserveCompositionSlice,
   type ReserveFeedStatusModel,
 } from "@/components/stablecoin-detail/reserve-presentation";
-import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
+import { SECTION_SCROLL_MT } from "@/components/module-shell/section-title-class";
 import { deriveVerdictLine } from "@/components/stablecoin-detail/verdict-line";
 import { revealAnchorId } from "@/lib/anchor-reveal";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";

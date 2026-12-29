@@ -6,7 +6,7 @@ import { getVariantAccessibleLabel } from "@shared/lib/variant-display";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import type { StablecoinClientMeta } from "@shared/lib/stablecoins/client-registry";
 import type { VariantKind } from "@shared/types/stablecoin-taxonomy";
-import { DETAIL_MODULE_TITLE_CLASS } from "@/components/stablecoin-detail/section-title-class";
+import { DETAIL_MODULE_TITLE_CLASS } from "@/components/module-shell/section-title-class";
 import { DependencyRow, ListedDependencyIdsContext } from "./collateral-usage-section";
 
 interface UnderlyingAssetCardProps {

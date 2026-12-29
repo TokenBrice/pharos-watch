@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
-import { buildPoolFingerprint } from "../../dex-liquidity/pool-normalization";
+import { buildPoolFingerprint } from "../../../lib/dex-market-primitives/pool-normalization";
 import { buildMeasuredPoolDirectionKey as directionKey } from "../inventory";
 import {
   buildDexMeasuredTargetFingerprintIndex,

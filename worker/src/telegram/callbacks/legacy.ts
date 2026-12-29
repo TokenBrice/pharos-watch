@@ -1,4 +1,4 @@
-import { cmdForChat } from "../webhook/telegram-webhook-messages";
+import { cmdForChat } from "../presentation/messages";
 import { callbackChatType, type CallbackHandler } from "./_shared";
 
 /**

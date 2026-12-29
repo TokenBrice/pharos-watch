@@ -12,7 +12,7 @@ import { formatNoticeDeadline, NoticeBody } from "@/components/coin-notice";
 import { CoinStateChip } from "@/components/coin-state-chip";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { SectionErrorBoundary } from "@/components/section-error-boundary";
-import { useChainProfileData } from "@/hooks/use-chain-profile-data";
+import { useChainProfileData } from "./use-chain-profile-data";
 import { useCoinStates } from "@/hooks/use-coin-states";
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import { useUtcDayNowMs } from "@/hooks/use-utc-day-clock";

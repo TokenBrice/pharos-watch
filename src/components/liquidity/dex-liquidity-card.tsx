@@ -2,13 +2,13 @@
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { StablecoinModuleTitle } from "@/components/stablecoin-detail/module-title";
+import { StablecoinModuleTitle } from "@/components/module-shell/module-title";
 import {
   DETAIL_MODULE_BODY_CLASS,
   DETAIL_MODULE_HEADER_CLASS,
   DETAIL_MODULE_SHELL_CLASS,
   DETAIL_MODULE_TITLE_CLASS,
-} from "@/components/stablecoin-detail/section-title-class";
+} from "@/components/module-shell/section-title-class";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDexLiquidityCoin } from "@/hooks/api-hooks";
 import type { DexLiquidityData } from "@shared/types/dex-liquidity";
@@ -25,9 +25,9 @@ import {
 } from "@/components/liquidity/dex-liquidity-card-model";
 import { prettifyProtocol } from "@/lib/dex-display-constants";
 import { MethodologyLabel } from "@/components/methodology-hint";
-import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
-import { ModuleDisclosure } from "@/components/stablecoin-detail/module-disclosure";
-import { ScorePill } from "@/components/stablecoin-detail/score-pill";
+import { EvidenceFooter } from "@/components/module-shell/evidence-footer";
+import { ModuleDisclosure } from "@/components/module-shell/module-disclosure";
+import { ScorePill } from "@/components/module-shell/score-pill";
 import { ScoreBadgeWrapper } from "@/components/score-badge-wrapper";
 import {
   ChainBar,

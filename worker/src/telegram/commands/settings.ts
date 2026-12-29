@@ -1,10 +1,10 @@
 import { loadFollowState } from "../store/follow-state";
 import { formatCoinPayload } from "@shared/lib/telegram-mini-app-payloads";
-import { escapeHtml } from "../delivery/telegram";
+import { escapeHtml } from "../common/html";
 import { buildTelegramMiniAppUrl } from "../common/mini-app-url";
 import { resolveTicker } from "../common/alerts-parser";
 import { TELEGRAM_PRESET_LABEL_BY_ID } from "../common/presets";
-import { isSubscribableCoin } from "../store/subscription-eligibility";
+import { isSubscribableCoin } from "../common/eligibility";
 import { unixNow } from "../store/subscribers";
 import { loadSubscriptionsByIds } from "../store/subscriptions";
 import {
@@ -16,8 +16,8 @@ import {
   describeFollows,
   describeSubscriptionSettings,
   followsNothing,
-} from "../webhook/telegram-webhook-messages";
-import { handleSettingsCommand } from "../webhook/telegram-webhook-settings";
+} from "../presentation/messages";
+import { handleSettingsCommand } from "../settings/settings";
 import type { WebhookCommandHandler } from "./context";
 
 const MAX_PRIVATE_SETTINGS_DISAMBIGUATION = 8;

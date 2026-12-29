@@ -53,7 +53,9 @@ export function changedCronJobs(files: readonly string[]) {
   // Shared cron modules whose names differ from their importing entrypoints.
   const owners = new Set<string>();
   for (const file of files) {
-    if (file.startsWith("worker/src/cron/tbill-sources/")) owners.add("fetch-tbill-rate");
+    if (file.startsWith("worker/src/cron/tbill-sources/") || file.startsWith("worker/src/lib/tbill-sources/")) {
+      owners.add("fetch-tbill-rate");
+    }
     if (file === "worker/src/cron/reserve-adapter-runner.ts") {
       owners.add("sync-live-reserves");
       owners.add("reserve-recovery");

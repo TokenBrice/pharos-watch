@@ -18,7 +18,7 @@ import {
 } from "./reserve-adapter.test-support";
 import { morphoRateLimitCacheKey, persistMorphoRateLimitBackoff } from "../../../lib/morpho-rate-limit";
 import type { RedemptionCapacityTelemetry } from "../erc4626/capacity-observation";
-import { DEPLOYED_EXPOSURE_MAX_AGE_SEC } from "../erc4626-single-asset";
+import { DEPLOYED_EXPOSURE_MAX_AGE_SEC } from "../../../lib/live-reserves/deployed-exposure";
 import { rpowRay } from "../erc4626/capacity-stusds";
 import {
   finalizeErc4626RedemptionCapacity, projectErc4626RedemptionMetadata, projectErc4626RedemptionTelemetry,

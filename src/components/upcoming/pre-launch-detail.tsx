@@ -5,9 +5,9 @@ import { PreLaunchIdentityHeader, PreLaunchChipRail } from "@/components/upcomin
 import { LaunchPathModule, LaunchQuickAnswers, ActivityModule } from "@/components/upcoming/pre-launch-evidence";
 import { FeaturedCoverage } from "@/components/upcoming/pre-launch-featured-coverage";
 import { PlannedProfileCard, RelatedCard } from "@/components/upcoming/pre-launch-profile";
-import { EvidenceStateStrip } from "@/components/stablecoin-detail/evidence-module";
+import { EvidenceStateStrip } from "@/components/module-shell/evidence-module";
 import { KeyLinksCard } from "@/components/stablecoin-detail/key-links-card";
-import { StablecoinDetailIdentityProvider } from "@/components/stablecoin-detail/module-title";
+import { StablecoinDetailIdentityProvider } from "@/components/module-shell/module-title";
 import { SameTickerStablecoins } from "@/components/stablecoin-detail/same-ticker-stablecoins";
 import { isLaunchedAwaitingData } from "@/lib/pre-launch";
 import { CHAIN_META } from "@shared/types/chain-identity";

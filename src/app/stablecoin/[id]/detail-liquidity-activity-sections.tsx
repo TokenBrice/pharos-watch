@@ -7,7 +7,7 @@ import { LazySection } from "@/components/lazy-section";
 import { SectionErrorBoundary } from "@/components/section-error-boundary";
 import type { DetailSharedModules } from "./detail-shared-modules";
 import { PriceTransparencyCard } from "@/components/stablecoin-detail/price-transparency-card";
-import { SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
+import { SECTION_SCROLL_MT } from "@/components/module-shell/section-title-class";
 import { SectionBanner } from "@/components/stablecoin-detail/section-banner";
 import type { ReadyDetailViewModel } from "@/lib/stablecoin-detail-view-model-types";
 import type { TimeRangeOption } from "@/hooks/use-time-range-filter";

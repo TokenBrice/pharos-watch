@@ -1,7 +1,7 @@
 import { USER_AGENT } from "../../lib/constants";
 import { cancelUnsuccessfulResponseBodyQuietly } from "../../lib/response-body";
 import { rethrowIfAborted, yieldToEventLoop } from "../../lib/abort";
-import { readDexApiJson } from "./direct-api-json";
+import { readDexApiJson } from "../../lib/dex-market-primitives/direct-api-json";
 import {
   DIRECT_API_DEFAULT_MAX_PAGES,
   DIRECT_API_DEFAULT_MAX_RESPONSE_BYTES,

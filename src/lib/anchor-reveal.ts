@@ -1,5 +1,3 @@
-import { expandEvidenceModuleFor } from "@/components/stablecoin-detail/evidence-module";
-
 /**
  * Detail-page modules hide part of their content until asked: below `md` an
  * `EvidenceModule` tile folds to its header, and every module folds its
@@ -11,6 +9,35 @@ import { expandEvidenceModuleFor } from "@/components/stablecoin-detail/evidence
  * Opened disclosures stay open (owner decision 2026-08-08): navigation is a
  * statement of intent, and auto-reclosing would fight the user.
  */
+/**
+ * DOM contract shared with `EvidenceModule` (`src/components/module-shell/evidence-module.tsx`):
+ *
+ * - Every `EvidenceModule` root is a `<section data-evidence-module="<layout>">`.
+ * - A module that can fold below `md` also carries `data-expanded="true|false"`.
+ *   The collapsed body is hidden by CSS keyed on that attribute (below `md`
+ *   only), so flipping it reveals the body synchronously, before React
+ *   re-renders. Modules that never fold carry no `data-expanded`.
+ */
+export const EVIDENCE_MODULE_EXPAND_EVENT = "pharos:evidence-module-expand";
+const EVIDENCE_MODULE_SELECTOR = "[data-evidence-module]";
+const EVIDENCE_MODULE_EXPANDED_ATTRIBUTE = "data-expanded";
+
+/**
+ * Expands the `EvidenceModule` that contains `target` (or is `target`). Call it
+ * before scrolling to a hash target: below `md` the module may be folded, and
+ * a target inside a `display: none` body has no position to scroll to.
+ *
+ * The reveal is synchronous (attribute flip); the event then syncs the
+ * component's own state so its toggle keeps telling the truth. A no-op for
+ * targets outside any module and for modules that never fold.
+ */
+export function expandEvidenceModuleFor(target: HTMLElement | null): void {
+  const root = target?.closest<HTMLElement>(EVIDENCE_MODULE_SELECTOR);
+  if (!root || root.getAttribute(EVIDENCE_MODULE_EXPANDED_ATTRIBUTE) !== "false") return;
+  root.setAttribute(EVIDENCE_MODULE_EXPANDED_ATTRIBUTE, "true");
+  root.dispatchEvent(new Event(EVIDENCE_MODULE_EXPAND_EVENT));
+}
+
 /** Dispatched on a hidden `[data-tab-panel]` that holds a hash target; its tab group selects it synchronously. */
 export const TAB_PANEL_REVEAL_EVENT = "pharos:tab-panel-reveal";
 export const HISTORY_PANEL_ANCHORS = { grade: "grade-history", depeg: "depeg-history", ddr: "ddr-track-record" };

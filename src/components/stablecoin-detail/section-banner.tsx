@@ -3,7 +3,7 @@
 import type { LucideIcon } from "lucide-react";
 import { copyText } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
-import { DETAIL_SECTION_TITLE_CLASS, SECTION_SCROLL_MT } from "./section-title-class";
+import { DETAIL_SECTION_TITLE_CLASS, SECTION_SCROLL_MT } from "@/components/module-shell/section-title-class";
 
 interface SectionBannerProps {
   id: string;

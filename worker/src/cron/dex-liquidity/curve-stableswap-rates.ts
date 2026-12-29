@@ -45,7 +45,7 @@ import {
   runPinnedBlockCapture,
 } from "../../lib/evm-multicall-capture";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
-import { retainedPoolVolumeSanityRejection } from "./pool-volume-sanity";
+import { retainedPoolVolumeSanityRejection } from "../../lib/dex-market-primitives/pool-volume-sanity";
 import { readDexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
 import {
   classifyPoolCurveNavIntegrityFailure,

@@ -74,6 +74,7 @@ describe("static guard manifest", () => {
     ["scripts/lib/safety-score-v9-any.ts", "script-entrypoints safety-score-v9-data"],
     ["shared/types/loan-collateral-exposure.ts", "runtime-reachability architecture-boundaries entity-registry review-registry-wiring"],
     ["shared/lib/chains/l2beat-audit.ts", "provider-resilience fetch-body-timeouts runtime-reachability architecture-boundaries dependency-review-gaps review-registry-wiring d1-write-fencing"],
+    ["worker/scripts/relay-bcb-selic.ts", "architecture-boundaries script-entrypoints"],
   ])("retains the previous checks for %s", (file, expected) => {
     const selected = selectPrStructuralChecks([file]).map(({ name }) => name);
     expect(selected).toEqual(expect.arrayContaining(expected.split(" ").map((id) => `check:${id}`)));

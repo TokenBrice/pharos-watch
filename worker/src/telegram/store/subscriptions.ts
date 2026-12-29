@@ -23,7 +23,7 @@ import type { ResolvedCoin } from "../common/alerts-parser";
 import type {
   ParsedSetCommand,
   SubscriptionRow,
-} from "../webhook/telegram-webhook-shared";
+} from "./types";
 import {
   prepareUpsertSubscriberRow,
   preparePreferenceGenerationBump,
@@ -34,7 +34,7 @@ import {
 import {
   appendTelegramOperationStatements,
   type TelegramOperationBatchOptions,
-} from "../delivery/operation-batch";
+} from "./operation-batch";
 
 
 export interface BuiltSubscriptionUpsert {

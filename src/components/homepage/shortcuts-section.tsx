@@ -6,7 +6,7 @@ import { ArrowUpRight, Check, ChevronLeft, ChevronRight, Pencil, Plus, RotateCcw
 
 import { Button } from "@/components/ui/button";
 import { NAV_ITEMS, type NavItem } from "@/lib/nav-config";
-import { DEFAULT_SHORTCUT_HREFS, useShortcuts } from "@/hooks/use-shortcuts";
+import { DEFAULT_SHORTCUT_HREFS, useShortcuts } from "./use-shortcuts";
 import { cn } from "@/lib/utils";
 
 const NAV_BY_HREF = new Map<string, NavItem>(NAV_ITEMS.map((item) => [item.href, item]));

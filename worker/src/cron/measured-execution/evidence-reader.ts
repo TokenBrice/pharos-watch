@@ -1,10 +1,10 @@
+import type { LoadedDexMeasuredQuote, LoadedDexMeasuredQuoteEvidence } from "../../lib/dex-market-primitives/measured-quote";
 import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import {
   DEX_MEASURED_FRESHNESS_MAX_SEC,
   DexMeasuredExecutionProfileSchema,
   DexMeasuredExecutionTargetSchema,
   getDexMeasuredExecutionFreshnessMaxSec,
-  type DexMeasuredExecutionObservationHistory,
   type DexMeasuredExecutionProfile,
   type DexMeasuredExecutionTarget,
 } from "@shared/types/measured-execution";
@@ -45,33 +45,6 @@ function getDexMeasuredHistoryFreshnessSec(): number {
   return getDexMeasuredExecutionFreshnessMaxSec();
 }
 
-interface DexMeasuredQuoteEvidenceEntry {
-  quotedTarget: DexMeasuredExecutionTarget;
-  status: "measured" | "failed";
-  failureReason: string | null;
-  profile: DexMeasuredExecutionProfile | null;
-  /** Scoring-only lazy form; validated once on read and materialized per consumer target. */
-  deferredProfileJson?: string;
-  quoteGenerationId: string;
-  targetGenerationId: string;
-  resolution: "latest" | "last-known-good";
-  latestFailureReason: string | null;
-  observationHistory?: DexMeasuredExecutionObservationHistory;
-}
-
-export interface LoadedDexMeasuredQuoteEvidence {
-  quoteGenerationId: string;
-  targetGenerationId: string;
-  publishedAt: number;
-  byTargetId: Map<string, DexMeasuredQuoteEvidenceEntry>;
-  /**
-   * Per-coin (`stablecoinId -> (canonicalPoolKey -> failureReason)`) deterministic
-   * failures from in-window superseded quote generations whose pool had no strictly
-   * newer measured quote (e.g. target omitted or operationally failed in the latest cohort).
-   */
-  historicalDeterministicFailuresByStablecoin?: Map<string, Map<string, string>>;
-}
-
 const OPERATIONAL_DEX_MEASURED_FAILURE_REASONS = new Set([
   "admission-coin-group-oversized",
   "block-number-unavailable",
@@ -102,7 +75,7 @@ export function isOperationalDexMeasuredFailure(reason: string | null | undefine
 }
 
 export function materializeDexMeasuredQuoteProfile(
-  entry: DexMeasuredQuoteEvidenceEntry,
+  entry: LoadedDexMeasuredQuote,
 ): DexMeasuredExecutionProfile | null {
   if (entry.profile) return entry.profile;
   if (!entry.deferredProfileJson) return null;
@@ -176,7 +149,7 @@ function validateEvmMeasuredQuoteOutcome(input: {
   quoteGenerationId: string;
   targetGenerationId: string;
   deferProfiles?: boolean;
-}): Pick<DexMeasuredQuoteEvidenceEntry, "quotedTarget" | "status" | "failureReason" | "profile" | "deferredProfileJson"> {
+}): Pick<LoadedDexMeasuredQuote, "quotedTarget" | "status" | "failureReason" | "profile" | "deferredProfileJson"> {
   const { quotedTarget, record } = input;
   if (record == null) {
     return {
@@ -232,7 +205,7 @@ async function loadCurrentEvmMeasuredQuoteEvidenceCohorts(input: {
   quoteGenerationId: string;
   targetGenerationId: string;
   publishedAt: number;
-  byTargetId: Map<string, Pick<DexMeasuredQuoteEvidenceEntry, "quotedTarget" | "status" | "failureReason" | "profile" | "deferredProfileJson">>;
+  byTargetId: Map<string, Pick<LoadedDexMeasuredQuote, "quotedTarget" | "status" | "failureReason" | "profile" | "deferredProfileJson">>;
 }> {
   const bytesByCoin = new Map<string, number>();
   const targetCoinSet = new Set<string>();
@@ -314,7 +287,7 @@ async function loadCurrentEvmMeasuredQuoteEvidenceCohorts(input: {
   const seenTargetIds = new Set<string>();
   const rawByTargetId = new Map<
     string,
-    Pick<DexMeasuredQuoteEvidenceEntry, "quotedTarget" | "status" | "failureReason" | "profile" | "deferredProfileJson">
+    Pick<LoadedDexMeasuredQuote, "quotedTarget" | "status" | "failureReason" | "profile" | "deferredProfileJson">
   >();
   let persistedRowsSeen = 0;
   let omittedRowsSeen = 0;
@@ -454,7 +427,7 @@ async function loadCurrentEvmMeasuredQuoteEvidenceCohorts(input: {
 
   const byTargetId = new Map<
     string,
-    Pick<DexMeasuredQuoteEvidenceEntry, "quotedTarget" | "status" | "failureReason" | "profile" | "deferredProfileJson">
+    Pick<LoadedDexMeasuredQuote, "quotedTarget" | "status" | "failureReason" | "profile" | "deferredProfileJson">
   >();
   for (const targetId of [...rawByTargetId.keys()].sort(compareMeasuredKey)) {
     byTargetId.set(targetId, rawByTargetId.get(targetId)!);
@@ -480,7 +453,7 @@ async function loadCurrentEvmMeasuredQuoteEvidence(input: {
   quoteGenerationId: string;
   targetGenerationId: string;
   publishedAt: number;
-  byTargetId: Map<string, Pick<DexMeasuredQuoteEvidenceEntry, "quotedTarget" | "status" | "failureReason" | "profile" | "deferredProfileJson">>;
+  byTargetId: Map<string, Pick<LoadedDexMeasuredQuote, "quotedTarget" | "status" | "failureReason" | "profile" | "deferredProfileJson">>;
 } | null> {
   const generation = input.publishedAtCeilingSec === undefined
     ? await latestPublishedGeneration(input.db, input.quoteSurface, input.signal)
@@ -618,7 +591,7 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
     targetGenerationId,
     publishedAt: latestPublishedAt,
   } = currentEvidence;
-  const byTargetId = new Map<string, DexMeasuredQuoteEvidenceEntry>();
+  const byTargetId = new Map<string, LoadedDexMeasuredQuote>();
   const historyCyclesByTargetId = new Map<string, DexMeasuredExecutionHistoryCycle[]>();
   const currentProfileJsonByTargetId = new Map<string, string>();
   const historyFinalizedTargetIds = new Set<string>();

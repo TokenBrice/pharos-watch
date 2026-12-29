@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { ExternalLink, BookOpen, Play } from "lucide-react";
 import type { FeaturedContent } from "@shared/types/stablecoin-meta-primitives";
 import { PreLaunchTweetEmbed } from "@/components/upcoming/pre-launch-tweet-embed";
-import { DetailSectionTitle } from "@/components/stablecoin-detail/section-title";
+import { DetailSectionTitle } from "@/components/module-shell/section-title";
 
 function ContentTypeIcon({ type }: { type: FeaturedContent["type"] }) {
   const cls = "h-3.5 w-3.5";
