@@ -1,6 +1,6 @@
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../live-reserve-policy";
 import { emptyReserveCompositionOverview, ReserveContinuationExecutionStatusSchema } from "@shared/types/live-reserves";
-import { getLiveReserveAdapterDefinition, parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
+import { getErc4626MorphoLiquiditySource, getLiveReserveAdapterMetadata } from "@shared/lib/live-reserve-adapter-metadata";
 import { STATUS_RESERVE_COHORT_SLO } from "@shared/lib/status-thresholds";
 import { LIVE_RESERVE_STRUCTURAL_SCORE_INELIGIBLE_WARNING_CODES } from "@shared/lib/live-reserve-reliability";
 import { percentileNearestRank } from "@shared/lib/stats";
@@ -208,7 +208,7 @@ function countCoinsByStatus(
       && isPersistentlyStaleIndependentStatus(syncState)
       && now - syncState.lastSuccessAt > PERSISTENTLY_STALE_INDEPENDENT_THRESHOLD_SEC
     ) {
-      const adapterDef = getLiveReserveAdapterDefinition(coin.liveReservesConfig.adapter);
+      const adapterDef = getLiveReserveAdapterMetadata(coin.liveReservesConfig.adapter);
       if (adapterDef?.evidenceClass === "independent") {
         persistentlyStaleIndependentCoins.push({
           stablecoinId: coin.id,
@@ -488,7 +488,7 @@ export async function loadPublishedReserveScoringEvidence(
   for (const coin of getConfiguredLiveReserveCoins()) {
     if (!scopedIds.has(coin.id)) continue;
     const config = coin.liveReservesConfig;
-    const adapter = getLiveReserveAdapterDefinition(config.adapter);
+    const adapter = getLiveReserveAdapterMetadata(config.adapter);
     if (adapter?.evidenceClass !== "independent") continue;
     const syncState = syncById.get(coin.id) ?? null;
     const row = compositionById.get(coin.id);
@@ -540,8 +540,8 @@ async function loadFreshAuthoritativeReserveSnapshots(
       const { lenderBookObservation, lenderBookLatestAttemptFailure } = record.metadata;
       if (lenderBookObservation?.status !== "ok" || config.adapter !== "erc4626-single-asset" ||
           record.source !== config.adapter || admission.reasons.length !== 1 || admission.reasons[0] !== "degraded-snapshot") continue;
-      const source = parseLiveReserveAdapterParams(config.adapter, config.params).redemptionLiquidity?.source;
-      if (source !== "morpho-vault-v1" && source !== "morpho-vault-v2") continue;
+      const source = getErc4626MorphoLiquiditySource(config.params);
+      if (source === null) continue;
       const warnings = record.warnings.filter(warning =>
         warning.effect !== "degraded" || (warning.code !== `${source}-rate-limited` && warning.code !== `${source}-cooldown-skipped`));
       if (warnings.length === record.warnings.length || !evaluateLiveReserveAdmission(

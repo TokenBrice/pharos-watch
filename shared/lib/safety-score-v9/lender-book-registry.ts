@@ -2,7 +2,7 @@ import { canonicalEvmAddress } from "../evm-address";
 import { sha256Hex } from "../sha256";
 import { stableJsonStringifyV1 } from "../stable-json";
 import { isRecord } from "../type-guards";
-import { parseLiveReserveAdapterParams } from "../live-reserve-adapters";
+import { getErc4626MorphoLiquiditySource } from "../live-reserve-adapter-metadata";
 import type { LiveReservesConfig } from "../../types/live-reserves";
 import {
   LenderBookObservationSchema,
@@ -18,8 +18,7 @@ type ObservationPayload =
 /** The existing direct Morpho reader, not a named asset cohort, establishes applicability. */
 export function supportsLenderBookObservation(config: Pick<LiveReservesConfig, "adapter" | "params"> | undefined): boolean {
   if (config?.adapter !== "erc4626-single-asset") return false;
-  const source = parseLiveReserveAdapterParams("erc4626-single-asset", config.params).redemptionLiquidity?.source;
-  return source === "morpho-vault-v1" || source === "morpho-vault-v2";
+  return getErc4626MorphoLiquiditySource(config.params) !== null;
 }
 
 export function resolveLenderTokenIds(

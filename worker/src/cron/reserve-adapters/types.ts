@@ -1,7 +1,7 @@
 import type { RedemptionHoldLimits } from "../../lib/redemption-backstop/reserve-reading";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReserveAdapterDescriptor } from "@shared/types/live-reserve-adapter-declarations";
+import type { LiveReserveAdapterMetadata } from "@shared/types/live-reserve-core";
 import type {
   LiveReserveAdapterKey,
   LiveReserveSnapshotMetadata,
@@ -72,7 +72,7 @@ export type AdapterFn = (
  * the declaration gains them.
  */
 export type ReserveAdapterDefinition = Pick<
-  LiveReserveAdapterDescriptor,
+  LiveReserveAdapterMetadata,
   "sourceModel" | "evidenceClass" | "sharedSourceMode" | "redemptionTelemetry" | "validation"
 > & {
   key: LiveReserveAdapterKey;

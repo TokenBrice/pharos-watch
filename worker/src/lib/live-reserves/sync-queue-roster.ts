@@ -3,7 +3,7 @@ import {
   hasWorkerLiveReserves,
   type WorkerLiveReserveStablecoinMeta,
 } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapter-descriptors";
+import { LIVE_RESERVE_ADAPTER_METADATA } from "@shared/lib/live-reserve-adapter-metadata";
 import type { LiveReserveEvidenceClass } from "@shared/types/live-reserves";
 import { fnv1aHash } from "../hash";
 
@@ -36,7 +36,7 @@ export function orderConfiguredCoinsForSync(
   const groupAnchorIndexes = new Map<string, number>();
   const entries = configuredCoins.map((coin, index) => {
     const config = coin.liveReservesConfig!;
-    const definition = LIVE_RESERVE_ADAPTER_DEFINITIONS[config.adapter];
+    const definition = LIVE_RESERVE_ADAPTER_METADATA[config.adapter];
     const groupKey = definition.sharedSourceMode === "source-invariant"
       ? `adapter:${config.adapter}`
       : `coin:${coin.id}`;

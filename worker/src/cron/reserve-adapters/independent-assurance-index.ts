@@ -1,5 +1,5 @@
 import type { IndependentAssuranceManifest } from "@shared/lib/independent-assurance";
-import { getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
+import { getLiveReserveAdapterMetadata } from "@shared/lib/live-reserve-adapter-metadata";
 
 // Bound both HTML anchor parsing and JSON discovery below the transport limit.
 export const MAX_REPORT_INDEX_BYTES = 1024 * 1024;
@@ -22,7 +22,7 @@ export function reportEvidenceMode(manifest: IndependentAssuranceManifest): Excl
 }
 
 export function assertReportEvidence(adapter: string, mode: EvidenceMode): void {
-  const descriptor = getLiveReserveAdapterDefinition(adapter);
+  const descriptor = getLiveReserveAdapterMetadata(adapter);
   if (mode === "index-only") {
     if (descriptor?.evidenceClass !== "static-validated") {
       throw new Error("attestation-pdf-index: index-only evidence requires a static-validated adapter");

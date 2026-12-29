@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { describe, expect, it, afterEach, vi } from "vitest";
 import * as assurance from "@shared/lib/independent-assurance";
-import * as adapters from "@shared/lib/live-reserve-adapters";
+import * as adapterMetadata from "@shared/lib/live-reserve-adapter-metadata";
 import {
   getIndependentAssuranceManifest as getManifest,
   independentAssuranceSourceTimestamp as sourceTimestamp,
@@ -454,12 +454,12 @@ describe("independent-assurance manifest framework", () => {
       await expect(read()).rejects.toThrow("static-validated/issuer-attested");
       expect(fetchMock).not.toHaveBeenCalled();
 
-      const descriptor = adapters.getLiveReserveAdapterDefinition(config.adapter)!;
+      const descriptor = adapterMetadata.getLiveReserveAdapterMetadata(config.adapter)!;
       // The fixture fabricates an evidence class the registry never pairs with
       // this adapter key (the `key` literal pins the union member), so the
       // mocked definition is only reachable via an explicit assertion,
       // mirroring the keyed-params cast in live-reserve-adapters.ts.
-      vi.spyOn(adapters, "getLiveReserveAdapterDefinition").mockReturnValue({
+      vi.spyOn(adapterMetadata, "getLiveReserveAdapterMetadata").mockReturnValue({
         ...descriptor, evidenceClass: "static-validated", sourceOriginClass: "issuer-attested",
       } as unknown as typeof descriptor);
       const result = await read();
@@ -740,7 +740,7 @@ describe("independent-assurance manifest framework", () => {
 
       const descriptor = adapterDefinition("issuer-attested-report");
       expect(descriptor?.evidenceClass).toBe("static-validated");
-      expect(adapters.getLiveReserveAdapterDefinition("issuer-attested-report")?.sourceOriginClass).toBe("issuer-attested");
+      expect(adapterMetadata.getLiveReserveAdapterMetadata("issuer-attested-report")?.sourceOriginClass).toBe("issuer-attested");
 
       const reviewed = getManifest(product);
       expect(reviewed.conclusion).toBe("issuer-attested");
@@ -796,7 +796,7 @@ describe("assurance adapter descriptor provenance", () => {
   it("derives evidence and origin classes from every bound assurance manifest tier", () => {
     const products = new Set<IndependentAssuranceProduct>();
     for (const adapterKey of Object.keys(INDEPENDENT_ASSURANCE_ADAPTERS)) {
-      const definition = adapters.getLiveReserveAdapterDefinition(adapterKey);
+      const definition = adapterMetadata.getLiveReserveAdapterMetadata(adapterKey);
       expect(definition, `missing descriptor for ${adapterKey}`).not.toBeNull();
       let boundCoins = 0;
       for (const coin of ACTIVE_STABLECOINS) {

@@ -1,7 +1,7 @@
 import ts from "typescript";
 import { parseMarkdownSections } from "./doc-markdown.mts";
 import { getScriptKind } from "./ts-ast.mts";
-import { getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
+import { getLiveReserveAdapterMetadata } from "@shared/lib/live-reserve-adapter-metadata";
 import { resolveCapacityBasis } from "@shared/lib/redemption-backstop-capacity";
 import {
   resolveCapacityConfidence,
@@ -170,7 +170,7 @@ const UNUSED_LIVE_REDEMPTION_TELEMETRY_POLICY_IDS = new Set(
 
 function resolveAuditCapacityConfidence(
   config: RedemptionBackstopConfig,
-  adapterDefinition: ReturnType<typeof getLiveReserveAdapterDefinition> | null,
+  adapterDefinition: ReturnType<typeof getLiveReserveAdapterMetadata> | null,
 ): RedemptionCapacityConfidence {
   const staticConfidence = resolveCapacityConfidence(config.capacityModel);
   if (config.capacityModel.kind !== "reserve-sync-metadata") return staticConfidence;
@@ -375,7 +375,7 @@ export function validateRedemptionBackstopRegistry(
     validateDocumentedBoundSourceSupport(id, config, coveredSupportKinds, owner, sourceFilePath, findings);
 
     const adapterKey = TRACKED_META_BY_ID.get(id)?.liveReservesConfig?.adapter ?? null;
-    const adapterDefinition = adapterKey ? getLiveReserveAdapterDefinition(adapterKey) : null;
+    const adapterDefinition = adapterKey ? getLiveReserveAdapterMetadata(adapterKey) : null;
     const capacityConfidence = resolveCapacityConfidence(config.capacityModel);
     const resolvedCapacityConfidence = resolveAuditCapacityConfidence(config, adapterDefinition);
     return {
@@ -559,7 +559,7 @@ function validateConfigInvariants(
       );
       return;
     }
-    const definition = getLiveReserveAdapterDefinition(adapterKey);
+    const definition = getLiveReserveAdapterMetadata(adapterKey);
     if (!definition) {
       addFinding(
         findings,
@@ -608,7 +608,7 @@ function validateRedemptionBackstopPolicies(
 
   return REDEMPTION_BACKSTOP_POLICY_ENTRIES.map((entry) => {
     const adapterKey = TRACKED_META_BY_ID.get(entry.stablecoinId)?.liveReservesConfig?.adapter ?? null;
-    const adapterDefinition = adapterKey ? getLiveReserveAdapterDefinition(adapterKey) : null;
+    const adapterDefinition = adapterKey ? getLiveReserveAdapterMetadata(adapterKey) : null;
     const warningCode = entry.kind === "degraded-sync-warning-exception" ? entry.warningCode : null;
     const policyKey = `${entry.kind}:${entry.stablecoinId}:${warningCode ?? ""}`;
 
@@ -733,7 +733,7 @@ function validateUnusedLiveRedemptionTelemetryPolicies(
   for (const [id, meta] of ACTIVE_META_BY_ID) {
     const adapterKey = meta.liveReservesConfig?.adapter ?? null;
     if (!adapterKey) continue;
-    const definition = getLiveReserveAdapterDefinition(adapterKey);
+    const definition = getLiveReserveAdapterMetadata(adapterKey);
     if (!definition || definition.redemptionTelemetry.capacity === "none") continue;
     const capacityParamsGated =
       "capacityParamsGated" in definition.redemptionTelemetry &&

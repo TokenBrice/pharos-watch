@@ -1,64 +1,33 @@
-import type { LiveReserveEvidenceClass, ReserveDisplayBadgeKind } from "../types/live-reserve-core";
-import type { ReserveEvidenceSourceOriginClass } from "../types/report-card-evidence-journal";
+import { LIVE_RESERVE_ADAPTER_KEYS, type LiveReserveAdapterKey } from "../types/live-reserve-core";
 import {
-  LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS,
-  type LiveReserveAdapterKey,
-  type LiveReserveAdapterProvenance,
-} from "../types/live-reserve-adapter-declarations";
+  LIVE_RESERVE_ADAPTER_METADATA,
+  LIVE_RESERVE_ADAPTER_STATUS_VALUES,
+  type LiveReserveAdapterMetadataMap,
+} from "./live-reserve-adapter-metadata";
+import {
+  LIVE_RESERVE_ADAPTER_PARAMS,
+  type LiveReserveAdapterParamMap,
+} from "./live-reserve-params";
 
-export { LIVE_RESERVE_ADAPTER_STATUS_VALUES } from "../types/live-reserve-adapter-declarations";
-export type { LiveReserveAdapterKey, LiveReserveAdapterProvenance } from "../types/live-reserve-adapter-declarations";
-
-const ACTIVE_PROVENANCE = {
-  status: "active",
-  rationale: "Bound by at least one active stablecoin liveReservesConfig.",
-} as const satisfies LiveReserveAdapterProvenance;
-
-export function inferReserveDisplayBadgeKindFromEvidenceClass(
-  evidenceClass: LiveReserveEvidenceClass,
-): ReserveDisplayBadgeKind {
-  switch (evidenceClass) {
-    case "independent":
-      return "live";
-    case "static-validated":
-      return "curated-validated";
-    case "weak-live-probe":
-      return "proof";
-    default:
-      throw new Error(`Unsupported live-reserve evidence class: ${String(evidenceClass)}`);
-  }
-}
-
-type LiveReserveAdapterDeclarationMap = typeof LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS;
+export { LIVE_RESERVE_ADAPTER_STATUS_VALUES };
 
 export type LiveReserveAdapterDefinitionMap = {
-  [K in LiveReserveAdapterKey]: LiveReserveAdapterDeclarationMap[K] & {
-    key: K;
-    params: LiveReserveAdapterDeclarationMap[K]["paramsSchema"];
-    sourceOriginClass: ReserveEvidenceSourceOriginClass;
-    displayBadgeKind: ReserveDisplayBadgeKind;
-    provenance: LiveReserveAdapterProvenance;
+  [K in LiveReserveAdapterKey]: LiveReserveAdapterMetadataMap[K] & {
+    paramsSchema: LiveReserveAdapterParamMap[K]["schema"];
+    params: LiveReserveAdapterParamMap[K]["schema"];
   };
 };
 
 export const LIVE_RESERVE_ADAPTER_DEFINITIONS = Object.fromEntries(
-  Object.entries(LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS).map(([key, declaration]) => {
-    const provenance = "provenance" in declaration ? declaration.provenance : ACTIVE_PROVENANCE;
-    const sourceOriginClass =
-      "sourceOriginClass" in declaration ? declaration.sourceOriginClass : "unknown";
-    const displayBadgeKind =
-      "displayBadgeKind" in declaration
-        ? declaration.displayBadgeKind
-        : inferReserveDisplayBadgeKindFromEvidenceClass(declaration.evidenceClass);
+  LIVE_RESERVE_ADAPTER_KEYS.map((key) => {
+    const metadata = LIVE_RESERVE_ADAPTER_METADATA[key];
+    const paramsSchema = LIVE_RESERVE_ADAPTER_PARAMS[key].schema;
     return [
       key,
       {
-        ...declaration,
-        key,
-        params: declaration.paramsSchema,
-        sourceOriginClass,
-        provenance,
-        displayBadgeKind,
+        ...metadata,
+        paramsSchema,
+        params: paramsSchema,
       },
     ];
   }),

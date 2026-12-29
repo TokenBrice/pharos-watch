@@ -1769,8 +1769,8 @@ export async function queryReserveAdapter(
   options: { rootDir?: string } = {},
 ): Promise<AdapterQueryResult> {
   const rootDir = options.rootDir ?? process.cwd();
-  const declMod = await import("../../shared/types/live-reserve-adapter-declarations.ts");
-  const declarations = declMod.LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS as unknown as Record<string, Record<string, unknown>>;
+  const declMod = await import("../../shared/lib/live-reserve-adapter-metadata.ts");
+  const declarations = declMod.LIVE_RESERVE_ADAPTER_METADATA as unknown as Record<string, Record<string, unknown>>;
   if (!Object.hasOwn(declarations, key)) {
     const suggestions = Object.keys(declarations)
       .filter((k) => k.includes(key) || key.includes(k))
@@ -1876,7 +1876,7 @@ export async function queryReserveAdapter(
 
   return {
     key,
-    declarationPath: "shared/types/live-reserve-adapter-declarations.ts",
+    declarationPath: "shared/lib/live-reserve-adapter-metadata.ts",
     fetcherPath: fetcher?.path ?? null,
     fetcherExport: fetcher?.exportName ?? null,
     descriptor: {

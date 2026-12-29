@@ -4,9 +4,9 @@
 
 - Start with the coin's `liveReservesConfig` in `shared/data/stablecoins/coins/<id>.json`
   for primary input, fallbacks, params, evidence and scoring age budget.
-- `shared/types/live-reserve-adapter-declarations.ts` owns adapter keys, schemas
-  and evidence contracts. Parse params via `parseLiveReserveAdapterParams`.
-  Changes there can rotate the Safety Score evaluation digest.
+- `shared/types/live-reserve-core.ts` owns adapter keys; `shared/lib/live-reserve-adapter-metadata.ts`
+  owns metadata and `shared/lib/live-reserve-params/` owns params schemas (`parseLiveReserveAdapterParams`).
+  Metadata edits can rotate the Safety Score evaluation digest.
 - `./index.ts` owns lazy fetchers, corroboration roles and the redemption
   watchlist. Set `redemptionInfo` when composition can hide missing redemption data.
 - `../reserve-adapter-runner.ts` owns attempt deadlines, shared reads and fallback

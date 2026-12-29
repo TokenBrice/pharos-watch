@@ -9,7 +9,7 @@ import {
   type LiveReserveAdapterParamsByKey,
 } from "@shared/lib/live-reserve-adapters";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC, resolveLiveReserveSourceAgeBudget } from "@shared/lib/live-reserve-freshness";
-import { LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS } from "@shared/types/live-reserve-adapter-declarations";
+import { LIVE_RESERVE_ADAPTER_METADATA } from "@shared/lib/live-reserve-adapter-metadata";
 import { DECIMALS_SELECTOR, LATEST_ROUND_DATA_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 import { requireChainlinkLatestRoundData } from "../../lib/chainlink-round-data";
 import type { AdapterFn, AdapterContext, AdapterResult } from "./types";
@@ -151,7 +151,7 @@ export function adaptMatrixdockFrsState(
   maxSourceAgeSec?: number,
 ): AdapterResult {
   const warnings: LiveReserveWarning[] = [];
-  const validation: LiveReserveAdapterValidationPolicy = LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS[ADAPTER_KEY].validation;
+  const validation: LiveReserveAdapterValidationPolicy = LIVE_RESERVE_ADAPTER_METADATA[ADAPTER_KEY].validation;
   const { sourceAgeBudgetSec } = resolveLiveReserveSourceAgeBudget(
     maxSourceAgeSec,
     validation.maxSourceAgeSec,

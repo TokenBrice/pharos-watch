@@ -9,7 +9,7 @@ import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-fre
 import { resolveCapacityConfidence } from "@shared/lib/redemption-backstop-confidence";
 import { REDEMPTION_BACKSTOP_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/redemption-backstop.generated";
 import { REDEMPTION_BACKSTOP_PROVIDER_IDS } from "@shared/lib/redemption-backstop-providers";
-import { getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
+import { getLiveReserveAdapterMetadata } from "@shared/lib/live-reserve-adapter-metadata";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
@@ -114,7 +114,7 @@ export function structuralMissingCapacityKind(entry: RedemptionBackstopEntry): s
   }
   if (capacityModel?.kind === "reserve-sync-metadata") {
     const liveConfig = WORKER_TRACKED_META_BY_ID.get(entry.stablecoinId)?.liveReservesConfig;
-    const telemetry = liveConfig ? getLiveReserveAdapterDefinition(liveConfig.adapter)?.redemptionTelemetry : null;
+    const telemetry = liveConfig ? getLiveReserveAdapterMetadata(liveConfig.adapter)?.redemptionTelemetry : null;
     const params = liveConfig?.params;
     const paramsCarryRedemption = params != null && typeof params === "object" &&
       REDEMPTION_CAPACITY_PARAM_KEYS.some((key) => key in params);

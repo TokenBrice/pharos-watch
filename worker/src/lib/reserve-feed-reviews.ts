@@ -1,7 +1,7 @@
 import { LIVE_RESERVE_FRESHNESS_SEC } from "./live-reserve-policy";
 import { ReserveFeedReviewSchema, type ReserveFeedReview } from "@shared/types/live-reserves";
 import { RESERVE_FEED_REVIEW_MAX_AGE_SEC, RESERVE_FEED_STRUCTURAL_REVIEW_MAX_AGE_SEC } from "@shared/lib/status-thresholds";
-import { getLiveReserveAdapterDefinition, getLiveReserveAdapterValidationPolicy } from "@shared/lib/live-reserve-adapters";
+import { getLiveReserveAdapterMetadata, getLiveReserveAdapterValidationPolicy } from "@shared/lib/live-reserve-adapter-metadata";
 import { resolveLiveReserveSourceAgeBudget } from "@shared/lib/live-reserve-freshness";
 import { getConfiguredLiveReserveCoins, type ReserveSyncStateRecord } from "./live-reserves/store-shared";
 import { loadLatestNonSkippedReserveAttempt, type ReserveSyncAttemptTimelineEntry } from "./live-reserves/store-history-read";
@@ -74,7 +74,7 @@ export function resolveReserveFeedReviews(
   for (const review of reviews) {
     const parsed = ReserveFeedReviewSchema.safeParse(review);
     const config = configured.get(review.stablecoinId)?.liveReservesConfig;
-    const evidenceClass = config ? getLiveReserveAdapterDefinition(config.adapter)?.evidenceClass : null;
+    const evidenceClass = config ? getLiveReserveAdapterMetadata(config.adapter)?.evidenceClass : null;
     const maxAgeSec = review.durability === "structural" ? RESERVE_FEED_STRUCTURAL_REVIEW_MAX_AGE_SEC : RESERVE_FEED_REVIEW_MAX_AGE_SEC;
     const validDates = parsed.success && review.sources.every(({ evidenceDate }) => {
       const time = Date.parse(`${evidenceDate}T00:00:00Z`);

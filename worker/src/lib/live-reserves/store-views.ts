@@ -4,7 +4,7 @@ import {
   getReserveDisplayBadgeKindForAdapter,
   hasReserveDisplayBadgeForAdapter,
 } from "@shared/lib/live-reserve-display";
-import { inferReserveDisplayBadgeKindFromEvidenceClass } from "@shared/lib/live-reserve-adapter-descriptors";
+import { inferReserveDisplayBadgeKindFromEvidenceClass } from "@shared/lib/live-reserve-adapter-metadata";
 import { getExpiredReviewedCompositionAgeSec, isExpiredCuratedReviewedComposition } from "@shared/lib/live-reserve-freshness";
 import { getReserves, type ReserveResult } from "@shared/lib/reserve-templates";
 import { WORKER_TRACKED_META_BY_ID, hasWorkerLiveReserves } from "@shared/lib/stablecoins/worker-runtime-registry";

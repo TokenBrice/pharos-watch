@@ -8,7 +8,7 @@ import * as providerBudget from "../rpc-provider-budget";
 import { blacklistAddressSpellings, normalizeTronAddress, tronBase58ToHex, tronHexAddressToBase58 } from "../tron-address";
 import usdtTetherCoin from "@shared/data/stablecoins/coins/usdt-tether.json";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { IssuerNativeLiabilityScope } from "@shared/types/live-reserve-adapter-declarations";
+import type { IssuerNativeLiabilityScope } from "@shared/lib/live-reserve-params";
 import { buildChainRpcs } from "../chain-registry";
 import {
   fetchEvmCallHexAtBlock, fetchEvmCodeStatusAtBlock, fetchEvmMulticall3Aggregate3AtBlock,

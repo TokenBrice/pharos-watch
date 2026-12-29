@@ -20,7 +20,7 @@ import {
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { DEX_LIQUIDITY_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/cron-cadences";
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
-import { getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
+import { getLiveReserveAdapterMetadata } from "@shared/lib/live-reserve-adapter-metadata";
 import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import type { DexDeploymentSupplyCoverage } from "./report-cards-fixed-input";
 import type { ReserveSlice } from "@shared/types/reserves";
@@ -77,7 +77,7 @@ const REPORT_CARD_REDEMPTION_FRESHNESS_SEC = CRON_INTERVALS["sync-redemption-bac
 const CONFIGURED_INDEPENDENT_LIVE_RESERVE_COIN_COUNT = ACTIVE_STABLECOINS.filter(
   (coin) =>
     coin.liveReservesConfig !== undefined &&
-    getLiveReserveAdapterDefinition(coin.liveReservesConfig.adapter)?.evidenceClass === "independent",
+    getLiveReserveAdapterMetadata(coin.liveReservesConfig.adapter)?.evidenceClass === "independent",
 ).length;
 
 type DeploymentOutcome = "observed_pools" | "verified_no_pools" | "provider_inaccessible";

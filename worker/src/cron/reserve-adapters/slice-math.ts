@@ -1,11 +1,11 @@
 import { toTokenUnits } from "@shared/lib/math";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { LiveReserveAdapterKey, LiveReserveWarning } from "@shared/types/live-reserves";
-import { getLiveReserveAdapterDefinition, MATERIAL_UNKNOWN_EXPOSURE_PCT } from "@shared/lib/live-reserve-adapters";
+import { getLiveReserveAdapterMetadata } from "@shared/lib/live-reserve-adapter-metadata";
+import { MATERIAL_UNKNOWN_EXPOSURE_PCT, PCT_SUM_ERROR_TOLERANCE } from "@shared/types/live-reserve-adapter-policy";
 import { reserveDegradedWarning, reserveFatalWarning, reserveInfoWarning } from "./warnings";
 import { decimalNumberFromBigInt, decimalStringFromBigInt } from "../../lib/bigint";
 import { parseDecimalNumber } from "./strict-amount";
-import { PCT_SUM_ERROR_TOLERANCE } from "@shared/types/live-reserve-adapter-policy";
 export { PCT_SUM_ERROR_TOLERANCE };
 export { decimalNumberFromBigInt, decimalStringFromBigInt };
 
@@ -420,7 +420,7 @@ export function buildUnknownExposureWarning({
   unknownExposurePct,
   adapterKey,
 }: UnknownExposureWarningOptions): LiveReserveWarning {
-  const definition = getLiveReserveAdapterDefinition(adapterKey);
+  const definition = getLiveReserveAdapterMetadata(adapterKey);
   const thresholdPct = definition && "validation" in definition && "maxUnknownExposurePct" in definition.validation
     ? definition.validation.maxUnknownExposurePct
     : MATERIAL_UNKNOWN_EXPOSURE_PCT;

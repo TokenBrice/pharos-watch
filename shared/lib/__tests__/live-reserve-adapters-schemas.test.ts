@@ -5,9 +5,15 @@ import {
   parseLiveReserveAdapterParams as parseParams,
   computeLiveReserveConfigFingerprint,
 } from "../live-reserve-adapters";
+import {
+  getErc4626MorphoLiquiditySource,
+  LIVE_RESERVE_ADAPTER_METADATA,
+} from "../live-reserve-adapter-metadata";
+import { LIVE_RESERVE_ADAPTER_PARAMS } from "../live-reserve-params";
 import { getReserveDisplayBadgeKindForAdapter } from "../live-reserve-display";
 import {
   baseLiveReserveConfigSchema,
+  LIVE_RESERVE_ADAPTER_KEYS,
   type BaseLiveReserveConfig,
   type LiveReserveInput,
 } from "../../types/live-reserve-core";
@@ -233,6 +239,19 @@ describe("LiveReservesConfigSchema adapter policy validation", () => {
       expect(paramsSchema.safeParse([]).success).toBe(false);
     },
   );
+
+  it("keeps metadata, params specs, and explicit paramsOptional flags aligned with LIVE_RESERVE_ADAPTER_KEYS", () => {
+    expect(Object.keys(LIVE_RESERVE_ADAPTER_METADATA)).toEqual([...LIVE_RESERVE_ADAPTER_KEYS]);
+    expect(Object.keys(LIVE_RESERVE_ADAPTER_PARAMS)).toEqual([...LIVE_RESERVE_ADAPTER_KEYS]);
+    for (const key of LIVE_RESERVE_ADAPTER_KEYS) {
+      const spec = LIVE_RESERVE_ADAPTER_PARAMS[key];
+      expect(spec.paramsOptional, key).toBe(spec.schema.safeParse({}).success);
+    }
+    expect(getErc4626MorphoLiquiditySource({ redemptionLiquidity: { source: "morpho-vault-v1", chainId: 1 } })).toBe("morpho-vault-v1");
+    expect(getErc4626MorphoLiquiditySource({ redemptionLiquidity: { source: "morpho-vault-v2", chainId: 1 } })).toBe("morpho-vault-v2");
+    expect(getErc4626MorphoLiquiditySource({ redemptionLiquidity: { source: "atomic-full-backing" } })).toBeNull();
+    expect(getErc4626MorphoLiquiditySource(undefined)).toBeNull();
+  });
 
   it("keeps params-gated capacity explicit rather than inheriting ungated telemetry", () => {
     expect(ADAPTERS["chainlink-nav"].redemptionTelemetry).toEqual({ capacity: "none", fee: "none" });
