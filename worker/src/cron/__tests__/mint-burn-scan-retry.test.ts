@@ -31,7 +31,8 @@ beforeEach(() => {
   vi.mocked(syncMintBurnConfig).mockReset().mockImplementation(async (request) => ({
     summary: { ...createMintBurnConfigSummary(config, request.key, request.tier),
       requestBudgetUsed: request.configBudgetLimit, errors: 1, advanceReason: "scan-coverage-unproven" },
-    apiErrors: 1, effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0, atomicRoundtripsDetected: 0, newLastBlock: null,
+    apiErrors: 1, effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0, atomicRoundtripsDetected: 0,
+    cursorDecision: { kind: "hold" as const, reason: "scan-coverage-unproven" as const }, newLastBlock: null,
   }));
 });
 describe("certified adaptive scan prefixes", () => {
@@ -58,14 +59,20 @@ describe("certified adaptive scan prefixes", () => {
         checkedAt: scan.runTimestamp, fromBlock: scan.fromBlock, toBlock: scan.scanTo,
         status: scan.scanTo === 199 ? "unavailable" : "ok",
       })).toEqual({ written: true });
+      const scanCoverage = scan.scanTo === 199
+        ? undefined
+        : { configKey: scan.key, configFingerprint: "test", chainId: config.chain.chainId,
+            fromBlock: scan.fromBlock, toBlock: scan.scanTo, fromTimestamp: 1000, toTimestamp: 1100, finalizedBlock: 200, acceptedAt: 1200 };
       return {
         summary: { ...createMintBurnConfigSummary(config, scan.key, scan.tier), requestBudgetUsed: 2,
           errors: scan.scanTo === 199 ? 1 : 0, advanceReason: "full-success-empty" },
         apiErrors: scan.scanTo === 199 ? 1 : 0, rpcEvidenceIncomplete: scan.scanTo === 199,
         effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0, atomicRoundtripsDetected: 0,
+        cursorDecision: scanCoverage
+          ? { kind: "certified-range" as const, toBlock: scan.scanTo, scanCoverage }
+          : { kind: "hold" as const, reason: "scan-coverage-unproven" as const },
         newLastBlock: scan.scanTo === 199 ? null : scan.scanTo,
-        ...(scan.scanTo === 199 ? {} : { scanCoverage: { configKey: scan.key, configFingerprint: "test", chainId: config.chain.chainId,
-          fromBlock: scan.fromBlock, toBlock: scan.scanTo, fromTimestamp: 1000, toTimestamp: 1100, finalizedBlock: 200, acceptedAt: 1200 } }),
+        ...(scanCoverage ? { scanCoverage } : {}),
       };
     });
     const result = await syncMintBurnConfigWithRetries(request);
@@ -108,10 +115,19 @@ describe("certified adaptive scan prefixes", () => {
         }];
         if (failure === "receipt") summary.advanceReason = "decode-quarantine-advance";
       }
+      const scanCoverage = scan.scanTo > 102
+        ? undefined
+        : { configKey: scan.key, configFingerprint: "test", chainId: "ethereum",
+            fromBlock: scan.fromBlock, toBlock: scan.scanTo, fromTimestamp: 1000, toTimestamp: 1100, finalizedBlock: 50_000, acceptedAt: 1200 };
+      const cursorDecision = scanCoverage
+        ? { kind: "certified-range" as const, toBlock: scan.scanTo, scanCoverage }
+        : failure === "receipt"
+        ? { kind: "durable-quarantine" as const, toBlock: scan.scanTo }
+        : { kind: "hold" as const, reason: "scan-coverage-unproven" as const };
       return { summary, apiErrors: 0, effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0, atomicRoundtripsDetected: 0,
+        cursorDecision,
         newLastBlock: scan.scanTo > 102 ? failure === "receipt" ? scan.scanTo : null : scan.scanTo,
-        ...(scan.scanTo > 102 ? {} : { scanCoverage: { configKey: scan.key, configFingerprint: "test", chainId: "ethereum",
-          fromBlock: scan.fromBlock, toBlock: scan.scanTo, fromTimestamp: 1000, toTimestamp: 1100, finalizedBlock: 50_000, acceptedAt: 1200 } }) };
+        ...(scanCoverage ? { scanCoverage } : {}) };
     });
     const result = await syncMintBurnConfigWithRetries(request);
     if (failure === "receipt") {
@@ -150,14 +166,23 @@ describe("certified adaptive scan prefixes", () => {
       budget.count += 3;
       return new Map([[request.key, shortenedBoundary]]);
     });
-    vi.mocked(syncMintBurnConfig).mockImplementation(async (scan) => ({
-      summary: { ...createMintBurnConfigSummary(dai, scan.key, scan.tier), requestBudgetUsed: 2,
-        errors: scan.scanTo === 199 ? 1 : 0, advanceReason: "full-success-empty" },
-      apiErrors: scan.scanTo === 199 ? 1 : 0, effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0,
-      atomicRoundtripsDetected: 0, newLastBlock: scan.scanTo === 199 ? null : scan.scanTo,
-      ...(scan.scanTo === 199 ? {} : { scanCoverage: { configKey: scan.key, configFingerprint: "shortened", chainId: "ethereum",
-        fromBlock: scan.fromBlock, toBlock: scan.scanTo, fromTimestamp: 1000, toTimestamp: 1100, finalizedBlock: 200, acceptedAt: 1200 } }),
-    }));
+    vi.mocked(syncMintBurnConfig).mockImplementation(async (scan) => {
+      const scanCoverage = scan.scanTo === 199
+        ? undefined
+        : { configKey: scan.key, configFingerprint: "shortened", chainId: "ethereum",
+            fromBlock: scan.fromBlock, toBlock: scan.scanTo, fromTimestamp: 1000, toTimestamp: 1100, finalizedBlock: 200, acceptedAt: 1200 };
+      return {
+        summary: { ...createMintBurnConfigSummary(dai, scan.key, scan.tier), requestBudgetUsed: 2,
+          errors: scan.scanTo === 199 ? 1 : 0, advanceReason: "full-success-empty" },
+        apiErrors: scan.scanTo === 199 ? 1 : 0, effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0,
+        atomicRoundtripsDetected: 0,
+        cursorDecision: scanCoverage
+          ? { kind: "certified-range" as const, toBlock: scan.scanTo, scanCoverage }
+          : { kind: "hold" as const, reason: "scan-coverage-unproven" as const },
+        newLastBlock: scan.scanTo === 199 ? null : scan.scanTo,
+        ...(scanCoverage ? { scanCoverage } : {}),
+      };
+    });
     const result = await syncMintBurnConfigWithRetries(request);
     expect(result.newLastBlock).toBe(149);
     expect(result.scanCoverage?.configFingerprint).toBe("shortened");
@@ -202,13 +227,16 @@ describe("certified adaptive scan prefixes", () => {
         summary.earliestMissingTimestampBlock = 35_001;
         summary.errors = 1;
         summary.advanceReason = "scan-coverage-unproven";
-        return { summary, apiErrors: 1, effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0, atomicRoundtripsDetected: 0, newLastBlock: null };
+        return { summary, apiErrors: 1, effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0, atomicRoundtripsDetected: 0,
+          cursorDecision: { kind: "hold" as const, reason: "scan-coverage-unproven" as const }, newLastBlock: null };
       }
       summary.advanceReason = "full-success-events";
+      const scanCoverage = { configKey: scan.key, configFingerprint: "test", chainId: twoEvents.chain.chainId,
+        fromBlock: scan.fromBlock, toBlock: scan.scanTo, fromTimestamp: 1000, toTimestamp: 1100, finalizedBlock: 40_000, acceptedAt: 1200 };
       return { summary, apiErrors: 0, effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0, atomicRoundtripsDetected: 0,
+        cursorDecision: { kind: "certified-range" as const, toBlock: scan.scanTo, scanCoverage },
         newLastBlock: scan.scanTo,
-        scanCoverage: { configKey: scan.key, configFingerprint: "test", chainId: twoEvents.chain.chainId,
-          fromBlock: scan.fromBlock, toBlock: scan.scanTo, fromTimestamp: 1000, toTimestamp: 1100, finalizedBlock: 40_000, acceptedAt: 1200 } };
+        scanCoverage };
     });
     const result = await syncMintBurnConfigWithRetries({
       ...input(),

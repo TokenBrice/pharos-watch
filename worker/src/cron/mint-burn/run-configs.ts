@@ -9,7 +9,7 @@ import { eventDefTopicFilters, isCanonicalTransferPair, mintBurnConfigKey as con
 import type { MintBurnAffectedHour, MintBurnPriceContext } from "../../lib/mint-burn-pipeline/types";
 import type { MintBurnContractConfig, MintBurnTier } from "../../lib/mint-burn-contracts";
 import { deferConfig, loadActiveConfigDeferrals, shouldDeferConfig } from "./run-state";
-import { deriveCursorDecision, type StagedCursorDecision } from "./cursor-decision";
+import type { StagedCursorDecision } from "./cursor-decision";
 import { createMintBurnConfigSummary, eventDefLabel, hasTerminalMintBurnRpcFailure, type MintBurnConfigSummary, type MintBurnPrefetchedLogs } from "./sync-config";
 import { mintBurnScanRequestFloor, MINT_BURN_RETRY_BOUNDARY_REQUESTS, syncMintBurnConfigWithRetries } from "./scan-with-retry";
 import { MINT_BURN_RUNTIME_BUDGET_MS, type MintBurnChainContext } from "./chain-context";
@@ -706,12 +706,9 @@ export async function runMintBurnConfigPhase(input: {
     txContextShortfalls += summary.txContextShortfalls;
     bridgeClassificationDeferredRows += summary.bridgeClassificationDeferredRows;
 
-    const decision = deriveCursorDecision(result);
+    const decision = result.cursorDecision;
     if (decision.kind === "certified-range" || decision.kind === "durable-quarantine") {
       input.pendingCursorDecisions.set(key, decision);
-    } else if (result.newLastBlock != null) {
-      summary.advancedTo = null;
-      summary.advanceReason = "scan-coverage-unproven";
     }
     input.budget.count += summary.requestBudgetUsed;
 

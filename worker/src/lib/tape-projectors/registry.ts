@@ -31,6 +31,7 @@ export interface TapeCanarySourceSpec {
 export interface TapeBackfillVariant {
   readonly name: string;
   readonly run: Projector;
+  readonly perClassKeys?: readonly string[];
 }
 
 export interface ProjectTapeJob {

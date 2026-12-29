@@ -9,10 +9,15 @@ import { logWorkerEvent } from "./structured-log";
 const TWITTER_DIGEST_MAX_ATTEMPTS = 3;
 const TWITTER_DIGEST_SENDING_TTL_SEC = 120;
 
+export type TwitterDigestLedgerPersistencePhase = "pre-send" | "post-send";
+
 export class TwitterDigestLedgerPersistenceError extends Error {
-  constructor(message: string) {
+  readonly phase: TwitterDigestLedgerPersistencePhase;
+
+  constructor(message: string, phase: TwitterDigestLedgerPersistencePhase = "post-send") {
     super(message);
     this.name = "TwitterDigestLedgerPersistenceError";
+    this.phase = phase;
   }
 }
 
@@ -259,7 +264,14 @@ async function claimDelivery(
     if (candidate.state === "sent") return { status: "skipped", reason: "already-sent" };
     if (candidate.state === "execution_unknown") return { status: "skipped", reason: "execution-unknown" };
     if (candidate.state === "sending") {
-      return reconcileSendingClaim(db, key, candidateValue, candidate, nowSec, signal);
+      try {
+        return await reconcileSendingClaim(db, key, candidateValue, candidate, nowSec, signal);
+      } catch (error) {
+        throw new TwitterDigestLedgerPersistenceError(
+          `Twitter digest sending-claim reconciliation failed (${key}): ${toErrorMessage(error)}`,
+          "post-send",
+        );
+      }
     }
     if (candidate.attempts >= TWITTER_DIGEST_MAX_ATTEMPTS) {
       logAttemptsExhausted(key, candidate.attempts);
@@ -329,7 +341,11 @@ export async function deliverTwitterDigestWithLedger(
   try {
     claim = await claimDelivery(db, key, editionNumber, signal);
   } catch (error) {
-    throw new TwitterDigestLedgerPersistenceError(`Twitter digest delivery ledger write failed (${key}): ${toErrorMessage(error)}`);
+    if (error instanceof TwitterDigestLedgerPersistenceError) throw error;
+    throw new TwitterDigestLedgerPersistenceError(
+      `Twitter digest delivery ledger write failed (${key}): ${toErrorMessage(error)}`,
+      "pre-send",
+    );
   }
   if ("status" in claim) return claim;
 

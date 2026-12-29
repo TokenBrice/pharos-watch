@@ -1541,10 +1541,53 @@ describe("daily digest generation", () => {
       vi.clearAllMocks(); expect((await invoke(taken)).metadata).toContain("tweet: skipped: already-sent"); expectIdle(postTw);
     });
 
-    it("continues Telegram after a Twitter marker failure and preserves outbox ordering", async () => {
-      const db = scenDb([{ match: "INSERT OR IGNORE INTO cache", rows: [], throwError: new Error("twitter marker down") }]);
-      expect((await invoke(db)).metadata).toContain("twitter-send-marker-write");
-      expectOnce(enqTg); expectOnce(delTg); expect(insBinds(db as MockD1Database)).toBeDefined();
+    it("continues Telegram after a Twitter marker failure and distinguishes pre-send vs post-send ledger dispositions", async () => {
+      const { classifyDigestFailure } = await import("../digest/force-run-state");
+      // Pre-send claim failure (before postDigestTweet is ever called) stays retryable.
+      const preSendDb = scenDb([{ match: "INSERT OR IGNORE INTO cache", rows: [], throwError: new Error("twitter marker down") }]);
+      const preSendRes = await invoke(preSendDb);
+      expect(preSendRes.metadata).toContain("twitter-send-marker-write");
+      expect(JSON.parse(preSendRes.metadata ?? "{}")).toMatchObject({
+        channels: { twitter: { disposition: "retryable" } },
+      });
+      expect(classifyDigestFailure(preSendRes.metadata)).toBe("transient");
+      expectIdle(postTw);
+      expectOnce(enqTg); expectOnce(delTg); expect(insBinds(preSendDb as MockD1Database)).toBeDefined();
+
+      // Post-send sent-state persistence failure stays terminal-unsent / permanent.
+      vi.clearAllMocks();
+      const postSendDb = scenDb([
+        { match: "UPDATE cache SET value = ?, updated_at = ? WHERE key = ? AND value = ?", rows: [], runMeta: { changes: 1 } },
+      ]);
+      const origPrepare = postSendDb.prepare.bind(postSendDb);
+      let updateCount = 0;
+      vi.spyOn(postSendDb, "prepare").mockImplementation((sql: string) => {
+        const stmt = origPrepare(sql);
+        if (!sql.includes("UPDATE cache SET value = ?, updated_at = ? WHERE key = ? AND value = ?")) return stmt;
+        const bind = stmt.bind.bind(stmt);
+        return {
+          ...stmt,
+          bind(...args: unknown[]) {
+            const bound = bind(...args);
+            const run = bound.run.bind(bound);
+            return {
+              ...bound,
+              async run() {
+                updateCount += 1;
+                if (updateCount >= 2) throw new Error("post-send ledger write lost");
+                return run();
+              },
+            };
+          },
+        } as D1PreparedStatement;
+      });
+      const postSendRes = await invoke(postSendDb);
+      expect(postSendRes.metadata).toContain("twitter-send-marker-write");
+      expect(JSON.parse(postSendRes.metadata ?? "{}")).toMatchObject({
+        channels: { twitter: { disposition: "terminal-unsent" } },
+      });
+      expect(classifyDigestFailure(postSendRes.metadata)).toBe("permanent");
+      expectOnce(postTw);
     });
 
     it("keeps Telegram's immutable edition and retryable states durable", async () => {

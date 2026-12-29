@@ -1,7 +1,6 @@
 import { throwIfAborted } from "../../lib/abort";
 import { withRpcRequestScope } from "../../lib/rpc-request-observer";
 import { conservationOnlyEventDefsFor, fetchConservationBoundaries, needsMintBurnConservationBoundaries } from "../../lib/mint-burn-conservation";
-import { deriveCursorDecision } from "./cursor-decision";
 import { eventDefLabel, syncMintBurnConfig, type SyncMintBurnConfigInput, type SyncMintBurnConfigResult } from "./sync-config";
 import { TRON_RPC_MAX_BLOCK_SPAN } from "@shared/lib/tron-jsonrpc";
 import { isDurableMintBurnDecodeReceipt } from "../../lib/mint-burn-pipeline/scan-policy";
@@ -92,9 +91,8 @@ export async function syncMintBurnConfigWithRetries(input: SyncMintBurnConfigInp
     if (result.summary.earliestDecodeFailureBlock != null) {
       earliestDecodeFailureBlock = Math.min(earliestDecodeFailureBlock ?? Infinity, result.summary.earliestDecodeFailureBlock);
     }
-    const decision = deriveCursorDecision(result);
+    const decision = result.cursorDecision;
     if (decision.kind === "certified-range" || decision.kind === "durable-quarantine") {
-      result.cursorDecision = decision;
       result.rpcEvidenceIncomplete = false;
       // A smaller certified range is real progress, not full catch-up health.
       if (attempt > 0 && decision.kind === "certified-range") result.summary.advanceReason = "partial-frontier";

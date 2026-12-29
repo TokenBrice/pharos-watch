@@ -7,7 +7,6 @@ import { isDurableMintBurnDecodeReceipt, loadMintBurnDecodeQuarantineReceipts } 
 import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import type { MintBurnContractConfig } from "../../lib/mint-burn-contracts";
 import { setCacheIfNewer } from "../../lib/db-cache";
-import { deriveCursorDecision } from "./cursor-decision";
 import { COVERAGE_REPAIR_MAX_BLOCKS, loadMintBurnSupplyProofRepairCursor, mintBurnSupplyProofRepairCursorKey } from "./repair-supply-proofs";
 import { MINT_BURN_PENDING_RUNTIME_BUDGET_MS, MINT_BURN_REQUEST_RESERVE, type runMintBurnConfigPhase } from "./run-configs";
 import { loadMintBurnRetainedCoverageByKey, mintBurnRetainedHourlyFloor, type MintBurnRetainedCoverageRow } from "./retained-coverage";
@@ -295,7 +294,7 @@ export async function repairMintBurnCoverage(
       });
       budget.count += result.summary.requestBudgetUsed;
       Object.assign(summary, result.summary);
-      const decision = deriveCursorDecision(result);
+      const decision = result.cursorDecision;
       const supplyContextShortfall = options.supplyProofRepair === true
         && (result.summary.supplyProofContextShortfalls ?? 0) > 0;
       if (decision.kind === "certified-range" && decision.toBlock === toBlock && !supplyContextShortfall) {

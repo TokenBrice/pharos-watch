@@ -74,15 +74,19 @@ beforeEach(() => {
     order.push(`scan:${scan.key}`);
     const used = mintBurnScanRequestFloor(scan);
     expect(used).toBeLessThanOrEqual(scan.configBudgetLimit);
+    const scanCoverage = {
+      configKey: scan.key, configFingerprint: "synthetic", chainId: scan.config.chain.chainId,
+      fromBlock: scan.fromBlock, toBlock: scan.scanTo, fromTimestamp: NOW - 100, toTimestamp: NOW - 1,
+      finalizedBlock: scan.chainHead, acceptedAt: NOW,
+    };
     return {
       summary: { ...createMintBurnConfigSummary(scan.config, scan.key, scan.tier, {
         attempted: true, scanFrom: scan.fromBlock, scanTo: scan.scanTo, requestBudgetLimit: scan.configBudgetLimit,
       }), advanceReason: "full-success-empty", advancedTo: scan.scanTo, requestBudgetUsed: used },
       apiErrors: 0, effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0, atomicRoundtripsDetected: 0,
+      cursorDecision: { kind: "certified-range" as const, toBlock: scan.scanTo, scanCoverage },
       newLastBlock: scan.scanTo,
-      scanCoverage: { configKey: scan.key, configFingerprint: "synthetic", chainId: scan.config.chain.chainId,
-        fromBlock: scan.fromBlock, toBlock: scan.scanTo, fromTimestamp: NOW - 100, toTimestamp: NOW - 1,
-        finalizedBlock: scan.chainHead, acceptedAt: NOW },
+      scanCoverage,
     };
   });
 });
@@ -264,7 +268,16 @@ describe("pending-admission catch-up budget", () => {
     const baseScan = vi.mocked(syncWithRetries).getMockImplementation()!;
     vi.mocked(syncWithRetries).mockImplementation(async (req) => {
       const res = await baseScan(req);
-      return req.key === configKey(pending) ? { ...res, apiErrors: 3, newLastBlock: null, summary: { ...res.summary, errors: 3, advanceReason: "scan-coverage-unproven" } } : res;
+      return req.key === configKey(pending)
+        ? {
+            ...res,
+            apiErrors: 3,
+            cursorDecision: { kind: "hold" as const, reason: "scan-coverage-unproven" as const },
+            newLastBlock: null,
+            scanCoverage: undefined,
+            summary: { ...res.summary, errors: 3, advanceReason: "scan-coverage-unproven" },
+          }
+        : res;
     });
     expect(await runPhase(input())).toMatchObject({ apiErrors: 3, admittedApiErrors: 0, criticalContractsUnsatisfied: 0 });
 

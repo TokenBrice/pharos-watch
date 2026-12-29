@@ -211,8 +211,11 @@ export async function handleBackfillTape({
         total += result.projected;
       } catch (err) {
         const message = toErrorMessage(err);
-        perClass[job.name] = -1;
-        errors.push({ name: job.name, message });
+        const failedKeys = job.perClassKeys ?? [job.name];
+        for (const failedKey of failedKeys) {
+          perClass[failedKey] = -1;
+          errors.push({ name: failedKey, message });
+        }
       }
     }
 
@@ -223,7 +226,7 @@ export async function handleBackfillTape({
         maxRows: maxRowsRaw,
         since: since ?? null,
         until: until ?? null,
-        selectedClasses: selectedJobs.map((job) => job.name),
+        selectedClasses: selectedJobs.flatMap((job) => (job.perClassKeys ? [...job.perClassKeys] : [job.name])),
         ignoredParams,
         projected: total,
         perClass,

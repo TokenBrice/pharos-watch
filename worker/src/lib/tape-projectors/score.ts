@@ -205,14 +205,15 @@ export async function projectScoreGradeTransitions(
     events.push(classified.event);
   }
 
+  const cursorUpdates: Array<{ key: string; value: number }> = [];
+  if (maxCursor > upWatermark) cursorUpdates.push({ key: "score.upgraded", value: maxCursor });
+  if (maxCursor > downWatermark) cursorUpdates.push({ key: "score.downgraded", value: maxCursor });
+
   return finalizeProjectorBatch(db, {
     events,
     maxCursor,
     options,
-    cursorUpdates: [
-      { key: "score.upgraded", value: Math.max(upWatermark, maxCursor) },
-      { key: "score.downgraded", value: Math.max(downWatermark, maxCursor) },
-    ],
+    cursorUpdates,
     perClass: {
       "score.upgraded": upgradedCount,
       "score.downgraded": downgradedCount,

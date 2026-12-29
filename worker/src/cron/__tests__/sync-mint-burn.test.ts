@@ -387,7 +387,9 @@ describe("syncMintBurn", () => {
     if (kind === "write-failure") {
       const prepare = db.prepare.bind(db);
       vi.spyOn(db, "prepare").mockImplementation((sql: string) => {
-        if (sql.includes("INSERT INTO cache")) throw new Error("D1 write failed");
+        if (sql.includes("INSERT OR IGNORE INTO cache") || sql.includes("UPDATE cache SET value")) {
+          throw new Error("D1 write failed");
+        }
         return prepare(sql);
       });
     }
@@ -412,10 +414,14 @@ describe("syncMintBurn", () => {
       blockNumber: failedBlock, reason: "amount-decode-retry-exhausted", attempts: 3,
       disposition: "decode-retry-exhausted", blockTimestamp: 1_718_650_752,
     })]);
-    const write = db.getHistory().find((entry) => entry.sql.includes("INSERT INTO cache") && entry.binds[0] === retryKey);
+    const write = db.getHistory().find((entry) =>
+      (entry.sql.includes("INSERT OR IGNORE INTO cache") && entry.binds[0] === retryKey)
+      || (entry.sql.includes("UPDATE cache SET value") && entry.binds[2] === retryKey),
+    );
     // A stored durable receipt is reused as-is on rescan, never rewritten.
     if (kind === "stored") return expect(write).toBeUndefined();
-    expect(JSON.parse(write!.binds[1] as string)).toMatchObject({ attempts: 3, observation: 1_718_650_752, quarantined: true,
+    const writtenJson = write!.sql.includes("UPDATE cache SET value") ? write!.binds[0] : write!.binds[1];
+    expect(JSON.parse(writtenJson as string)).toMatchObject({ attempts: 3, observation: 1_718_650_752, quarantined: true,
       disposition: "decode-retry-exhausted", blockNumber: failedBlock, blockTimestamp: 1_718_650_752,
       evidence: { transactionHash: failedLog.transactionHash, logIndex: failedLog.logIndex }, evidenceTruncated: false });
   });

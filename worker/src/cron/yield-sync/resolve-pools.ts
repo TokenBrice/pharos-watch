@@ -720,7 +720,9 @@ function appendDynamicAutoLending(params: {
   const sameSymbolCountsBySymbol = new Map<string, Map<string, number>>();
   const lendingPoolsBySymbol = new Map<string, DlPool[]>();
   const lendingPoolsByUnderlyingAddress = new Map<string, DlPool[]>();
-  for (const candidate of params.dlPools) {
+  const lendingPoolOrdinal = new Map<DlPool, number>();
+  for (let ordinal = 0; ordinal < params.dlPools.length; ordinal++) {
+    const candidate = params.dlPools[ordinal]!;
     if (candidate.exposure !== "single") continue;
     const symbolKey = normalizeDexSymbol(candidate.symbol);
     const chain = resolvePoolChain(candidate);
@@ -743,6 +745,7 @@ function appendDynamicAutoLending(params: {
     ) {
       continue;
     }
+    lendingPoolOrdinal.set(candidate, ordinal);
     const bySym = lendingPoolsBySymbol.get(symbolKey) ?? [];
     bySym.push(candidate);
     lendingPoolsBySymbol.set(symbolKey, bySym);
@@ -771,9 +774,12 @@ function appendDynamicAutoLending(params: {
         }
       }
     }
+    const orderedCandidates = [...indexedCandidates].sort(
+      (a, b) => (lendingPoolOrdinal.get(a) ?? 0) - (lendingPoolOrdinal.get(b) ?? 0),
+    );
     const pool = findBestLendingPool(
       meta.symbol,
-      [...indexedCandidates],
+      orderedCandidates,
       LENDING_PROTOCOL_ALLOWLIST,
       {
         minApy: MIN_LENDING_POOL_APY,

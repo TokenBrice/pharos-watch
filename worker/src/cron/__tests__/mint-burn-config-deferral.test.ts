@@ -168,8 +168,14 @@ function makeSummary(overrides?: Partial<MintBurnConfigSummary>): MintBurnConfig
 }
 
 function scanOutcome(overrides: Pick<SyncMintBurnConfigResult, "summary"> & Partial<SyncMintBurnConfigResult>): SyncMintBurnConfigResult {
+  const cursorDecision = overrides.cursorDecision
+    ?? (overrides.newLastBlock != null && overrides.scanCoverage?.toBlock === overrides.newLastBlock
+      ? { kind: "certified-range" as const, toBlock: overrides.newLastBlock, scanCoverage: overrides.scanCoverage }
+      : overrides.newLastBlock != null && overrides.summary.advanceReason === "decode-quarantine-advance"
+      ? { kind: "durable-quarantine" as const, toBlock: overrides.newLastBlock }
+      : { kind: "hold" as const, reason: overrides.summary.advanceReason === "no-safe-frontier" ? "no-safe-frontier" as const : "scan-coverage-unproven" as const });
   return { apiErrors: 0, effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0,
-    atomicRoundtripsDetected: 0, newLastBlock: null, ...overrides };
+    atomicRoundtripsDetected: 0, newLastBlock: null, ...overrides, cursorDecision };
 }
 
 function makeChainContext() {

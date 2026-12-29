@@ -294,6 +294,12 @@ async function deliverDigestEdition(
     creds: input.twitter?.creds ?? null,
     logPrefix: job,
     channelLabel: "Twitter",
+    classifyError: (err) => {
+      const failureKind = (err as { twitterDeliveryFailureKind?: unknown } | null)?.twitterDeliveryFailureKind;
+      return failureKind === "retryable_failure" || failureKind === "definitive_failure"
+        ? "retryable"
+        : "terminal-unsent";
+    },
     deliver: async (creds) => {
       if (!tweet) throw new Error("Missing rendered digest tweet");
       if (input.safetyContext) {
@@ -338,8 +344,12 @@ async function deliverDigestEdition(
       } catch (error) {
         if (error instanceof TwitterDigestLedgerPersistenceError) {
           input.degradedReasons.push("twitter-send-marker-write");
-          recordCronFailure(job, error, { metadata: { stage: "twitter-send-marker-write" } });
-          return { kind: "failed", reason: "twitter-send-marker-write", disposition: "terminal-unsent" };
+          recordCronFailure(job, error, { metadata: { stage: "twitter-send-marker-write", phase: error.phase } });
+          return {
+            kind: "failed",
+            reason: "twitter-send-marker-write",
+            disposition: error.phase === "pre-send" ? "retryable" : "terminal-unsent",
+          };
         }
         throw error;
       }

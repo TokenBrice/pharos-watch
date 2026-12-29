@@ -25,29 +25,3 @@ export type CursorDecision =
     };
 
 export type StagedCursorDecision = Exclude<CursorDecision, { kind: "hold" }>;
-
-/**
- * Resolve a `CursorDecision` from a scan outcome. Production scanners always
- * emit `cursorDecision` directly; this helper preserves compatibility with unit
- * test stubs that specify only legacy `newLastBlock`/`scanCoverage`/`advanceReason`.
- */
-export function deriveCursorDecision(outcome: {
-  cursorDecision?: CursorDecision;
-  newLastBlock?: number | null;
-  scanCoverage?: MintBurnScanCoverage;
-  summary: { advanceReason: string | null };
-}): CursorDecision {
-  if (outcome.cursorDecision) return outcome.cursorDecision;
-  if (outcome.newLastBlock != null && outcome.scanCoverage?.toBlock === outcome.newLastBlock) {
-    return { kind: "certified-range", toBlock: outcome.newLastBlock, scanCoverage: outcome.scanCoverage };
-  }
-  if (outcome.newLastBlock != null && outcome.summary.advanceReason === "decode-quarantine-advance") {
-    return { kind: "durable-quarantine", toBlock: outcome.newLastBlock };
-  }
-  return {
-    kind: "hold",
-    reason: outcome.summary.advanceReason === "no-safe-frontier"
-      ? "no-safe-frontier"
-      : "scan-coverage-unproven",
-  };
-}

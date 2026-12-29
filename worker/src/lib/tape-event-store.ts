@@ -2,7 +2,7 @@ import { getPegTaxonomyByCurrency } from "@shared/lib/peg-taxonomy";
 import type { TapeEventSeverity, TapeEventTransition } from "@shared/types/tape-event";
 import { batchExecute, buildInClause, chunkArray, D1_SAFE_IN_CLAUSE_BIND_LIMIT, executeAtomicBatch } from "./db";
 import { D1_BATCH_SIZE } from "./constants";
-import { getCache, setCache } from "./db-cache";
+import { getCache } from "./db-cache";
 import { runWithOverloadRetry } from "./d1-overload-retry";
 import { buildTapeEventId, deriveIssuerId } from "./tape-event-helpers";
 import type { TapeEventInsert, TapeEventRow } from "./tape-event-types";
@@ -26,14 +26,29 @@ export async function getProjectorWatermark(db: D1Database, eventClass: string):
   return parseProjectorWatermark(row?.value);
 }
 
-/** Write per-class watermark. */
+/** Write per-class watermark monotonically so concurrent or stale runs never regress it. */
 export async function setProjectorWatermark(
   db: D1Database,
   eventClass: string,
   value: number,
 ): Promise<void> {
   if (!Number.isFinite(value) || value <= 0) return;
-  await setCache(db, tapeProjectorCursorKey(eventClass), String(Math.floor(value)));
+  const next = Math.floor(value);
+  const nowSec = Math.floor(Date.now() / 1000);
+  await runWithOverloadRetry(
+    () => db.prepare(
+      `INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET
+         value = excluded.value,
+         updated_at = excluded.updated_at
+       WHERE NOT (
+         cache.value GLOB '[0-9]*'
+         AND cache.value NOT GLOB '*[^0-9]*'
+         AND CAST(cache.value AS INTEGER) >= CAST(excluded.value AS INTEGER)
+       )`,
+    ).bind(tapeProjectorCursorKey(eventClass), String(next), nowSec).run(),
+    3,
+  );
 }
 
 export interface MakeTapeEventInput {
@@ -186,23 +201,6 @@ function prepareDefaultTapeEventInsert(
           chain, title, summary, payload_json, source_table, source_row_id,
           transition, source_url, methodology_version, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(...tapeEventInsertBindings(event, nowSec));
-}
-
-export function prepareInsertIfAbsentTapeEvent(
-  db: D1Database,
-  event: TapeEventInsert,
-  nowSec: number,
-): D1PreparedStatement {
-  return db
-    .prepare(
-      `INSERT INTO tape_events
-         (event_id, type, severity, ts, ends_at, coin_id, issuer_id, peg_currency,
-          chain, title, summary, payload_json, source_table, source_row_id,
-          transition, source_url, methodology_version, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(source_table, source_row_id, transition) DO NOTHING`,
     )
     .bind(...tapeEventInsertBindings(event, nowSec));
 }

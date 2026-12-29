@@ -264,8 +264,8 @@ describe("mint/burn slot lanes", () => {
         await configScope("decode-only", async () => {
         await rpcRead(ALCHEMY_URL);
         await rpcRead(ALCHEMY_URL);
-        return { rpcEvidenceIncomplete: false, newLastBlock: null,
-          summary: { advanceReason: "scan-coverage-unproven" as const }, apiErrors: 1 };
+        return { rpcEvidenceIncomplete: false, cursorDecision: { kind: "hold" as const, reason: "scan-coverage-unproven" as const },
+          newLastBlock: null, summary: { advanceReason: "scan-coverage-unproven" as const }, apiErrors: 1 };
       }, hasTerminalMintBurnRpcFailure);
       } },
     { name: "does not blame recovered Alchemy work for a later Dwellir-only failure in the same config", replies: [503, 200, 503], decision: "neutral", run: async () => {

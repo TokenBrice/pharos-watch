@@ -27,7 +27,7 @@ import type {
 } from "../../lib/mint-burn-contracts";
 import { requiresReviewedSupplyBurnProof } from "../../lib/mint-burn-conservation";
 import { TronRpcError, type TronJsonRpcReader } from "../../lib/tron-jsonrpc";
-import { deriveCursorDecision, type CursorDecision } from "./cursor-decision";
+import type { CursorDecision } from "./cursor-decision";
 import { mintBurnRetainedHourlyFloor } from "./retained-coverage";
 
 export type { CursorDecision, StagedCursorDecision } from "./cursor-decision";
@@ -149,7 +149,7 @@ export interface SyncMintBurnConfigResult {
   bridgeBurns: number;
   reviewBurns: number;
   atomicRoundtripsDetected: number;
-  cursorDecision?: CursorDecision;
+  cursorDecision: CursorDecision;
   newLastBlock: number | null;
   scanCoverage?: MintBurnScanCoverage;
 }
@@ -201,10 +201,9 @@ export function evaluateMintBurnConservationFence(input: MintBurnConservationFen
 }
 
 export function hasTerminalMintBurnRpcFailure(outcome: Pick<SyncMintBurnConfigResult,
-  "rpcEvidenceIncomplete" | "cursorDecision" | "newLastBlock" | "scanCoverage"> & { summary: Pick<MintBurnConfigSummary, "advanceReason"> }): boolean {
-  const decision = deriveCursorDecision(outcome);
+  "rpcEvidenceIncomplete" | "cursorDecision"> & { summary: Pick<MintBurnConfigSummary, "advanceReason"> }): boolean {
   return outcome.rpcEvidenceIncomplete === true
-    && decision.kind === "hold"
+    && outcome.cursorDecision.kind === "hold"
     && outcome.summary.advanceReason !== "full-success-events"
     && outcome.summary.advanceReason !== "full-success-empty";
 }

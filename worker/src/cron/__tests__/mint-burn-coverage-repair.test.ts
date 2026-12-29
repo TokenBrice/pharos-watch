@@ -44,7 +44,10 @@ const key = mintBurnConfigKey(config);
 const supplyConfig = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === "dai-makerdao")!;
 const supplyKey = mintBurnConfigKey(supplyConfig);
 const supplyCursorKey = repairCursorKey(supplyKey);
-const empty = { apiErrors: 0, effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0, atomicRoundtripsDetected: 0, newLastBlock: null };
+const empty = {
+  apiErrors: 0, effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0, atomicRoundtripsDetected: 0,
+  cursorDecision: { kind: "hold" as const, reason: "scan-coverage-unproven" as const }, newLastBlock: null,
+};
 const overload = new Error("D1 DB is overloaded. Too many resources consumed within a 10 second window");
 function proof(fromBlock: number, toBlock: number, overrides: Partial<MintBurnScanCoverage> = {}): MintBurnScanCoverage {
   return { configKey: key, configFingerprint: mintBurnScanFingerprint(config), chainId: config.chain.chainId,
@@ -75,13 +78,19 @@ beforeEach(() => {
     vi.setSystemTime(Date.now() + ms);
   });
   vi.mocked(fetchConservationBoundaries).mockReset().mockResolvedValue(new Map());
-  sync.mockReset().mockImplementation(async (request) => ({
-    summary: { ...configSummary(request.config, request.key, request.tier), requestBudgetUsed: 4 },
-    ...empty, newLastBlock: request.scanTo, scanCoverage: proof(request.fromBlock, request.scanTo, {
+  sync.mockReset().mockImplementation(async (request) => {
+    const scanCoverage = proof(request.fromBlock, request.scanTo, {
       configKey: request.key, configFingerprint: mintBurnScanFingerprint(request.config), chainId: request.config.chain.chainId,
       finalizedBlock: request.chainHead,
-    }),
-  }));
+    });
+    return {
+      summary: { ...configSummary(request.config, request.key, request.tier), requestBudgetUsed: 4 },
+      ...empty,
+      cursorDecision: { kind: "certified-range" as const, toBlock: request.scanTo, scanCoverage },
+      newLastBlock: request.scanTo,
+      scanCoverage,
+    };
+  });
 });
 afterEach(() => { vi.restoreAllMocks(); fixtures.closeAll(); vi.useRealTimers(); });
 
@@ -189,11 +198,15 @@ describe("bounded scanner coverage repair", () => {
     const { db, sqlite } = fixtures.open();
     const hour = Math.floor(now / 3600) * 3600 - 7200;
     await receipt(db, 149, hour + 50);
-    sync.mockImplementationOnce(async (request) => ({ ...empty, newLastBlock: request.scanTo,
+    sync.mockImplementationOnce(async (request) => ({
+      ...empty,
+      cursorDecision: { kind: "durable-quarantine" as const, toBlock: request.scanTo },
+      newLastBlock: request.scanTo,
       summary: { ...configSummary(request.config, request.key, request.tier), advanceReason: "decode-quarantine-advance",
         rowsDroppedDecode: 1, rowsQuarantinedDecode: 1, decodeQuarantines: [{ blockNumber: 149, transactionHash: "0x1",
           logIndex: "0x0", reason: "amount-decode-retry-exhausted", attempts: 3, disposition: "decode-retry-exhausted",
-          blockTimestamp: hour + 50 }] } }));
+          blockTimestamp: hour + 50 }] },
+    }));
     const pending: MintBurnScanCoverage[] = [];
     const [repair] = await repairMintBurnCoverage(input(db), [{ config, fromBlock: 140, toBlock: 160 }], pending, new Map());
     expect(sync.mock.calls[0]?.[0].historicalRepair).toBe(true);
@@ -270,10 +283,14 @@ describe("bounded scanner coverage repair", () => {
     await cache.setCacheIfNewer(db, repairCursorKey(key),
       JSON.stringify({ fingerprint: mintBurnConservationFingerprint(config), lastBlock: null, maxBlocks: 2000 }), now);
     const ranges: number[][] = [];
-    sync.mockImplementation(async (request) => ({
-      summary: configSummary(config, key, "critical"), ...empty,
-      newLastBlock: request.scanTo, scanCoverage: p(request.fromBlock, request.scanTo),
-    }));
+    sync.mockImplementation(async (request) => {
+      const scanCoverage = p(request.fromBlock, request.scanTo);
+      return {
+        summary: configSummary(config, key, "critical"), ...empty,
+        cursorDecision: { kind: "certified-range" as const, toBlock: request.scanTo, scanCoverage },
+        newLastBlock: request.scanTo, scanCoverage,
+      };
+    });
     for (let turn = 0; turn < 4; turn++) {
       expect(await hasMintBurnScanCoverage(db, [config], now - 86_400, now)).toBe(false);
       const pending: MintBurnScanCoverage[] = [];
@@ -329,7 +346,14 @@ describe("bounded scanner coverage repair", () => {
       expect((await loadRepairCursor(db, supplyConfig)).lastBlock).toBe(end);
     }
     sqlite.exec("DELETE FROM mint_burn_events");
-    sync.mockResolvedValueOnce({ summary: { ...configSummary(supplyConfig, supplyKey, "critical"), supplyProofContextShortfalls: 5, supplyProofContextRequestsNotStarted: 5 }, ...empty, newLastBlock: ub + 100, scanCoverage: sp(ub + 11, ub + 100) });
+    const supplyProofCoverage = sp(ub + 11, ub + 100);
+    sync.mockResolvedValueOnce({
+      summary: { ...configSummary(supplyConfig, supplyKey, "critical"), supplyProofContextShortfalls: 5, supplyProofContextRequestsNotStarted: 5 },
+      ...empty,
+      cursorDecision: { kind: "certified-range" as const, toBlock: ub + 100, scanCoverage: supplyProofCoverage },
+      newLastBlock: ub + 100,
+      scanCoverage: supplyProofCoverage,
+    });
     const held: MintBurnScanCoverage[] = [], req = input(db); req.chainContexts.get("ethereum")!.chainHead = live;
     expect((await repairMintBurnCoverage(req, [{ config: supplyConfig, fromBlock: ub + 11, toBlock: ub + 100 }], held, new Map(), { supplyProofRepair: true }))[0]?.repairReason).toBe("scan-coverage-unproven");
     expect([held.length, (await loadRepairCursor(db, supplyConfig)).maxBlocks]).toEqual([0, 45]);
@@ -398,7 +422,7 @@ describe("bounded scanner coverage repair", () => {
       if (!pending) return { ...empty, summary: { ...result.summary, requestBudgetUsed: scan.configBudgetLimit } };
       if (scan.key !== pendingKey) return result;
       vi.setSystemTime(scan.deadlineMs!);
-      return { ...result, newLastBlock: null, scanCoverage: undefined, summary: { ...result.summary,
+      return { ...result, cursorDecision: { kind: "hold" as const, reason: "scan-coverage-unproven" as const }, newLastBlock: null, scanCoverage: undefined, summary: { ...result.summary,
         errors: 1, failedEventDefs: ["tx-context:1"], txContextShortfalls: 1 } };
     });
     if (count === 8) vi.mocked(fetchConservationBoundaries).mockImplementation(async () => {

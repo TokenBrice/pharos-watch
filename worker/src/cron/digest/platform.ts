@@ -116,6 +116,8 @@ interface RunDigestChannelDeliveryOptions<TCreds> {
   logPrefix: string;
   channelLabel: string;
   deliver: (creds: TCreds) => Promise<DigestChannelOutcome>;
+  /** Classify a thrown delivery error. Defaults to fail-closed `"terminal-unsent"`. */
+  classifyError?: (error: unknown) => "retryable" | "terminal-unsent";
 }
 
 export type DigestChannelDisposition =
@@ -511,13 +513,10 @@ export async function runDigestChannelDelivery<TCreds>(
     recordCronFailure(options.logPrefix, err, {
       metadata: { stage: "channel-delivery", channel: options.channelLabel, fatal: false },
     });
-    const failureKind = (err as { twitterDeliveryFailureKind?: unknown } | null)?.twitterDeliveryFailureKind;
     return {
       kind: "failed",
       reason: String(err).slice(0, 100),
-      // An unclassified throw after entering the ledger is an ambiguous send.
-      disposition: failureKind === "retryable_failure" || failureKind === "definitive_failure"
-        ? "retryable" : "terminal-unsent",
+      disposition: options.classifyError ? options.classifyError(err) : "terminal-unsent",
     };
   }
 }
