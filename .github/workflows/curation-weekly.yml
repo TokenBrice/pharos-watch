@@ -224,74 +224,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          body="$RUNNER_TEMP/agent-maintenance-candidates.md"
-          {
-            echo "<!-- agent-maintenance-candidates -->"
-            echo "# Agent maintenance candidates"
-            echo
-            echo "Generated from commit \`${GITHUB_SHA}\` on $(date -u +%F). These are review queues only; no product data was changed."
-            echo
-            echo "Command status: annotations=${ANNOTATION_STATUS}, AI summaries=${SUMMARY_STATUS}, curation digest=${DIGEST_STATUS}."
-            echo "Annotation collection: ${ANNOTATION_COLLECTION}."
-            echo
-            if [ "$ANNOTATION_COLLECTION" != complete ]; then
-              echo "## Annotation collection ${ANNOTATION_COLLECTION}"
-              echo "Collected rows are preserved below, but the queue is not the full backlog: every unresolved window or missing source is unreviewed coverage."
-              echo '```text'
-              jq -r '((.collection.unresolvedGaps // [])[] | "unresolved window: \(.source) \(.since) through \(.until); \(.pages) page(s); \(.note // "no note")"), ((.collection.missingSources // [])[] | "missing source: \(.)")' agents/annotation-candidates.json 2>/dev/null || echo "Snapshot unavailable."
-              echo '```'
-              echo
-            fi
-            echo "Full downloadable queues, source coverage, digest, and logs: ${SNAPSHOT_URL:-artifact upload unavailable}. Retained for 90 days; the excerpts below are not the backlog."
-            echo "Snapshot upload: ${SNAPSHOT_STATUS}. Replay retained annotation snapshots using the annotations-refresh skill before reviewing; record reviewer decisions in the tracked shared/data/annotations/review-ledger.json."
-            echo "Run history: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/workflows/curation-weekly.yml"
-            echo
-            echo "## Curation digest"
-            echo '```text'
-            digest_file=""
-            if [ -d agents ]; then digest_file=$(find agents -maxdepth 1 -name 'curation-digest-*.md' -print | sort | tail -1); fi
-            if [ -n "$digest_file" ]; then sed -n '1,180p' "$digest_file"; else echo "Digest unavailable."; fi
-            echo '```'
-            echo
-            echo "## Annotation queue"
-            echo '```text'
-            if [ -f agents/annotation-candidates.md ]; then sed -n '1,140p' agents/annotation-candidates.md; else echo "Queue unavailable."; fi
-            echo '```'
-            echo
-            echo "## AI-summary queue"
-            echo '```text'
-            if [ -f agents/ai-summary-candidates.md ]; then sed -n '1,140p' agents/ai-summary-candidates.md; else echo "Queue unavailable."; fi
-            echo '```'
-            echo
-            if [ "$ANNOTATION_STATUS" != 0 ] || [ "$SUMMARY_STATUS" != 0 ] || [ "$DIGEST_STATUS" != 0 ]; then
-              echo "## Generation failures"
-              for spec in \
-                "annotations:$ANNOTATION_STATUS:agents/annotation-command.log" \
-                "AI summaries:$SUMMARY_STATUS:agents/ai-summary-command.log" \
-                "curation digest:$DIGEST_STATUS:agents/curation-digest-command.log"; do
-                IFS=: read -r label status log_file <<< "$spec"
-                if [ "$status" != 0 ]; then
-                  echo "### $label (status $status)"
-                  echo '```text'
-                  tail -30 "$log_file"
-                  echo '```'
-                fi
-              done
-              echo
-            fi
-            echo "Pre-launch and funding research remain manual because they require external-source verification and explicit review."
-          } > "$body"
-          echo "body_ready=true" >> "$GITHUB_OUTPUT"
-          failed=false
-          if [ "$ANNOTATION_STATUS" != 0 ] || [ "$SUMMARY_STATUS" != 0 ] || [ "$DIGEST_STATUS" != 0 ]; then
-            echo "::error title=Candidate generation incomplete::See the maintenance issue for command status and available output."
-            failed=true
-          fi
-          if [ "$ANNOTATION_COLLECTION" != complete ]; then
-            echo "::error title=Annotation collection ${ANNOTATION_COLLECTION}::Collected rows were published; unresolved source windows are listed in the maintenance issue."
-            failed=true
-          fi
-          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+          node --import tsx scripts/maintenance/render-maintenance-candidates-body.ts \
+            --body-out "$RUNNER_TEMP/agent-maintenance-candidates.md"
       - name: Upload maintenance candidates issue body
         if: ${{ always() && !cancelled() && steps.publication.outputs.body_ready == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

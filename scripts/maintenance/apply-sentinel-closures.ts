@@ -3,6 +3,10 @@ import { z } from "zod";
 import {
   SENTINEL_CHECKER_VERSION,
   SentinelResolutionsArtifactSchema,
+  gapScopeOccupied,
+  indexAssetScoreProjectionGaps,
+  matchIdentityKey,
+  sentinelMatchKeys,
   type SentinelResolutionFields,
   type SentinelVerdict,
 } from "../lib/sentinel-resolution-contract";
@@ -308,22 +312,34 @@ export function buildRegistryIndex(rawRegistry: unknown, fingerprint: string): R
   const ratingStatusByAsset = new Map<string, string | null>();
   const assetTaskIds = new Map<string, Set<string>>();
   // Schema-3 projection coverage keyed by the projection's own claim group
-  // (`workType:assetId`), mirroring the checker's identity indexing.
+  // (`workType:assetId`) via the shared contract helper.
   const projectionCoverageByGroup = new Map<string, Map<string, readonly string[]>>();
-  for (const asset of parsed.data.stablecoins) {
+  for (const [assetIndex, asset] of parsed.data.stablecoins.entries()) {
     assetIds.add(asset.assetId);
     ratingStatusByAsset.set(asset.assetId, asset.currentScore?.ratingStatus ?? null);
     const assetTasks = new Set<string>();
     assetTaskIds.set(asset.assetId, assetTasks);
-    for (const gap of asset.scoreProjectionGaps ?? []) {
-      const claimGroupId = `${gap.workType}:${asset.assetId}`;
+    let assetProjections: Map<string, Map<string, readonly string[]>>;
+    try {
+      assetProjections = indexAssetScoreProjectionGaps(asset.assetId, asset.scoreProjectionGaps, {
+        locationPrefix: `stablecoins[${assetIndex}]`,
+        schemaVersion: parsed.data.schemaVersion,
+      });
+    } catch (error) {
+      throw new SentinelApplyError(
+        "registry-schema-invalid",
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+    for (const [claimGroupId, groupMap] of assetProjections) {
       let coverage = projectionCoverageByGroup.get(claimGroupId);
       if (!coverage) {
         coverage = new Map();
         projectionCoverageByGroup.set(claimGroupId, coverage);
       }
-      const identity = `${gap.reasonCode}|${gap.path ?? ""}`;
-      if (!coverage.has(identity)) coverage.set(identity, gap.coveredByTaskIds ?? []);
+      for (const [identity, taskIds] of groupMap) {
+        if (!coverage.has(identity)) coverage.set(identity, taskIds);
+      }
     }
     for (const item of asset.missingItems) {
       let group = groups.get(item.claimGroupId);
@@ -451,66 +467,6 @@ export function evaluateSentinel(
 
 /** How the checker's per-sentinel matches judge one ledger sentinel entry. */
 export type CheckerSentinelStatus = "absent" | "present" | "adverse" | "successor" | "unmatched";
-
-function matchIdentityKey(kind: string, identity: string): string {
-  return `${kind}\u0000${identity}`;
-}
-
-/** A route-generation component inside a gap id: a dashed UUID that rotates on re-ingestion. */
-const GENERATION_COMPONENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Gap scope with route-generation components removed, mirroring the checker's `gapScopeKey`. */
-function gapScopeKey(gapId: string): string {
-  return gapId
-    .split(":")
-    .filter((component) => !GENERATION_COMPONENT.test(component))
-    .join(":");
-}
-
-/**
- * The checker's gap matcher, mirrored for absence re-verification: a live gap id
- * occupies the sentinel's scope when it is the same id or a strict `:`-boundary
- * child or parent of it — on raw ids or on generation-normalized scopes, so a
- * retired parent whose scope a rotated child still holds is never absent.
- */
-function gapScopeOccupied(sentinelGapId: string, liveGapId: string): boolean {
-  if (liveGapId.startsWith(`${sentinelGapId}:`) || sentinelGapId.startsWith(`${liveGapId}:`)) {
-    return true;
-  }
-  const sentinelScope = gapScopeKey(sentinelGapId);
-  const liveScope = gapScopeKey(liveGapId);
-  return (
-    liveScope.startsWith(`${sentinelScope}:`) ||
-    sentinelScope.startsWith(`${liveScope}:`) ||
-    liveScope === sentinelScope
-  );
-}
-
-/**
- * The checker's identity normalization, mirrored here so both sides align one
- * ledger sentinel to the same match: `gap <id>` and `reason <reasonCode>|<path>`,
- * with `|*` for a path-agnostic reason (a string reason or a reason object
- * without a path). A non-string, non-null path stays unmatchable.
- */
-function sentinelMatchKeys(sentinel: unknown): string[] {
-  if (typeof sentinel !== "object" || sentinel === null || Array.isArray(sentinel)) return [];
-  const record = sentinel as Record<string, unknown>;
-  const keys: string[] = [];
-  const gap = record.doneWhenGapIdAbsent;
-  if (typeof gap === "string" && gap.trim().length > 0) keys.push(matchIdentityKey("gap", gap));
-  const reason = record.doneWhenScoreReasonAbsent;
-  if (typeof reason === "string" && reason.trim().length > 0) {
-    keys.push(matchIdentityKey("reason", `${reason}|*`));
-  } else if (typeof reason === "object" && reason !== null && !Array.isArray(reason)) {
-    const reasonRecord = reason as Record<string, unknown>;
-    if (typeof reasonRecord.reasonCode === "string" && reasonRecord.reasonCode.length > 0) {
-      const path = reasonRecord.path;
-      const pathIdentity = typeof path === "string" ? path : path === undefined || path === null ? "*" : "";
-      keys.push(matchIdentityKey("reason", `${reasonRecord.reasonCode}|${pathIdentity}`));
-    }
-  }
-  return keys;
-}
 
 /**
  * Align one ledger sentinel entry with the checker's match statuses. The
@@ -906,7 +862,8 @@ function buildDecisionForResolution(input: {
       changeRefs: [],
       evidence: [
         `${provenance}: ${split ? "still-open split" : "closed"} verdict; factsClosed ${factsClosed} ` +
-          `re-derived from verified-absent sentinels over ${latest.taskIds.length} recorded task rows (${closedSummary})`,
+          `re-derived from verified-absent sentinels over ${latest.taskIds.length} recorded task rows (${closedSummary}) ` +
+          "(verified by worker/scripts/check-safety-score-v9-ledger-sentinels.ts)",
         ...absentEvidence,
         ...carriedEvidence,
       ],

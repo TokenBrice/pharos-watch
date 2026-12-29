@@ -45,10 +45,14 @@
  *     [--replay <accepted.replay.json>] [--output <json>] [--markdown <md>]
  */
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { closeSync, openSync, readFileSync, readSync } from "node:fs";
+import { StringDecoder } from "node:string_decoder";
 import { z } from "zod";
 import {
   SENTINEL_CHECKER_VERSION,
+  gapScopeOccupied,
+  indexAssetScoreProjectionGaps,
+  projectionGapIdentity,
   type SentinelVerdict, type SentinelAdmission, type SentinelVerdictReason,
   type RegistryBinding, type SentinelMatch, type SentinelResolutionRow, type SentinelResolutionReport,
 } from "../../scripts/lib/sentinel-resolution-contract";
@@ -247,27 +251,10 @@ function readScoreProjectionKey(item: Record<string, unknown>, location: string)
   if (record.kind !== "score-projection") return null;
   const scorePath = record.scorePath;
   if (scorePath === undefined || scorePath === null) {
-    return `${requiredStringField(item, "reasonCode", location)}|`;
+    return projectionGapIdentity(requiredStringField(item, "reasonCode", location), null);
   }
   if (typeof scorePath !== "string") throw new Error(`${location}.path.scorePath must be a string or null`);
-  return `${requiredStringField(item, "reasonCode", location)}|${scorePath}`;
-}
-
-/**
- * Read one `scoreProjectionGaps` entry's identity. The full list is the
- * authority for reason absence: a reason whose obligations gained compiled
- * tasks loses its supplemental task row but stays listed here, so judging
- * absence from task rows alone would manufacture a closure.
- */
-function readProjectionGapIdentity(value: unknown, assetId: string, location: string): { claimGroupId: string; identity: string } {
-  const record = requirePlainObject(value, location);
-  const reasonCode = requiredStringField(record, "reasonCode", location);
-  const workType = requiredStringField(record, "workType", location);
-  const path = record.path;
-  if (path !== undefined && path !== null && typeof path !== "string") {
-    throw new Error(`${location}.path must be a string or null when present`);
-  }
-  return { claimGroupId: `${workType}:${assetId}`, identity: `${reasonCode}|${path ?? ""}` };
+  return projectionGapIdentity(requiredStringField(item, "reasonCode", location), scorePath);
 }
 
 function readRegistryItem(value: unknown, location: string): RegistryItem {
@@ -391,20 +378,18 @@ export function buildRegistryIndex(registryValue: unknown, registryPath: string)
     // Schema 3 makes scoreProjectionGaps the authority for reason absence; a
     // schema-3 asset without it cannot prove any reason absent, so fail closed
     // instead of judging absence from task rows alone.
-    if (registry.schemaVersion >= 3 && asset.scoreProjectionGaps === undefined) {
-      throw new Error(
-        `${assetLocation}.scoreProjectionGaps is required on schema-${registry.schemaVersion} registries; regenerate the registry`,
-      );
-    }
-    for (const [gapIndex, gapValue] of (asset.scoreProjectionGaps ?? []).entries()) {
-      const { claimGroupId, identity } = readProjectionGapIdentity(
-        gapValue,
-        asset.assetId,
-        `${assetLocation}.scoreProjectionGaps[${gapIndex}]`,
-      );
-      const identities = projectionGapIdentitiesByGroup.get(claimGroupId);
-      if (identities) identities.add(identity);
-      else projectionGapIdentitiesByGroup.set(claimGroupId, new Set([identity]));
+    const assetProjections = indexAssetScoreProjectionGaps(asset.assetId, asset.scoreProjectionGaps, {
+      locationPrefix: assetLocation,
+      schemaVersion: registry.schemaVersion,
+      requireOnSchema3: true,
+    });
+    for (const [claimGroupId, groupMap] of assetProjections) {
+      let identities = projectionGapIdentitiesByGroup.get(claimGroupId);
+      if (!identities) {
+        identities = new Set();
+        projectionGapIdentitiesByGroup.set(claimGroupId, identities);
+      }
+      for (const identity of groupMap.keys()) identities.add(identity);
     }
     for (const [itemIndex, itemValue] of asset.missingItems.entries()) {
       const location = `${assetLocation}.missingItems[${itemIndex}]`;
@@ -518,21 +503,6 @@ export function normalizeLedgerSentinels(value: unknown, location: string): Norm
   return sentinels;
 }
 
-/** A route-generation component inside a gap id: a dashed UUID that rotates on re-ingestion. */
-const GENERATION_COMPONENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/**
- * Gap scope with route-generation components removed, so the comparison keeps
- * the stable asset, route and field: a redemption route re-ingested under a new
- * generation id re-opens the same logical gap under a new full gap id.
- */
-function gapScopeKey(gapId: string): string {
-  return gapId
-    .split(":")
-    .filter((component) => !GENERATION_COMPONENT.test(component))
-    .join(":");
-}
-
 /**
  * Every live successor occupying this gap's scope. The match's `causes` must
  * name them all: a retired parent with several live children keeps every
@@ -544,25 +514,10 @@ function gapSuccessors(
   claimGroupId: string,
   gapId: string,
 ): RegistryItem[] {
-  const scopeKey = gapScopeKey(gapId);
   const successors: RegistryItem[] = [];
   for (const item of index.itemsByGroup.get(claimGroupId) ?? []) {
-    if (!item.gapId) continue;
-    // Gap ids are hierarchical (`asset:gap:<component chain>`); a strict `:`-boundary
-    // prefix in either direction is sibling succession at the same scope. The prefix
-    // check also runs on generation-normalized scopes, so a route re-ingested under a
-    // new generation id that refined the gap into a child still holds the scope.
-    const itemScopeKey = gapScopeKey(item.gapId);
-    if (
-      item.gapId.startsWith(`${gapId}:`) ||
-      gapId.startsWith(`${item.gapId}:`) ||
-      itemScopeKey.startsWith(`${scopeKey}:`) ||
-      scopeKey.startsWith(`${itemScopeKey}:`)
-    ) {
-      successors.push(item);
-    } else if (item.gapId !== gapId && itemScopeKey === scopeKey) {
-      // The same stable asset, route and field under a rotated generation id is
-      // the same obligation, not a closure.
+    if (!item.gapId || item.gapId === gapId) continue;
+    if (gapScopeOccupied(gapId, item.gapId)) {
       successors.push(item);
     }
   }
@@ -1131,9 +1086,336 @@ export function renderSentinelResolutionMarkdown(report: SentinelResolutionRepor
   return `${lines.join("\n").trimEnd()}\n`;
 }
 
+const REPLAY_CANDIDATE_SCALAR_KEYS: ReadonlySet<string> = new Set([
+  "candidateId",
+  "asOfSec",
+  "publicationGenerationId",
+  "baseInputGenerationId",
+  "factSetDigest",
+  "resultDigest",
+  "evaluationBuildDigest",
+]);
+const REPLAY_POLICY_SCALAR_KEYS: ReadonlySet<string> = new Set(["id", "semanticDigest"]);
+const REPLAY_STREAM_CHUNK_BYTES = 256 * 1024;
+
+type HeaderFrameKind = "root" | "pipeline" | "candidate" | "policy";
+interface HeaderFrame {
+  kind: HeaderFrameKind;
+  expect: "key-or-end" | "key" | "colon" | "value" | "comma-or-end";
+  currentKey: string | null;
+}
+
+function isJsonWhitespace(ch: string): boolean {
+  return ch === " " || ch === "\t" || ch === "\r" || ch === "\n";
+}
+
+function isJsonDelimiter(ch: string): boolean {
+  return isJsonWhitespace(ch) || ch === "," || ch === "}" || ch === "]";
+}
+
+/**
+ * Stream-extract only the tiny `pipeline.candidate` binding metadata from a
+ * V9 replay JSON stream without buffering `fixedInput`, `extension`,
+ * `compiledFacts`, `evaluatedSet`, or `candidate.cards`. Cuts peak heap on
+ * production replays by skipping multi-hundred-MB payloads in O(1) memory.
+ */
+export function extractReplayCandidateHeader(
+  chunks: Iterable<string>,
+  replayPath = "<replay>",
+): { pipeline: { candidate: Record<string, unknown> } } {
+  const stack: HeaderFrame[] = [];
+  const candidate: Record<string, unknown> = {};
+  let policy: Record<string, unknown> | null = null;
+  let started = false;
+  let foundCandidate = false;
+  let done = false;
+
+  // Skip-value state (O(1) memory while traversing ignored subtrees)
+  let skipDepth = 0;
+  let skipInString = false;
+  let skipEscaped = false;
+  let skipPrimitive = false;
+  // String / primitive capture state for active header frames
+  let strMode: "none" | "key" | "value" | "skip-string" = "none";
+  let strEscaped = false;
+  let strBuf = "";
+  let primMode: "none" | "value" = "none";
+  let primBuf = "";
+
+  const fail = (detail: string): never => {
+    throw new Error(`${replayPath} is not a Safety Score v9 replay artifact: ${detail}`);
+  };
+
+  const assignScalar = (frame: HeaderFrame, rawJson: string): void => {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawJson) as unknown;
+    } catch {
+      fail(`malformed JSON value for ${frame.currentKey ?? "<unknown>"}`);
+    }
+    if (frame.kind === "candidate" && frame.currentKey !== null) {
+      if (REPLAY_CANDIDATE_SCALAR_KEYS.has(frame.currentKey) || frame.currentKey === "policy") {
+        candidate[frame.currentKey] = parsed;
+      }
+    } else if (frame.kind === "policy" && frame.currentKey !== null && policy !== null) {
+      if (REPLAY_POLICY_SCALAR_KEYS.has(frame.currentKey)) {
+        policy[frame.currentKey] = parsed;
+      }
+    }
+    frame.expect = "comma-or-end";
+  };
+
+  const finishPrimitive = (): void => {
+    const frame = stack[stack.length - 1];
+    const token = primBuf;
+    primBuf = "";
+    primMode = "none";
+    if (!frame) fail("unexpected primitive outside object");
+    assignScalar(frame, token);
+  };
+
+  const processChar = (ch: string): void => {
+    // 1. Inside a skipped nested container ({...} or [...])
+    if (skipDepth > 0) {
+      if (skipInString) {
+        if (skipEscaped) skipEscaped = false;
+        else if (ch === "\\") skipEscaped = true;
+        else if (ch === '"') skipInString = false;
+        return;
+      }
+      if (ch === '"') {
+        skipInString = true;
+      } else if (ch === "{" || ch === "[") {
+        skipDepth += 1;
+      } else if (ch === "}" || ch === "]") {
+        skipDepth -= 1;
+        if (skipDepth === 0) {
+          const parent = stack[stack.length - 1];
+          if (parent) parent.expect = "comma-or-end";
+        }
+      }
+      return;
+    }
+
+    // 2. Inside a skipped top-level string or primitive value
+    if (strMode === "skip-string") {
+      if (strEscaped) strEscaped = false;
+      else if (ch === "\\") strEscaped = true;
+      else if (ch === '"') {
+        strMode = "none";
+        const parent = stack[stack.length - 1];
+        if (parent) parent.expect = "comma-or-end";
+      }
+      return;
+    }
+    if (skipPrimitive) {
+      if (!isJsonDelimiter(ch)) return;
+      skipPrimitive = false;
+      const parent = stack[stack.length - 1];
+      if (parent) parent.expect = "comma-or-end";
+      // Fall through so delimiter (`,` or `}`) is processed by the parent frame.
+    }
+
+    // 3. Capturing a key or scalar value string
+    if (strMode === "key" || strMode === "value") {
+      strBuf += ch;
+      if (strEscaped) {
+        strEscaped = false;
+        return;
+      }
+      if (ch === "\\") {
+        strEscaped = true;
+        return;
+      }
+      if (ch === '"') {
+        const mode = strMode;
+        const raw = strBuf;
+        strMode = "none";
+        strBuf = "";
+        const frame = stack[stack.length - 1];
+        if (!frame) fail("unexpected string");
+        if (mode === "key") {
+          let key: unknown;
+          try {
+            key = JSON.parse(raw) as unknown;
+          } catch {
+            fail("malformed object key");
+          }
+          frame.currentKey = String(key);
+          frame.expect = "colon";
+        } else {
+          assignScalar(frame, raw);
+        }
+      }
+      return;
+    }
+
+    // 4. Capturing a scalar primitive (number/boolean/null)
+    if (primMode === "value") {
+      if (!isJsonDelimiter(ch)) {
+        primBuf += ch;
+        return;
+      }
+      finishPrimitive();
+      // Fall through to process delimiter.
+    }
+
+    if (isJsonWhitespace(ch)) return;
+
+    if (!started) {
+      if (ch !== "{") fail("expected top-level JSON object");
+      started = true;
+      stack.push({ kind: "root", expect: "key-or-end", currentKey: null });
+      return;
+    }
+
+    const frame = stack[stack.length - 1];
+    if (!frame) return;
+
+    if (frame.expect === "key-or-end" || frame.expect === "key") {
+      if (ch === "}" && frame.expect === "key-or-end") {
+        const popped = stack.pop()!;
+        if (popped.kind === "policy") {
+          candidate.policy = policy;
+          policy = null;
+          const parent = stack[stack.length - 1];
+          if (parent) parent.expect = "comma-or-end";
+        } else if (popped.kind === "candidate") {
+          foundCandidate = true;
+          done = true;
+        } else if (stack.length > 0) {
+          stack[stack.length - 1]!.expect = "comma-or-end";
+        }
+        return;
+      }
+      if (ch !== '"') fail(`expected property key in ${frame.kind}`);
+      strMode = "key";
+      strBuf = '"';
+      strEscaped = false;
+      return;
+    }
+
+    if (frame.expect === "colon") {
+      if (ch !== ":") fail(`expected ':' after key ${frame.currentKey ?? ""}`);
+      frame.expect = "value";
+      return;
+    }
+
+    if (frame.expect === "comma-or-end") {
+      if (ch === ",") {
+        frame.expect = "key";
+        frame.currentKey = null;
+        return;
+      }
+      if (ch === "}") {
+        const popped = stack.pop()!;
+        if (popped.kind === "policy") {
+          candidate.policy = policy;
+          policy = null;
+          const parent = stack[stack.length - 1];
+          if (parent) parent.expect = "comma-or-end";
+        } else if (popped.kind === "candidate") {
+          foundCandidate = true;
+          done = true;
+        } else if (stack.length > 0) {
+          stack[stack.length - 1]!.expect = "comma-or-end";
+        }
+        return;
+      }
+      fail(`expected ',' or '}' in ${frame.kind}`);
+    }
+
+    // frame.expect === "value"
+    const key = frame.currentKey ?? "";
+    if (frame.kind === "root" && key === "pipeline" && ch === "{") {
+      stack.push({ kind: "pipeline", expect: "key-or-end", currentKey: null });
+      return;
+    }
+    if (frame.kind === "pipeline" && key === "candidate" && ch === "{") {
+      stack.push({ kind: "candidate", expect: "key-or-end", currentKey: null });
+      return;
+    }
+    if (frame.kind === "candidate" && key === "policy" && ch === "{") {
+      policy = {};
+      stack.push({ kind: "policy", expect: "key-or-end", currentKey: null });
+      return;
+    }
+
+    const wantScalar =
+      (frame.kind === "candidate" && (REPLAY_CANDIDATE_SCALAR_KEYS.has(key) || key === "policy")) ||
+      (frame.kind === "policy" && REPLAY_POLICY_SCALAR_KEYS.has(key));
+
+    if (ch === "{" || ch === "[") {
+      if (wantScalar) {
+        // Record wrong-type container so ReplaySchema rejects it just like JSON.parse.
+        const wrongValue = ch === "{" ? {} : [];
+        if (frame.kind === "candidate") candidate[key] = wrongValue;
+        else if (frame.kind === "policy" && policy !== null) policy[key] = wrongValue;
+      }
+      skipDepth = 1;
+      skipInString = false;
+      skipEscaped = false;
+      return;
+    }
+    if (ch === '"') {
+      if (wantScalar) {
+        strMode = "value";
+        strBuf = '"';
+        strEscaped = false;
+      } else {
+        strMode = "skip-string";
+        strEscaped = false;
+      }
+      return;
+    }
+    if (wantScalar) {
+      primMode = "value";
+      primBuf = ch;
+    } else {
+      skipPrimitive = true;
+    }
+  };
+
+  for (const chunk of chunks) {
+    for (let i = 0; i < chunk.length; i += 1) {
+      processChar(chunk[i]!);
+      if (done) break;
+    }
+    if (done) break;
+  }
+
+  if (!foundCandidate) {
+    fail("missing pipeline.candidate object");
+  }
+  return { pipeline: { candidate } };
+}
+
+/** Stream-read only `pipeline.candidate` header fields from a replay file on disk. */
+export function readReplayCandidateHeader(path: string): { pipeline: { candidate: Record<string, unknown> } } {
+  const fd = openSync(path, "r");
+  const buffer = Buffer.allocUnsafe(REPLAY_STREAM_CHUNK_BYTES);
+  const decoder = new StringDecoder("utf8");
+  function* chunks(): Generator<string> {
+    try {
+      while (true) {
+        const bytesRead = readSync(fd, buffer, 0, buffer.length, null);
+        if (bytesRead === 0) break;
+        yield decoder.write(buffer.subarray(0, bytesRead));
+      }
+      const tail = decoder.end();
+      if (tail.length > 0) yield tail;
+    } finally {
+      closeSync(fd);
+    }
+  }
+  return extractReplayCandidateHeader(chunks(), path);
+}
+
 export interface SentinelCheckIo {
   /** Parse one JSON artifact and return the SHA-256 of the exact bytes parsed. */
   readJson(path: string): { value: unknown; sha256: string };
+  /** Slim header reader for `--replay`; extracts only `pipeline.candidate` without buffering the full replay. */
+  readReplayHeader?(path: string): unknown;
   /** Segment `0000` pin override for fixture ledgers; production reads use the pinned digest. */
   ledgerReadOptions?: CurationLedgerReadOptions;
   writeText(path: string, contents: string): void;
@@ -1149,6 +1431,7 @@ const DEFAULT_IO: SentinelCheckIo = {
       sha256: createHash("sha256").update(bytes).digest("hex"),
     };
   },
+  readReplayHeader: (path) => readReplayCandidateHeader(path),
   writeText: (path, contents) => {
     writeFileResolved(path, contents);
   },
@@ -1182,7 +1465,12 @@ export function runV9LedgerSentinelCheckCli(
     registryPath,
     ledgerPath,
     ...(typeof values.replay === "string"
-      ? { replay: { value: io.readJson(values.replay).value, path: values.replay } }
+      ? {
+          replay: {
+            value: io.readReplayHeader ? io.readReplayHeader(values.replay) : io.readJson(values.replay).value,
+            path: values.replay,
+          },
+        }
       : {}),
   });
   const serialized = stringifySentinelResolutionReport(report);

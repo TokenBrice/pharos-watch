@@ -20,6 +20,10 @@ import {
   type CommandInvocation,
   type SweepStatuses,
 } from "../../../scripts/maintenance/run-curation-expiry-sweep";
+import {
+  renderMaintenanceCandidatesBody,
+  runRenderMaintenanceCandidatesBody,
+} from "../../../scripts/maintenance/render-maintenance-candidates-body";
 import { overlaysInForce } from "../check-live-reserve-ratios";
 
 type Step = {
@@ -111,7 +115,7 @@ describe("curation sweep workflow wiring and runner contract", () => {
     expect(upsert?.if).toContain("needs.expiry-sweep.outputs.body_ready == 'true'");
   });
 
-  it("isolates every generator, enforces registry-before-live-withheld, 12GB sentinel heap, and scrubs Cloudflare secrets from non-ratio commands", () => {
+  it("isolates every generator, enforces registry-before-live-withheld, 12GB sentinel heap, and scrubs Cloudflare secrets from non-ratio commands", async () => {
     const dir = tempDir();
     const sweepDir = join(dir, "agents/sweep");
     const queuesDir = join(dir, "agents/curation-queues");
@@ -119,7 +123,7 @@ describe("curation sweep workflow wiring and runner contract", () => {
     writeFileSync(join(sweepDir, "capture.json"), JSON.stringify({ clockSec: 1_793_059_200 }));
 
     const invocations: CommandInvocation[] = [];
-    const statuses = runCurationExpirySweepGenerate({
+    const statuses = await runCurationExpirySweepGenerate({
       sweepDir,
       queuesDir,
       repoRoot: dir,
@@ -143,10 +147,14 @@ describe("curation sweep workflow wiring and runner contract", () => {
     const findInv = (needle: string) => invocations.find((inv) => inv.args.join(" ").includes(needle));
     const registryIdx = invocations.findIndex((inv) => inv.args.includes("safety-score-v9:missing-data-registry"));
     const sentinelsIdx = invocations.findIndex((inv) => inv.args.some((a) => a.includes("check-safety-score-v9-ledger-sentinels.ts")));
+    const worklistIdx = invocations.findIndex((inv) => inv.args.includes("safety-score-v9:curation-worklist"));
     const liveWithheldIdx = invocations.findIndex((inv) => inv.args.includes("safety-score-v9:live-withheld"));
     expect(registryIdx).toBeGreaterThan(-1);
     expect(sentinelsIdx).toBeGreaterThan(registryIdx);
     expect(registryIdx).toBeLessThan(liveWithheldIdx);
+    expect(worklistIdx).toBeGreaterThan(sentinelsIdx);
+    expect(invocations[worklistIdx]!.args).toContain("--registry");
+    expect(invocations[worklistIdx]!.args).toContain(join(sweepDir, "missing-data-registry.json"));
 
     const sentinels = invocations[sentinelsIdx]!;
     expect(sentinels.env.NODE_OPTIONS).toBe(SENTINEL_HEAP_NODE_OPTIONS);
@@ -172,7 +180,54 @@ describe("curation sweep workflow wiring and runner contract", () => {
     }
   });
 
-  it("skips ledger sentinels and records status=1 when missing-data registry fails", () => {
+  it("overlaps independent stages while keeping 12 GB sentinels strictly serialized", async () => {
+    const dir = tempDir();
+    const sweepDir = join(dir, "agents/sweep");
+    const queuesDir = join(dir, "agents/curation-queues");
+    mkdirSync(sweepDir, { recursive: true });
+    writeFileSync(join(sweepDir, "capture.json"), JSON.stringify({ clockSec: 1_793_059_200 }));
+
+    const active = new Set<string>();
+    const overlaps: Array<[string, string]> = [];
+    let sentinelMaxConcurrent = 0;
+
+    const labelOf = (inv: CommandInvocation): string => {
+      const joined = inv.args.join(" ");
+      if (joined.includes("wrangler")) return "ratios-d1";
+      if (joined.includes("check-live-reserve-ratios")) return "ratios-check";
+      if (joined.includes("safety-score-v9:replay")) return "replay";
+      if (joined.includes("safety-score-v9:missing-data-registry")) return "registry";
+      if (joined.includes("check-safety-score-v9-ledger-sentinels")) return "sentinels";
+      if (joined.includes("safety-score-v9:curation-worklist")) return "worklist";
+      if (joined.includes("safety-score-v9:live-withheld")) return "live_withheld";
+      return joined;
+    };
+
+    const statuses = await runCurationExpirySweepGenerate({
+      sweepDir,
+      queuesDir,
+      repoRoot: dir,
+      runner: async (inv) => {
+        const label = labelOf(inv);
+        for (const other of active) overlaps.push([other, label].sort() as [string, string]);
+        active.add(label);
+        if (label === "sentinels") sentinelMaxConcurrent = Math.max(sentinelMaxConcurrent, active.size);
+        await new Promise((r) => setTimeout(r, 15));
+        if (active.has("sentinels")) sentinelMaxConcurrent = Math.max(sentinelMaxConcurrent, active.size);
+        active.delete(label);
+        return { status: 0, stdout: "ok\n", stderr: "" };
+      },
+      runExpiryViews: () => ({ queue: 0, renewals: 0, calendar: 0 }),
+    });
+
+    expect(statuses).toEqual(Object.fromEntries(SWEEP_GENERATOR_IDS.map((id) => [id, 0])));
+    expect(overlaps).toContainEqual(["ratios-d1", "replay"]);
+    expect(overlaps).toContainEqual(["live_withheld", "worklist"]);
+    expect(sentinelMaxConcurrent).toBe(1);
+    expect(overlaps.some(([a, b]) => a === "sentinels" || b === "sentinels")).toBe(false);
+  });
+
+  it("skips ledger sentinels and records status=1 when missing-data registry fails", async () => {
     const dir = tempDir();
     const sweepDir = join(dir, "agents/sweep");
     const queuesDir = join(dir, "agents/curation-queues");
@@ -180,7 +235,7 @@ describe("curation sweep workflow wiring and runner contract", () => {
     writeFileSync(join(sweepDir, "capture.json"), JSON.stringify({ clockSec: 1_793_059_200 }));
 
     const seen: string[] = [];
-    const statuses = runCurationExpirySweepGenerate({
+    const statuses = await runCurationExpirySweepGenerate({
       sweepDir,
       queuesDir,
       repoRoot: dir,
@@ -218,7 +273,7 @@ describe("curation sweep workflow wiring and runner contract", () => {
     ["fails on empty rows", [], 0, 1, UNAVAIL],
     ["fails on a boolean ratio, even in a rejected snapshot", [true], 0, 1, UNAVAIL],
     ["fails on a row without columns", [undefined], 0, 1, UNAVAIL],
-  ])("live reserve ratios: %s", (_, ratios, ageDays, status, report, coinId = "usdc-circle") => {
+  ])("live reserve ratios: %s", async (_, ratios, ageDays, status, report, coinId = "usdc-circle") => {
     const dir = tempDir();
     const sweepDir = join(dir, "agents/sweep");
     mkdirSync(sweepDir, { recursive: true });
@@ -244,7 +299,7 @@ describe("curation sweep workflow wiring and runner contract", () => {
           },
     );
 
-    const exitCode = runLiveReserveRatiosStep(sweepDir, root, process.env, (inv) => {
+    const exitCode = await runLiveReserveRatiosStep(sweepDir, root, process.env, (inv) => {
       if (inv.args.includes("wrangler")) {
         return { status: 0, stdout: JSON.stringify([{ success: true, results }]), stderr: "" };
       }
@@ -258,13 +313,13 @@ describe("curation sweep workflow wiring and runner contract", () => {
     else expect(md).toMatch(report);
   }, 60_000);
 
-  it("never leaks raw wrangler D1 errors or Cloudflare account IDs into live-ratios.md", () => {
+  it("never leaks raw wrangler D1 errors or Cloudflare account IDs into live-ratios.md", async () => {
     const dir = tempDir();
     const sweepDir = join(dir, "agents/sweep");
     mkdirSync(sweepDir, { recursive: true });
     const stderrSpy = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     try {
-      const exitCode = runLiveReserveRatiosStep(sweepDir, root, process.env, () => ({
+      const exitCode = await runLiveReserveRatiosStep(sweepDir, root, process.env, () => ({
         status: 1,
         stdout: "",
         stderr: "A request to the Cloudflare API (/accounts/acct-secret-999/d1/database/db-1/query) failed.",
@@ -306,7 +361,7 @@ describe("curation sweep workflow wiring and runner contract", () => {
     expect(content).not.toContain("\uFFFD");
   });
 
-  it("cleans partial compact queues, skips upload, still publishes #945, and fails render when packing throws", () => {
+  it("cleans partial compact queues, skips upload, still publishes #945, and fails render when packing throws", async () => {
     const dir = tempDir();
     const sweepDir = join(dir, "agents/sweep");
     const queuesDir = join(dir, "agents/curation-queues");
@@ -332,7 +387,7 @@ describe("curation sweep workflow wiring and runner contract", () => {
     const stderrSpy = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
     const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
     try {
-      runCurationExpirySweepGenerate({
+      await runCurationExpirySweepGenerate({
         sweepDir,
         queuesDir,
         repoRoot: root,
@@ -532,5 +587,84 @@ describe("curation sweep workflow wiring and runner contract", () => {
     expect(body).toContain("Registry summary unavailable.");
     expect(body).toContain("Renewal view unavailable.");
     expect(body).toContain("Sentinel summary unavailable.");
+  });
+
+  it("wires maintenance-candidates body rendering through the pure TS helper with UTF-8 budgeting", () => {
+    const maintSteps: Step[] = workflow.jobs["maintenance-candidates"].steps;
+    const pub = findStep(maintSteps, "publication");
+    expect(pub.run).toContain("scripts/maintenance/render-maintenance-candidates-body.ts");
+    expect(pub.run).not.toContain("sed -n");
+    expect(workflow.jobs["maintenance-candidates"].permissions).toEqual({ contents: "read" });
+
+    const dir = tempDir();
+    const agentsDir = join(dir, "agents");
+    mkdirSync(agentsDir, { recursive: true });
+    writeFileSync(join(agentsDir, "curation-digest-2026-12-28.md"), "# Old digest\n");
+    writeFileSync(join(agentsDir, "curation-digest-2026-12-29.md"), "# Latest digest\n" + "🪙".repeat(20_000));
+    writeFileSync(join(agentsDir, "annotation-candidates.md"), "- row 1\n");
+    writeFileSync(join(agentsDir, "ai-summary-candidates.md"), "- summary 1\n");
+    writeFileSync(
+      join(agentsDir, "annotation-candidates.json"),
+      JSON.stringify({
+        collection: {
+          status: "degraded",
+          unresolvedGaps: [{ source: "depeg", since: "2026-12-01", until: "2026-12-29", pages: 2, note: "rate limit" }],
+          missingSources: ["feed-x"],
+        },
+      }),
+    );
+    writeFileSync(join(agentsDir, "ai-summary-command.log"), "line1\nsummary failed\n");
+
+    const ghOut = join(dir, "gh-out");
+    const bodyOut = join(dir, "candidates.md");
+    const errors: string[] = [];
+    const result = runRenderMaintenanceCandidatesBody({
+      agentsDir,
+      bodyOut,
+      githubOutputPath: ghOut,
+      todayUtc: "2026-12-29",
+      env: {
+        GITHUB_SHA: "deadbeef",
+        GITHUB_SERVER_URL: "https://github.com",
+        GITHUB_REPOSITORY: "example/pharos",
+        ANNOTATION_STATUS: "0",
+        ANNOTATION_COLLECTION: "degraded",
+        SUMMARY_STATUS: "2",
+        DIGEST_STATUS: "0",
+        SNAPSHOT_URL: "https://example.test/artifact",
+        SNAPSHOT_STATUS: "success",
+      },
+      log: (line) => errors.push(line),
+    });
+
+    expect(result.failed).toBe(true);
+    expect(Buffer.byteLength(result.body, "utf8")).toBeLessThanOrEqual(60_000);
+    expect(result.body).not.toContain("\uFFFD");
+    expect((result.body.match(/^```/gm) ?? []).length % 2).toBe(0);
+    expect(result.body).toContain("<!-- agent-maintenance-candidates -->");
+    expect(result.body).toContain("## Annotation collection degraded");
+    expect(result.body).toContain("unresolved window: depeg 2026-12-01 through 2026-12-29; 2 page(s); rate limit");
+    expect(result.body).toContain("missing source: feed-x");
+    expect(result.body).toContain("# Latest digest");
+    expect(result.body).not.toContain("# Old digest");
+    expect(result.body).toContain("Pre-launch and funding research remain manual");
+    expect(readFileSync(ghOut, "utf8")).toBe("body_ready=true\nfailed=true\n");
+    expect(errors).toHaveLength(2);
+
+    const clean = renderMaintenanceCandidatesBody({
+      agentsDir: join(dir, "empty"),
+      todayUtc: "2026-12-29",
+      env: {
+        GITHUB_SHA: "abc",
+        ANNOTATION_STATUS: "0",
+        ANNOTATION_COLLECTION: "complete",
+        SUMMARY_STATUS: "0",
+        DIGEST_STATUS: "0",
+      },
+    });
+    expect(clean.failed).toBe(false);
+    expect(clean.body).toContain("Digest unavailable.");
+    expect(clean.body).toContain("Queue unavailable.");
+    expect(clean.body).not.toContain("## Generation failures");
   });
 });

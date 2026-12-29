@@ -13,8 +13,9 @@
 //   independently and be misattributed as review expiry. Current admission is
 //   a separate join against exported admission functions or the captured
 //   pipeline; a missing join is `unknown`, never healthy.
-// Wrapper-allocation and operational-resilience overlay dates are an
-// inactive/history census only: never renewals, never grade impact.
+// Wrapper-allocation overlay dates are an inactive census only (shared with
+// weekly-curation-digest via scripts/lib/curation-expiry-dispositions.ts):
+// never renewals, never grade impact.
 // Retained records for non-active assets (absent from `sources.metaById`, i.e.
 // `ACTIVE_META_BY_ID`) stay intact on disk and are counted under `Inactive` in
 // the family census, never queued as upcoming or lapsed renewals.
@@ -28,9 +29,7 @@
 // `--by-week` adds a renewal calendar grouping the upcoming rows by the UTC
 // Monday-start week containing their effective boundary; the default report is
 // byte-identical without it.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync, writeFileSync } from "node:fs";
 import { z } from "zod";
 import { REDEMPTION_BACKSTOP_CONFIGS } from "@shared/lib/redemption-backstop-configs";
 import executionReviewRegistry from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
@@ -78,6 +77,7 @@ import {
   runDirectCli,
   writeCliHelpIfRequested,
 } from "../../scripts/lib/cli-args.mjs";
+import { V9_REVIEW_REGISTRY_DISPOSITIONS } from "../../scripts/lib/curation-expiry-dispositions";
 
 const USAGE = `Usage: npm run safety-score-v9:expiry-queue -- --replay <path> [--days <n> | --horizon <YYYY-MM-DD>] [--by-week] [--output <path>]`;
 
@@ -374,19 +374,6 @@ export interface CurationExpirySources {
   transferReviews: readonly unknown[];
   reserveBoundFacts: Readonly<Record<string, readonly unknown[]>>;
   wrapperReviews: { reviews?: readonly unknown[]; localReviews?: readonly unknown[] };
-  /** null: no authored registry exists in this checkout (no production loader). */
-  operationalResilienceOverlays: readonly unknown[] | null;
-}
-
-const OPERATIONAL_RESILIENCE_OVERLAYS_PATH = resolve(
-  dirname(fileURLToPath(import.meta.url)),
-  "../../shared/data/safety-score-v9/operational-resilience-overlays-v1.json",
-);
-
-function loadOperationalResilienceOverlays(): readonly unknown[] | null {
-  if (!existsSync(OPERATIONAL_RESILIENCE_OVERLAYS_PATH)) return null;
-  const parsed = JSON.parse(readFileSync(OPERATIONAL_RESILIENCE_OVERLAYS_PATH, "utf8")) as { overlays?: unknown[]; reviews?: unknown[] };
-  return parsed.overlays ?? parsed.reviews ?? [];
 }
 
 export function defaultCurationExpirySources(): CurationExpirySources {
@@ -400,7 +387,6 @@ export function defaultCurationExpirySources(): CurationExpirySources {
     transferReviews: transferReviewRegistry.reviews,
     reserveBoundFacts: (reserveBoundFactRegistry as { assets: Record<string, unknown[]> }).assets,
     wrapperReviews: wrapperReviewRegistry,
-    operationalResilienceOverlays: loadOperationalResilienceOverlays(),
   };
 }
 
@@ -1068,18 +1054,20 @@ function inactiveHistoryCensus(sources: CurationExpirySources, clockSec: number,
       datesWithinLookahead: dates.filter((sec) => sec >= clockSec && sec <= horizonSec).length,
     };
   };
-  const operational = sources.operationalResilienceOverlays;
-  return [
-    { registry: "wrapper-allocation-reviews-v1.json#/reviews", disposition: "inactive", ...summarize(sources.wrapperReviews.reviews ?? []),
-      note: "dates carried/validated only; no active compiler consumer — not a renewal" },
-    { registry: "wrapper-allocation-reviews-v1.json#/localReviews", disposition: "inactive", ...summarize(sources.wrapperReviews.localReviews ?? []),
-      note: "dates carried/validated only; no active compiler consumer — not a renewal" },
-    operational === null
-      ? { registry: "operational-resilience-overlays-v1.json", disposition: "history", records: null, datedRecords: 0, datesPassed: 0, datesWithinLookahead: 0,
-        note: "no authored registry or production loader in this checkout" }
-      : { registry: "operational-resilience-overlays-v1.json", disposition: "history", ...summarize(operational),
-        note: "no production loader; mint operational issuance reviews are enrolled under mint-control" },
-  ];
+  const rows: InactiveHistoryCensus[] = [];
+  for (const entry of V9_REVIEW_REGISTRY_DISPOSITIONS) {
+    if (entry.disposition !== "inactive" || !entry.inactiveSections) continue;
+    for (const section of entry.inactiveSections) {
+      const records = sources.wrapperReviews[section.key] ?? [];
+      rows.push({
+        registry: section.pointer,
+        disposition: section.disposition,
+        ...summarize(records),
+        note: section.note,
+      });
+    }
+  }
+  return rows;
 }
 
 /** Supply is summed once per distinct asset, never per evidence row. */

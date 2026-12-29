@@ -117,7 +117,7 @@ const isoDate = (sec: number) => isoSec(sec).slice(0, 10);
 
 function emptySources(o: Partial<CurationExpirySources> = {}): CurationExpirySources {
   const metaById = new Map<string, StablecoinMeta>();
-  const s: CurationExpirySources = { classificationsFor: () => [], metaById, executionReviews: [], supplyAttribution: {}, economicPlanQuarantines: new Map(), transferReviews: [], reserveBoundFacts: {}, wrapperReviews: {}, operationalResilienceOverlays: null, ...o };
+  const s: CurationExpirySources = { classificationsFor: () => [], metaById, executionReviews: [], supplyAttribution: {}, economicPlanQuarantines: new Map(), transferReviews: [], reserveBoundFacts: {}, wrapperReviews: {}, ...o };
   if (!o.metaById) {
     const r = [...s.executionReviews, ...Object.values(s.supplyAttribution).flat(), ...s.transferReviews] as { assetId?: string; identity?: { assetId?: string } }[];
     for (const id of [...Object.keys(s.reserveBoundFacts), ...r.map((x) => x.assetId ?? x.identity?.assetId)]) if (id) metaById.set(id, {} as never);
@@ -410,17 +410,15 @@ describe("buildCurationExpiryReport evidence families", () => {
     expect(renderCurationExpiryReport(report)).toContain("2 known, 2 unavailable; known-supply subtotal USD 100 (not a full-cohort total)");
   });
 
-  it("accounts wrapper and operational overlays as an inactive/history census, never as upcoming renewals", () => {
+  it("accounts wrapper overlays as an inactive census via the shared disposition table, never as upcoming renewals", () => {
     const report = buildReport(familyReplay(), 10, emptySources({
       wrapperReviews: { reviews: [{ assetId: "w", reviewedAt: isoDate(CLOCK_SEC - DAY), expiresAt: isoDate(CLOCK_SEC + DAY) }], localReviews: [{ assetId: "w", expiresAtSec: CLOCK_SEC - DAY }] },
-      operationalResilienceOverlays: [{ assetId: "o", expiresAt: isoDate(CLOCK_SEC + DAY) }],
     }));
     expect(report.upcoming).toEqual([]);
-    expect(report.inactiveHistory.map((row) => [row.disposition, row.records, row.datesPassed, row.datesWithinLookahead])).toEqual([
-      ["inactive", 1, 0, 1], ["inactive", 1, 1, 0], ["history", 1, 0, 1],
+    expect(report.inactiveHistory.map((row) => [row.registry, row.disposition, row.records, row.datesPassed, row.datesWithinLookahead])).toEqual([
+      ["wrapper-allocation-reviews-v1.json#/reviews", "inactive", 1, 0, 1],
+      ["wrapper-allocation-reviews-v1.json#/localReviews", "inactive", 1, 1, 0],
     ]);
-    const absent = buildReport(familyReplay(), 10, emptySources()).inactiveHistory[2]!;
-    expect(absent.records).toBeNull();
   });
 
   it("omits inactive assets and keeps C scopes through their last second", () => {

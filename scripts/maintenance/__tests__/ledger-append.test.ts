@@ -9,7 +9,10 @@ import {
   assertCurationLedgerAppendOnly,
   compactCurationLedger,
   curationLedgerParkState,
+  hasDurableLedgerEvidence,
   indexLatestCurationDecisions,
+  isAgentsOnlyLedgerEvidence,
+  listAgentsOnlyEvidenceQueue,
   parseCurationLedger,
   readCurationLedger,
   recoverInterruptedCompaction,
@@ -35,7 +38,7 @@ function fixtureDecision(overrides: Record<string, unknown> = {}): Record<string
     decision: "defer",
     reviewedAt: "2026-10-01",
     reviewer: "fixture/reviewer",
-    evidence: ["fixture source"],
+    evidence: ["https://issuer.example/fixture-source"],
     rationale: "Fixture rationale.",
     changeRefs: [],
     sentinels: [{ doneWhenGapIdAbsent: "fixture:gap:1", doneWhenScoreReasonAbsent: null }],
@@ -58,7 +61,7 @@ function ledgerEnvelope(decisions: unknown[]) {
 const makeLedger = (decisions: unknown[]): CurationLedger => parseCurationLedger(ledgerEnvelope(decisions));
 
 function datedDecision(day: number, overrides: Record<string, unknown> = {}) {
-  return fixtureDecision({ reviewedAt: `2026-10-0${day}`, evidence: [`source ${day}`], ...overrides });
+  return fixtureDecision({ reviewedAt: `2026-10-0${day}`, evidence: [`https://issuer.example/source-${day}`], ...overrides });
 }
 
 function duplicate(decision: Record<string, unknown>): Record<string, unknown> {
@@ -91,7 +94,7 @@ describe("curation ledger append", () => {
     const promote = fixtureDecision({
       decision: "promote",
       reviewedAt: "2026-10-02",
-      evidence: ["registry replay 2026-10-02"],
+      evidence: ["shared/data/stablecoins/coins/fixture.json replay 2026-10-02"],
       factsClosed: 2,
     });
 
@@ -107,7 +110,7 @@ describe("curation ledger append", () => {
   it("rejects a decision already present in the ledger and duplicates inside one batch", () => {
     const existing = fixtureDecision();
     const ledger = makeLedger([existing]);
-    const newDecision = fixtureDecision({ reviewedAt: "2026-10-03", evidence: ["new source"] });
+    const newDecision = fixtureDecision({ reviewedAt: "2026-10-03", evidence: ["https://issuer.example/new-source"] });
     for (const decisions of [[duplicate(existing)], [newDecision, duplicate(newDecision)]]) {
       expectAppendReason(() => appendCurationLedgerDecisions({ ledger, decisions }), "duplicate-decision");
     }
@@ -148,10 +151,10 @@ describe("curation ledger append", () => {
       appendCurationLedgerDecisions({ ledger, decisions: [datedDecision(4, overrides)], triggerFiredGroups }).appended;
     expectAppendReason(() => append(), "parked-repeated-outcome");
     expect(append({}, [FIXTURE_GROUP])).toHaveLength(1);
-    expect(append({ unpark: { rationale: "New issuer disclosure", evidence: ["issuer filing 2026-10-03"] } })).toHaveLength(1);
+    expect(append({ unpark: { rationale: "New issuer disclosure", evidence: ["https://issuer.example/filing-2026-10-03"] } })).toHaveLength(1);
     expect(append({ decision: "promote", factsClosed: 1 })).toHaveLength(1);
     // Unpark evidence the group already cited is not new evidence.
-    expectAppendReason(() => append({ unpark: { rationale: "Repeat", evidence: ["source 1"] } }), "unpark-evidence-not-new");
+    expectAppendReason(() => append({ unpark: { rationale: "Repeat", evidence: ["https://issuer.example/source-1"] } }), "unpark-evidence-not-new");
   });
 
   it("refuses to modify, reorder or shrink history", () => {
@@ -274,7 +277,7 @@ describe("curation ledger append", () => {
 
     const unparked = makeLedger([
       ...history.slice(0, 2),
-      datedDecision(3, { unpark: { rationale: "Fresh evidence", evidence: ["filing 2026-10-03"] } }),
+      datedDecision(3, { unpark: { rationale: "Fresh evidence", evidence: ["https://issuer.example/filing-2026-10-03"] } }),
     ]);
     expect(curationLedgerParkState(unparked.decisions).get(FIXTURE_GROUP)).toBe("active");
   });
@@ -332,7 +335,7 @@ describe("curation ledger append", () => {
       datedDecision(4, {
         claimGroupId: unparkedGroup,
         workType: "ORACLE_PROFILE",
-        unpark: { rationale: "Fresh source", evidence: ["source 4 fresh"] },
+        unpark: { rationale: "Fresh source", evidence: ["https://issuer.example/source-4-fresh"] },
       }),
       datedDecision(1, { claimGroupId: singleGroup, workType: "ACCESS_REVIEW" }),
       datedDecision(2, { claimGroupId: singleGroup, workType: "ACCESS_REVIEW", decision: "promote", factsClosed: 1 }),
@@ -398,8 +401,8 @@ describe("curation ledger append", () => {
         ledger: compacted,
         decisions: [datedDecision(5, {
           claimGroupId: parkedGroup,
-          evidence: ["source 1"],
-          unpark: { rationale: "Re-citing old superseded source", evidence: ["source 1"] },
+          evidence: ["https://issuer.example/source-1"],
+          unpark: { rationale: "Re-citing old superseded source", evidence: ["https://issuer.example/source-1"] },
         })],
       }),
       "unpark-evidence-not-new",
@@ -409,8 +412,8 @@ describe("curation ledger append", () => {
       ledger: compacted,
       decisions: [datedDecision(5, {
         claimGroupId: parkedGroup,
-        evidence: ["brand new source"],
-        unpark: { rationale: "New primary filing", evidence: ["brand new source"] },
+        evidence: ["https://issuer.example/brand-new-source"],
+        unpark: { rationale: "New primary filing", evidence: ["https://issuer.example/brand-new-source"] },
       })],
     }).appended).toHaveLength(1);
 
@@ -690,5 +693,117 @@ describe("curation ledger append", () => {
     expect(after.decisions).toHaveLength(1);
     expect(after.decisions[0]?.trailingOutcomeCount).toBe(3);
     expect(curationLedgerParkState(after.decisions).get(FIXTURE_GROUP)).toBe("parked");
+  });
+
+  it("rejects new ledger rows whose sole evidence is a gitignored agents/ path or non-durable prose", () => {
+    const ledger = makeLedger([]);
+    const sha = "a".repeat(64);
+    for (const badEvidence of [
+      ["agents/v9-captures/replay-20261001.json"],
+      [`agents/ssc-drain/results/w1-s001/result.md sha256:${sha}`],
+      ["free-form note without URL or tracked file"],
+      ["captures/lusd-liquity/2026-10-01.json.gz without-sha256"],
+      ["http://localhost:3000/local-only"],
+    ]) {
+      expectAppendReason(
+        () => appendCurationLedgerDecisions({ ledger, decisions: [fixtureDecision({ evidence: badEvidence })] }),
+        "evidence-not-durable",
+      );
+    }
+    // Unpark evidence must also be durable.
+    const parked = makeLedger([1, 2, 3].map((day) => datedDecision(day)));
+    expectAppendReason(
+      () => appendCurationLedgerDecisions({
+        ledger: parked,
+        decisions: [datedDecision(4, { unpark: { rationale: "Local file", evidence: ["agents/local-note.md"] } })],
+      }),
+      "evidence-not-durable",
+    );
+
+    // Accepts durable URL, tracked repo path, R2 key + SHA-256, and mixed agents/ + durable evidence.
+    for (const [day, goodEvidence] of [
+      [1, ["https://issuer.example/reserve-report.pdf"]],
+      [2, ["shared/data/stablecoins/domains/reserves/usdc-circle.json"]],
+      [3, [`captures/lusd-liquity/2026-10-01.json.gz sha256:${sha}`]],
+      [4, ["agents/scratch/notes.md", "https://issuer.example/attestation.html"]],
+    ] as const) {
+      expect(hasDurableLedgerEvidence(goodEvidence)).toBe(true);
+      expect(isAgentsOnlyLedgerEvidence(goodEvidence)).toBe(false);
+      expect(
+        appendCurationLedgerDecisions({
+          ledger,
+          decisions: [fixtureDecision({ reviewedAt: `2026-10-0${day}`, evidence: [...goodEvidence] })],
+        }).appended,
+      ).toHaveLength(1);
+    }
+  });
+
+  it("exposes historical agents/-only rows as a passive re-verification queue without mutating segment 0000", () => {
+    const historicalLedger = makeLedger([
+      fixtureDecision({
+        claimGroupId: "RESERVE_SLICE:ephemeral",
+        reviewedAt: "2026-09-21",
+        evidence: ["agents/v9-captures/replay-before.json", "agents/v9-captures/replay-after.json"],
+      }),
+      fixtureDecision({
+        claimGroupId: "RESERVE_SLICE:upgraded",
+        reviewedAt: "2026-09-21",
+        evidence: ["agents/v9-captures/old.json"],
+      }),
+      fixtureDecision({
+        claimGroupId: "RESERVE_SLICE:upgraded",
+        reviewedAt: "2026-10-01",
+        evidence: ["https://issuer.example/durable-proof.pdf"],
+      }),
+      fixtureDecision({
+        claimGroupId: "RESERVE_SLICE:object-only",
+        reviewedAt: "2026-09-22",
+        evidence: [{ source: "agents/v9-captures/redemption-routes.json", assetId: "object-only" }],
+      }),
+    ]);
+    const queue = listAgentsOnlyEvidenceQueue(historicalLedger.decisions);
+    expect(queue.map((entry) => [entry.claimGroupId, entry.agentsPaths])).toEqual([
+      ["RESERVE_SLICE:ephemeral", ["agents/v9-captures/replay-after.json", "agents/v9-captures/replay-before.json"]],
+      ["RESERVE_SLICE:object-only", ["agents/v9-captures/redemption-routes.json"]],
+    ]);
+
+    // Passive queue against the committed immutable 0000.json ledger finds the 502 historical agents/-only rows.
+    const committed = readCurationLedger();
+    expect(listAgentsOnlyEvidenceQueue(committed.ledger.decisions)).toHaveLength(502);
+    const out: string[] = [];
+    const count = runLedgerAppendCli(["--ephemeral-evidence-queue", "--json"], {
+      stdout: { write: (text) => out.push(text) },
+    });
+    expect(count).toBe(502);
+    const parsed = JSON.parse(out.join("")) as { count: number; entries: unknown[] };
+    expect(parsed.count).toBe(502);
+    expect(parsed.entries).toHaveLength(502);
+  });
+
+  it("computes curationLedgerParkState in one O(N) pass matching naive semantics across the committed ledger", () => {
+    const committed = readCurationLedger().ledger.decisions;
+    const fast = curationLedgerParkState(committed);
+    const latest = indexLatestCurationDecisions(committed);
+    expect(fast.size).toBe(latest.size);
+    // Cross-check against mixed edge cases: ties, backdated rows, compacted weights, unpark.
+    const mixed = makeLedger([
+      datedDecision(5, { claimGroupId: "RESERVE_SLICE:a", decision: "promote", sentinels: [] }),
+      datedDecision(1, { claimGroupId: "RESERVE_SLICE:a", decision: "defer" }),
+      datedDecision(2, { claimGroupId: "RESERVE_SLICE:a", decision: "defer" }),
+      datedDecision(3, { claimGroupId: "RESERVE_SLICE:a", decision: "defer" }),
+      datedDecision(1, { claimGroupId: "RESERVE_SLICE:b", decision: "defer", trailingOutcomeCount: 2 }),
+      datedDecision(2, { claimGroupId: "RESERVE_SLICE:b", decision: "defer" }),
+      datedDecision(1, { claimGroupId: "RESERVE_SLICE:c", decision: "defer", trailingOutcomeCount: 3 }),
+      datedDecision(2, {
+        claimGroupId: "RESERVE_SLICE:c",
+        decision: "defer",
+        unpark: { rationale: "Fresh", evidence: ["https://issuer.example/new"] },
+      }),
+    ]).decisions;
+    expect(Object.fromEntries(curationLedgerParkState(mixed))).toEqual({
+      "RESERVE_SLICE:a": "active",
+      "RESERVE_SLICE:b": "parked",
+      "RESERVE_SLICE:c": "active",
+    });
   });
 });

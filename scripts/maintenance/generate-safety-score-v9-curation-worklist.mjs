@@ -16,17 +16,13 @@
 //
 // Usage:
 //   npm run safety-score-v9:curation-worklist -- \
-//     --replay <replay-v9.json> [--output <worklist.md>] \
-//     [--ledger <reviewed-ledger.json|segment-dir>] [--include-documentation]
+//     --replay <replay-v9.json> [--registry <missing-data-registry.json>] \
+//     [--output <worklist.md>] [--ledger <reviewed-ledger.json|segment-dir>] \
+//     [--include-documentation]
 // (The .ts imports resolve through tsconfig paths, so run via the npm script's
 // `node --import tsx` — bare `node` cannot resolve @shared/lib.)
 import { readFileSync, writeFileSync } from "node:fs";
 import { REDEMPTION_BACKSTOP_METHODOLOGY_VERSION } from "../../shared/lib/methodology-versions/redemption-backstop.generated.ts";
-import {
-  buildV9EvidenceGapQueue,
-  isV9DocumentationGapEntry,
-} from "../../shared/lib/safety-score-v9/evidence-gap-queue.ts";
-import { loadV9MethodologyPolicy } from "../../shared/lib/safety-score-v9/policy.ts";
 import { loadPerCoinStablecoinEntries } from "../lib/stablecoin-catalog-sources.ts";
 import {
   classifyV9CurationWorklistStream,
@@ -413,19 +409,43 @@ return lines.join("\n");
 }
 
 /**
- * Documentation-class gaps, copied verbatim from the evidence-gap queue (which
- * owns the classifier call). Never re-derive the predicate here.
+ * Documentation-class gaps, read directly from the typed missing-data registry
+ * (which already copied the evidence-gap queue's classifier output plus the
+ * evaluated-set optional-exit pass). Reusing the registry avoids rebuilding
+ * `buildV9EvidenceGapQueue` a second or third time per sweep.
  */
-function collectDocumentationGaps(replay, policy) {
-  const queue = buildV9EvidenceGapQueue({
-    factSet: replay.pipeline.compiledFacts,
-    policy: loadV9MethodologyPolicy(policy, replay.pipeline.compiledFacts.asOfSec),
-  });
+export function collectDocumentationGapsFromRegistry(registry) {
   const documentationGaps = new Map();
-  for (const entry of queue.entries) {
-    if (isV9DocumentationGapEntry(entry)) documentationGaps.set(entry.gapId, entry.documentation);
+  for (const asset of registry.stablecoins ?? []) {
+    for (const row of asset.missingItems ?? []) {
+      if (typeof row.gapId === "string" && row.documentation && typeof row.documentation.reason === "string") {
+        documentationGaps.set(row.gapId, row.documentation);
+      }
+    }
   }
   return documentationGaps;
+}
+
+/**
+ * Verify a pre-generated `--registry` artifact belongs to the supplied replay
+ * before skipping registry regeneration (fail-closed on any binding mismatch).
+ */
+export function assertRegistryMatchesReplay(replay, registry) {
+  const candidate = replay?.pipeline?.candidate;
+  const snapshot = registry?.snapshot;
+  if (!candidate || !snapshot) {
+    throw new Error("Pre-generated missing-data registry cannot be verified against replay: missing snapshot or candidate");
+  }
+  for (const field of ["candidateId", "asOfSec", "publicationGenerationId", "factSetDigest", "resultDigest"]) {
+    if (candidate[field] !== undefined && snapshot[field] !== undefined && candidate[field] !== snapshot[field]) {
+      throw new Error(
+        `Pre-generated missing-data registry does not match replay: snapshot.${field}=${String(snapshot[field])} != candidate.${field}=${String(candidate[field])}`,
+      );
+    }
+  }
+  if (registry.summary?.stablecoinCount !== candidate.cards?.length) {
+    throw new Error("Typed missing-data registry and replay card counts differ");
+  }
 }
 
 /**
@@ -455,21 +475,28 @@ async function collectParkedClaimGroups(ledgerPath) {
 }
 
 const USAGE = `Usage: npm run safety-score-v9:curation-worklist -- --replay <replay.json>
-  [--output <md>] [--ledger <reviewed-ledger.json|segment-dir>] [--include-documentation] [--json]`;
+  [--registry <missing-data-registry.json>] [--output <md>]
+  [--ledger <reviewed-ledger.json|segment-dir>] [--include-documentation] [--json]`;
 
 runDirectCli(import.meta.url, async () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), { options: {
-    replay: { type: "string" }, output: { type: "string" }, ledger: { type: "string" },
+    replay: { type: "string" }, registry: { type: "string" }, output: { type: "string" }, ledger: { type: "string" },
     "include-documentation": { type: "boolean" }, json: { type: "boolean" },
   } });
   if (writeCliHelpIfRequested(values, USAGE)) return;
   const replayPath = requireCliString(values.replay, "--replay");
-  const policy = JSON.parse(readFileSync(POLICY_PATH, "utf8"));
   const replay = JSON.parse(readFileSync(replayPath, "utf8"));
-  const registry = generateV9MissingDataRegistry({ replay, policy, catalogEntries: loadPerCoinStablecoinEntries() });
+  let registry;
+  if (typeof values.registry === "string") {
+    registry = JSON.parse(readFileSync(values.registry, "utf8"));
+    assertRegistryMatchesReplay(replay, registry);
+  } else {
+    const policy = JSON.parse(readFileSync(POLICY_PATH, "utf8"));
+    registry = generateV9MissingDataRegistry({ replay, policy, catalogEntries: loadPerCoinStablecoinEntries() });
+  }
   const output = renderCurationWorklist(replay, registry, replayPath, {
     includeDocumentation: values["include-documentation"] === true,
-    documentationGaps: collectDocumentationGaps(replay, policy),
+    documentationGaps: collectDocumentationGapsFromRegistry(registry),
     parkedClaimGroups: await collectParkedClaimGroups(values.ledger),
   });
   if (values.output) writeFileSync(values.output, output);

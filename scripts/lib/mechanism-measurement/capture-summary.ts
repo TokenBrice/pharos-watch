@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, relative, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
+import { isRecord } from "@shared/lib/type-guards";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { z } from "zod";
 import { createR2MeasurementsClient } from "../r2-measurements-client";
@@ -225,4 +226,128 @@ export function computeShockSummaryDigest(summary: Record<string, unknown>): str
     projected[key] = summary[key];
   }
   return captureHash(Buffer.from(stableJsonStringifyV1(projected), "utf8"));
+}
+
+/**
+ * Serialize newly written capture summaries. New CDP shock-coverage summaries
+ * are emitted as compact single-line JSON to keep daily refresh PR diffs small
+ * (reviewed alongside the old-vs-new Markdown diff table), while leaving all
+ * existing historical `.summary.json` files untouched on disk.
+ */
+export function serializeMechanismCaptureSummary(summary: MechanismCaptureSummary): string {
+  if (summary.summary.kind === "cdp-shock-coverage-measurement") {
+    return `${JSON.stringify(summary)}\n`;
+  }
+  return `${JSON.stringify(summary, null, 2)}\n`;
+}
+
+function shockBlockTimestamp(summary: MechanismCaptureSummary): number | null {
+  const block = summary.summary.block;
+  if (block && typeof block === "object" && !Array.isArray(block)) {
+    const ts = (block as Record<string, unknown>).timestampUnix;
+    if (typeof ts === "number" && Number.isFinite(ts)) return ts;
+  }
+  return null;
+}
+
+/**
+ * Locate the latest prior shock `.summary.json` in `assetDir` strictly before
+ * `current`'s block timestamp so PR diff tables compare old vs new measurements
+ * without reading raw R2 bodies.
+ */
+export function findPreviousShockSummary(
+  assetDir: string,
+  current: MechanismCaptureSummary,
+  excludePath?: string,
+): MechanismCaptureSummary | null {
+  if (!existsSync(assetDir)) return null;
+  const currentTs = shockBlockTimestamp(current);
+  if (currentTs === null) return null;
+  const excludedAbs = excludePath ? resolve(excludePath) : null;
+  let best: { ts: number; summary: MechanismCaptureSummary } | null = null;
+  for (const entry of readdirSync(assetDir, { withFileTypes: true })) {
+    if (!entry.isFile() || !entry.name.endsWith(CAPTURE_SUMMARY_SUFFIX)) continue;
+    const candidatePath = resolve(assetDir, entry.name);
+    if (excludedAbs !== null && candidatePath === excludedAbs) continue;
+    let parsed: MechanismCaptureSummary;
+    try {
+      parsed = parseMechanismCaptureSummary(JSON.parse(readFileSync(candidatePath, "utf8")), candidatePath);
+    } catch {
+      continue;
+    }
+    if (parsed.summary.kind !== "cdp-shock-coverage-measurement") continue;
+    if (parsed.sha256 === current.sha256 || parsed.date === current.date) continue;
+    const ts = shockBlockTimestamp(parsed);
+    if (ts === null || ts >= currentTs) continue;
+    if (best === null || ts > best.ts || (ts === best.ts && parsed.date > best.summary.date)) {
+      best = { ts, summary: parsed };
+    }
+  }
+  return best?.summary ?? null;
+}
+
+export interface ShockSummaryDiffPair {
+  previous: MechanismCaptureSummary | null;
+  next: MechanismCaptureSummary;
+}
+
+function formatBlockLabel(summary: MechanismCaptureSummary | null): string {
+  if (!summary) return "—";
+  const block = isRecord(summary.summary.block) ? summary.summary.block : null;
+  const num = block?.number;
+  const iso = typeof block?.timestampIso === "string" ? block.timestampIso.slice(0, 10) : "unknown";
+  return typeof num === "number" ? `#${num} (${iso})` : "unavailable";
+}
+
+function readCoverageRatio(summary: MechanismCaptureSummary | null): number | null {
+  if (!summary) return null;
+  const facts = isRecord(summary.summary.measuredFacts) ? summary.summary.measuredFacts : null;
+  const value = facts?.stressLiquidationCoverageRatio;
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
+}
+
+function formatRatio(value: number | null): string {
+  return value === null ? "unavailable" : value.toFixed(4);
+}
+
+function formatDebtField(summary: MechanismCaptureSummary | null, field: string): string {
+  if (!summary) return "—";
+  const facts = isRecord(summary.summary.measuredFacts) ? summary.summary.measuredFacts : null;
+  const value = facts?.[field];
+  return typeof value === "string" || typeof value === "number" ? String(value) : "unavailable";
+}
+
+/**
+ * Render an old-vs-new Markdown PR diff table for newly captured or uploaded
+ * CDP shock-coverage summaries so compact `.summary.json` files remain easy to
+ * review in automated refresh PRs.
+ */
+export function formatShockSummaryDiffTable(pairs: readonly ShockSummaryDiffPair[]): string {
+  if (pairs.length === 0) return "";
+  const sorted = [...pairs].sort((left, right) => left.next.mechanism.localeCompare(right.next.mechanism));
+  const lines = [
+    "| Asset | Previous block | New block | Coverage (50%) | Delta | Q50 (liquidatable) | O50 (pool offset) | Calls / Pins |",
+    "|---|---|---|---|---|---|---|---|",
+  ];
+  for (const { previous, next } of sorted) {
+    const prevCov = readCoverageRatio(previous);
+    const nextCov = readCoverageRatio(next);
+    const covCell = previous ? `${formatRatio(prevCov)} -> ${formatRatio(nextCov)}` : formatRatio(nextCov);
+    const deltaCell =
+      prevCov !== null && nextCov !== null
+        ? `${nextCov - prevCov >= 0 ? "+" : ""}${(nextCov - prevCov).toFixed(4)}`
+        : "—";
+    const q50Cell = previous
+      ? `${formatDebtField(previous, "stressLiquidatableDebt")} -> ${formatDebtField(next, "stressLiquidatableDebt")}`
+      : formatDebtField(next, "stressLiquidatableDebt");
+    const o50Cell = previous
+      ? `${formatDebtField(previous, "stressPoolOffsetDebt")} -> ${formatDebtField(next, "stressPoolOffsetDebt")}`
+      : formatDebtField(next, "stressPoolOffsetDebt");
+    const calls = typeof next.summary.callsConsumed === "number" ? next.summary.callsConsumed : "unavailable";
+    const pins = typeof next.summary.codePinsConsumed === "number" ? next.summary.codePinsConsumed : "unavailable";
+    lines.push(
+      `| ${next.mechanism} | ${formatBlockLabel(previous)} | ${formatBlockLabel(next)} | ${covCell} | ${deltaCell} | ${q50Cell} | ${o50Cell} | ${calls} / ${pins} |`,
+    );
+  }
+  return `${lines.join("\n")}\n`;
 }

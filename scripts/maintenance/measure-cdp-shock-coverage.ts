@@ -5,10 +5,15 @@ import { parseCliInteger, parseStrictCliArgs, runDirectCli, writeCliHelpIfReques
 import {
   buildMechanismCaptureSummary,
   computeShockSummaryDigest,
+  findPreviousShockSummary,
+  formatShockSummaryDiffTable,
   parseMechanismCaptureSummary,
   resolveCaptureBody,
+  serializeMechanismCaptureSummary,
   summaryPathForCapture,
+  type MechanismCaptureSummary,
   type ResolveCaptureBodyOptions,
+  type ShockSummaryDiffPair,
 } from "../lib/mechanism-measurement/capture-summary";
 import { fetchBlockByNumber, pinBlock } from "../lib/mechanism-measurement/core";
 import { JournaledShockCaller, ReplayShockCaller } from "../lib/mechanism-measurement/shock-journal";
@@ -34,6 +39,7 @@ Options:
   --rpc <url>                  Override the RPC endpoint list with a single endpoint
   --block <number>             Measure an explicit historical block instead of the finalized head
   --out-dir <path>             Evidence root (default: ${DEFAULT_OUT_DIR})
+  --diff-out <path>            Optional path to write the old-vs-new shock PR diff table Markdown
   --replay <path>              Offline byte-replay an evidence artifact (repeatable; exclusive)
   --check-applicability <id>   Print the simulator/fallback decision as JSON (repeatable; exclusive)
   -h, --help                   Show this help`;
@@ -43,6 +49,7 @@ interface CliOptions {
   rpc: string | null;
   block: number | null;
   outDir: string;
+  diffOut: string | null;
   replayPaths: string[];
   applicabilityAssets: string[];
 }
@@ -54,6 +61,7 @@ function parseOptions(argv: string[]): CliOptions | null {
       rpc: { type: "string" },
       block: { type: "string" },
       "out-dir": { type: "string" },
+      "diff-out": { type: "string" },
       replay: { type: "string", multiple: true },
       "check-applicability": { type: "string", multiple: true },
       help: { type: "boolean", short: "h" },
@@ -67,7 +75,7 @@ function parseOptions(argv: string[]): CliOptions | null {
     ? values["check-applicability"].map(String)
     : [];
   const liveOptionPresent =
-    assets.length > 0 || values.rpc != null || values.block != null || values["out-dir"] != null;
+    assets.length > 0 || values.rpc != null || values.block != null || values["out-dir"] != null || values["diff-out"] != null;
   if (replayPaths.length > 0 && (liveOptionPresent || applicabilityAssets.length > 0)) {
     throw new Error("--replay is exclusive with live and applicability options");
   }
@@ -80,6 +88,7 @@ function parseOptions(argv: string[]): CliOptions | null {
     rpc: typeof values.rpc === "string" ? values.rpc : null,
     block: values.block == null ? null : parseCliInteger(values.block, { name: "--block", min: 1 }),
     outDir: typeof values["out-dir"] === "string" ? values["out-dir"] : DEFAULT_OUT_DIR,
+    diffOut: typeof values["diff-out"] === "string" ? values["diff-out"] : null,
     replayPaths,
     applicabilityAssets,
   };
@@ -223,13 +232,19 @@ function usesLegacyRateProviderCodePinMode(recorded: ShockCoverageEvidenceV1): b
 /**
  * Only compact summaries are committed (raw bodies move to R2 later in the
  * refresh), and the attestation and registry generators discover journals
- * through those summaries. Project the summary here so a fresh measurement is
- * visible to them before the upload step runs.
+ * through those summaries. Project the summary compactly here so a fresh
+ * measurement is visible to them before the upload step runs without altering
+ * any existing historical `.summary.json` files.
  */
-function writeCaptureSummary(journalPath: string): void {
-  const root = process.cwd();
+export function writeCaptureSummary(journalPath: string, root = process.cwd()): {
+  summary: MechanismCaptureSummary;
+  previous: MechanismCaptureSummary | null;
+} {
+  const summaryPath = summaryPathForCapture(journalPath);
   const summary = buildMechanismCaptureSummary(readFileSync(journalPath), journalPath, root);
-  writeFileSync(summaryPathForCapture(journalPath), `${JSON.stringify(summary, null, 2)}\n`, "utf8");
+  const previous = findPreviousShockSummary(dirname(summaryPath), summary, summaryPath);
+  writeFileSync(summaryPath, serializeMechanismCaptureSummary(summary), "utf8");
+  return { summary, previous };
 }
 
 export async function replayEvidence(path: string, options: ResolveCaptureBodyOptions = {}): Promise<void> {
@@ -254,7 +269,7 @@ export async function replayEvidence(path: string, options: ResolveCaptureBodyOp
   );
 }
 
-async function measureTarget(options: CliOptions, assetId: string): Promise<void> {
+async function measureTarget(options: CliOptions, assetId: string): Promise<ShockSummaryDiffPair | null> {
   const target = getShockCoverageTarget(assetId);
   if (!target) {
     throw new Error(
@@ -281,7 +296,7 @@ async function measureTarget(options: CliOptions, assetId: string): Promise<void
       if (existsSync(summaryPath) && !existsSync(outPath)) {
         assertExistingSummaryMatches(summaryPath, serialized, outPath);
         console.log(`[shock-coverage] ${assetId}: identical measurement summary already recorded at ${summaryPath}`);
-        return;
+        return null;
       }
 
       mkdirSync(dirname(outPath), { recursive: true });
@@ -290,12 +305,16 @@ async function measureTarget(options: CliOptions, assetId: string): Promise<void
       } catch (error) {
         if (!(error && typeof error === "object" && "code" in error && error.code === "EEXIST")) throw error;
         assertExistingMeasurement(outPath, evidence);
-        if (existsSync(summaryPath)) assertExistingSummaryMatches(summaryPath, serialized, outPath);
-        else writeCaptureSummary(outPath);
+        if (existsSync(summaryPath)) {
+          assertExistingSummaryMatches(summaryPath, serialized, outPath);
+          console.log(`[shock-coverage] ${assetId}: identical measurement already recorded at ${outPath}`);
+          return null;
+        }
+        const { summary, previous } = writeCaptureSummary(outPath);
         console.log(`[shock-coverage] ${assetId}: identical measurement already recorded at ${outPath}`);
-        return;
+        return { previous, next: summary };
       }
-      writeCaptureSummary(outPath);
+      const { summary, previous } = writeCaptureSummary(outPath);
       console.log(
         `[shock-coverage] ${assetId}: block ${evidence.block.number} (${evidence.block.selection}) via ${evidence.rpcUrl}\n` +
           `  coverage50=${evidence.measuredFacts.stressLiquidationCoverageRatio} ` +
@@ -303,7 +322,7 @@ async function measureTarget(options: CliOptions, assetId: string): Promise<void
           `O50=${evidence.measuredFacts.stressPoolOffsetDebt}\n` +
           `  calls=${evidence.calls.length} codePins=${evidence.codePins.length} checks=${evidence.checks.length} -> ${outPath}`,
       );
-      return;
+      return { previous, next: summary };
     } catch (error) {
       lastError = error;
       console.warn(
@@ -333,7 +352,20 @@ runDirectCli(import.meta.url,
 
     const assetIds =
       options.assets.length > 0 ? options.assets : SHOCK_COVERAGE_TARGETS.map((target) => target.assetId);
-    for (const assetId of assetIds) await measureTarget(options, assetId);
+    const diffPairs: ShockSummaryDiffPair[] = [];
+    for (const assetId of assetIds) {
+      const pair = await measureTarget(options, assetId);
+      if (pair) diffPairs.push(pair);
+    }
+    const diffTable = formatShockSummaryDiffTable(diffPairs);
+    if (diffTable) {
+      console.log(`\n${diffTable}`);
+      if (options.diffOut) {
+        const diffOutAbs = resolve(options.diffOut);
+        mkdirSync(dirname(diffOutAbs), { recursive: true });
+        writeFileSync(diffOutAbs, diffTable, "utf8");
+      }
+    }
   },
   { label: "measure-cdp-shock-coverage", usage: USAGE },
 );

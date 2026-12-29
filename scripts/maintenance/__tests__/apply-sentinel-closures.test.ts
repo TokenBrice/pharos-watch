@@ -239,6 +239,7 @@ describe("sentinel closure applier", () => {
     expect(record.evidence[0]).toContain(`registry ${registrySha256} @ ${CLOCK}`);
     expect(record.evidence[0]).toContain(`missing-data identity ${parsed.identityFingerprint}`);
     expect(record.evidence[0]).toContain("closed verdict; factsClosed 2 re-derived");
+    expect(record.evidence[0]).toContain("worker/scripts/check-safety-score-v9-ledger-sentinels.ts");
     expect(result.ledger.decisions).toHaveLength(2);
     expect(result.ledger.decisions[0]).toEqual(ledger.decisions[0]);
   });

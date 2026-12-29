@@ -1,8 +1,13 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   buildSentinelResolutionReport,
+  extractReplayCandidateHeader,
   missingDataRegistryFingerprint,
   normalizeLedgerSentinels,
+  readReplayCandidateHeader,
   renderSentinelResolutionMarkdown,
   stringifySentinelResolutionReport,
   sentinelReviewedAtSec,
@@ -648,5 +653,58 @@ describe("sentinel clocks and fingerprints", () => {
         items: [fingerprintItem({ cause: "D" })],
       }),
     ).not.toBe(fingerprint);
+  });
+});
+
+describe("slim replay candidate header extractor", () => {
+  it("extracts pipeline.candidate fields across arbitrary chunk boundaries while skipping bulky payloads", () => {
+    const full = {
+      schemaVersion: 1,
+      pipeline: {
+        fixedInput: { hugeArray: Array.from({ length: 200 }, (_, i) => ({ id: `coin-${i}`, note: 'escaped "quote" \\ and {braces} [brackets]' })) },
+        compiledFacts: { assets: [{ assetId: "alpha", text: "🪙 multibyte café" }] },
+        candidate: {
+          cards: Array.from({ length: 50 }, (_, i) => ({ id: `card-${i}`, nested: { deep: [1, 2, 3] } })),
+          candidateId: "candidate-20261029T1814Z",
+          asOfSec: AS_OF_SEC,
+          publicationGenerationId: "publication-generation-1",
+          baseInputGenerationId: "base-input-generation-1",
+          factSetDigest: "f".repeat(64),
+          resultDigest: "r".repeat(64),
+          evaluationBuildDigest: "e".repeat(64),
+          policy: {
+            id: "safety-score-v9-policy",
+            extraLargeTable: { a: [1, 2, 3], b: "ignored" },
+            semanticDigest: "p".repeat(64),
+          },
+          foreignCauseGaps: ["ignored:gap"],
+        },
+        evaluatedSet: { assets: Array.from({ length: 100 }, (_, i) => ({ assetId: `eval-${i}` })) },
+      },
+    };
+    const raw = JSON.stringify(full, null, 2);
+    // Split into tiny 7-char chunks to stress-test escapes, numbers, keys, and braces across boundaries.
+    const chunks: string[] = [];
+    for (let i = 0; i < raw.length; i += 7) chunks.push(raw.slice(i, i + 7));
+    const slim = extractReplayCandidateHeader(chunks, "fixture.replay.json");
+    expect(slim).toEqual(replayArtifact());
+    // Passes directly into buildSentinelResolutionReport as a verified replay header.
+    const verified = reportFor(registry({ items: [] }), ledger([decision()]), {
+      value: slim,
+      path: "fixture.replay.json",
+    });
+    expect(verified.inputs.closureEvidence).toBe("replay-verified");
+
+    // Reads from disk via readReplayCandidateHeader and handles missing candidate fail-closed.
+    const dir = mkdtempSync(join(tmpdir(), "pharos-slim-replay-"));
+    try {
+      const path = join(dir, "replay.json");
+      writeFileSync(path, raw, "utf8");
+      expect(readReplayCandidateHeader(path)).toEqual(replayArtifact());
+      writeFileSync(path, JSON.stringify({ pipeline: { fixedInput: {} } }), "utf8");
+      expect(() => readReplayCandidateHeader(path)).toThrow(/missing pipeline\.candidate/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

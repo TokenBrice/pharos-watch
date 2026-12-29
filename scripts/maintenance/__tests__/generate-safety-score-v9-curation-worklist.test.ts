@@ -5,7 +5,11 @@ import {
   V9_MISSING_DATA_WORK_TYPES,
 } from "../../lib/safety-score-v9-missing-data-work-types";
 import { classifyV9CurationWorklistStream } from "../generate-safety-score-v9-missing-data-registry";
-import { renderCurationWorklist } from "../generate-safety-score-v9-curation-worklist.mjs";
+import {
+  assertRegistryMatchesReplay,
+  collectDocumentationGapsFromRegistry,
+  renderCurationWorklist,
+} from "../generate-safety-score-v9-curation-worklist.mjs";
 
 const agentProtocol = {
   claim: "Registry claim instruction.",
@@ -243,5 +247,56 @@ describe("Safety Score v9 curation worklist routing", () => {
     expect(renderCurationWorklist(replay, registry, "capture.json")).toContain(
       "Rated share of known supply only: unavailable (zero known-supply denominator)",
     );
+  });
+
+  it("extracts documentation gaps directly from a pre-generated registry and fails closed on replay binding mismatch", () => {
+    const registry = {
+      snapshot: {
+        candidateId: "cand-1",
+        asOfSec: 1_793_059_200,
+        publicationGenerationId: "pub-1",
+        factSetDigest: "f".repeat(64),
+        resultDigest: "r".repeat(64),
+      },
+      summary: { stablecoinCount: 1 },
+      stablecoins: [
+        {
+          assetId: "alpha",
+          missingItems: [
+            { gapId: "alpha:gap:doc", documentation: { class: "documentation", reason: "no-scoring-path" } },
+            { gapId: "alpha:gap:open", documentation: null },
+            { gapId: null, documentation: null },
+          ],
+        },
+      ],
+    };
+    const gaps = collectDocumentationGapsFromRegistry(registry);
+    expect([...gaps.entries()]).toEqual([["alpha:gap:doc", { class: "documentation", reason: "no-scoring-path" }]]);
+
+    const matchingReplay = {
+      pipeline: {
+        candidate: {
+          candidateId: "cand-1",
+          asOfSec: 1_793_059_200,
+          publicationGenerationId: "pub-1",
+          factSetDigest: "f".repeat(64),
+          resultDigest: "r".repeat(64),
+          cards: [{ id: "alpha" }],
+        },
+      },
+    };
+    expect(() => assertRegistryMatchesReplay(matchingReplay, registry)).not.toThrow();
+    expect(() =>
+      assertRegistryMatchesReplay(
+        { pipeline: { candidate: { ...matchingReplay.pipeline.candidate, resultDigest: "0".repeat(64) } } },
+        registry,
+      ),
+    ).toThrow(/snapshot\.resultDigest/);
+    expect(() =>
+      assertRegistryMatchesReplay(
+        { pipeline: { candidate: { ...matchingReplay.pipeline.candidate, cards: [] } } },
+        registry,
+      ),
+    ).toThrow(/card counts differ/);
   });
 });

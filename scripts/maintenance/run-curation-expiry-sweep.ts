@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import {
   appendFileSync,
   copyFileSync,
@@ -23,6 +23,16 @@ import {
   type CurationExpiryHorizon,
 } from "../lib/curation-expiry-queue-bridge.mjs";
 import { assertCliUsage, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
+import {
+  ISSUE_BODY_BUDGET_BYTES,
+  TRUNCATION_MARKER,
+  capIssueBodyToBudget,
+  sliceUtf8Safe,
+  tailLines,
+  truncateLines,
+} from "../lib/issue-body-budget";
+
+export { ISSUE_BODY_BUDGET_BYTES, TRUNCATION_MARKER, capIssueBodyToBudget, sliceUtf8Safe };
 
 const USAGE = `Usage: node --import tsx scripts/maintenance/run-curation-expiry-sweep.ts --phase <generate|render> [options]
 
@@ -51,11 +61,8 @@ export type SweepGeneratorId = (typeof SWEEP_GENERATOR_IDS)[number];
 export type SweepStatuses = Record<SweepGeneratorId, number>;
 
 export const COMPACT_QUEUE_BUDGET_BYTES = 1_950_000;
-export const ISSUE_BODY_BUDGET_BYTES = 60_000;
 export const SENTINEL_HEAP_NODE_OPTIONS = "--max-old-space-size=12288";
 export const EXCERPT_NOTE = "\n\n_Excerpt only. See curation-replay-raw for the full report._\n";
-export const TRUNCATION_MARKER =
-  "\n... output truncated to fit the 60,000-byte issue body budget; download the full artifact ...\n";
 
 export const GENERATOR_TIMEOUTS_MS: Readonly<Record<SweepGeneratorId, number>> = {
   ratios: 5 * 60_000,
@@ -84,27 +91,68 @@ export interface CommandResult {
   timedOut?: boolean;
 }
 
-export type CommandRunner = (invocation: CommandInvocation) => CommandResult;
+export type CommandRunner = (invocation: CommandInvocation) => CommandResult | Promise<CommandResult>;
 
-const DEFAULT_COMMAND_RUNNER: CommandRunner = ({ command, args, cwd, env, timeoutMs }) => {
-  const result = spawnSync(command, args, {
-    cwd,
-    env,
-    encoding: "utf8",
-    timeout: timeoutMs,
-    maxBuffer: 128 * 1024 * 1024,
+const MAX_CAPTURED_OUTPUT_BYTES = 128 * 1024 * 1024;
+
+const DEFAULT_COMMAND_RUNNER: CommandRunner = ({ command, args, cwd, env, timeoutMs }) =>
+  new Promise<CommandResult>((resolveResult) => {
+    const child = spawn(command, args, {
+      cwd,
+      env,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const stdoutChunks: Buffer[] = [];
+    const stderrChunks: Buffer[] = [];
+    let stdoutBytes = 0;
+    let stderrBytes = 0;
+    let timedOut = false;
+    let settled = false;
+    let killTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const finish = (status: number, extraStderr?: string) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeoutTimer);
+      if (killTimer) clearTimeout(killTimer);
+      const stdout = Buffer.concat(stdoutChunks).toString("utf8");
+      const stderrParts = [Buffer.concat(stderrChunks).toString("utf8")];
+      if (extraStderr) stderrParts.push(extraStderr);
+      resolveResult({
+        status,
+        stdout,
+        stderr: stderrParts.filter(Boolean).join("\n"),
+        timedOut,
+      });
+    };
+
+    const timeoutTimer = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGTERM");
+      killTimer = setTimeout(() => child.kill("SIGKILL"), 5_000);
+      killTimer.unref();
+    }, timeoutMs);
+    timeoutTimer.unref();
+
+    child.stdout?.on("data", (chunk: Buffer) => {
+      if (stdoutBytes + chunk.length <= MAX_CAPTURED_OUTPUT_BYTES) {
+        stdoutChunks.push(chunk);
+        stdoutBytes += chunk.length;
+      }
+    });
+    child.stderr?.on("data", (chunk: Buffer) => {
+      if (stderrBytes + chunk.length <= MAX_CAPTURED_OUTPUT_BYTES) {
+        stderrChunks.push(chunk);
+        stderrBytes += chunk.length;
+      }
+    });
+    child.on("error", (error) => {
+      finish(timedOut ? 124 : 1, String(error));
+    });
+    child.on("close", (code) => {
+      finish(timedOut ? 124 : code ?? 1);
+    });
   });
-  const timedOut = result.error !== undefined && (result.error as NodeJS.ErrnoException).code === "ETIMEDOUT";
-  const stderrParts = [result.stderr ?? ""];
-  if (result.error) stderrParts.push(String(result.error));
-  const status = timedOut ? 124 : result.status ?? 1;
-  return {
-    status,
-    stdout: result.stdout ?? "",
-    stderr: stderrParts.filter(Boolean).join("\n"),
-    timedOut,
-  };
-};
 
 function scrubbedEnv(baseEnv: NodeJS.ProcessEnv, extra: Partial<NodeJS.ProcessEnv> = {}): NodeJS.ProcessEnv {
   const next: NodeJS.ProcessEnv = { ...baseEnv };
@@ -139,53 +187,30 @@ export function resolveRenewalHorizon(raw: string | undefined, nowMs: number): C
   return parsed;
 }
 
-/** Truncate a UTF-8 buffer to at most `maxBytes` without splitting a multibyte codepoint. */
-export function sliceUtf8Safe(bytes: Buffer, maxBytes: number): Buffer {
-  if (maxBytes <= 0) return Buffer.alloc(0);
-  if (bytes.length <= maxBytes) return bytes;
-  let end = maxBytes;
-  // Walk back past any UTF-8 continuation bytes (10xxxxxx).
-  while (end > 0 && (bytes[end] & 0xc0) === 0x80) {
-    end -= 1;
-  }
-  // If we landed on a multi-byte lead byte whose sequence extends past maxBytes, drop it too.
-  if (end > 0) {
-    const lead = bytes[end - 1];
-    let seqLen = 1;
-    if ((lead & 0xe0) === 0xc0) seqLen = 2;
-    else if ((lead & 0xf0) === 0xe0) seqLen = 3;
-    else if ((lead & 0xf8) === 0xf0) seqLen = 4;
-    if (end - 1 + seqLen > maxBytes) {
-      end -= 1;
-    }
-  }
-  return bytes.subarray(0, end);
-}
-
-function runAndLog(
+async function runAndLog(
   runner: CommandRunner,
   invocation: CommandInvocation,
   logPath: string,
-): number {
-  const result = runner(invocation);
+): Promise<number> {
+  const result = await runner(invocation);
   const combined = `${result.stdout}${result.stderr && result.stdout && !result.stdout.endsWith("\n") ? "\n" : ""}${result.stderr}`;
   writeFileSync(logPath, combined, "utf8");
   return result.status;
 }
 
-export function runLiveReserveRatiosStep(
+export async function runLiveReserveRatiosStep(
   sweepDir: string,
   repoRoot: string,
   baseEnv: NodeJS.ProcessEnv,
   runner: CommandRunner = DEFAULT_COMMAND_RUNNER,
-): number {
+): Promise<number> {
   const ratiosJsonPath = join(sweepDir, "live-ratios.json");
   const ratiosMdPath = join(sweepDir, "live-ratios.md");
   const query =
     "SELECT c.*, s.last_success_at, s.last_success_attempt_id FROM reserve_composition c " +
     "LEFT JOIN reserve_sync_state s USING (stablecoin_id) " +
     "WHERE json_extract(c.metadata, '$.collateralizationRatio') IS NOT NULL";
-  const d1 = runner({
+  const d1 = await runner({
     command: "npx",
     args: ["--no-install", "wrangler", "d1", "execute", "stablecoin-db", "--remote", "--json", "--command", query],
     cwd: join(repoRoot, "worker"),
@@ -201,7 +226,7 @@ export function runLiveReserveRatiosStep(
     return 1;
   }
   writeFileSync(ratiosJsonPath, d1.stdout, "utf8");
-  const check = runner({
+  const check = await runner({
     command: "npx",
     args: ["--no-install", "tsx", "worker/scripts/check-live-reserve-ratios.ts", "--rows", ratiosJsonPath],
     cwd: repoRoot,
@@ -409,14 +434,6 @@ export function formatRenewalsNext14DaysExcerpt(markdown: string): string {
   return out.join("\n");
 }
 
-function truncateLines(text: string, maxLines: number, notice?: string): string {
-  const lines = text.replace(/\r?\n$/, "").split(/\r?\n/);
-  if (lines.length <= maxLines) return lines.join("\n");
-  const head = lines.slice(0, maxLines);
-  if (notice) head.push(notice);
-  return head.join("\n");
-}
-
 function formatExpiryQueueExcerpt(markdown: string): string {
   const lines = markdown.replace(/\r?\n$/, "").split(/\r?\n/);
   const out: string[] = [];
@@ -457,32 +474,6 @@ function formatWorklistExcerpt(markdown: string): string {
     }
   }
   return out.join("\n");
-}
-
-function tailLines(text: string, maxLines: number): string {
-  const lines = text.replace(/\r?\n$/, "").split(/\r?\n/);
-  return lines.slice(-maxLines).join("\n");
-}
-
-export function capIssueBodyToBudget(rawBody: string, runUrl: string, limit = ISSUE_BODY_BUDGET_BYTES): string {
-  const footer = `\nRun: ${runUrl}\n`;
-  const bodyBytes = Buffer.from(rawBody, "utf8");
-  const footerBytes = Buffer.from(footer, "utf8");
-  if (bodyBytes.length + footerBytes.length <= limit) {
-    return `${rawBody}${footer}`;
-  }
-  const markerBytes = Buffer.from(TRUNCATION_MARKER, "utf8");
-  const closingFenceBytes = Buffer.from("\n```", "utf8");
-  let cut = sliceUtf8Safe(bodyBytes, limit - closingFenceBytes.length - markerBytes.length - footerBytes.length);
-  const fenceCount = cut.toString("utf8").split(/\r?\n/).filter((line) => line.startsWith("```")).length;
-  if (fenceCount % 2 === 1) {
-    cut = Buffer.concat([cut, closingFenceBytes]);
-  }
-  const finalBytes = Buffer.concat([cut, markerBytes, footerBytes]);
-  if (finalBytes.length > limit) {
-    throw new Error(`Issue body exceeded ${limit}-byte budget (${finalBytes.length} bytes)`);
-  }
-  return finalBytes.toString("utf8");
 }
 
 export interface RenderSweepIssueOptions {
@@ -654,7 +645,7 @@ export function renderSweepIssueBody({
   return capIssueBodyToBudget(`${lines.join("\n")}\n`, runUrl);
 }
 
-export function runCurationExpirySweepGenerate({
+export async function runCurationExpirySweepGenerate({
   sweepDir,
   queuesDir,
   repoRoot = process.cwd(),
@@ -676,7 +667,7 @@ export function runCurationExpirySweepGenerate({
   runner?: CommandRunner;
   runExpiryViews?: typeof generateInProcessExpiryViews;
   packQueues?: typeof buildCompactReviewQueues;
-}): SweepStatuses {
+}): Promise<SweepStatuses> {
   mkdirSync(sweepDir, { recursive: true });
   const capturePath = join(sweepDir, "capture.json");
   if (!existsSync(capturePath)) {
@@ -688,58 +679,41 @@ export function runCurationExpirySweepGenerate({
   }
   const clockSec = String(capture.clockSec);
   const cleanEnv = scrubbedEnv(env);
+  const replayPath = join(sweepDir, "replay.json");
+  const registryPath = join(sweepDir, "missing-data-registry.json");
 
-  const ratios = runLiveReserveRatiosStep(sweepDir, repoRoot, env, runner);
+  // Stage A (overlapped): remote D1 ratios check and local replay are independent.
+  const [ratios, replay] = await Promise.all([
+    runLiveReserveRatiosStep(sweepDir, repoRoot, env, runner),
+    runAndLog(
+      runner,
+      {
+        command: "npm",
+        args: [
+          "run",
+          "safety-score-v9:replay",
+          "--",
+          "--input",
+          capturePath,
+          "--output",
+          replayPath,
+          "--published-at",
+          clockSec,
+          "--allow-registry-mismatch",
+          "--rederive-current-redemption",
+        ],
+        cwd: repoRoot,
+        env: cleanEnv,
+        timeoutMs: GENERATOR_TIMEOUTS_MS.replay,
+      },
+      join(sweepDir, "replay-command.log"),
+    ),
+  ]);
 
-  const replay = runAndLog(
-    runner,
-    {
-      command: "npm",
-      args: [
-        "run",
-        "safety-score-v9:replay",
-        "--",
-        "--input",
-        capturePath,
-        "--output",
-        join(sweepDir, "replay.json"),
-        "--published-at",
-        clockSec,
-        "--allow-registry-mismatch",
-        "--rederive-current-redemption",
-      ],
-      cwd: repoRoot,
-      env: cleanEnv,
-      timeoutMs: GENERATOR_TIMEOUTS_MS.replay,
-    },
-    join(sweepDir, "replay-command.log"),
-  );
-
-  const worklist = runAndLog(
-    runner,
-    {
-      command: "npm",
-      args: [
-        "run",
-        "safety-score-v9:curation-worklist",
-        "--",
-        "--replay",
-        join(sweepDir, "replay.json"),
-        "--output",
-        join(sweepDir, "worklist.md"),
-      ],
-      cwd: repoRoot,
-      env: cleanEnv,
-      timeoutMs: GENERATOR_TIMEOUTS_MS.worklist,
-    },
-    join(sweepDir, "worklist-command.log"),
-  );
-
-  // Derive 10d queue, 14d renewals, and renewal_horizon calendar in-process from one parsed replay.
-  const { queue, renewals, calendar } = runExpiryViews(sweepDir, renewalHorizon, nowMs);
-
-  // Registry precedes live-withheld so sentinel verdicts never wait on counterfactual shards.
-  const registry = runAndLog(
+  // Stage B (overlapped): build missing-data-registry.json once per sweep while
+  // deriving the 10d/14d/horizon expiry views in-process from the same replay.
+  // Both settle before the 12 GB sentinels stage starts.
+  const registryPromise = runAndLog(
     runner,
     {
       command: "npm",
@@ -748,11 +722,11 @@ export function runCurationExpirySweepGenerate({
         "safety-score-v9:missing-data-registry",
         "--",
         "--replay",
-        join(sweepDir, "replay.json"),
+        replayPath,
         "--policy",
         "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
         "--output",
-        join(sweepDir, "missing-data-registry.json"),
+        registryPath,
       ],
       cwd: repoRoot,
       env: cleanEnv,
@@ -760,10 +734,17 @@ export function runCurationExpirySweepGenerate({
     },
     join(sweepDir, "missing-data-registry-command.log"),
   );
+  const [registry, expiryViews] = await Promise.all([
+    registryPromise,
+    Promise.resolve().then(() => runExpiryViews(sweepDir, renewalHorizon, nowMs)),
+  ]);
+  const { queue, renewals, calendar } = expiryViews;
 
+  // Stage C (strictly serialized): sentinels holds a 12 GB Node heap cap and
+  // runs alone so no other subprocess or in-process view competes for RAM.
   let sentinels = 1;
   if (registry === 0) {
-    sentinels = runAndLog(
+    sentinels = await runAndLog(
       runner,
       {
         command: "npx",
@@ -772,11 +753,11 @@ export function runCurationExpirySweepGenerate({
           "tsx",
           "worker/scripts/check-safety-score-v9-ledger-sentinels.ts",
           "--registry",
-          join(sweepDir, "missing-data-registry.json"),
+          registryPath,
           "--ledger",
           ".github/artifacts/safety-score-missing-data-reviewed-ledger/",
           "--replay",
-          join(sweepDir, "replay.json"),
+          replayPath,
           "--output",
           join(sweepDir, "sentinel-resolutions.json"),
           "--markdown",
@@ -796,27 +777,53 @@ export function runCurationExpirySweepGenerate({
     );
   }
 
-  const live_withheld = runAndLog(
-    runner,
-    {
-      command: "npm",
-      args: [
-        "run",
-        "safety-score-v9:live-withheld",
-        "--",
-        "--replay",
-        join(sweepDir, "replay.json"),
-        "--workers",
-        "3",
-        "--output",
-        join(sweepDir, "live-withheld.md"),
-      ],
-      cwd: repoRoot,
-      env: cleanEnv,
-      timeoutMs: GENERATOR_TIMEOUTS_MS.live_withheld,
-    },
-    join(sweepDir, "live-withheld-command.log"),
-  );
+  // Stage D (overlapped): worklist reuses the single missing-data-registry.json
+  // generated in Stage B (2 -> 1 registry builds, 3 -> 1 queue builds) in
+  // parallel with counterfactual live-withheld shards.
+  const worklistArgs = [
+    "run",
+    "safety-score-v9:curation-worklist",
+    "--",
+    "--replay",
+    replayPath,
+    ...(registry === 0 ? ["--registry", registryPath] : []),
+    "--output",
+    join(sweepDir, "worklist.md"),
+  ];
+  const [worklist, live_withheld] = await Promise.all([
+    runAndLog(
+      runner,
+      {
+        command: "npm",
+        args: worklistArgs,
+        cwd: repoRoot,
+        env: cleanEnv,
+        timeoutMs: GENERATOR_TIMEOUTS_MS.worklist,
+      },
+      join(sweepDir, "worklist-command.log"),
+    ),
+    runAndLog(
+      runner,
+      {
+        command: "npm",
+        args: [
+          "run",
+          "safety-score-v9:live-withheld",
+          "--",
+          "--replay",
+          replayPath,
+          "--workers",
+          "3",
+          "--output",
+          join(sweepDir, "live-withheld.md"),
+        ],
+        cwd: repoRoot,
+        env: cleanEnv,
+        timeoutMs: GENERATOR_TIMEOUTS_MS.live_withheld,
+      },
+      join(sweepDir, "live-withheld-command.log"),
+    ),
+  ]);
 
   const statuses: SweepStatuses = {
     replay,
@@ -904,7 +911,7 @@ export function runCurationExpirySweepRender({
   return { body, failed, statuses };
 }
 
-export function runCurationExpirySweepCli(argv: readonly string[] = process.argv.slice(2)): number {
+export async function runCurationExpirySweepCli(argv: readonly string[] = process.argv.slice(2)): Promise<number> {
   const { values } = parseStrictCliArgs(argv, {
     options: {
       phase: { type: "string" },
@@ -923,7 +930,7 @@ export function runCurationExpirySweepCli(argv: readonly string[] = process.argv
   const githubOutputPath = typeof values["github-output"] === "string" ? values["github-output"] : process.env.GITHUB_OUTPUT;
 
   if (phase === "generate") {
-    runCurationExpirySweepGenerate({
+    await runCurationExpirySweepGenerate({
       sweepDir,
       queuesDir,
       renewalHorizon: typeof values["renewal-horizon"] === "string" ? values["renewal-horizon"] : undefined,
@@ -944,8 +951,8 @@ export function runCurationExpirySweepCli(argv: readonly string[] = process.argv
 
 runDirectCli(
   import.meta.url,
-  () => {
-    process.exitCode = runCurationExpirySweepCli();
+  async () => {
+    process.exitCode = await runCurationExpirySweepCli();
   },
   { label: "run-curation-expiry-sweep", usage: USAGE },
 );

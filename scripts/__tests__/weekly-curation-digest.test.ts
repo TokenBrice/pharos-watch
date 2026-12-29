@@ -190,8 +190,18 @@ describe("weekly curation coverage", () => {
       expect(row).toHaveProperty("ownerSkill");
       expect(existsSync(`.agents/skills/${Reflect.get(row, "ownerSkill")}/SKILL.md`), row.registry).toBe(true);
     }
+    // Inactive wrapper-allocation reviews remain wired for review-registry-wiring but emit zero renewal alerts.
+    const wrapperReg = wiredRegistries.find((r) => r.registry === "Wrapper allocation reviews");
+    expect(wrapperReg).toMatchObject({
+      source: "shared/data/safety-score-v9/wrapper-allocation-reviews-v1.json",
+      disposition: "inactive",
+      entries: [],
+    });
     const farFutureReport = collectDatedReviewExpiries(farFutureMs);
     const coveredRegistries = new Set(farFutureReport.groups.map((group) => group.registry));
+    expect(coveredRegistries.has("Wrapper allocation reviews")).toBe(false);
+    expect(coveredRegistries.has("Exit execution model reviews")).toBe(true);
+    expect(coveredRegistries.has("Transfer scope reviews")).toBe(true);
     for (const marker of [
       "CHAIN_MATURITY_REVIEWS_V1",
       "STABLECOIN_PUBLICATION_WAIVERS",
