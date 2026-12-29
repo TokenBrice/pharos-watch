@@ -1,3 +1,4 @@
+import { resolveDepegBasis } from "../../../lib/peg-reference-admission/basis";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { seedOpenEvent } from "../../__tests__/detect-depegs.test-support";
 import { persistDepegCommands } from "../persistence";
@@ -16,12 +17,12 @@ import { buildPrimaryConsensusResults } from "../../sync-stablecoins/enrich-pric
 import { createEmptyPrimaryConsensusQuoteMaps } from "../../sync-stablecoins/enrich-prices-primary-provider-collection";
 import type { PeggedAsset, PrimaryPriceResult } from "../../sync-stablecoins/enrich-prices-shared";
 import { applyConsensusResults, createValidationContextResolver } from "../../sync-stablecoins/pricing";
-import { normalizeStablecoinsPayload } from "../../sync-stablecoins/shared";
+import { normalizeStablecoinsPayload } from "../../sync-stablecoins/payload-normalize";
 import { makeDepegRow } from "../../../test-helpers/__shared/fixtures";
 import { admittedDepegRecoveryAt } from "../../../lib/tape-projectors/depeg";
 import { decideDepegAsset, emitDepegDiagnostics } from "../decision-engine";
 import type { DepegDetectionRow } from "../types";
-import { assessDetectionReference, attachDetectionReferenceContext as attachReference, canPersistPeerEvents, detectionPrice, independentPrimaryTrustInput, sourceObservationClock } from "../reference-policy";
+import { assessDetectionReference, attachDetectionReferenceContext as attachReference, canPersistPeerEvents, detectionPrice, getTradedNativeEvidence, independentPrimaryTrustInput, sourceObservationClock } from "../../../lib/peg-reference-admission/reference-policy";
 import {
   BRZ, D, T0, T0_60, T1, T1_60, T2, T3, USDT, cgDlAsset, cgUpAsset, makeAsset, makeDexRow,
   pool, proto, recWin, referenceState, tradedPair, twoProtos, upAt, usdPeg,
@@ -266,6 +267,24 @@ describe("decideDepegAsset", () => {
     else expect(d.commands).toEqual([]);
   });
 
+  it.each([
+    [T0_60, undefined, true, true],
+    [T0_60 + 1, undefined, false, false],
+    [T0_60, "", true, false],
+    [T0_60, "kraken", true, true],
+  ] as const)("admits a native witness at floor %i with onset venue %s", (floorAt, nativeOriginVenue, usable, independent) => {
+    const asset = brzAsset(0.18, { priceSource: "coingecko" });
+    const basis = resolveDepegBasis({
+      ...brlPeg, now: T0, asset, meta: brlMeta, signal: null,
+      native: getTradedNativeEvidence(brzQuote(0.98), T0), floorAt, nativeOriginVenue,
+      threshold: 150, directEligible: false, peerEligible: false, preferPeer: false,
+    });
+    expect(basis.usableNative != null).toBe(usable);
+    expect(basis.independentNative != null).toBe(independent);
+    expect(basis.directAdmitted).toBe(false);
+    expect(basis.peerMove).toBeNull();
+  });
+
   it("keeps peer admission scoped to the explicit run, even with shared frozen rates", () => {
     const rates = Object.freeze({ peggedGOLD: 1 });
     const excluded = makeAsset({ id: "dgld-gold-token-sa", pegType: "peggedGOLD" });
@@ -413,12 +432,20 @@ describe("decideDepegAsset", () => {
     const referenceContext = attachReference(pegRates, [asset], new Map([[asset.id, meta]]), new Set(), fx);
     const input = { now, meta, asset, pegRates, pegRateSources: { peggedSILVER: "fallback" as const }, pegRateCounts: {}, referenceContext };
     const existing = makeExistingEvent({ stablecoin_id: asset.id, symbol: asset.symbol, peg_type: "peggedSILVER", direction: "below", started_at: now - 3_600, last_trusted_price_at: now - 300, peak_deviation_bps: -200, start_price: pegReference * 0.98, peak_price: pegReference * 0.98, peg_reference: pegReference });
+    const row = makePendingDepegRow({
+      stablecoin_id: asset.id, symbol: asset.symbol, peg_type: "peggedSILVER",
+      first_seen_at: now - 1_200, last_seen_at: quoteAt, peg_reference: pegReference,
+    });
+    const plan = buildConfirmationPlan({ ...input, db: mockD1Strict([]), row, pendingState: normalizePendingDepegRow(row),
+      openSet: new Set(), nativePegQuote: undefined });
+    if (plan.kind !== "ready") throw new Error("Expected an admitted silver reference");
     for (const poolAt of [now - 240, quoteAt]) {
       const ev = (price: number) => ({
         dexRow: makeDexRow(price, { stablecoin_id: asset.id, source_total_tvl: 8_000_000, updated_at: now - 10, aggregateObservedAt: poolAt }),
         protocolSources: ["curve", "uniswap"].map((p) => proto(p, price, 4_000_000, poolAt, p, { updatedAt: now - 10, aggregateObservedAt: poolAt })),
       });
       const matched = poolAt === quoteAt;
+      expect(plan.allowsUsdObservation?.(pegReference, poolAt)).toBe(matched);
       expect(decide({ ...input, ...ev(pegReference) }).commands).toMatchObject(matched ? [] : [pendingCommand({ bps: -500, pegReference })]);
       expect(decide({ ...input, existing, ...ev(pegReference * 0.95) }).commands).toMatchObject(matched ? [{ type: "update-peak", peakDeviationBps: -500 }] : []);
     }

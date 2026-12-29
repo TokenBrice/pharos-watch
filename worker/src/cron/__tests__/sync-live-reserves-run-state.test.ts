@@ -1,11 +1,9 @@
+import { ReserveAdapterError } from "../reserve-adapters/errors";
 import { describe, expect, it } from "vitest";
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
-import { selectConfigRecoveryTargets } from "../../lib/live-reserves/config-recovery-targets";
-import {
-  selectConfiguredCoinRunQueue,
-} from "../sync-live-reserves-run-state";
-import { type ConfiguredCoin, classifyFailure, type ReserveFailureCategory } from "../sync-live-reserves-shared";
+import { selectConfigRecoveryTargets, selectConfiguredCoinRunQueue } from "../../lib/live-reserves/sync-queue-roster";
+import { buildReserveAdapterAttemptChainError, type ConfiguredCoin, classifyFailure, type ReserveFailureCategory } from "../sync-live-reserves-shared";
 
 function makeCoin(id: string): ConfiguredCoin {
   return {
@@ -129,5 +127,24 @@ describe("live reserve release recovery coverage", () => {
       new Map([["uncovered", updated], ["covered", updated]]),
       (id) => id === "covered",
     )).toEqual({ targets: ["covered"], missingFetcherIds: ["uncovered"] });
+  });
+});
+
+describe("categorized adapter attempts", () => {
+  const config = makeCoin("coin").liveReservesConfig!;
+  const primary = new ReserveAdapterError("upstream-http", "invalid payload at endpoint");
+  const failure = (error: Error) => buildReserveAdapterAttemptChainError(config, primary, [
+    { input: config.inputs.primary, error, index: 0 },
+  ]);
+
+  it("keeps the non-transport verdict even when joined diagnostics look like an outage", () => {
+    const chain = failure(new ReserveAdapterError("parse-failure", "HTTP 503 in report text"));
+    expect(chain.attemptSummaries.map((item) => item.category)).toEqual(["upstream-http", "parse-failure"]);
+    expect(chain.category).toBe("parse-failure");
+  });
+
+  it("charges a transport failure only when every attempt failed in transport", () => {
+    expect(failure(new Error("network timeout")).category).toBe("upstream-http");
+    expect(failure(new Error("run-budget-exhausted")).category).toBe("run-budget-exhausted");
   });
 });

@@ -53,19 +53,18 @@ import {
   computeErc4626NavConsistencyFromResult,
   makeContractRawCaller,
 } from "./erc4626";
-import type { Erc4626CapacityPauseProbe, RedemptionCapacityTelemetry, Erc4626CapacityObservation } from "./erc4626-capacity-observation";
+import type { Erc4626CapacityPauseProbe, RedemptionCapacityTelemetry, Erc4626CapacityObservation } from "./erc4626/capacity-observation";
 import {
   buildExecutableRedemptionCapacityTelemetry,
   finalizeErc4626RedemptionCapacity,
   observeConfiguredErc4626Capacity,
   projectErc4626RedemptionMetadata,
   projectErc4626RedemptionTelemetry,
-} from "./erc4626-redemption-capacity";
+} from "./erc4626/redemption-capacity";
 import {
   hasExecutableRedemptionObserver,
   observeExecutableRedemptionRoute,
 } from "../../lib/redemption-backstop-capacity/observers/executable-redemption-observers";
-import { observeMorphoLenderBook } from "./morpho-lender-book";
 import { supportsLenderBookObservation } from "@shared/lib/safety-score-v9/lender-book-registry";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { parseIsoDateOrUtcInstantSec, reviewAdmissionSec } from "@shared/types/date-primitives";
@@ -222,6 +221,9 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
   if (usesInfiniFiUnstake && (coin.id !== "siusd-infinifi" || primaryInput.chain !== "ethereum")) {
     throw new Error("InfiniFi unstake observation requires the Ethereum siUSD vault");
   }
+  // Resolve the optional module before starting the timed observation. Its
+  // network work still follows the ordinary reserve and redemption probes.
+  const lenderBook = supportsLenderBookObservation(config) ? await import("./erc4626/morpho") : null;
   // Reserve-backed observers already resolve a lagged block. Use their clock
   // for the vault too, so the capacity numerator and supply share one state.
   const executableObservation = usesExecutableRedemptionRoute ? await observeExecutableRedemptionRoute(
@@ -737,9 +739,7 @@ export const fetchErc4626SingleAssetReserves: AdapterFn = async (coin, config, s
 
   // Run only after ordinary reserve and redemption I/O has settled. The census
   // uses ctx.attemptDeadlineMs with a return margin, preserving these results.
-  const lenderBookObservation = supportsLenderBookObservation(config)
-    ? await observeMorphoLenderBook(coin, config, signal, _ctx)
-    : undefined;
+  const lenderBookObservation = await lenderBook?.observeMorphoLenderBook(coin, config, signal, _ctx);
 
   return {
     slices,

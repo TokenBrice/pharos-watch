@@ -3,7 +3,7 @@ import { isAmbiguousSupplyPerimeterDay, isKinesisWrapperSupplyCutoverActive } fr
 import { classifySupplyCoverage, parseSupplyObservationProvenance } from "@shared/lib/supply-provenance";
 import type { SupplyObservationProvenance } from "@shared/types/supply";
 import { readRecord } from "@shared/lib/type-guards";
-import { isDailyStockObservation } from "./dews/native-quantity";
+import { isDailyStockObservation } from "./supply-history/native-quantity";
 import { runWithOverloadRetry } from "./d1-overload-retry";
 import { readCacheWithPolicy, writeCacheWithPolicy, type CachePolicy } from "./db-cache";
 import { chunkArray, executeAtomicBatch } from "./db";

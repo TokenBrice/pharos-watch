@@ -14,8 +14,8 @@ import {
 } from "../pending-depeg-confirmation";
 import { collectConfirmationEvidence } from "../pending-depeg-confirmation-evidence";
 
-import { attachDetectionReferenceContext, deriveDetectionPegRates } from "../depeg-detection/reference-policy";
-import * as referencePolicy from "../depeg-detection/reference-policy";
+import { attachDetectionReferenceContext, deriveDetectionPegRates } from "../../lib/peg-reference-admission/reference-policy";
+import * as referencePolicy from "../../lib/peg-reference-admission/reference-policy";
 import { referenceState, tradedPair } from "../depeg-detection/__tests__/reference-fixtures";
 
 const NOW_SEC = 1_700_000_000;

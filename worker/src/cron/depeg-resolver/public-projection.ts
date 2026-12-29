@@ -1,3 +1,4 @@
+import { newestErratumFirst } from "@shared/lib/depeg-resolver/errata";
 import { HORIZON_SECONDS } from "@shared/lib/depeg-resolver/duration";
 import {
   DDR_DURATION_BAND_META,
@@ -19,21 +20,16 @@ import {
   evaluateForecastReadinessLock,
   forecastReadinessScore,
 } from "@shared/lib/depeg-resolver/forecast-readiness";
-import { buildDdrManifestBasePayload, DDR_DURATION_EXCEEDED_REASON } from "@shared/lib/depeg-resolver/public-contract";
+import { applyDurationStaleness, buildDdrManifestBasePayload } from "@shared/lib/depeg-resolver/public-contract";
 import {
   DDR_PREDICTION_POLICY_VERSION,
   DDR_SNAPSHOT_CACHE_GENERATION,
   DDR_VERSION_STAMP,
 } from "@shared/lib/methodology-versions/depeg-resolver-constants";
 import { buildDdrMethodologyEnvelope } from "../../lib/depeg-resolver-methodology";
-import type {
-  DdrCanonicalIncident,
-  DdrFirstPublicationMembership,
-  DdrLockTiming,
-  DdrPublicationManifest,
-  DdrSealInput,
-  DdrSealedPublicPrediction,
-} from "../depeg-resolver-v2-contracts";
+import type { DdrResolverIncident } from "../../lib/depeg-resolver-incident-store";
+import type { DdrFirstPublication, DdrPublicPredictionLockTiming, DdrPublicationManifest, DdrSealedPublicPrediction } from "../../lib/depeg-resolver-publication-store";
+import type { DdrSealInput } from "./storage-adapters";
 import { DDR_SNAPSHOT_TTL_SEC } from "./constants";
 import type { DdrAssessmentRow, DdrDiagnosticResponse, DdrLineage } from "./types";
 import { firstPublicationByPredictionId, sealedByIncident } from "./storage-adapters";
@@ -56,9 +52,9 @@ function buildFrozenDuration(row: DdrRow, lockedAt: number): DdrV2PredictionRow[
 
 export function buildSealPayload(
   { currentDeviationObservedAtSec: _currentDeviationObservedAtSec, ...row }: DdrAssessmentRow,
-  incident: DdrCanonicalIncident,
+  incident: DdrResolverIncident,
   lockedAt: number,
-  lockTiming: DdrLockTiming,
+  lockTiming: DdrPublicPredictionLockTiming,
   lock: {
     eligibleAt: number;
     policyDelaySec: number;
@@ -144,7 +140,7 @@ type DdrPublicBaseRow = Omit<DdrV2PredictionRow, "kind" | "prediction" | "frozen
 
 function buildBasePublicRow(
   row: Omit<DdrPublicBaseRow, "incidentKey">,
-  incident: Pick<DdrCanonicalIncident, "incidentKey">,
+  incident: Pick<DdrResolverIncident, "incidentKey">,
 ): DdrPublicBaseRow {
   return {
     stablecoinId: row.stablecoinId,
@@ -163,14 +159,7 @@ function buildBasePublicRow(
 function buildLiveOverlay(
   row: DdrAssessmentRow,
   nowSec: number,
-  durationMedianResolveAt: number | null,
 ): DdrV2LiveOverlay {
-  // Payload invariant: a live overlay must not present a duration estimate that
-  // is no longer bounded by `now`. A frozen prediction whose median resolution
-  // time has passed while the incident is still active has outlived its
-  // estimate, so the overlay flags the row stale instead of pretending the
-  // anchored duration is still a live bound.
-  const durationExceeded = durationMedianResolveAt != null && nowSec > durationMedianResolveAt;
   return {
     currentEventId: row.eventId,
     ageSec: row.ageSec,
@@ -179,8 +168,8 @@ function buildLiveOverlay(
     ...(row.currentDeviationObservedAtSec == null ? {} : { currentDeviationObservedAtSec: row.currentDeviationObservedAtSec }),
     eventState: "active",
     updatedAt: nowSec,
-    stale: durationExceeded,
-    degradedReason: durationExceeded ? DDR_DURATION_EXCEEDED_REASON : null,
+    stale: false,
+    degradedReason: null,
   };
 }
 
@@ -225,10 +214,6 @@ function buildDdrMeta(input: {
   };
 }
 
-function sortErrata(rows: DdrPredictionErratum[]): DdrPredictionErratum[] {
-  return [...rows].sort((left, right) => right.createdAt - left.createdAt || right.id - left.id);
-}
-
 function groupErrata(input: readonly DdrPredictionErratum[]): {
   byPublicPredictionId: Map<number, DdrPredictionErratum[]>;
   byIncidentKey: Map<string, DdrPredictionErratum[]>;
@@ -236,11 +221,12 @@ function groupErrata(input: readonly DdrPredictionErratum[]): {
   const byPublicPredictionId = new Map<number, DdrPredictionErratum[]>();
   const byIncidentKey = new Map<string, DdrPredictionErratum[]>();
   for (const erratum of input) {
-    byPublicPredictionId.set(
-      erratum.publicPredictionId,
-      sortErrata([...(byPublicPredictionId.get(erratum.publicPredictionId) ?? []), erratum]),
-    );
-    byIncidentKey.set(erratum.incidentKey, sortErrata([...(byIncidentKey.get(erratum.incidentKey) ?? []), erratum]));
+    const byId = byPublicPredictionId.get(erratum.publicPredictionId) ?? [];
+    const byKey = byIncidentKey.get(erratum.incidentKey) ?? [];
+    byId.push(erratum);
+    byKey.push(erratum);
+    byPublicPredictionId.set(erratum.publicPredictionId, byId);
+    byIncidentKey.set(erratum.incidentKey, byKey);
   }
   return { byPublicPredictionId, byIncidentKey };
 }
@@ -255,16 +241,16 @@ function errataForSealed(input: {
   const byIncident = input.byIncidentKey.get(input.sealed.incidentKey) ?? [];
   const byErratumId = new Map<number, DdrPredictionErratum>();
   for (const erratum of [...byId, ...byIncident]) byErratumId.set(erratum.id, erratum);
-  return sortErrata([...byErratumId.values()]);
+  return [...byErratumId.values()].sort(newestErratumFirst);
 }
 
 
 function buildPredictionMeta<State extends DdrPredictionMeta["state"]>(input: {
   state: State;
-  incident: DdrCanonicalIncident;
+  incident: DdrResolverIncident;
   publicPredictionId: number | null;
   sealed: DdrSealedPublicPrediction | null;
-  publication: DdrFirstPublicationMembership | null;
+  publication: DdrFirstPublication | null;
   deferralReason: string | null;
   modelAsOf: number;
   readiness?: DdrForecastReadiness | null;
@@ -317,10 +303,10 @@ function buildPredictionMeta<State extends DdrPredictionMeta["state"]>(input: {
 }
 
 function publicationBySealedId(input: {
-  firstPublication: DdrFirstPublicationMembership[];
+  firstPublication: DdrFirstPublication[];
   manifest: DdrPublicationManifest | null;
   sealed: DdrSealedPublicPrediction[];
-}): Map<number, DdrFirstPublicationMembership> {
+}): Map<number, DdrFirstPublication> {
   const out = firstPublicationByPredictionId(input.firstPublication);
   if (!input.manifest) return out;
   const manifestIds = new Set(input.manifest.publicPredictionIds);
@@ -341,9 +327,9 @@ function publicationBySealedId(input: {
 
 function buildPublicRows(input: {
   candidateRows: DdrRow[];
-  incidentsByEventId: Map<number, DdrCanonicalIncident>;
+  incidentsByEventId: Map<number, DdrResolverIncident>;
   sealed: DdrSealedPublicPrediction[];
-  firstPublication: DdrFirstPublicationMembership[];
+  firstPublication: DdrFirstPublication[];
   manifest: DdrPublicationManifest | null;
   errata: DdrPredictionErratum[];
   nowSec: number;
@@ -364,7 +350,7 @@ function buildPublicRows(input: {
     const publicPredictionId = sealed ? sealed.id : null;
     const publication = publicPredictionId == null ? null : (publicationById.get(publicPredictionId) ?? null);
     const base = buildBasePublicRow(row, incident);
-    const live = buildLiveOverlay(row, input.nowSec, null);
+    const live = buildLiveOverlay(row, input.nowSec);
     const pendingReadiness = sealed ? null : buildPendingReadinessMeta(row, input.nowSec);
 
     if (!sealed) {
@@ -442,7 +428,6 @@ function buildPublicRows(input: {
     }
 
     const frozen = sealed.sealedPayload.frozen;
-    const frozenLive = buildLiveOverlay(row, input.nowSec, frozen.duration.medianResolveAt);
     if (errataHistory.length > 0) {
       return {
         ...buildBasePublicRow(sealed.sealedPayload, sealed),
@@ -452,7 +437,7 @@ function buildPublicRows(input: {
         originalOutcome: frozen,
         frozen,
         noCall: null,
-        live: frozenLive,
+        live,
       };
     }
     return {
@@ -460,7 +445,7 @@ function buildPublicRows(input: {
       kind: "prediction",
       prediction: buildPredictionMeta({ ...sealedMeta, state: "frozen" }),
       frozen,
-      live: frozenLive,
+      live,
     };
   });
 }
@@ -489,9 +474,9 @@ export function buildDiagnosticSnapshot(input: {
 
 export function buildDdrResponse(input: {
   candidateRows: DdrRow[];
-  incidentsByEventId: Map<number, DdrCanonicalIncident>;
+  incidentsByEventId: Map<number, DdrResolverIncident>;
   sealed: DdrSealedPublicPrediction[];
-  firstPublication: DdrFirstPublicationMembership[];
+  firstPublication: DdrFirstPublication[];
   manifest: DdrPublicationManifest | null;
   errata: DdrPredictionErratum[];
   lineage: DdrLineage | null;
@@ -500,7 +485,7 @@ export function buildDdrResponse(input: {
   const publicPredictionRows = input.sealed
     .map((sealed) => [sealed.id, sealed.rowHash] as const)
     .sort(([a], [b]) => a - b);
-  return {
+  return applyDurationStaleness({
     _meta: buildDdrMeta({
       dataAsOf: input.nowSec,
       modelAsOf: input.nowSec,
@@ -514,14 +499,14 @@ export function buildDdrResponse(input: {
     }),
     rows: buildPublicRows(input),
     methodology: buildDdrMethodologyEnvelope(input.nowSec),
-  };
+  }, input.nowSec);
 }
 
 export function buildV2PublicationBasePayload(input: {
   snapshot: DdrDiagnosticResponse;
-  incidentsByEventId: Map<number, DdrCanonicalIncident>;
+  incidentsByEventId: Map<number, DdrResolverIncident>;
   sealed: DdrSealedPublicPrediction[];
-  firstPublication: DdrFirstPublicationMembership[];
+  firstPublication: DdrFirstPublication[];
   errata: DdrPredictionErratum[];
   snapshotToken: string;
   nowSec: number;

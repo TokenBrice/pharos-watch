@@ -88,7 +88,7 @@ const SITES: Site[] = [
   publicationSites("replay-serialized", "assignment", "replayCaptureValue"),
   phaseSite("worker/src/lib/safety-score-v9/publication-store.ts", "persistSafetyScoreV9Publication", "score-index-serialized", "assignment", "scoreIndexValue"),
   phaseSite("worker/src/lib/safety-score-v9/publication-store.ts", "persistSafetyScoreV9Publication", "publication-committed", "call", "executeAtomicBatch"),
-  publicationSites("alert-envelope-projected", "call", "persistAlertEnvelopeBestEffort"),
+  phaseSite("worker/src/lib/safety-score-v9/publication-lifecycle-helpers.ts", "settleSafetyScoreV9Candidate", "alert-envelope-projected", "call", "persistAlertEnvelopeBestEffort"),
   publicationSites("journal-complete", "variable", "journal", { contains: 'outcome: "accepted"' }),
   archiveSites("archive-string-built", "variable", "value"),
   archiveSites("archive-upload-pending", "variable", "upload"),

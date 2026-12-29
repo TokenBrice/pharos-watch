@@ -1,10 +1,8 @@
 import { collectPdfAnchors } from "./helpers";
 import { decodedAnchorLabel, decodeUrlish, readHtmlAttribute } from "./html";
-import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
-import { fetchIndependentAssuranceReserves } from "./independent-assurance";
+import { bindAssuranceProfile } from "./independent-assurance";
 import { fetchTextResponseWithRetry } from "./request";
 import { formatValidIsoDate, lastDayOfMonth, monthNumberFromLabel } from "./report-date";
-import type { AdapterFn } from "./types";
 import type { HtmlAssuranceProfile } from "./independent-assurance-types";
 
 const WIDEN_HOST = "fwc.widen.net";
@@ -161,9 +159,6 @@ export function fiddIndependentAssuranceProfile(
   };
 }
 
-export const fetchFiddIndependentAssuranceReserves: AdapterFn = async (coin, config, signal, ctx) => {
-  const params = parseLiveReserveAdapterParams("fidd-independent-assurance", config.params) as
-    LiveReserveAdapterParamsByKey["fidd-independent-assurance"];
-  const profile = fiddIndependentAssuranceProfile(params.viewerUrlPattern);
-  return fetchIndependentAssuranceReserves(coin, config, signal, profile, params, ctx);
-};
+export const fetchFiddIndependentAssuranceReserves = bindAssuranceProfile(
+  "fidd-independent-assurance", (params) => fiddIndependentAssuranceProfile(params.viewerUrlPattern),
+);

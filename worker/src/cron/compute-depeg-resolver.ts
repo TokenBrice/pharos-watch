@@ -20,9 +20,10 @@ import {
   type QuarantinedIncidentEvent,
 } from "./depeg-resolver/incident-state";
 import { resolveDdrIncidents } from "./depeg-resolver/incident-resolution";
-import { normalizeComputeOptions } from "./depeg-resolver/options";
-import { persistDepegResolverReviewArtifacts, type DepegResolverReviewArtifacts } from "./depeg-resolver/persistence";
+import { normalizeComputeOptions, type DdrStoreOverrides } from "./depeg-resolver/storage-adapters";
 import {
+  persistDepegResolverReviewArtifacts,
+  type DepegResolverReviewArtifacts,
   loadErrataForSealedPredictions,
   loadSealedAndPublicationState,
   sealEligibleLocks,
@@ -36,7 +37,7 @@ import { DDR_SNAPSHOT_TTL_SEC } from "./depeg-resolver/constants";
 import type { ComputeDepegResolverV2Options, DdrLineage } from "./depeg-resolver/types";
 import { throwIfAborted } from "../lib/abort";
 
-export type { DdrV2StoreContracts } from "./depeg-resolver-v2-contracts";
+export type { DdrStoreOverrides } from "./depeg-resolver/storage-adapters";
 export type { ComputeDepegResolverV2Options } from "./depeg-resolver/types";
 
 function emptyDegradedPublicSnapshot(input: {
@@ -156,7 +157,7 @@ async function persistDegradedArtifacts(input: {
   reason: string;
   lineage: DdrLineage | null;
   signal?: AbortSignal;
-  storeContracts: NonNullable<ComputeDepegResolverV2Options["storeContracts"]>;
+  storeContracts: DdrStoreOverrides;
 }): Promise<DepegResolverReviewArtifacts> {
   const publicSnapshot = await degradedPublicSnapshotFromCache({
     db: input.db,
@@ -184,9 +185,7 @@ export async function computeDepegResolver(
   throwIfAborted(options.signal);
   const nowSec = options.runAt;
 
-  const v2PreLockIncidentsClosed = await (
-    storeContracts.closeRecoveredPreLockIncidents?.(db, { nowSec }) ?? 0
-  );
+  const v2PreLockIncidentsClosed = await storeContracts.closeRecoveredPreLockIncidents(db, { nowSec });
   const policyUniverseRows = await loadPolicyUniverseEvents(db);
   const loadedActiveRows = await loadActiveConfirmedEvents(db);
   const incidentRows = policyUniverseRows.length > 0 ? policyUniverseRows : loadedActiveRows;

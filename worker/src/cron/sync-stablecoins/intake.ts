@@ -48,21 +48,21 @@ import { guardChainDropouts, hasChainDropoutBaseline, loadChainDropoutState, typ
 import { addReviewedMissingLegs, missingLegStarted, settleMissingLegProvenance } from "./missing-legs";
 import {
   clearPriceMetadata,
-  hydrateGeckoIdAliases,
-  loadFreshFxRates,
-  loadReplayPriceCacheForTrustedContinuity,
+  validateAssetPricingSourceFreshness,
+} from "./price-metadata";
+import { loadFreshFxRates, type StablecoinsFxSelection } from "./fx-loader";
+import { hydrateGeckoIdAliases, type CronResult } from "./payload-normalize";
+import {
   loadPreviousStablecoinsById,
+  loadReplayPriceCacheForTrustedContinuity,
   logTrackedCoverageRestore,
   mergeSupplementalLastKnownGood,
   pegMechanismFromBacking,
   restoreMissingTrackedAssets,
-  validateAssetPricingSourceFreshness,
   withholdUnclockedCarriedSupply,
-  type CronResult,
   type PreviousStablecoinsCacheState,
-  type StablecoinsFxSelection,
   type TrackedCoverageRestoreResult,
-} from "./shared";
+} from "./supply-restore";
 
 interface StablecoinsIntakeMainResult extends StablecoinsFxSelection {
   kind: "main";

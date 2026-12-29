@@ -21,7 +21,7 @@ import { buildInClause } from "../../lib/d1-primitives";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { classifySupplyAmountCoverage, classifySupplyCoverage, parseSupplyObservationProvenance } from "@shared/lib/supply-provenance";
-import { hasNativeSupplyEvidence, readNativeSupplyCheckpoint } from "../../lib/dews/native-quantity";
+import { hasNativeSupplyEvidence, readNativeSupplyCheckpoint } from "../../lib/supply-history/native-quantity";
 import { normalizePegType } from "@shared/lib/peg-rates";
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
 import { isRecord } from "@shared/lib/type-guards";
@@ -50,6 +50,7 @@ import { loadActiveSafetyScoreCohort } from "../../lib/safety-score-active-sourc
 import { loadPublishedStressSignalGeneration } from "../../lib/stress-signals-current-rows";
 import {
   CURRENT_PRICE_MAX_AGE_SEC,
+  incidentWindows,
   DAY,
   HISTORICAL_ROW_CAP,
   TRAINING_WINDOW_SEC,
@@ -190,9 +191,9 @@ export function resolveSupplyWindowStart(
   activeStartedAtSec: readonly number[],
   nowSec: number,
 ): number {
-  const thirtyDayTarget = nowSec - 30 * DAY;
-  if (activeStartedAtSec.length === 0) return thirtyDayTarget;
-  return Math.min(Math.min(...activeStartedAtSec) - 7 * DAY, thirtyDayTarget);
+  const earliest = activeStartedAtSec.length ? Math.min(...activeStartedAtSec) : nowSec;
+  const targets = incidentWindows(earliest, nowSec);
+  return Math.min(targets.weekBaseline, targets.monthBaseline);
 }
 
 export interface ActiveSupplyHistoryRow {
@@ -540,8 +541,9 @@ export async function loadDdrContext(
   let scanConfigs: typeof MINT_BURN_CONFIGS = [];
   let partialMintBurnCoinIds = new Set<string>();
   let scanSegments = new Map<string, MintBurnScanSegment[]>();
-  const scanFrom = Math.floor(Math.min(...active.map((event) => event.startedAt)) / 3600) * 3600 - 7 * DAY;
-  const scanTo = Math.floor(Math.max(...active.map((event) => event.startedAt)) / 3600) * 3600;
+  const windows = active.map((event) => incidentWindows(event.startedAt, nowSec));
+  const scanFrom = Math.min(...windows.map(({ mintStart }) => mintStart));
+  const scanTo = Math.max(...windows.map(({ mintEnd }) => mintEnd));
   type MintBurnStoredRow = {
     stablecoin_id: string;
     hour_ts: number;
@@ -580,12 +582,12 @@ export async function loadDdrContext(
     scanSegments = decodeMintBurnScanCoverage(snapshot[1] as D1Result<MintBurnScanSegment>);
     return snapshot[0] as D1Result<MintBurnStoredRow>;
   });
-  const mintBurnCoveredEventIds = new Set(active.filter((event) => {
-    const end = Math.floor(event.startedAt / 3600) * 3600;
+  const mintBurnCoveredEventIds = new Set(active.filter((event, index) => {
+    const { mintStart, mintEnd } = windows[index];
     if (partialMintBurnCoinIds.has(event.stablecoinId)) return false;
     const classification = emptyMintBurnClassificationTally();
     for (const row of mintBurnResult.rows) {
-      if (row.stablecoin_id !== event.stablecoinId || row.hour_ts < end - 7 * DAY || row.hour_ts >= end) continue;
+      if (row.stablecoin_id !== event.stablecoinId || row.hour_ts < mintStart || row.hour_ts >= mintEnd) continue;
       addMintBurnClassificationTally(classification, tallyMintBurnClassificationBucket({
         unresolvedMintEventCount: row.mint_unresolved_event_count,
         unresolvedBurnEventCount: row.burn_unresolved_event_count,
@@ -593,7 +595,7 @@ export async function loadDdrContext(
     }
     if (summarizeMintBurnClassification(classification).completeness !== "complete") return false;
     return mintBurnScanCoverageAdmits(scanConfigs.filter((config) => config.stablecoinId === event.stablecoinId),
-      scanSegments, end - 7 * DAY, end);
+      scanSegments, mintStart, mintEnd);
   }).map((event) => event.id));
   const mintBurnHourlyByCoin = new Map<string, DdrMintBurnHourlyRow[]>();
   for (const row of mintBurnResult.rows) {

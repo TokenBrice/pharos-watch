@@ -1,17 +1,30 @@
 import { MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
 
-export const PROFILE: CompilerProfile = {
-  product: "FDUSD",
-  profile: "fdusd-v1",
-  officialIndexUrl: "https://firstdigitallabs.webflow.io/transparency",
+const period = {
   reportUrl: "https://cdn.prod.website-files.com/675ab99bf1f7ea944d49a55b/6b21f7d1397859527edc7908_ISAE3000%20-%20Attestation%20Report%20on%20Reserves%20Account%20Nov%202026)%20-%20Final.pdf",
   reportDate: "2026-11-30",
   reportAsOf: "2026-11-30T21:00:00-05:00",
   reportTimeZone: "Eastern Time (standard time, UTC-5; the report also prints 1 December 2026 at 10:00am HKT)",
   reportIssuedAt: "2026-12-14T23:59:00+08:00",
+  conclusion: "nothing-came-to-attention",
+  reportedAssetTotal: "279505121.85",
+  computedAssetTotal: "279505121.85",
+  reportedLiabilityTotal: "278330633.31",
+} as const;
+
+const periodChecks = {
+  reportDateTime: /30 November 2026 at 9:00pm Eastern Time/,
+  hktCrossReference: /1 December 2026 at 10:00am Hong Kong Time/,
+  attestorReportDate: /Hong Kong,\s+14 December 2026/,
+};
+
+export const PROFILE: CompilerProfile = {
+  ...period,
+  product: "FDUSD",
+  profile: "fdusd-v1",
+  officialIndexUrl: "https://firstdigitallabs.webflow.io/transparency",
   attestor: "AOGB CPA Limited",
   engagement: "Independent limited assurance engagement under ISAE 3000 (Revised) issued by the IAASB",
-  conclusion: "nothing-came-to-attention",
   unit: "USD",
   assetRows: [
     {
@@ -45,9 +58,9 @@ export const PROFILE: CompilerProfile = {
     { label: "AOGB CPA Limited", pattern: /AOGB CPA Limited/ },
     { label: "ISAE 3000 (Revised)", pattern: /International Standard on Assurance Engagements 3000 \(Revised\)/ },
     { label: "limited assurance", pattern: /limited assurance/i },
-    { label: "report date and time", pattern: /30 November 2026 at 9:00pm Eastern Time/ },
-    { label: "HKT cross-reference", pattern: /1 December 2026 at 10:00am Hong Kong Time/ },
-    { label: "attestor's report date", pattern: /Hong Kong,\s+14 December 2026/ },
+    { label: "report date and time", pattern: periodChecks.reportDateTime },
+    { label: "HKT cross-reference", pattern: periodChecks.hktCrossReference },
+    { label: "attestor's report date", pattern: periodChecks.attestorReportDate },
     { label: "independent limited assurance conclusion", pattern: /independent limited assurance conclusion/ },
     { label: "favorable conclusion", pattern: /nothing has come to our attention[\s\S]*?not prepared, in all material respects/ },
   ],
@@ -57,11 +70,8 @@ export const PROFILE: CompilerProfile = {
   ],
   reportedTotals: [
     // eslint-disable-next-line security/detect-unsafe-regex -- anchored pattern over an offline reviewed PDF text dump; bounded digit runs, no nested quantifier ambiguity.
-    { label: "FDUSD reserve accounts total", expected: "279505121.85", pattern: /\(A\) \+ \(B\) Total assets held in Reserve Accounts:\s+US\$?([\d,]+(?:\.\d{2})?)/ },
+    { label: "FDUSD reserve accounts total", expected: period.reportedAssetTotal, pattern: /\(A\) \+ \(B\) Total assets held in Reserve Accounts:\s+US\$?([\d,]+(?:\.\d{2})?)/ },
     // eslint-disable-next-line security/detect-unsafe-regex -- anchored pattern over an offline reviewed PDF text dump; bounded digit runs, no nested quantifier ambiguity.
-    { label: "FDUSD supply total", expected: "278330633.31", pattern: /issued and in circulation[\s\S]{0,300}?([\d,]+(?:\.\d{2})?) FDUSD/ },
+    { label: "FDUSD supply total", expected: period.reportedLiabilityTotal, pattern: /issued and in circulation[\s\S]{0,300}?([\d,]+(?:\.\d{2})?) FDUSD/ },
   ],
-  reportedAssetTotal: "279505121.85",
-  computedAssetTotal: "279505121.85",
-  reportedLiabilityTotal: "278330633.31",
 };

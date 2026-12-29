@@ -9,16 +9,14 @@ import { DDR_V2_EFFECTIVE_AT } from "@shared/lib/methodology-versions/windows.ge
 import { WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { numberValue, stringValue } from "@shared/lib/type-guards";
 import type { DdrrLineage } from "@shared/types/depeg-resolver-review";
-import type {
-  DdrCanonicalIncident,
-  DdrSealedPublicPrediction,
-} from "../depeg-resolver-v2-contracts";
+import type { DdrResolverIncident } from "../../lib/depeg-resolver-incident-store";
+import type { DdrSealedPublicPrediction } from "../../lib/depeg-resolver-publication-store";
 
 function payloadStringValue(value: unknown): string | null {
   return stringValue(value, { trim: false });
 }
 
-function baseFieldsForIncident(incident: DdrCanonicalIncident, payload: Record<string, unknown>) {
+function baseFieldsForIncident(incident: DdrResolverIncident, payload: Record<string, unknown>) {
   const meta = TRACKED_META_BY_ID.get(incident.stablecoinId);
   return {
     eventId: incident.eventId,
@@ -35,7 +33,7 @@ function baseFieldsForIncident(incident: DdrCanonicalIncident, payload: Record<s
   };
 }
 
-function coverageEligibilityAt(incident: DdrCanonicalIncident): number {
+function coverageEligibilityAt(incident: DdrResolverIncident): number {
   if (incident.rolloutActiveAtEnablement === true) {
     return Math.max(incident.eligibleAt, DDR_V2_EFFECTIVE_AT);
   }
@@ -44,7 +42,7 @@ function coverageEligibilityAt(incident: DdrCanonicalIncident): number {
 
 function sealedExposureStartedAt(
   sealed: DdrSealedPublicPrediction,
-  incident: DdrCanonicalIncident,
+  incident: DdrResolverIncident,
   payload: Record<string, unknown>,
 ): number {
   const payloadStartedAt = numberValue(payload.startedAt);
@@ -67,7 +65,7 @@ function sealedExposureStartedAt(
 
 export function baseFieldsForSealedExposure(
   sealed: DdrSealedPublicPrediction,
-  incident: DdrCanonicalIncident,
+  incident: DdrResolverIncident,
   payload: Record<string, unknown>,
 ) {
   return {
@@ -119,7 +117,7 @@ function terminalEvidenceSourceDate(actual: DdrrActualEventInput | null): string
 }
 
 function coverageStateForIncident(
-  incident: DdrCanonicalIncident,
+  incident: DdrResolverIncident,
   actual: DdrrActualEventInput | null,
   nowSec: number,
 ): Pick<DdrrV2CoverageInput, "predictionState" | "coverageCause" | "operationalCoverageCause" | "outcomeQualityState" | "reason"> {
@@ -207,7 +205,7 @@ function coverageStateForIncident(
 }
 
 export function coverageRowForIncident(
-  incident: DdrCanonicalIncident,
+  incident: DdrResolverIncident,
   actual: DdrrActualEventInput | null,
   nowSec: number,
   lineage?: DdrrLineage,
@@ -230,7 +228,7 @@ export function coverageRowForIncident(
 
 export function failedPublicationCoverageRow(
   sealed: DdrSealedPublicPrediction,
-  incident: DdrCanonicalIncident,
+  incident: DdrResolverIncident,
   actual: DdrrActualEventInput | null,
   payload: Record<string, unknown>,
   lineage?: DdrrLineage,
@@ -269,7 +267,7 @@ export function failedPublicationCoverageRow(
   };
 }
 
-export function buildEffectiveIncidentByKey(incidents: readonly DdrCanonicalIncident[]): Map<string, DdrCanonicalIncident> {
+export function buildEffectiveIncidentByKey(incidents: readonly DdrResolverIncident[]): Map<string, DdrResolverIncident> {
   const byKey = new Map(incidents.map((incident) => [incident.incidentKey, incident]));
   const effective = new Map(byKey);
   // The effective entry only replaces the source event, so re-reading its

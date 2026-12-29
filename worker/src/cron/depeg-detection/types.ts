@@ -1,9 +1,9 @@
 import type { DepegDeadBandReceipt } from "@shared/types/depeg-notice";
 import type { PegRateSource } from "@shared/lib/peg-rates";
 import type { DepegQuoteDomain } from "@shared/lib/depeg-quote-domain";
-import type { PegAssetBase } from "@shared/types/price";
+import type { DepegPricingAsset, DexPoolChallenger } from "../../lib/peg-reference-admission/types";
+export type { DepegPricingAsset, DexPoolChallenger } from "../../lib/peg-reference-admission/types";
 import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
-import type { StablecoinData } from "@shared/types/supply";
 import type { DepegEventCloseReason, DepegEventQuoteDomain } from "@shared/types/peg";
 import type { DepegAdmittedCoverage, DepegPriceCoverage } from "@shared/types/peg";
 import type {
@@ -74,28 +74,13 @@ export type DepegDetectionResult =
   | { status: "completed"; census: DepegObservationCensus }
   | { status: "held"; reason: DepegHoldReason; census: DepegObservationCensus | null };
 
-type PriceLineage = Pick<DexPriceRow, "pricePoolKeys" | "upstreamKeys">;
-export type DepegPricingAsset = PegAssetBase & PriceLineage &
-  Pick<StablecoinData, "commodityEntitlement" | "parityQuoteUnit" | "priceQuoteBasis">;
-
-export interface DexPoolChallenger extends PriceLineage {
-  price: number;
-  tvlUsd: number;
-  volume24hUsd?: number;
-  lastTradeAt?: number;
-  protocol: string;
-  chain: string;
-  observedAt?: number;
-  sourceFamily?: string;
-}
-
 export interface HydratedDepegDetection {
   now: number;
   syncStart: number;
   pegRates: Record<string, number>;
   pegRateSources: Record<string, PegRateSource>;
   pegRateCounts: Record<string, number>;
-  referenceContext?: import("./reference-policy").DetectionReferenceContext;
+  referenceContext?: import("../../lib/peg-reference-admission/reference-policy").DetectionReferenceContext;
   dexPriceRows: Map<string, DexPriceRow>;
   dexPriceSources: Map<string, DexPoolSource[]>;
   dexPoolChallengers: Map<string, DexPoolChallenger[]>;
@@ -140,7 +125,7 @@ export interface DepegAssetDecisionInput {
   pegRates: Record<string, number>;
   pegRateSources: Record<string, PegRateSource>;
   pegRateCounts: Record<string, number>;
-  referenceContext?: import("./reference-policy").DetectionReferenceContext;
+  referenceContext?: import("../../lib/peg-reference-admission/reference-policy").DetectionReferenceContext;
   dexRow?: DexPriceRow;
   protocolSources?: DexPoolSource[];
   challengerPools?: DexPoolChallenger[];

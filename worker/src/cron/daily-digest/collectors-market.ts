@@ -23,7 +23,7 @@ import {
   readProjectedDepegPeak, readPublicDepegPeakBasis, type DepegPeakBasisRow,
 } from "../../lib/depeg-event-projection";
 import { getCirculatingRawOrNull, getUsdMarketCapBaselineOrNull, isOutageFallbackCarry } from "@shared/lib/supply";
-import { hasComparableSupplyPerimeter, hasNativeSupplyEvidence, isMissingNativeSupplyColumn, readNativeSupplyCheckpoint, SUPPLY_SNAPSHOT_MAX_AGE_SEC, type NativeSupplyHistoryRow } from "../../lib/dews/native-quantity";
+import { hasComparableSupplyPerimeter, hasNativeSupplyEvidence, isMissingNativeSupplyColumn, readNativeSupplyCheckpoint, SUPPLY_SNAPSHOT_MAX_AGE_SEC, type NativeSupplyHistoryRow } from "../../lib/supply-history/native-quantity";
 import { compareFiniteDesc } from "@shared/lib/sort";
 import {
   getMintBurnPressureRejection,

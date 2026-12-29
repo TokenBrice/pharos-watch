@@ -876,7 +876,7 @@
       "id": "worker-runtime-helpers", "label": "Worker concurrency, serialization and logging", "risk": "medium",
       "doc": "docs/worker-infrastructure.md",
       "sources": [
-        "worker/src/lib/{abort,bigint,binary-search,collections,concurrency,constants,hash,isolate-local-state,normalizers,number-utils,response-body,safe-error-message,schemas,structured-log}.ts",
+        "worker/src/lib/{abort,bigint,bigint-ratio,binary-search,collections,concurrency,constants,hash,isolate-local-state,normalizers,number-utils,response-body,safe-error-message,schemas,structured-log}.ts",
         "worker/src/lib/json-*.ts"
       ]
     },

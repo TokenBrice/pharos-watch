@@ -318,32 +318,6 @@ export function mapClockedCurveNavReasonToApiUnavailableReason(
   return "invalid-timestamp";
 }
 
-export function isTrustedDexPriceRow(
-  row: Pick<{ updated_at: number; source_total_tvl: number }, "updated_at" | "source_total_tvl"> & {
-    aggregateObservedAt?: number | null;
-    price_sources_json?: string | null;
-    pricePayload?: unknown;
-  },
-  nowSec: number,
-  tier: DexPriceTrustTier,
-): boolean {
-  if (!Number.isSafeInteger(row.updated_at) || row.updated_at <= 0 || row.updated_at > nowSec) return false;
-  if (!Number.isFinite(row.source_total_tvl) || row.source_total_tvl < 0) return false;
-
-  const policy = getDexTrustPolicy(tier);
-  const payload = row.pricePayload !== undefined ? row.pricePayload : parseDexPricePayload(row.price_sources_json);
-  const curveNav = assessClockedCurveNavPayload(payload, {
-    nowSec,
-    publicationUpdatedAt: row.updated_at,
-    ...(row.aggregateObservedAt !== undefined ? { aggregateObservedAt: row.aggregateObservedAt } : {}),
-  });
-  const maxAgeSec = curveNav.isClockedCurveNav && curveNav.maxAgeSec != null
-    ? Math.min(policy.maxAgeSec, curveNav.maxAgeSec)
-    : policy.maxAgeSec;
-  if (curveNav.isClockedCurveNav && curveNav.reason != null) return false;
-  return (nowSec - row.updated_at) < maxAgeSec && row.source_total_tvl >= policy.minTvlUsd;
-}
-
 export type DexAggregateClockReason = "aggregate-clock-unavailable" | "aggregate-clock-invalid" | "aggregate-clock-future";
 export interface DexAggregateClock {
   aggregateObservedAt: number | null;
@@ -394,54 +368,52 @@ export function readDexAggregateObservedAt(json: string | null | undefined, nowS
   }
 }
 
-export function getDexAggregateRejectionReason(
-  row: {
-    updated_at: number;
-    source_total_tvl: number;
-    aggregateObservedAt?: number | null;
-    aggregateClockReason?: DexAggregateClockReason | null;
-    price_sources_json?: string | null;
-    pricePayload?: unknown;
-  },
-  nowSec: number,
-  tier: DexPriceTrustTier,
-): string | null {
-  const policy = getDexTrustPolicy(tier);
-  const payload = row.pricePayload !== undefined ? row.pricePayload : parseDexPricePayload(row.price_sources_json);
-  const clockedCurveNav = isClockedCurveNavPayload(payload);
-  const maxAgeSec = clockedCurveNav
-    ? Math.min(policy.maxAgeSec, CURVE_NAV_SPOT_QUOTE_POLICY.quoteMaxAgeSec)
-    : policy.maxAgeSec;
-  const minTvlUsd = policy.minTvlUsd;
-  if (!Number.isSafeInteger(row.updated_at) || row.updated_at <= 0) return "publication-invalid";
-  if (row.updated_at > nowSec) return "publication-future";
-  if (nowSec - row.updated_at >= maxAgeSec) return "publication-stale";
-  if (!Number.isFinite(row.source_total_tvl) || row.source_total_tvl < 0) return "tvl-invalid";
-  if (row.source_total_tvl < minTvlUsd) return "insufficient-tvl";
-  if (row.aggregateClockReason) return row.aggregateClockReason;
-  const clock = row.aggregateObservedAt;
-  if (clock == null) return "aggregate-clock-unavailable";
-  if (typeof clock !== "number" || !Number.isFinite(clock) || clock <= 0) return "aggregate-clock-invalid";
-  if (clock > nowSec) return "aggregate-clock-future";
-  if (nowSec - clock >= maxAgeSec) return "aggregate-clock-stale";
-  if (clockedCurveNav) {
-    const assessment = assessClockedCurveNavPayload(payload, {
-      nowSec,
-      publicationUpdatedAt: row.updated_at,
-      aggregateObservedAt: clock,
-    });
-    if (assessment.reason != null) return mapCurveNavReasonToRejectionReason(assessment.reason);
-  }
-  return null;
+interface DexTrustRow {
+  updated_at: number;
+  source_total_tvl: number;
+  aggregateObservedAt?: number | null;
+  aggregateClockReason?: DexAggregateClockReason | null;
+  price_sources_json?: string | null;
+  pricePayload?: unknown;
 }
 
-/** Publication/TVL alone remains available for conservative vetoes. */
-export function isAffirmativeDexPriceRow(
-  row: Parameters<typeof getDexAggregateRejectionReason>[0],
-  nowSec: number,
-  tier: DexPriceTrustTier,
-): boolean {
-  return getDexAggregateRejectionReason(row, nowSec, tier) == null;
+/** Publication alone may veto. Positive evidence also needs a valid aggregate clock. */
+export function assessDexPriceRow(row: DexTrustRow, nowSec: number, tier: DexPriceTrustTier) {
+  const policy = getDexTrustPolicy(tier);
+  const payload = row.pricePayload !== undefined ? row.pricePayload : parseDexPricePayload(row.price_sources_json);
+  const nav = assessClockedCurveNavPayload(payload, {
+    nowSec,
+    publicationUpdatedAt: row.updated_at,
+    ...(row.aggregateObservedAt !== undefined ? { aggregateObservedAt: row.aggregateObservedAt } : {}),
+  });
+  const maxAgeSec = Math.min(policy.maxAgeSec, nav.maxAgeSec ?? policy.maxAgeSec);
+  const publicationReason = !Number.isSafeInteger(row.updated_at) || row.updated_at <= 0 ? "publication-invalid"
+    : row.updated_at > nowSec ? "publication-future"
+    : nowSec - row.updated_at >= maxAgeSec ? "publication-stale"
+    : !Number.isFinite(row.source_total_tvl) || row.source_total_tvl < 0 ? "tvl-invalid"
+    : row.source_total_tvl < policy.minTvlUsd ? "insufficient-tvl" : null;
+  const clock = row.aggregateObservedAt;
+  const reason = publicationReason ?? row.aggregateClockReason ?? (
+    clock == null ? "aggregate-clock-unavailable"
+      : !Number.isFinite(clock) || clock <= 0 ? "aggregate-clock-invalid"
+      : clock > nowSec ? "aggregate-clock-future"
+      : nowSec - clock >= maxAgeSec ? "aggregate-clock-stale"
+      : nav.reason != null ? mapCurveNavReasonToRejectionReason(nav.reason) : null
+  );
+  const publicationTrusted = publicationReason == null && nav.reason == null && nowSec - row.updated_at < maxAgeSec;
+  return { publicationTrusted, affirmative: reason == null, reason };
+}
+
+export function isTrustedDexPriceRow(...args: Parameters<typeof assessDexPriceRow>): boolean {
+  return assessDexPriceRow(...args).publicationTrusted;
+}
+
+export function getDexAggregateRejectionReason(...args: Parameters<typeof assessDexPriceRow>): string | null {
+  return assessDexPriceRow(...args).reason;
+}
+
+export function isAffirmativeDexPriceRow(...args: Parameters<typeof assessDexPriceRow>): boolean {
+  return assessDexPriceRow(...args).affirmative;
 }
 
 export function isFreshDexPoolObservation(observedAt: number | null | undefined, nowSec: number): observedAt is number {

@@ -1,3 +1,4 @@
+import { ReserveAdapterError } from "./errors";
 import type { z } from "zod";
 import type { LiveReserveInput, LiveReservesConfig } from "@shared/types/live-reserves";
 
@@ -19,21 +20,21 @@ function isHttpHtmlInput(input: LiveReserveInput): input is HtmlInput {
 
 export function requireJsonInput(input: LiveReserveInput, adapterName: string): JsonInput {
   if (!isHttpJsonInput(input)) {
-    throw new Error(`${adapterName} adapter requires an http-json primary input`);
+    throw new ReserveAdapterError("adapter-config", `${adapterName} adapter requires an http-json primary input`);
   }
   return input;
 }
 
 export function requireHtmlInput(input: LiveReserveInput, adapterName: string): HtmlInput {
   if (!isHttpHtmlInput(input)) {
-    throw new Error(`${adapterName} adapter requires an http-html primary input`);
+    throw new ReserveAdapterError("adapter-config", `${adapterName} adapter requires an http-html primary input`);
   }
   return input;
 }
 
 export function requireOnchainInput(input: LiveReserveInput, adapterName: string): EvmInput {
   if (!isOnchainEvmInput(input)) {
-    throw new Error(`${adapterName} adapter requires an onchain-evm primary input`);
+    throw new ReserveAdapterError("adapter-config", `${adapterName} adapter requires an onchain-evm primary input`);
   }
   return input;
 }
@@ -53,7 +54,7 @@ export function parseJsonSchema<T extends z.ZodType>(
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
-    throw new Error(`${context} failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
+    throw new ReserveAdapterError("schema-shape", `${context} failed schema validation at ${issue?.path.join(".") || "root"}: ${issue?.message}`);
   }
   return parsed.data;
 }

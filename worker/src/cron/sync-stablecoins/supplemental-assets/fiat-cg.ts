@@ -20,15 +20,15 @@ import type { PeggedAsset } from "../enrich-prices";
 import { buildZephyrProtocolPeggedAsset, fetchZephyrProtocolStats } from "../zephyr-zsd";
 import { fetchHiveHbdProtocolSupply } from "../../reserve-adapters/hive-hbd-protocol";
 import { getFreshSingleSourceNavParentId, resolveVaultNavSupplyPrice } from "../../../lib/authoritative-price-sources";
-import { SUSD1PLUS_LORENZO_ID } from "../../../lib/authoritative-price-sources/lorenzo-nav";
+import { SUSD1PLUS_LORENZO_ID } from "../../../lib/authoritative-price-sources/route-capabilities";
 import { fetchSusdSolayerNavPrice } from "../../../lib/authoritative-price-sources/susd-solayer";
 import { buildPriceReasonablenessOptions, buildPriceValidationContext, isReasonablePrice, type PriceValidationReferences } from "../../../lib/price-validation";
 import { resolveContractFillLineageGroup, validatePublishedAssetPrice } from "../../../lib/price-publish-policy";
 import { buildPreviousTrustedPriceLookup } from "../pricing";
 import { validatePricingSourceFreshness } from "../../../lib/pricing-source-freshness";
 import { loadReserveNavSupplyPrice, reserveNavSupplyScopeReason } from "../../../lib/reserve-nav-price";
-import { latestHbdQuote, loadReplayPriceCacheForTrustedContinuity, restoreCuratedAggregateChainPartition, restorePreferredNativeSupply, reviewedOnchainSupplyHoldFields } from "../shared";
-import { assetPriceObservationClock, validateAssetPricingSourceFreshness } from "../shared";
+import { latestHbdQuote, loadReplayPriceCacheForTrustedContinuity, restoreCuratedAggregateChainPartition, restorePreferredNativeSupply, reviewedOnchainSupplyHoldFields } from "../supply-restore";
+import { assetPriceObservationClock, validateAssetPricingSourceFreshness } from "../price-metadata";
 import { MOVEMENT_USDCX_ID, fetchCuratedAggregateOnChainMcap, fetchOnChainMcap, fetchOnChainSupplyPartition, fetchPinnedNativeShares, prefersOnChainSupplyMcap, toPublicChainCirculating } from "./onchain-supply";
 import type { CuratedSupplyReader } from "../fallback-intake";
 import {

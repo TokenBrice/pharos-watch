@@ -1,5 +1,5 @@
 import type { PegAssetBase } from "@shared/types/price";
-import type { RepricingByPeg } from "../reference-policy";
+import type { RepricingByPeg } from "../../../lib/peg-reference-admission/reference-policy";
 import type { FxRateState } from "../../../lib/fx-rate-state";
 
 export function referenceState(rates: Record<string, number>, observedAt: number, repriced = true): FxRateState & { repricingByPeg?: RepricingByPeg } {

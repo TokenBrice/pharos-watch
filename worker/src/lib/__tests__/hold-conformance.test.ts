@@ -9,7 +9,7 @@ import { mockD1 } from "@shared/test-utils/mock-d1";
 import { makeDexRouteHoldFixture } from "../../cron/__tests__/dex-liquidity-persistence.test-support";
 import { selectStillFreshDexRouteSetHold } from "../../cron/dex-liquidity/persistence";
 import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
-import { mergeSupplementalLastKnownGood } from "../../cron/sync-stablecoins/shared";
+import { mergeSupplementalLastKnownGood } from "../../cron/sync-stablecoins/supply-restore";
 import { makeAsset } from "../../test-helpers/__shared/fixtures";
 import type * as VaultModule from "../exit-execution/erc4626-instant";
 import { Erc4626ProviderReadError } from "../exit-execution/erc4626-instant";

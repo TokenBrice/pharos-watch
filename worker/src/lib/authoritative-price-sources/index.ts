@@ -44,6 +44,11 @@ import { m0ExtensionProvider } from "./m0-extension";
 import { nusdSynapsePoolProvider } from "./nusd-synapse-pool";
 import {
   CACHED_VAULT_RATE_SOURCE,
+  MAX_AUTHORITATIVE_ASSET_ATTEMPTS,
+  VAULT_RATE_LEDGER_UNREADABLE,
+} from "./constants";
+import { isContractNavOnlyPrice, isContractNavSource } from "./route-capabilities";
+import {
   type CurrentPriceOverride,
   type HistoricalPriceContext,
   type HistoricalPriceResolution,
@@ -52,7 +57,6 @@ import {
   type PriceSourceProvider,
   getRegistryLivePriceDiagnosticTarget,
   isFreshVaultRateTombstone,
-  VAULT_RATE_LEDGER_UNREADABLE,
   isValidatedLivePriceNoQuote,
   projectPriceDerivation,
 } from "./helpers";
@@ -61,7 +65,7 @@ import { inheritedTrackedPriceProvider } from "./inherited-tracked";
 import { iusdInfinifiProvider } from "./infinifi-iusd";
 import { readVaultRateCache, writeVaultRateCache } from "./rate-cache";
 import { kavaUsdxPricefeedProvider } from "./kava-pricefeed";
-import { isContractNavOnlyPrice, isContractNavSource, lorenzoUnitNavProvider } from "./lorenzo-nav";
+import { lorenzoUnitNavProvider } from "./lorenzo-nav";
 import { protocolParProvider } from "./protocol-par";
 
 export type {
@@ -166,8 +170,6 @@ export interface AuthoritativeLivePriceOverrideStats {
   /** Displaced observed market quotes captured as non-voting comparison telemetry on NAV vaults. */
   displacedMarketComparisons?: DisplacedMarketComparison[];
 }
-
-const MAX_AUTHORITATIVE_ASSET_ATTEMPTS = 512;
 
 type LivePriceProvider = PriceSourceProvider & {
   fetchLivePrice: NonNullable<PriceSourceProvider["fetchLivePrice"]>;

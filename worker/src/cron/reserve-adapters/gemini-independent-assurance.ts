@@ -1,7 +1,5 @@
-import { getIndependentAssuranceManifest, type IndependentAssuranceManifest } from "@shared/lib/independent-assurance";
-import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
-import { fetchIndependentAssuranceReserves } from "./independent-assurance";
-import type { AdapterFn } from "./types";
+import type { IndependentAssuranceManifest } from "@shared/lib/independent-assurance";
+import { bindAssuranceProfile } from "./independent-assurance";
 import type { IndependentAssuranceProfile, NewerUnreviewedReport } from "./independent-assurance-types";
 
 // Gemini's /dollar list uses the public gusdAttestation Contentful collection.
@@ -102,14 +100,6 @@ const GEMINI_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = {
   verifyIndex: verifyGeminiContentfulIndex,
 };
 
-export const fetchGeminiIndependentAssuranceReserves: AdapterFn = async (coin, config, signal, ctx) => {
-  parseLiveReserveAdapterParams("gemini-independent-assurance", config.params);
-  const manifest = getIndependentAssuranceManifest("GUSD");
-  const profile = GEMINI_INDEPENDENT_ASSURANCE_PROFILE;
-  return fetchIndependentAssuranceReserves(coin, config, signal, profile, {
-    product: "GUSD",
-    profile: profile.profile,
-    indexHost: new URL(manifest.officialIndexUrl).hostname,
-    reportHosts: [new URL(manifest.reportUrl).hostname],
-  }, ctx);
-};
+export const fetchGeminiIndependentAssuranceReserves = bindAssuranceProfile(
+  "gemini-independent-assurance", GEMINI_INDEPENDENT_ASSURANCE_PROFILE,
+);

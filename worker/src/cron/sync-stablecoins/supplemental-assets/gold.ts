@@ -19,7 +19,7 @@ import {
 } from "../../../lib/safety-score-v9/xaut-supply-attribution-contract";
 import type { DwellirNativeCapability } from "../../../lib/dwellir-native";
 import type { PeggedAsset } from "../enrich-prices";
-import { restorePreferredNativeSupply } from "../shared";
+import { restorePreferredNativeSupply } from "../supply-restore";
 import {
   admitCommodityValuation,
   fetchCommodityTokens,

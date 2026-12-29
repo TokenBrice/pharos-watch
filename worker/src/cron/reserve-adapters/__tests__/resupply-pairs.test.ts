@@ -186,6 +186,27 @@ describe("resupply-pairs adapter", () => {
   ])("fails closed when $name", async ({ decimalsResult, vaultAsset, expected }) => {
     await expect(runWithFraxDecimals(decimalsResult, WAD, vaultAsset)).rejects.toThrow(expected);
   });
+
+  it("records a redemption hold block before stage two when all pairs report zero redeemable debt", async () => {
+    const constraints: Array<{ blocked?: boolean }> = [];
+    const spec = resupplyNetwork({
+      [CURVE_PAIR]: curvePairAnswers(60n, 0n),
+      [FRAX_PAIR]: pairAnswers({
+        underlying: FRXUSD, collateral: FRAX_COLLATERAL,
+        totalBorrowAmount: 40n * WAD, totalCollateralShares: 100n * WAD,
+        maxRedeemableDebt: 0n, collateralAssets: 40n * WAD,
+      }),
+    });
+    // Fail stage two (collateral conversion) after stage one has observed zero redeemable debt on every pair.
+    spec.rpc![`${CURVE_COLLATERAL}:${CONVERT_TO_ASSETS_SELECTOR}`] = null;
+    await expect(runAdapter("resupply-pairs", "reusd-resupply", {
+      network: spec,
+      params: { pairs: DEFAULT_PAIRS },
+      nowSec: RESUPPLY_NOW_SEC,
+      ctx: { recordRedemptionHoldConstraint: (c) => constraints.push(c) },
+    })).rejects.toThrow(/convertToAssets\(\) for .* call failed/);
+    expect(constraints).toEqual([{ blocked: true }]);
+  });
 });
 
 function word(value: bigint | number): `0x${string}` {

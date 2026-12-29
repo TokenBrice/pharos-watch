@@ -14,8 +14,8 @@ import { StablecoinListResponseSchema } from "@shared/types/supply";
 import { buildFallbackAssetsFromCoinGecko, createRunSupplyReader, deriveFallbackCapQuantities } from "../fallback-intake";
 import { NAV_PARENT_ONLY_GECKO_IDS } from "../supplemental-assets";
 import type { PeggedAsset } from "../enrich-prices";
-import type { PreviousStablecoinsLoadResult } from "../shared";
-import { normalizeStablecoinsPayload } from "../shared";
+import type { PreviousStablecoinsLoadResult } from "../supply-restore";
+import { normalizeStablecoinsPayload } from "../payload-normalize";
 import { MIN_VALID_ASSET_COUNT } from "../../../lib/stablecoin-intake-policy";
 import * as structuredLog from "../../../lib/structured-log";
 import * as onchainSupply from "../supplemental-assets/onchain-supply";
@@ -92,11 +92,15 @@ const subPhaseMocks = vi.hoisted(() => ({
   queueTrackedAdditionsNotice: vi.fn(async () => undefined),
 }));
 
-vi.mock("../shared", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../shared")>()),
+vi.mock("../supply-restore", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../supply-restore")>()),
   loadPreviousStablecoinsById: subPhaseMocks.loadPreviousStablecoinsById,
-  loadFreshFxRates: subPhaseMocks.loadFreshFxRates,
   loadReplayPriceCacheForTrustedContinuity: subPhaseMocks.loadReplayPriceCacheForTrustedContinuity,
+}));
+
+vi.mock("../fx-loader", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../fx-loader")>()),
+  loadFreshFxRates: subPhaseMocks.loadFreshFxRates,
 }));
 
 vi.mock("../pricing", async (importOriginal) => ({

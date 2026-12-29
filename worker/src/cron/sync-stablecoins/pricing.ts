@@ -11,7 +11,7 @@ import {
   type PriceValidationReferences,
 } from "../../lib/price-validation";
 import { isFrozenAsset, recordRejectedQuote, type RejectedSevereQuote, type PeggedAsset, type PrimaryPriceResult } from "./enrich-prices-shared";
-import { assetPriceObservationClock, clearPriceMetadata, stampPriceMetadata, validateAssetPricingSourceFreshness } from "./shared";
+import { assetPriceObservationClock, clearPriceMetadata, stampPriceMetadata, validateAssetPricingSourceFreshness } from "./price-metadata";
 import { classifyPrimaryDepegTrust } from "../../lib/depeg-trust-policy";
 import { getPricingSourceRegistryEntry, isPricingSourceProtocolOverride } from "@shared/lib/pricing-source-registry";
 import { mentoBrokerProvider } from "../../lib/authoritative-price-sources/mento-broker";
@@ -30,6 +30,7 @@ import {
 } from "../../lib/price-publish-policy";
 import type { OpenConfirmedDepegReference } from "../../lib/open-confirmed-depegs";
 import { projectPriceDerivation, type AuthoritativeLivePriceOverrideStats, type CurrentPriceOverride } from "../../lib/authoritative-price-sources";
+import { MAX_AUTHORITATIVE_ASSET_ATTEMPTS } from "../../lib/authoritative-price-sources/constants";
 import {
   getRegistryLivePriceDiagnosticTarget,
   type NominalFxProvenance,
@@ -38,8 +39,6 @@ import {
   appendPricingAssetAttempts,
   createPricingAssetAttempt,
 } from "../../lib/pricing-provider-diagnostics";
-
-const MAX_AUTHORITATIVE_PUBLICATION_ASSET_ATTEMPTS = 512;
 
 export function recordProtocolPriceOverridePublicationRejection(input: {
   asset: PeggedAsset;
@@ -70,7 +69,7 @@ export function recordProtocolPriceOverridePublicationRejection(input: {
         observedAt: override.observedAt ?? null,
       }),
     ],
-    MAX_AUTHORITATIVE_PUBLICATION_ASSET_ATTEMPTS,
+    MAX_AUTHORITATIVE_ASSET_ATTEMPTS,
   );
 }
 
@@ -88,6 +87,46 @@ export interface ProtocolPriceOverride {
   observedAtMode?: PeggedAsset["priceObservedAtMode"];
   nominalFx?: NominalFxProvenance;
   metadata?: CurrentPriceOverride["metadata"];
+}
+
+export interface AppliedAuthoritativeOverride {
+  price: number;
+  source: string;
+  observedAt: number | null;
+  observedAtMode: PeggedAsset["priceObservedAtMode"] | null;
+}
+
+function pricesMatchWithinOverrideTolerance(a: number, b: number): boolean {
+  const tolerance = Math.max(1e-12, Math.abs(b) * 1e-9);
+  return Math.abs(a - b) <= tolerance;
+}
+
+function sameAppliedOverrideIdentity(
+  a: AppliedAuthoritativeOverride,
+  b: AppliedAuthoritativeOverride,
+): boolean {
+  return a.source === b.source
+    && pricesMatchWithinOverrideTolerance(a.price, b.price)
+    && a.observedAt === b.observedAt
+    && a.observedAtMode === b.observedAtMode;
+}
+
+export function matchesAppliedAuthoritativeOverride(
+  asset: PeggedAsset,
+  applied: AppliedAuthoritativeOverride,
+): boolean {
+  const currentPrice = asset.price;
+  if (
+    asset.priceSource !== applied.source
+    || typeof currentPrice !== "number"
+    || !Number.isFinite(currentPrice)
+    || currentPrice <= 0
+  ) {
+    return false;
+  }
+  return pricesMatchWithinOverrideTolerance(currentPrice, applied.price)
+    && (asset.priceObservedAt ?? null) === applied.observedAt
+    && (asset.priceObservedAtMode ?? null) === applied.observedAtMode;
 }
 
 export interface AcceptedPriceCandidate {
@@ -645,6 +684,12 @@ export function applyProtocolPriceOverrides(input: {
   authoritativeOverrideStats?: AuthoritativeLivePriceOverrideStats;
   /** When true (pass-2 local repairs), leave untouched assets' pass-1 nominal references intact. */
   preserveExistingNominalReferences?: boolean;
+  /** Records the exact identity of every override actually applied (never rejected candidates). */
+  appliedOverrides?: Map<string, AppliedAuthoritativeOverride>;
+  /** Records validated nominal overrides deferred behind a trusted market quote until settlement. */
+  deferredNominalOverrides?: Map<string, AppliedAuthoritativeOverride>;
+  /** Earlier-pass applied override identities used to avoid counting unchanged pass-2 reapplications as repairs. */
+  previousAppliedOverrides?: ReadonlyMap<string, AppliedAuthoritativeOverride>;
 }): number {
   const {
     assets,
@@ -656,6 +701,9 @@ export function applyProtocolPriceOverrides(input: {
     assessmentAtSec: explicitAssessmentAtSec,
     authoritativeOverrideStats,
     preserveExistingNominalReferences,
+    appliedOverrides,
+    deferredNominalOverrides,
+    previousAppliedOverrides,
   } = input;
 
   const wallNowSec = Math.floor(Date.now() / 1000);
@@ -669,6 +717,10 @@ export function applyProtocolPriceOverrides(input: {
     if (isFrozenAsset(asset)) continue;
     const override = overrides.get(asset.id);
     if (preserveExistingNominalReferences && !override) continue;
+    const prevApplied = previousAppliedOverrides?.get(asset.id);
+    const matchedPrevAppliedBeforeClear = Boolean(
+      prevApplied && matchesAppliedAuthoritativeOverride(asset, prevApplied),
+    );
     delete asset.nominalPriceReference;
     if (hasCurrentAssetPrice(asset) && !isObservedPrice(asset)) clearPriceMetadata(asset);
     // The first-match live registry selects Broker for reviewed Mento routes;
@@ -730,9 +782,25 @@ export function applyProtocolPriceOverrides(input: {
         mode: "nominal_reference",
         ...override.nominalFx,
       };
-      if (trustedMarket) continue;
+      const identity: AppliedAuthoritativeOverride = {
+        price: override.price,
+        source: override.source,
+        observedAt: null,
+        observedAtMode: "nominal_reference",
+      };
+      if (trustedMarket) {
+        deferredNominalOverrides?.set(asset.id, identity);
+        continue;
+      }
+      const unchangedReapplication = Boolean(
+        prevApplied
+        && matchedPrevAppliedBeforeClear
+        && sameAppliedOverrideIdentity(prevApplied, identity),
+      );
       publishNominalPriceReference(asset, asset.nominalPriceReference, syncStartSec);
-      appliedCount++;
+      appliedOverrides?.set(asset.id, identity);
+      deferredNominalOverrides?.delete(asset.id);
+      if (!unchangedReapplication) appliedCount++;
       continue;
     }
 
@@ -784,6 +852,18 @@ export function applyProtocolPriceOverrides(input: {
       }
     }
 
+    const identity: AppliedAuthoritativeOverride = {
+      price: override.price,
+      source: override.source,
+      observedAt: overrideObservedAt,
+      observedAtMode: overrideObservedAtMode,
+    };
+    const unchangedReapplication = Boolean(
+      prevApplied
+      && matchedPrevAppliedBeforeClear
+      && sameAppliedOverrideIdentity(prevApplied, identity),
+    );
+
     applyAcceptedPriceCandidate({
       asset,
       price: override.price,
@@ -798,7 +878,9 @@ export function applyProtocolPriceOverrides(input: {
       sourceConfidenceProfile: null,
       priceDerivation: projectPriceDerivation(override.metadata),
     });
-    appliedCount++;
+    appliedOverrides?.set(asset.id, identity);
+    deferredNominalOverrides?.delete(asset.id);
+    if (!unchangedReapplication) appliedCount++;
   }
 
   return appliedCount;
@@ -810,7 +892,15 @@ export function applyProtocolPriceOverrides(input: {
  * current price is still a trusted market or fresh reviewed Mento Broker quote.
  * Other cached/fallback fills never displace par.
  */
-export function settleNominalPriceReferences(assets: PeggedAsset[], syncStartSec: number, references?: PriceValidationReferences): void {
+export function settleNominalPriceReferences(
+  assets: PeggedAsset[],
+  syncStartSec: number,
+  references?: PriceValidationReferences,
+  overrideTracking?: {
+    appliedOverrides?: Map<string, AppliedAuthoritativeOverride>;
+    deferredNominalOverrides?: ReadonlyMap<string, AppliedAuthoritativeOverride>;
+  },
+): void {
   const assessmentAtSec = Math.floor(Date.now() / 1000);
   for (const asset of assets) {
     if (isFrozenAsset(asset)) continue;
@@ -821,5 +911,9 @@ export function settleNominalPriceReferences(assets: PeggedAsset[], syncStartSec
     if (isTrustedMarketQuote(asset, assessmentAtSec)) continue;
     if (hasFreshMentoBrokerQuote(asset, assessmentAtSec, references)) continue;
     publishNominalPriceReference(asset, reference, syncStartSec);
+    const deferred = overrideTracking?.deferredNominalOverrides?.get(asset.id);
+    if (deferred && matchesAppliedAuthoritativeOverride(asset, deferred)) {
+      overrideTracking?.appliedOverrides?.set(asset.id, deferred);
+    }
   }
 }

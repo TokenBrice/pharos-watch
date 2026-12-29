@@ -12,7 +12,7 @@ import { throwIfAborted } from "../lib/abort";
 import type { NativePegQuoteSession } from "../lib/native-peg-quotes";
 import { decideDepegAsset, emitDepegDiagnostics } from "./depeg-detection/decision-engine";
 import { hydrateDepegDetection, loadOpenEventPages } from "./depeg-detection/hydration";
-import { detectionPrice, hasIncompatibleParityPrice, sourceObservationClock } from "./depeg-detection/reference-policy";
+import { detectionPrice, hasIncompatibleParityPrice, sourceObservationClock } from "../lib/peg-reference-admission/reference-policy";
 import { MAX_OPEN_DEPEG_EVENTS } from "../lib/depeg-threshold-policy";
 import { DepegPersistenceError, persistDepegCommands } from "./depeg-detection/persistence";
 import { logOpenDepegEventLimitReached } from "../lib/depeg-helpers";

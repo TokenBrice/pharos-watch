@@ -9,7 +9,7 @@ import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-ru
 import { fetchTextWithRetry } from "../../../lib/fetch-retry";
 import type { ChainRpcConfig } from "../../../lib/chain-registry";
 import type { DwellirNativeCapability } from "../../../lib/dwellir-native";
-import { SUSD1PLUS_LORENZO_ID } from "../../../lib/authoritative-price-sources/lorenzo-nav";
+import { SUSD1PLUS_LORENZO_ID } from "../../../lib/authoritative-price-sources/route-capabilities";
 import { CIRCUIT_SOURCE, DEFILLAMA_COINS } from "../../../lib/constants";
 import { recordOutcomeSafe, shouldAttemptFetch } from "../../../lib/circuit-breaker";
 import {

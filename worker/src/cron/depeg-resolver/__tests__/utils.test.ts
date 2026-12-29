@@ -11,8 +11,7 @@ import {
   toStructural,
 } from "../utils";
 import { makeEventRow } from "./depeg-resolver.test-support";
-import { normalizeComputeOptions } from "../options";
-import { DEFAULT_DDR_V2_STORE_CONTRACTS } from "../storage-adapters";
+import { normalizeComputeOptions, DEFAULT_DDR_V2_STORE_CONTRACTS } from "../storage-adapters";
 
 describe("peg taxonomy projection", () => {
   it("projects the canonical BRL currency for DefiLlama's peggedREAL type", () => {
@@ -149,7 +148,7 @@ describe("normalizeComputeOptions", () => {
     const fallback = new AbortController().signal;
     const controller = new AbortController();
     controller.abort(new Error("cancel this run"));
-    const contracts = { ...DEFAULT_DDR_V2_STORE_CONTRACTS };
+    const contracts = { recordLockDeferral: vi.fn() };
     const normalized = normalizeComputeOptions({
       db, signal: controller.signal, runAt: 0, slot: "manual", ddrRunId: "operator-run",
       stablecoinsCacheSafe: false, depegPipelineHealthy: false,
@@ -162,7 +161,8 @@ describe("normalizeComputeOptions", () => {
     });
     expect(normalized.signal).toBe(controller.signal);
     expect(normalized.signal?.aborted).toBe(true);
-    expect(normalized.storeContracts).toBe(contracts);
+    expect(normalized.storeContracts.recordLockDeferral).toBe(contracts.recordLockDeferral);
+    expect(normalized.storeContracts.sealPublicPrediction).toBe(DEFAULT_DDR_V2_STORE_CONTRACTS.sealPublicPrediction);
     expect(normalizeComputeOptions({ db }, fallback).signal).toBe(fallback);
     expect(normalizeComputeOptions({ db, slot: "manual", runAt: 12 }).ddrRunId)
       .toMatch(/^ddr:manual:12:[0-9a-f]{12}$/);

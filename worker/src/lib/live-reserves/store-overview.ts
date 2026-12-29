@@ -327,7 +327,7 @@ export async function computeReserveCompositionOverview(
   freshnessSec = LIVE_RESERVE_FRESHNESS_SEC,
   // The 30-day reliability rollup is the heaviest read here; review-applicability
   // checks that never show it skip it (no rows, availability left unset).
-  options: { readonly adapterReliability?: boolean } = {},
+  options: { readonly adapterReliability?: boolean; readonly syncById?: Map<string, ReserveSyncStateRecord> } = {},
 ): Promise<ReserveCompositionOverview> {
   const configuredCoins = getConfiguredLiveReserveCoins();
   if (configuredCoins.length === 0) {
@@ -337,7 +337,7 @@ export async function computeReserveCompositionOverview(
   // Five concurrent reads: a transient D1 overload on any one used to fail the
   // whole overview (and the self-check's reserve evidence) unretried.
   const [syncById, compositionById, checkpoint, cohortCompletions, adapterReliability] = await Promise.all([
-    runWithOverloadRetry(() => loadReserveSyncStateMap(db)),
+    options.syncById ?? runWithOverloadRetry(() => loadReserveSyncStateMap(db)),
     runWithOverloadRetry(() => loadReserveCompositionRowMap(db)),
     runWithOverloadRetry(() => loadLatestLiveReserveResumePointer(db)),
     runWithOverloadRetry(() => loadReserveCohortCompletions(db, now)),
@@ -518,10 +518,11 @@ async function loadFreshAuthoritativeReserveSnapshots(
   now = Math.floor(Date.now() / 1000),
   freshnessSec = LIVE_RESERVE_FRESHNESS_SEC,
   minSlices = 1,
+  syncSnapshot?: Map<string, ReserveSyncStateRecord>,
 ) {
   const configuredCoins = getConfiguredLiveReserveCoins();
   const [syncById, compositionById] = await Promise.all([
-    loadReserveSyncStateMap(db),
+    syncSnapshot ?? loadReserveSyncStateMap(db),
     loadReserveCompositionRowMap(db),
   ]);
   const snapshots = new Map<string, AuthoritativeReserveSnapshot & { admission: LiveReserveAdmissionResult }>();
@@ -572,8 +573,9 @@ export async function loadFreshIndependentLiveReserveMap(
   now = Math.floor(Date.now() / 1000),
   freshnessSec = LIVE_RESERVE_FRESHNESS_SEC,
   minSlices = 1,
+  syncSnapshot?: Map<string, ReserveSyncStateRecord>,
 ): Promise<LiveReserveScoringMap> {
-  const { snapshots, lenderBookCandidatesById } = await loadFreshAuthoritativeReserveSnapshots(db, now, freshnessSec, minSlices);
+  const { snapshots, lenderBookCandidatesById } = await loadFreshAuthoritativeReserveSnapshots(db, now, freshnessSec, minSlices, syncSnapshot);
   const eligibleSnapshots = Array.from(snapshots.entries());
   const map = new Map(
     eligibleSnapshots.map(([coinId, snapshot]) => [coinId, snapshot.slices]),

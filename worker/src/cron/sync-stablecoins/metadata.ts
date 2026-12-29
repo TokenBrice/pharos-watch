@@ -1,7 +1,7 @@
 import { EXECUTION_SOURCES } from "../../lib/price-execution-sources";
 import type { RejectedSevereQuote } from "./enrich-prices-shared";
 import type { PriceObservationEffectiveness } from "./price-corroboration-observations";
-import type { PriceValidationResult } from "./post-enrichment";
+import type { AuthoritativeOverrideCounts, PriceValidationResult } from "./post-enrichment";
 import type { OpenDepegContinuitySummary } from "../../lib/open-confirmed-depegs";
 import type {
   DepegHoldReason,
@@ -30,7 +30,8 @@ import { readRecord } from "@shared/lib/type-guards";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { getOnchainSupplyHoldReason, prefersOnChainSupplyMcap } from "@shared/lib/onchain-supply-probe";
 import { hasMissingPrice, type PeggedAsset } from "./enrich-prices";
-import { buildSyncMetadata, createDegradedSyncResult, type CronResult, type PriceSourceHealth, type TrackedCoverageRestoreResult } from "./shared";
+import { buildSyncMetadata, createDegradedSyncResult, type CronResult, type PriceSourceHealth } from "./payload-normalize";
+import type { TrackedCoverageRestoreResult } from "./supply-restore";
 import type { CanonicalDeduplicationResult } from "./phase-helpers";
 import type { SupplyGapReconciliationResult } from "./supply-gap-reconciliation";
 import type { ChainDropoutStateMissingReason, SupplyChainGuardResult } from "./chain-dropout-guard";
@@ -995,16 +996,13 @@ export function buildSizeGuardedStablecoinsSyncMetadata(
   });
 }
 
-export function buildStablecoinsSyncResult(input: {
+interface CommonPublishedSyncInput {
   assets: PeggedAsset[];
-  rawAssetCount: number;
-  droppedMalformedAssets: number;
-  canonicalDeduplication: Pick<CanonicalDeduplicationResult, "duplicateRows" | "affectedIds">;
   rejectedSevereQuotes?: RejectedSevereQuote[];
   enrichStats: unknown;
-  priceValidationStats: unknown;
   providerDiagnostics?: PricingProviderAttemptDiagnostic[];
   authoritativeOverrideCount?: number;
+  authoritativeOverrideCounts?: AuthoritativeOverrideCounts;
   authoritativeOverrideStats?: AuthoritativeLivePriceOverrideStats;
   rejectedCount: number;
   priceObservationEffectiveness?: PriceObservationEffectiveness;
@@ -1014,64 +1012,69 @@ export function buildStablecoinsSyncResult(input: {
   stalenessSummary?: { compared: number; identical: number; identicalRatio: number } | null;
   stalenessCheckFailed: boolean;
   stalenessCheckFailureReason?: string;
-  supplyGapReconciliation?: SupplyGapReconciliationResult | null;
-  supplyChainGuard?: Omit<SupplyChainGuardResult, "state">;
-  /** Why the guard state row does not carry this supply generation. */
-  supplyChainGuardStateMissing?: ChainDropoutStateMissingReason;
-  missingLegsNotStarted?: string[];
-  trackedCoverage?: TrackedCoverageRestoreResult | null;
-  gtProbe: { stats: GtProbeStats };
   depegErrorCount: number;
-  depegErrors: string[];
-  upstreamFetchOk?: boolean;
-  payloadAccepted?: boolean;
-  cacheWriteSucceeded?: boolean;
-  cacheKey?: string;
-  syncStartSec?: number;
-  responseReadyCacheError?: string | null;
-  depegPipelineSucceeded?: boolean;
   depegHeldReason?: DepegHoldReason;
   depegObservation?: DepegObservationCensus | null;
   depegObservationUnavailableReason?: DepegObservationUnavailableReason;
+  cacheKey?: string;
+  syncStartSec?: number;
   previousActivePriceCoverage?: PreviousStablecoinActivePriceCoverage | null;
-  previousAcceptedAssetsById?: ReadonlyMap<string, StablecoinPriceCoverageAsset>;
-  activePriceCoverage?: StablecoinActivePriceCoverage;
+  trackedCoverage?: TrackedCoverageRestoreResult | null;
+}
+
+function assemblePublishedStablecoinsSyncResult(params: {
+  input: CommonPublishedSyncInput;
+  nowSec: number;
+  activePriceCoverage: StablecoinActivePriceCoverage;
+  persistedActivePriceCoverage: StablecoinActivePriceCoverage;
+  publicationCoverage: StablecoinPublicationCoverage;
+  publicationGap: StablecoinPublicationGapBand;
+  isFallback: boolean;
+  dexGenerationAt?: number | null;
+  compactAttemptLedger?: boolean;
+  depegPipelineSucceeded: boolean;
+  extraQualityReasons?: string[];
+  trailingQualityReasons?: string[];
+  extraQualityFields?: Record<string, unknown>;
+  extraMetadata: Record<string, unknown>;
 }): CronResult {
+  const {
+    input,
+    nowSec,
+    activePriceCoverage,
+    persistedActivePriceCoverage,
+    publicationCoverage,
+    publicationGap,
+    isFallback,
+    dexGenerationAt,
+    compactAttemptLedger,
+    depegPipelineSucceeded,
+    extraQualityReasons = [],
+    trailingQualityReasons = [],
+    extraQualityFields,
+    extraMetadata,
+  } = params;
+  const providerDiagnostics = input.providerDiagnostics ?? [];
   const finalMissing = input.assets.filter(hasMissingPrice).length;
-  const nowSec = input.syncStartSec ?? Math.floor(Date.now() / 1000);
-  const activePriceCoverage = input.activePriceCoverage
-    ?? evaluateStablecoinActivePriceCoverage(input.assets, undefined, {
-      nowSec,
-      previousCoverage: input.previousActivePriceCoverage,
-      previousAcceptedAssetsById: input.previousAcceptedAssetsById,
-    });
   const priceSourceHealth = buildActivePriceSourceHealth(input.assets, activePriceCoverage, nowSec);
-  const dexGenerationAt = input.priceValidationStats && typeof input.priceValidationStats === "object" && "dexGenerationAt" in input.priceValidationStats
-    ? (input.priceValidationStats as { dexGenerationAt?: number | null }).dexGenerationAt
-    : undefined;
   const pricingYield = buildPricingYieldSummary({
     assets: input.assets,
-    providerDiagnostics: input.providerDiagnostics ?? [],
+    providerDiagnostics,
     singleSourceChecks: input.singleSourceChecks,
     priceObservationEffectiveness: input.priceObservationEffectiveness,
     dexGenerationAt,
-    isFallback: false,
+    isFallback,
   });
   const nonNavSourceDepth = buildNonNavSourceDepth(input.assets);
-  const pricingSourceAuditReport = buildPricingSourceAuditReport(input.assets, input.providerDiagnostics ?? []);
-  const publicationCoverage = evaluateStablecoinPublicationCoverage(
-    input.assets.map((asset) => String(asset.id)),
-    input.syncStartSec,
-  );
-  const publicationGap = classifyStablecoinPublicationGap(publicationCoverage);
-  const priceSourceAttemptLedger = buildPriceSourceAttemptLedger({
+  const rawPriceSourceAttemptLedger = buildPriceSourceAttemptLedger({
     missingActiveIds: activePriceCoverage.missingActiveIds,
-    providerDiagnostics: input.providerDiagnostics ?? [],
+    providerDiagnostics,
     authoritativeOverrideStats: input.authoritativeOverrideStats,
   });
-  const persistedActivePriceCoverage = omitPersistedAcknowledgedGaps(activePriceCoverage);
-  const supplyQuarantined = (input.supplyChainGuard?.quarantinedAssetIds.length ?? 0) > 0
-    || (input.supplyChainGuard?.unavailableAssetIds.length ?? 0) > 0;
+  const priceSourceAttemptLedger = compactAttemptLedger
+    ? compactPriceSourceAttemptLedger(rawPriceSourceAttemptLedger)
+    : rawPriceSourceAttemptLedger;
+
   const degradedReason = resolveSyncDegradedReason({
     ...input,
     activePriceCoverage,
@@ -1079,76 +1082,6 @@ export function buildStablecoinsSyncResult(input: {
   }, publicationGap);
   const status: CronResult["status"] = degradedReason ? "degraded" : "ok";
 
-  const metadata: Record<string, unknown> = {
-    rowsRead: input.rawAssetCount,
-    rowsWritten: input.assets.length,
-    rowsDropped: input.droppedMalformedAssets,
-    sourceCoverage: { defillama: true },
-    fallbackMode: null,
-    validationFailures: 0,
-    canonicalDeduplication: {
-      duplicateRows: input.canonicalDeduplication.duplicateRows,
-      affectedIds: input.canonicalDeduplication.affectedIds.slice(0, MAX_DIAGNOSTIC_ARRAY_ITEMS),
-      affectedIdsTruncated: Math.max(
-        0,
-        input.canonicalDeduplication.affectedIds.length - MAX_DIAGNOSTIC_ARRAY_ITEMS,
-      ),
-    },
-    assetCount: input.assets.length,
-    enrichment: compactDiagnosticValue(enrichmentWithoutAssetAttempts(input.enrichStats)),
-    enrichmentDisabled: input.enrichStats == null,
-    authoritativeOverrides: input.authoritativeOverrideCount ?? 0,
-    authoritativeOverrideStats: compactDiagnosticValue(
-      input.authoritativeOverrideStats && withoutAssetAttempts(input.authoritativeOverrideStats),
-    ),
-    gtProbe: compactDiagnosticValue(input.gtProbe.stats),
-    rejectedSevereQuotes: input.rejectedSevereQuotes,
-    priceValidation: compactDiagnosticValue(input.priceValidationStats),
-    providerDiagnostics: compactProviderDiagnostics(input.providerDiagnostics ?? []),
-    nativeMarket: input.providerDiagnostics?.find((diagnostic) => diagnostic.nativeMarket)?.nativeMarket,
-    rejectedPrices: input.rejectedCount,
-    priceObservationEffectiveness: input.priceObservationEffectiveness,
-    singleSourceChecks: input.singleSourceChecks,
-    ...(input.openDepegContinuity ? { openDepegContinuity: input.openDepegContinuity } : {}),
-    missingPrices: finalMissing,
-    priceSourceHealth,
-    pricingYield,
-    nonNavSourceDepth,
-    pricingSourceAuditReport: {
-      ...pricingSourceAuditReport,
-      assetsWithoutIndependentHardSource: boundedIds(
-        pricingSourceAuditReport.assetsWithoutIndependentHardSource,
-      ),
-    },
-    activePublicationCoverage: publicationCoverage,
-    ...(degradedReason ? { reason: degradedReason } : {}),
-    ...(input.depegHeldReason ? { depegHeldReason: input.depegHeldReason } : {}),
-    activePriceCoverage: persistedActivePriceCoverage,
-    priceSourceAttemptLedger,
-    upstreamFetchOk: input.upstreamFetchOk ?? true,
-    payloadAccepted: input.payloadAccepted ?? true,
-    cacheWriteSucceeded: input.cacheWriteSucceeded ?? true,
-    cacheKey: input.cacheKey ?? "stablecoins",
-    syncStartSec: input.syncStartSec,
-    depegPipelineSucceeded: !input.depegHeldReason && (input.depegPipelineSucceeded ?? input.depegErrorCount === 0),
-    stalenessCheckFailed: input.stalenessCheckFailed,
-  };
-  if (input.supplyChainGuard) {
-    const guard = input.supplyChainGuard;
-    metadata.supplyChainGuard = {
-      reason: supplyQuarantined ? "supply-chain-dropout-quarantine" : "supply-chain-dropout",
-      flagged: guard.flagged,
-      repaired: guard.repaired,
-      quarantinedAssetIds: guard.quarantinedAssetIds.slice(0, MAX_DIAGNOSTIC_ARRAY_ITEMS),
-      quarantinedAssetCount: guard.quarantinedAssetIds.length,
-      unavailableAssetIds: guard.unavailableAssetIds.slice(0, MAX_DIAGNOSTIC_ARRAY_ITEMS),
-      unavailableAssetCount: guard.unavailableAssetIds.length,
-      historyFetches: guard.historyFetches,
-      stateReadFailed: guard.stateReadFailed,
-      stateGeneration: input.supplyChainGuardStateMissing ? null : input.syncStartSec,
-      ...(input.supplyChainGuardStateMissing ? { stateMissingReason: input.supplyChainGuardStateMissing } : {}),
-    };
-  }
   // R4: the status driver leads the findings; quarantine stays an
   // informational finding that never degrades a completed publication (ADR-35).
   const depegObservation = depegObservationQuality(input);
@@ -1158,224 +1091,65 @@ export function buildStablecoinsSyncResult(input: {
     : null;
   const qualityReasons = [
     ...(degradedReason ? [degradedReason] : []),
-    ...(supplyQuarantined ? ["supply-chain-dropout-quarantine"] : []),
-    ...(input.supplyChainGuardStateMissing ? ["supply-chain-guard-state-missing"] : []),
+    ...extraQualityReasons,
     ...depegObservation.reasons,
     ...(preferredNativeSupply ? [preferredNativeSupply.reason] : []),
-    ...(input.missingLegsNotStarted?.length ? ["supply-missing-leg-not-started"] : []),
+    ...trailingQualityReasons,
     ...(openDepegContinuityUnavailable ? ["open-depeg-continuity-unavailable"] : []),
   ];
-  if (qualityReasons.length > 0 || depegObservation.fields) {
-    metadata.quality = {
-      ...(qualityReasons.length > 0 ? { reason: qualityReasons[0] } : {}),
-      ...(qualityReasons.length > 1 ? { reasons: qualityReasons } : {}),
-      ...(supplyQuarantined ? {
-        quarantinedAssetCount: input.supplyChainGuard!.quarantinedAssetIds.length,
-        unavailableAssetCount: input.supplyChainGuard!.unavailableAssetIds.length,
-      } : {}),
-      ...depegObservation.fields,
-      ...(preferredNativeSupply ? { preferredNativeSupply } : {}),
-      ...(input.missingLegsNotStarted?.length ? { missingLegsNotStarted: boundedIds(input.missingLegsNotStarted) } : {}),
-      ...(openDepegContinuityUnavailable ? { openDepegContinuityUnavailableReason: openDepegContinuityUnavailable } : {}),
-    };
-  }
-  if (input.stalenessWarning) metadata.stalenessWarning = true;
-  if (input.stalenessCheckFailureReason) {
-    metadata.stalenessCheckFailureReason = input.stalenessCheckFailureReason;
-  }
-  if (input.responseReadyCacheError) {
-    metadata.responseReadyCacheError = input.responseReadyCacheError;
-  }
-  if (input.stalenessSummary) metadata.priceStaleness = input.stalenessSummary;
-  if (
-    input.supplyGapReconciliation &&
-    (input.supplyGapReconciliation.totalReconciled > 0
-      || input.supplyGapReconciliation.baselineMismatches.length > 0
-      || input.supplyGapReconciliation.gapFillRejections.length > 0)
-  ) {
-    metadata.supplyGapReconciliation = {
-      totalReconciled: input.supplyGapReconciliation.totalReconciled,
-      byReason: input.supplyGapReconciliation.byReason,
-      assets: compactDiagnosticValue(input.supplyGapReconciliation.assets),
-      baselineMismatches: compactDiagnosticValue(input.supplyGapReconciliation.baselineMismatches),
-      gapFillRejections: compactDiagnosticValue(input.supplyGapReconciliation.gapFillRejections),
-    };
-  }
   const trackedCoverage = trackedCoverageMetadata(input.trackedCoverage);
-  if (trackedCoverage) metadata.trackedCoverage = trackedCoverage;
-  if (input.depegErrorCount > 0) {
-    metadata.depegErrorCount = input.depegErrorCount;
-    metadata.depegErrors = compactDiagnosticValue(input.depegErrors);
-  }
 
-  // Downstream jobs treat absent assets as unavailable; only a systemic gap
-  // withholds the cache from them.
-  const capabilities = {
-    stablecoinsCache: publicationGap !== "systemic",
-    depegPipeline: !input.depegHeldReason && (input.depegPipelineSucceeded ?? input.depegErrorCount === 0),
-  };
-  let serializedMetadata = buildSyncMetadata(metadata, {
-    cacheWriteMode: "published",
-    capabilities,
-  });
-  if (serializedByteLength(serializedMetadata) >= MAX_STABLECOINS_CRON_METADATA_BYTES) {
-    Object.assign(metadata, omitDepegNoticeSample(metadata));
-    serializedMetadata = buildSyncMetadata(metadata, { cacheWriteMode: "published", capabilities });
-  }
-  if (serializedByteLength(serializedMetadata) >= MAX_STABLECOINS_CRON_METADATA_BYTES) {
-    serializedMetadata = buildSizeGuardedStablecoinsSyncMetadata({
-      metadata,
-      priceSourceHealth,
-      pricingYield,
-      nonNavSourceDepth,
-      publicationCoverage,
-      activePriceCoverage: persistedActivePriceCoverage,
-      priceSourceAttemptLedger,
-      capabilities,
-      originalMetadataBytes: serializedByteLength(serializedMetadata),
-    });
-  }
-
-  return {
-    itemCount: input.assets.length,
-    status,
-    metadata: serializedMetadata,
-  };
-}
-
-export function buildFallbackStablecoinsSyncResult(input: {
-  assets: PeggedAsset[];
-  rejectedSevereQuotes?: RejectedSevereQuote[];
-  enrichStats: unknown;
-  providerDiagnostics: PricingProviderAttemptDiagnostic[];
-  authoritativeOverrideCount: number;
-  authoritativeOverrideStats?: AuthoritativeLivePriceOverrideStats;
-  rejectedCount: number;
-  cachedFallbackCount: number;
-  priceObservationEffectiveness?: PriceObservationEffectiveness;
-  singleSourceChecks?: PriceValidationResult["singleSourceChecks"];
-  openDepegContinuity?: OpenDepegContinuitySummary;
-  stalenessWarning: boolean;
-  stalenessSummary?: { compared: number; identical: number; identicalRatio: number } | null;
-  stalenessCheckFailed: boolean;
-  stalenessCheckFailureReason?: string;
-  depegErrorCount: number;
-  depegHeldReason?: DepegHoldReason;
-  depegObservation?: DepegObservationCensus | null;
-  depegObservationUnavailableReason?: DepegObservationUnavailableReason;
-  cacheKey: string;
-  syncStartSec: number;
-  activePriceCoverage: StablecoinActivePriceCoverage;
-  previousActivePriceCoverage?: PreviousStablecoinActivePriceCoverage | null;
-  trackedCoverage?: TrackedCoverageRestoreResult | null;
-}): CronResult {
-  const finalMissing = input.assets.filter(hasMissingPrice).length;
-  const priceSourceHealth = buildActivePriceSourceHealth(
-    input.assets,
-    input.activePriceCoverage,
-    input.syncStartSec,
-  );
-  const pricingYield = buildPricingYieldSummary({
-    assets: input.assets,
-    providerDiagnostics: input.providerDiagnostics,
-    singleSourceChecks: input.singleSourceChecks,
-    priceObservationEffectiveness: input.priceObservationEffectiveness,
-    dexGenerationAt: null,
-    isFallback: true,
-  });
-  const nonNavSourceDepth = buildNonNavSourceDepth(input.assets);
-  const publicationCoverage = evaluateStablecoinPublicationCoverage(
-    input.assets.map((asset) => String(asset.id)),
-    input.syncStartSec,
-  );
-  const coingeckoFallbackAssets = countFallbackCoingeckoAssets(input.assets, input.trackedCoverage);
-  const trackedCoverage = trackedCoverageMetadata(input.trackedCoverage);
-  // Restores keep the published payload complete, but they are carries, not this run's reads: the
-  // run's verdict and downstream capability are graded on the observed rows only (ADR-31, R2).
-  const restoredIds = new Set(input.trackedCoverage?.restoredIds ?? []);
-  const publicationGap = classifyStablecoinPublicationGap(restoredIds.size === 0
-    ? publicationCoverage
-    : evaluateStablecoinPublicationCoverage(
-      input.assets.map((asset) => String(asset.id)).filter((id) => !restoredIds.has(id)),
-      input.syncStartSec,
-    ));
-  const persistedActivePriceCoverage = omitPersistedAcknowledgedGaps(input.activePriceCoverage.missingActiveAssets.length > 20
-    ? compactStablecoinActivePriceCoverage(input.activePriceCoverage, 20)
-    : input.activePriceCoverage);
-  const rawPriceSourceAttemptLedger = buildPriceSourceAttemptLedger({
-    missingActiveIds: input.activePriceCoverage.missingActiveIds,
-    providerDiagnostics: input.providerDiagnostics,
-    authoritativeOverrideStats: input.authoritativeOverrideStats,
-  });
-  const priceSourceAttemptLedger = compactPriceSourceAttemptLedger(rawPriceSourceAttemptLedger);
-
-  const degradedReason = resolveSyncDegradedReason({
-    ...input,
-    previousPricedActiveCount: input.previousActivePriceCoverage?.pricedActiveCount ?? null,
-  }, publicationGap);
-  const depegObservation = depegObservationQuality(input);
-  const preferredNativeSupply = preferredNativeSupplyQuality(input.assets);
-  const openDepegContinuityUnavailable = input.openDepegContinuity?.status === "unavailable"
-    ? input.openDepegContinuity.unavailableReason ?? "open-depeg-read-failed"
-    : null;
-  const qualityReasons = [...(degradedReason ? [degradedReason] : []), ...depegObservation.reasons,
-    ...(preferredNativeSupply ? [preferredNativeSupply.reason] : []),
-    ...(openDepegContinuityUnavailable ? ["open-depeg-continuity-unavailable"] : [])];
-
-  const capabilities = {
-    stablecoinsCache: publicationGap !== "systemic",
-    depegPipeline: !input.depegHeldReason && input.depegErrorCount === 0,
-  };
   const metadata: Record<string, unknown> = {
-    rowsRead: coingeckoFallbackAssets,
     rowsWritten: input.assets.length,
-    rowsDropped: 0,
     assetCount: input.assets.length,
     missingPrices: finalMissing,
-    sourceCoverage: { defillama: false, coingeckoFallbackAssets },
-    ...(trackedCoverage ? { trackedCoverage } : {}),
-    rejectedSevereQuotes: input.rejectedSevereQuotes,
-    fallbackMode: "coingecko-supply-fallback",
     validationFailures: 0,
     enrichment: compactDiagnosticValue(enrichmentWithoutAssetAttempts(input.enrichStats)),
-    providerDiagnostics: compactProviderDiagnostics(input.providerDiagnostics),
-    nativeMarket: input.providerDiagnostics.find((diagnostic) => diagnostic.nativeMarket)?.nativeMarket,
+    authoritativeOverrides: input.authoritativeOverrideCount ?? 0,
+    ...(input.authoritativeOverrideCounts ? { authoritativeOverrideCounts: input.authoritativeOverrideCounts } : {}),
+    authoritativeOverrideStats: compactDiagnosticValue(
+      input.authoritativeOverrideStats && withoutAssetAttempts(input.authoritativeOverrideStats),
+    ),
+    rejectedSevereQuotes: input.rejectedSevereQuotes,
+    providerDiagnostics: compactProviderDiagnostics(providerDiagnostics),
+    nativeMarket: providerDiagnostics.find((diagnostic) => diagnostic.nativeMarket)?.nativeMarket,
     rejectedPrices: input.rejectedCount,
     priceObservationEffectiveness: input.priceObservationEffectiveness,
     singleSourceChecks: input.singleSourceChecks,
     ...(input.openDepegContinuity ? { openDepegContinuity: input.openDepegContinuity } : {}),
-    cachedFallbackPrices: input.cachedFallbackCount,
-    authoritativeOverrides: input.authoritativeOverrideCount,
-    authoritativeOverrideStats: compactDiagnosticValue(
-      input.authoritativeOverrideStats && withoutAssetAttempts(input.authoritativeOverrideStats),
-    ),
-    stalenessWarning: input.stalenessWarning,
-    priceStaleness: input.stalenessSummary,
-    stalenessCheckFailed: input.stalenessCheckFailed,
-    stalenessCheckFailureReason: input.stalenessCheckFailureReason,
+    priceSourceHealth,
+    pricingYield,
+    nonNavSourceDepth,
+    activePublicationCoverage: publicationCoverage,
     ...(degradedReason ? { reason: degradedReason } : {}),
+    ...(input.depegHeldReason ? { depegHeldReason: input.depegHeldReason } : {}),
+    activePriceCoverage: persistedActivePriceCoverage,
+    priceSourceAttemptLedger,
+    payloadAccepted: true,
+    cacheWriteSucceeded: true,
+    cacheKey: input.cacheKey ?? "stablecoins",
+    syncStartSec: input.syncStartSec,
+    depegPipelineSucceeded,
+    stalenessCheckFailed: input.stalenessCheckFailed,
+    ...(trackedCoverage ? { trackedCoverage } : {}),
     ...(qualityReasons.length > 0 || depegObservation.fields ? {
       quality: {
         ...(qualityReasons.length > 0 ? { reason: qualityReasons[0] } : {}),
         ...(qualityReasons.length > 1 ? { reasons: qualityReasons } : {}),
+        ...extraQualityFields,
         ...depegObservation.fields,
         ...(preferredNativeSupply ? { preferredNativeSupply } : {}),
         ...(openDepegContinuityUnavailable ? { openDepegContinuityUnavailableReason: openDepegContinuityUnavailable } : {}),
       },
     } : {}),
-    ...(input.depegHeldReason ? { depegHeldReason: input.depegHeldReason } : {}),
-    priceSourceHealth,
-    pricingYield,
-    nonNavSourceDepth,
-    upstreamFetchOk: false,
-    payloadAccepted: true,
-    cacheWriteSucceeded: true,
-    cacheKey: input.cacheKey,
-    syncStartSec: input.syncStartSec,
-    depegPipelineSucceeded: !input.depegHeldReason && input.depegErrorCount === 0,
-    activePublicationCoverage: publicationCoverage,
-    activePriceCoverage: persistedActivePriceCoverage,
-    priceSourceAttemptLedger,
+    ...extraMetadata,
+  };
+
+  // Downstream jobs treat absent assets as unavailable; only a systemic gap
+  // withholds the cache from them.
+  const capabilities = {
+    stablecoinsCache: publicationGap !== "systemic",
+    depegPipeline: depegPipelineSucceeded,
   };
   let serializedMetadata = buildSyncMetadata(metadata, {
     cacheWriteMode: "published",
@@ -1400,10 +1174,199 @@ export function buildFallbackStablecoinsSyncResult(input: {
   }
 
   return {
-    status: degradedReason ? "degraded" : "ok",
     itemCount: input.assets.length,
+    status,
     metadata: serializedMetadata,
   };
+}
+
+export function buildStablecoinsSyncResult(input: CommonPublishedSyncInput & {
+  rawAssetCount: number;
+  droppedMalformedAssets: number;
+  canonicalDeduplication: Pick<CanonicalDeduplicationResult, "duplicateRows" | "affectedIds">;
+  priceValidationStats: unknown;
+  supplyGapReconciliation?: SupplyGapReconciliationResult | null;
+  supplyChainGuard?: Omit<SupplyChainGuardResult, "state">;
+  /** Why the guard state row does not carry this supply generation. */
+  supplyChainGuardStateMissing?: ChainDropoutStateMissingReason;
+  missingLegsNotStarted?: string[];
+  gtProbe: { stats: GtProbeStats };
+  depegErrors: string[];
+  upstreamFetchOk?: boolean;
+  payloadAccepted?: boolean;
+  cacheWriteSucceeded?: boolean;
+  responseReadyCacheError?: string | null;
+  depegPipelineSucceeded?: boolean;
+  previousAcceptedAssetsById?: ReadonlyMap<string, StablecoinPriceCoverageAsset>;
+  activePriceCoverage?: StablecoinActivePriceCoverage;
+}): CronResult {
+  const nowSec = input.syncStartSec ?? Math.floor(Date.now() / 1000);
+  const activePriceCoverage = input.activePriceCoverage
+    ?? evaluateStablecoinActivePriceCoverage(input.assets, undefined, {
+      nowSec,
+      previousCoverage: input.previousActivePriceCoverage,
+      previousAcceptedAssetsById: input.previousAcceptedAssetsById,
+    });
+  const dexGenerationAt = input.priceValidationStats && typeof input.priceValidationStats === "object" && "dexGenerationAt" in input.priceValidationStats
+    ? (input.priceValidationStats as { dexGenerationAt?: number | null }).dexGenerationAt
+    : undefined;
+  const pricingSourceAuditReport = buildPricingSourceAuditReport(input.assets, input.providerDiagnostics ?? []);
+  const publicationCoverage = evaluateStablecoinPublicationCoverage(
+    input.assets.map((asset) => String(asset.id)),
+    input.syncStartSec,
+  );
+  const publicationGap = classifyStablecoinPublicationGap(publicationCoverage);
+  const persistedActivePriceCoverage = omitPersistedAcknowledgedGaps(activePriceCoverage);
+  const supplyQuarantined = (input.supplyChainGuard?.quarantinedAssetIds.length ?? 0) > 0
+    || (input.supplyChainGuard?.unavailableAssetIds.length ?? 0) > 0;
+  const depegPipelineSucceeded = !input.depegHeldReason && (input.depegPipelineSucceeded ?? input.depegErrorCount === 0);
+
+  const extraMetadata: Record<string, unknown> = {
+    rowsRead: input.rawAssetCount,
+    rowsDropped: input.droppedMalformedAssets,
+    sourceCoverage: { defillama: true },
+    fallbackMode: null,
+    canonicalDeduplication: {
+      duplicateRows: input.canonicalDeduplication.duplicateRows,
+      affectedIds: input.canonicalDeduplication.affectedIds.slice(0, MAX_DIAGNOSTIC_ARRAY_ITEMS),
+      affectedIdsTruncated: Math.max(
+        0,
+        input.canonicalDeduplication.affectedIds.length - MAX_DIAGNOSTIC_ARRAY_ITEMS,
+      ),
+    },
+    enrichmentDisabled: input.enrichStats == null,
+    gtProbe: compactDiagnosticValue(input.gtProbe.stats),
+    priceValidation: compactDiagnosticValue(input.priceValidationStats),
+    pricingSourceAuditReport: {
+      ...pricingSourceAuditReport,
+      assetsWithoutIndependentHardSource: boundedIds(
+        pricingSourceAuditReport.assetsWithoutIndependentHardSource,
+      ),
+    },
+    upstreamFetchOk: input.upstreamFetchOk ?? true,
+    payloadAccepted: input.payloadAccepted ?? true,
+    cacheWriteSucceeded: input.cacheWriteSucceeded ?? true,
+  };
+  if (input.supplyChainGuard) {
+    const guard = input.supplyChainGuard;
+    extraMetadata.supplyChainGuard = {
+      reason: supplyQuarantined ? "supply-chain-dropout-quarantine" : "supply-chain-dropout",
+      flagged: guard.flagged,
+      repaired: guard.repaired,
+      quarantinedAssetIds: guard.quarantinedAssetIds.slice(0, MAX_DIAGNOSTIC_ARRAY_ITEMS),
+      quarantinedAssetCount: guard.quarantinedAssetIds.length,
+      unavailableAssetIds: guard.unavailableAssetIds.slice(0, MAX_DIAGNOSTIC_ARRAY_ITEMS),
+      unavailableAssetCount: guard.unavailableAssetIds.length,
+      historyFetches: guard.historyFetches,
+      stateReadFailed: guard.stateReadFailed,
+      stateGeneration: input.supplyChainGuardStateMissing ? null : input.syncStartSec,
+      ...(input.supplyChainGuardStateMissing ? { stateMissingReason: input.supplyChainGuardStateMissing } : {}),
+    };
+  }
+  if (input.stalenessWarning) extraMetadata.stalenessWarning = true;
+  if (input.stalenessCheckFailureReason) {
+    extraMetadata.stalenessCheckFailureReason = input.stalenessCheckFailureReason;
+  }
+  if (input.responseReadyCacheError) {
+    extraMetadata.responseReadyCacheError = input.responseReadyCacheError;
+  }
+  if (input.stalenessSummary) extraMetadata.priceStaleness = input.stalenessSummary;
+  if (
+    input.supplyGapReconciliation &&
+    (input.supplyGapReconciliation.totalReconciled > 0
+      || input.supplyGapReconciliation.baselineMismatches.length > 0
+      || input.supplyGapReconciliation.gapFillRejections.length > 0)
+  ) {
+    extraMetadata.supplyGapReconciliation = {
+      totalReconciled: input.supplyGapReconciliation.totalReconciled,
+      byReason: input.supplyGapReconciliation.byReason,
+      assets: compactDiagnosticValue(input.supplyGapReconciliation.assets),
+      baselineMismatches: compactDiagnosticValue(input.supplyGapReconciliation.baselineMismatches),
+      gapFillRejections: compactDiagnosticValue(input.supplyGapReconciliation.gapFillRejections),
+    };
+  }
+  if (input.depegErrorCount > 0) {
+    extraMetadata.depegErrorCount = input.depegErrorCount;
+    extraMetadata.depegErrors = compactDiagnosticValue(input.depegErrors);
+  }
+
+  return assemblePublishedStablecoinsSyncResult({
+    input,
+    nowSec,
+    activePriceCoverage,
+    persistedActivePriceCoverage,
+    publicationCoverage,
+    publicationGap,
+    isFallback: false,
+    dexGenerationAt,
+    depegPipelineSucceeded,
+    extraQualityReasons: [
+      ...(supplyQuarantined ? ["supply-chain-dropout-quarantine"] : []),
+      ...(input.supplyChainGuardStateMissing ? ["supply-chain-guard-state-missing"] : []),
+    ],
+    trailingQualityReasons: [
+      ...(input.missingLegsNotStarted?.length ? ["supply-missing-leg-not-started"] : []),
+    ],
+    extraQualityFields: {
+      ...(supplyQuarantined ? {
+        quarantinedAssetCount: input.supplyChainGuard!.quarantinedAssetIds.length,
+        unavailableAssetCount: input.supplyChainGuard!.unavailableAssetIds.length,
+      } : {}),
+      ...(input.missingLegsNotStarted?.length ? { missingLegsNotStarted: boundedIds(input.missingLegsNotStarted) } : {}),
+    },
+    extraMetadata,
+  });
+}
+
+export function buildFallbackStablecoinsSyncResult(input: CommonPublishedSyncInput & {
+  providerDiagnostics: PricingProviderAttemptDiagnostic[];
+  authoritativeOverrideCount: number;
+  cachedFallbackCount: number;
+  cacheKey: string;
+  syncStartSec: number;
+  activePriceCoverage: StablecoinActivePriceCoverage;
+}): CronResult {
+  const publicationCoverage = evaluateStablecoinPublicationCoverage(
+    input.assets.map((asset) => String(asset.id)),
+    input.syncStartSec,
+  );
+  const coingeckoFallbackAssets = countFallbackCoingeckoAssets(input.assets, input.trackedCoverage);
+  // Restores keep the published payload complete, but they are carries, not this run's reads: the
+  // run's verdict and downstream capability are graded on the observed rows only (ADR-31, R2).
+  const restoredIds = new Set(input.trackedCoverage?.restoredIds ?? []);
+  const publicationGap = classifyStablecoinPublicationGap(restoredIds.size === 0
+    ? publicationCoverage
+    : evaluateStablecoinPublicationCoverage(
+      input.assets.map((asset) => String(asset.id)).filter((id) => !restoredIds.has(id)),
+      input.syncStartSec,
+    ));
+  const persistedActivePriceCoverage = omitPersistedAcknowledgedGaps(input.activePriceCoverage.missingActiveAssets.length > 20
+    ? compactStablecoinActivePriceCoverage(input.activePriceCoverage, 20)
+    : input.activePriceCoverage);
+
+  return assemblePublishedStablecoinsSyncResult({
+    input,
+    nowSec: input.syncStartSec,
+    activePriceCoverage: input.activePriceCoverage,
+    persistedActivePriceCoverage,
+    publicationCoverage,
+    publicationGap,
+    isFallback: true,
+    dexGenerationAt: null,
+    compactAttemptLedger: true,
+    depegPipelineSucceeded: !input.depegHeldReason && input.depegErrorCount === 0,
+    extraMetadata: {
+      rowsRead: coingeckoFallbackAssets,
+      rowsDropped: 0,
+      sourceCoverage: { defillama: false, coingeckoFallbackAssets },
+      fallbackMode: "coingecko-supply-fallback",
+      cachedFallbackPrices: input.cachedFallbackCount,
+      stalenessWarning: input.stalenessWarning,
+      priceStaleness: input.stalenessSummary,
+      stalenessCheckFailureReason: input.stalenessCheckFailureReason,
+      upstreamFetchOk: false,
+    },
+  });
 }
 
 // The census is a quality finding only: it never changes execution status or

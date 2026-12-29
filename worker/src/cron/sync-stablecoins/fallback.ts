@@ -6,38 +6,33 @@ import type { DwellirNativeCapability } from "../../lib/dwellir-native";
 import { logWorkerEvent, logWorkerEventArgs } from "../../lib/structured-log";
 import type { CronProgressReporter } from "../../lib/cron-logger";
 import type { CoinGeckoMcapData } from "./supplemental-assets";
+import { clearPriceMetadata } from "./price-metadata";
+import { loadFreshFxRates } from "./fx-loader";
+import { createDegradedSyncResult, type CronResult } from "./payload-normalize";
 import {
-  createDegradedSyncResult,
-  clearPriceMetadata,
-  loadFreshFxRates,
   loadPreviousStablecoinsById,
   loadReplayPriceCacheForTrustedContinuity,
   logTrackedCoverageRestore,
   restoreMissingTrackedAssets,
-  type CronResult,
-} from "./shared";
-import {
-  returnIfAborted,
-  reportStablecoinsStage,
-} from "./runtime";
+} from "./supply-restore";
+import { returnIfAborted } from "./runtime";
 import { applyTrackedAssetOverrides } from "./phase-helpers";
 import { countFallbackCoingeckoAssets } from "./metadata";
 import {
   buildPreviousTrustedPriceLookup,
   createValidationContextResolver,
-  applyProtocolPriceOverrides,
   prevalidatePrices,
 } from "./pricing";
 import type { WithheldSevereQuote } from "../../lib/price-publish-policy";
-import { createAuthoritativeLivePriceOverrideStats, fetchAuthoritativeLivePriceOverrides } from "../../lib/authoritative-price-sources";
-import { loadOpenConfirmedDepegs, summarizeOpenDepegContinuity } from "../../lib/open-confirmed-depegs";
-import { isAbortResult, runSharedPriceCompletion } from "./post-enrichment";
+import { loadOpenConfirmedDepegs } from "../../lib/open-confirmed-depegs";
+import { isAbortResult } from "./post-enrichment";
+import { completePrices } from "./price-completion";
 import { deriveFallbackCapQuantities, overlayFallbackCuratedAggregateSupply, runFallbackIntakePhase, type CuratedSupplyReader } from "./fallback-intake";
 import {
   loadStablecoinsPublicationContinuity,
   runStablecoinsPostIntakePublication,
 } from "./publication";
-import { enrichMissingPrices, hasMissingPrice, type PeggedAsset } from "./enrich-prices";
+import type { PeggedAsset } from "./enrich-prices";
 import { carryForwardSupplyGapFill } from "./supply-gap-reconciliation";
 
 function isFallbackCronResult(result: unknown): result is CronResult {
@@ -208,49 +203,36 @@ export async function syncViaCoingeckoFallback(
     logLabel: "Pre-rejected fallback price",
   });
   if (replaySnapshot !== null) deriveFallbackCapQuantities(assets, cgData, previousTrustedPrices, validationReferences);
-  const authoritativeOverrideStats = createAuthoritativeLivePriceOverrideStats();
-  const authoritativeOverrides = await fetchAuthoritativeLivePriceOverrides(
-    assets, signal, validationReferences,
-    { db, stats: authoritativeOverrideStats, chainRpcs, previousMissingGenerationsById, previousAssetsById, priceCache: replayPriceCache },
-  );
-  applyProtocolPriceOverrides({
-    assets, overrides: authoritativeOverrides, previousTrustedPrices, validationContexts,
-    validationReferences, syncStartSec, authoritativeOverrideStats,
-  });
-  await reportStablecoinsStage(reportProgress, "fallback-price-enrichment", "Enriching CoinGecko fallback prices", {
-    itemsTotal: assets.length,
-  });
-  const enrichAbort = returnIfAborted(signal, "fallback-enrich-prices");
-  if (enrichAbort) return enrichAbort;
-  const enrichStats = await enrichMissingPrices(
-    assets, cmcApiKey, db, signal, jupiterApiKey, coingeckoApiKey,
-    undefined, previousMissingGenerationsById, undefined, chainRpcs,
-  );
-  const priceCompletion = await runSharedPriceCompletion({
-    chainRpcs, assets, db, syncStartSec, signal, fxFallbackRates,
-    validationReferences, validationContexts, previousTrustedPrices, openConfirmedDepegs: openConfirmedDepegs.byId,
-    authoritativeOverrides, authoritativeOverrideStats, previousMissingGenerationsById, priceCache: replayPriceCache,
-  }, "fallback-");
-  if (isAbortResult(priceCompletion)) return priceCompletion;
-  const { priceCacheEntries, ...pricingMetadata } = priceCompletion;
-  const openDepegContinuity = summarizeOpenDepegContinuity(
-    openConfirmedDepegs,
-    assets
-      .filter((asset) => !hasMissingPrice(asset) && asset.pricePublicationReason === "open-confirmed-depeg-continuity")
-      .map((asset) => asset.id),
-  );
-  await reportStablecoinsStage(reportProgress, "fallback-price-validation", "Validated CoinGecko fallback prices", {
-    itemsDone: assets.length - assets.filter(hasMissingPrice).length,
-    itemsTotal: assets.length,
-    metadata: {
-      authoritativeOverrides: pricingMetadata.authoritativeOverrideCount,
-      authoritativeOverrideStats,
-      rejectedPrices: pricingMetadata.rejectedCount,
-      cachedFallbackPrices: pricingMetadata.cachedFallbackCount,
-      priceObservationEffectiveness: pricingMetadata.priceObservationEffectiveness,
-      openDepegContinuity,
+  const completion = await completePrices(
+    {
+      chainRpcs,
+      assets,
+      db,
+      syncStartSec,
+      signal,
+      reportProgress,
+      fxFallbackRates,
+      validationReferences,
+      validationContexts,
+      previousAssetsById,
+      previousTrustedPrices,
+      openConfirmedDepegs,
+      previousMissingGenerationsById,
+      priceCache: replayPriceCache,
     },
-  });
+    {
+      abortStagePrefix: "fallback-",
+      validationProgressStage: "fallback-price-validation",
+      validationProgressMessage: "Validated CoinGecko fallback prices",
+      fallbackEnrichment: {
+        cmcApiKey,
+        jupiterApiKey,
+        coingeckoApiKey,
+      },
+    },
+  );
+  if (isAbortResult(completion)) return completion;
+  const { priceCacheEntries, enrichStats, ...pricingMetadata } = completion;
 
   return runStablecoinsPostIntakePublication({
     db,
@@ -268,14 +250,13 @@ export async function syncViaCoingeckoFallback(
     coingeckoApiKey,
     chainRpcs,
     withheldSevereQuotes,
-    providerDiagnostics: [...(enrichStats.providerDiagnostics ?? [])],
+    providerDiagnostics: [...(enrichStats?.providerDiagnostics ?? [])],
     metadata: {
       path: "fallback",
       input: {
         enrichStats,
         ...pricingMetadata,
         rejectedSevereQuotes,
-        openDepegContinuity,
         trackedCoverage,
       },
     },

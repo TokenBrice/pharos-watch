@@ -28,8 +28,27 @@ import {
   AUTHORITATIVE_LIVE_CANDIDATE_TIMEOUT_MS,
   type AuthoritativeLivePriceCandidate,
   createAuthoritativeLivePriceOverrideStats as createStats,
+  hasAuthoritativePriceRoute,
   prioritizeAuthoritativeLivePriceCandidates,
+  usesVaultRateLedger,
 } from "../authoritative-price-sources";
+import {
+  AUTHORITATIVE_MAX_BLOCK_AGE_SEC,
+  CACHED_VAULT_RATE_MAX_AGE_SEC,
+  CACHED_VAULT_RATE_SOURCE,
+  ERC4626_NAV_MAX_RATIO,
+  ERC4626_NAV_MIN_RATIO,
+  ETHEREUM_CHAIN,
+  MAX_AUTHORITATIVE_ASSET_ATTEMPTS,
+  PROTOCOL_REDEEM_SOURCE,
+  USDC_CIRCLE_ID,
+  VAULT_RATE_LEDGER_UNREADABLE,
+} from "../authoritative-price-sources/constants";
+import {
+  hasAuthoritativePriceRoute as leafHasAuthoritativePriceRoute,
+  usesVaultRateLedger as leafUsesVaultRateLedger,
+} from "../authoritative-price-sources/route-capabilities";
+import { WORKER_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { m0ExtensionProvider } from "../authoritative-price-sources/m0-extension";
 import { lorenzoUnitNavProvider } from "../authoritative-price-sources/lorenzo-nav";
 import { applyProtocolPriceOverrides, createValidationContextResolver } from "../../cron/sync-stablecoins/pricing";
@@ -626,5 +645,25 @@ describe("authoritative-price-sources", () => {
     };
     expect(run(ordinaryPrice)).toBe(1);
     expect(run(0.2)).toBe(0);
+  });
+
+  it("keeps zero-adapter route-capabilities.ts in exact parity with AUTHORITATIVE_PRICE_PROVIDERS", () => {
+    const ids = [...WORKER_TRACKED_STABLECOINS.map((coin) => coin.id), "untracked-synthetic-coin"];
+    for (const id of ids) {
+      expect(leafHasAuthoritativePriceRoute(id), `hasAuthoritativePriceRoute(${id})`).toBe(hasAuthoritativePriceRoute(id));
+      expect(leafUsesVaultRateLedger(id), `usesVaultRateLedger(${id})`).toBe(usesVaultRateLedger(id));
+    }
+  });
+
+  it("pins shared authoritative price source constants and bounds", () => {
+    expect(ETHEREUM_CHAIN).toBe("ethereum");
+    expect(PROTOCOL_REDEEM_SOURCE).toBe("protocol-redeem");
+    expect(CACHED_VAULT_RATE_SOURCE).toBe("protocol-redeem-cached-rate");
+    expect(CACHED_VAULT_RATE_MAX_AGE_SEC).toBe(86_400);
+    expect(USDC_CIRCLE_ID).toBe("usdc-circle");
+    expect(ERC4626_NAV_MIN_RATIO).toBeLessThan(ERC4626_NAV_MAX_RATIO);
+    expect(VAULT_RATE_LEDGER_UNREADABLE).toBe("vault-rate-ledger-unreadable");
+    expect(AUTHORITATIVE_MAX_BLOCK_AGE_SEC).toBe(300);
+    expect(MAX_AUTHORITATIVE_ASSET_ATTEMPTS).toBeGreaterThan(0);
   });
 });

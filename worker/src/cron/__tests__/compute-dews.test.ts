@@ -8,7 +8,7 @@ import { buildDewsStablecoinIdsDigest } from "../../lib/dews-publication-pointer
 import { computeSupplySignal } from "../../lib/dews/signal-families";
 import { guardChainDropouts } from "../sync-stablecoins/chain-dropout-guard";
 import { fillMissingSupplyHistory } from "../sync-stablecoins/phase-helpers";
-import { normalizeStablecoinsPayload } from "../sync-stablecoins/shared";
+import { normalizeStablecoinsPayload } from "../sync-stablecoins/payload-normalize";
 import type { PeggedAsset } from "../sync-stablecoins/enrich-prices-shared";
 import { dewsCache, dewsCoin, makeDb, publishShapedRankingsPayload } from "./compute-dews.test-support";
 import * as publishedMintBurn from "../../lib/mint-burn-published-gauge";

@@ -1,3 +1,4 @@
+import { assessReplayPrice } from "../../lib/peg-reference-admission/replay-price";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
 import type { StablecoinData } from "@shared/types/supply";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -73,6 +74,7 @@ interface PsiMetadata {
   degradedComponents?: string[];
   quality: { reasons: string[] };
   universeCoverage?: { expected: number; admittedSupply: number; status: string };
+  replayPolicyDisagreements?: number | null;
 }
 
 function makeStabilityAsset(overrides: Partial<StablecoinData> = {}): StablecoinData {
@@ -1000,6 +1002,19 @@ describe("computeAndStoreStabilityIndex", () => {
     expect(snapshot.contributors[0]?.bps).toBe(-4587);
   });
 
+  it.each([21_599, 21_600])("keeps the strict PSI six-hour boundary at age %i despite publication freshness", async (age) => {
+    const now = nowSecs();
+    nextCache(cacheOk([makeUnpricedFalconAsset()], now));
+    const db = makeDb({
+      depegRows: [depegRow("usdf-falcon", now - 3_600)],
+      priceCacheRows: [{ asset_id: "usdf-falcon", price: 0.5413, updated_at: now - age }],
+    });
+    db.sqlite.prepare("UPDATE price_cache SET source = 'coingecko' WHERE asset_id = 'usdf-falcon'").run();
+    const { result, snapshot } = await runWithSnapshot(db);
+    expect(metadataOf(result)).toMatchObject({ replayPolicyDisagreements: age < 21_600 ? 1 : 0 });
+    expect(snapshot.replayPriceFallbackCount).toBe(age < 21_600 ? 1 : 0);
+  });
+
   it("maps legacy PSI depeg ids onto the canonical live cache asset", async () => {
     const nowSec = nowSecs();
     nextCache(cacheOk([
@@ -1289,9 +1304,47 @@ describe("computeAndStoreStabilityIndex", () => {
     expect(metadataOf(result).trendUnavailableIds).toEqual([]);
   });
 
+  it("excludes out-of-universe and peer-only open events from replayPolicyDisagreements", async () => {
+    vi.setSystemTime(new Date("2026-11-27T12:00:00Z"));
+    const now = nowSecs();
+    nextCache(cacheOk([makeStabilityAsset(), makeUnpricedFalconAsset()], now));
+    const db = makeDb({
+      depegRows: [depegRow("non-psi-shadow-coin", now - 3600)],
+    });
+    // Also insert a peer-only open event for a core PSI asset (cannot use USD replay).
+    db.sqlite.prepare(
+      `INSERT INTO depeg_events (stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, start_price, peg_reference, source, pending_reason, peer_basis_json)
+       VALUES (?, ?, 'peggedUSD', 'below', -300, ?, 0.97, 1, 'live', 'low-confidence+peer-relative', '{}')`,
+    ).run("usdf-falcon", "USDf", now - 3600);
+    // Both have 1,000s-old CoinGecko cache rows (> publication TTL 900s, < PSI 6h budget).
+    for (const assetId of ["non-psi-shadow-coin", "usdf-falcon"]) {
+      db.sqlite.prepare(
+        `INSERT INTO price_cache (asset_id, price, updated_at, source, confidence, observed_at, observed_at_mode, synced_at)
+         VALUES (?, 0.97, ?, 'coingecko', 'single-source', ?, 'upstream', ?)`,
+      ).run(assetId, now - 1000, now - 1000, now - 1000);
+    }
+    const result = await computeStatus(db, "ok");
+    expect(metadataOf(result).replayPolicyDisagreements).toBe(0);
+  });
+
   afterEach(() => {
     fixtures.closeAll();
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+});
+
+describe("replay cache policies", () => {
+  it.each([
+    ["usdf-falcon", "coingecko", 899, false, null],
+    ["usdf-falcon", "coingecko", 900, false, "source-clock"],
+    ["usdf-falcon", "coingecko", 60, true, "retired-quote"],
+    ["usdf-falcon", "defillama-list", 60, false, "missing-upstream"],
+    ["susd1plus-lorenzo", "protocol-redeem", 60, false, "nav-evidence"],
+  ] as const)("compares %s %s at age %i with retirement %s", (id, source, age, retired, reason) => {
+    const now = nowSecs();
+    const row = { source, price: 0.98, updatedAt: now - age };
+    expect(assessReplayPrice(id, row, now, { consumer: "psi" })).toBeNull();
+    expect(assessReplayPrice(id, row, now, { consumer: "publication", retired })).toBe(reason);
   });
 });

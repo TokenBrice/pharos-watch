@@ -1,9 +1,6 @@
 import { MODIFIED_OPINION_PATTERN, linePattern, type CompilerProfile } from "./shared";
 
-export const PROFILE: CompilerProfile = {
-  product: "BRLA",
-  profile: "brla-v1",
-  officialIndexUrl: "https://brladigital.notion.site/BRLA-Transparency-Page-238ba143aa2f4338902ee91ebe50298a",
+const period = {
   // Attachment identity, not a download link: Notion answers HTTP 400 without a short-lived signature.
   // Unsigned public link that redirects to a freshly signed copy of these bytes:
   // https://brladigital.notion.site/signed/attachment%3A5f03eeae-db0f-459d-9ba4-1a871d77a170%3AAvenia_-_Transparency_Report_-_20261130_(Audit_Attestation).pdf?table=block&id=43e7f28f-0ae4-81de-bd97-db568807e754
@@ -12,9 +9,30 @@ export const PROFILE: CompilerProfile = {
   reportAsOf: "2026-11-30T21:00:00-03:00",
   reportTimeZone: "BRT (UTC-3, as printed in the assurance report and the enclosed Transparency Report)",
   reportIssuedAt: "2026-12-16T23:59:00-03:00",
+  conclusion: "unmodified",
+  reportedAssetTotal: "353147884.39",
+  computedAssetTotal: "353147884.39",
+  reportedLiabilityTotal: "297643453.30",
+} as const;
+
+const totals = {
+  polygonCirculation: "18360383.69",
+  celoCirculation: "275724338.23",
+};
+
+const periodChecks = {
+  examinedPeriod: /November\s+30,\s+2026/i,
+  reportDate: /December 16, 2026/i,
+  circulationGrandTotal: /^\s*Grand Total\s+(297,643,453\.30)\s*$/im,
+};
+
+export const PROFILE: CompilerProfile = {
+  ...period,
+  product: "BRLA",
+  profile: "brla-v1",
+  officialIndexUrl: "https://brladigital.notion.site/BRLA-Transparency-Page-238ba143aa2f4338902ee91ebe50298a",
   attestor: "UHY Bendoraytes & Cia Auditores Independentes",
   engagement: "Independent auditors' reasonable assurance engagement under NBC TO 3000 (ISAE 3000 equivalent)",
-  conclusion: "unmodified",
   unit: "BRL",
   assetRows: [
     { code: "stark-bank-cash", label: "Stark Bank S.A.", pattern: linePattern("Stark Bank S\\.A\\. \\(20018183\\)") },
@@ -41,8 +59,8 @@ export const PROFILE: CompilerProfile = {
     { label: "reasonable assurance report", pattern: /REASONABLE ASSURANCE REPORT/i },
     { label: "examined instant", pattern: /9:00:00 PM BRT \(UTC-3\)/i },
     { label: "favorable BRLA conclusion", pattern: /adequately presented, in all material respects/i },
-    { label: "examined period", pattern: /November\s+30,\s+2026/i },
-    { label: "report date", pattern: /December 16, 2026/i },
+    { label: "examined period", pattern: periodChecks.examinedPeriod },
+    { label: "report date", pattern: periodChecks.reportDate },
     { label: "signing accountant", pattern: /CAROLINE MEDEIROS VASQUES/ },
   ],
   rejectedText: [
@@ -50,13 +68,10 @@ export const PROFILE: CompilerProfile = {
     { label: "unexpected repurchase-agreement sleeve", pattern: /(?:^|\f)[ \t]*Repurchase\s+Agreements?\b/im },
   ],
   reportedTotals: [
-    { label: "cash or equivalent total", expected: "353147884.39", pattern: linePattern("Cash or Equivalent") },
-    { label: "reserve grand total", expected: "353147884.39", pattern: linePattern("Grand Total") },
-    { label: "circulation grand total", expected: "297643453.30", pattern: /^\s*Grand Total\s+(297,643,453\.30)\s*$/im },
-    { label: "polygon circulation", expected: "18360383.69", pattern: linePattern("Polygon PoS Chain") },
-    { label: "celo circulation", expected: "275724338.23", pattern: linePattern("Celo Chain") },
+    { label: "cash or equivalent total", expected: period.reportedAssetTotal, pattern: linePattern("Cash or Equivalent") },
+    { label: "reserve grand total", expected: period.reportedAssetTotal, pattern: linePattern("Grand Total") },
+    { label: "circulation grand total", expected: period.reportedLiabilityTotal, pattern: periodChecks.circulationGrandTotal },
+    { label: "polygon circulation", expected: totals.polygonCirculation, pattern: linePattern("Polygon PoS Chain") },
+    { label: "celo circulation", expected: totals.celoCirculation, pattern: linePattern("Celo Chain") },
   ],
-  reportedAssetTotal: "353147884.39",
-  computedAssetTotal: "353147884.39",
-  reportedLiabilityTotal: "297643453.30",
 };

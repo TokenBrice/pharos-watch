@@ -1,18 +1,15 @@
 import { MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
 
-export const PROFILE: CompilerProfile = {
-  product: "USDG",
-  profile: "usdg-v1",
-  officialIndexUrl: "https://www.paxos.com/transparency/usdg",
+const period = {
   reportUrl: "https://framerusercontent.com/assets/c843uA8uUisbW2KlVFJsqHa3Vo.pdf",
   reportDate: "2026-11-30",
   reportAsOf: "2026-11-30T17:00:00-05:00",
   reportTimeZone: "Eastern Standard Time (UTC-5)",
   reportIssuedAt: "2026-12-23T23:59:00+08:00",
-  attestor: "KPMG LLP",
-  engagement: "Independent reasonable assurance under Singapore Standard on Assurance Engagements 3000",
   conclusion: "unmodified",
-  unit: "USD",
+  reportedAssetTotal: "2587539431",
+  computedAssetTotal: "2587539431",
+  reportedLiabilityTotal: "2582046813",
   // Poppler cannot map the second digit of the page 4 signature date, so only the exact reviewed artifact may supply it.
   reviewedImageExtraction: {
     reportSha256: "2da7ab6a8d56fd25416a57a875d951662c4be36d1087d897a5ad9b4484d96a92",
@@ -22,6 +19,24 @@ export const PROFILE: CompilerProfile = {
     tool: "Poppler pdftotext -layout with visual review of the page 4 signature date",
     text: "Singapore 23 December 2026",
   },
+} as const;
+
+const periodChecks = {
+  examinedInstant: /12 November 2026 and 30 November 2026 at 5:00 PM United\s+States Eastern Time/,
+  examinedColumnOrder: /November 12, 2026\s+November 30, 2026/,
+  signatureDate: /Singapore\s+23 December 2026/,
+  anotherSignatureDate: /Singapore\s+(?!23 December 2026)\d{1,2} [A-Z][a-z]+ 20\d\d/,
+  exhibitRedeemableTokens: /USDG tokens as of November 30, 2026[\s\S]*?Total USDG redeemable tokens\s+d\.\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+([\d,]+)\s*$/m,
+};
+
+export const PROFILE: CompilerProfile = {
+  ...period,
+  product: "USDG",
+  profile: "usdg-v1",
+  officialIndexUrl: "https://www.paxos.com/transparency/usdg",
+  attestor: "KPMG LLP",
+  engagement: "Independent reasonable assurance under Singapore Standard on Assurance Engagements 3000",
+  unit: "USD",
   // The November 12 comparison column is not additive.
   assetRows: [
     { code: "cash", label: "Cash", pattern: /^\s*Cash\s+\$?[0-9][0-9,]*\s+\$?([0-9][0-9,]*)\s*$/m },
@@ -34,9 +49,9 @@ export const PROFILE: CompilerProfile = {
   ],
   requiredText: [
     { label: "KPMG LLP", pattern: /KPMG LLP/ },
-    { label: "examined instant", pattern: /12 November 2026 and 30 November 2026 at 5:00 PM United\s+States Eastern Time/ },
-    { label: "examined column order", pattern: /November 12, 2026\s+November 30, 2026/ },
-    { label: "signature date", pattern: /Singapore\s+23 December 2026/ },
+    { label: "examined instant", pattern: periodChecks.examinedInstant },
+    { label: "examined column order", pattern: periodChecks.examinedColumnOrder },
+    { label: "signature date", pattern: periodChecks.signatureDate },
     { label: "no repurchase agreements", pattern: /^\s*Repurchase agreements, at fair value\s+-\s+-\s*$/m },
     { label: "assurance standard", pattern: /Singapore Standard on Assurance Engagements 3000/ },
     { label: "examined exhibits", pattern: /Exhibits A, B and C have been properly prepared and presented, in all material respects, in\s+accordance with the Criteria/ },
@@ -45,15 +60,12 @@ export const PROFILE: CompilerProfile = {
   ],
   rejectedText: [
     { label: "qualified/adverse/disclaimed opinion", pattern: MODIFIED_OPINION_PATTERN },
-    { label: "another signature date", pattern: /Singapore\s+(?!23 December 2026)\d{1,2} [A-Z][a-z]+ 20\d\d/ },
+    { label: "another signature date", pattern: periodChecks.anotherSignatureDate },
   ],
   reportedTotals: [
-    { label: "Exhibit A redeemable tokens", expected: "2582046813", pattern: /USDG tokens as of November 30, 2026[\s\S]*?Total USDG redeemable tokens\s+d\.\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+[\d,]+\s+([\d,]+)\s*$/m },
-    { label: "Exhibit B redemption assets", expected: "2587539431", pattern: /^\s*Total Redemption Assets\s+\$[\d,]+\s+\$([\d,]+)\s*$/m },
-    { label: "Exhibit C redemption assets", expected: "2587539431", pattern: /^\s*Total Redemption assets\s+\$?[0-9][0-9,]*\s+\$?([0-9][0-9,]*)\s*$/m },
-    { label: "Exhibit C redeemable tokens", expected: "2582046813", pattern: /^\s*Less: Amount of USDG redeemable tokens outstandingi\s+\$?[0-9][0-9,]*\s+\$?([0-9][0-9,]*)\s*$/m },
+    { label: "Exhibit A redeemable tokens", expected: period.reportedLiabilityTotal, pattern: periodChecks.exhibitRedeemableTokens },
+    { label: "Exhibit B redemption assets", expected: period.reportedAssetTotal, pattern: /^\s*Total Redemption Assets\s+\$[\d,]+\s+\$([\d,]+)\s*$/m },
+    { label: "Exhibit C redemption assets", expected: period.reportedAssetTotal, pattern: /^\s*Total Redemption assets\s+\$?[0-9][0-9,]*\s+\$?([0-9][0-9,]*)\s*$/m },
+    { label: "Exhibit C redeemable tokens", expected: period.reportedLiabilityTotal, pattern: /^\s*Less: Amount of USDG redeemable tokens outstandingi\s+\$?[0-9][0-9,]*\s+\$?([0-9][0-9,]*)\s*$/m },
   ],
-  reportedAssetTotal: "2587539431",
-  computedAssetTotal: "2587539431",
-  reportedLiabilityTotal: "2582046813",
 };

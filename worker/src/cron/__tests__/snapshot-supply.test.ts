@@ -1,7 +1,7 @@
 import { matchRows } from "@shared/test-utils/mock-d1";
 import {
   hasComparableSupplyPerimeter, hasNativeSupplyEvidence, isMissingNativeSupplyColumn, readNativeSupplyCheckpoint, type NativeSupplyHistoryRow,
-} from "../../lib/dews/native-quantity";
+} from "../../lib/supply-history/native-quantity";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { getCronJobMeta } from "@shared/lib/cron-jobs";
 import * as supplyPerimeter from "@shared/lib/supply-perimeter-changes";

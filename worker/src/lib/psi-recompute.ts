@@ -1,3 +1,4 @@
+import { requiresDatedEntitlement, resolveAssetCommodityOunces } from "./peg-reference-admission/commodity";
 import {
   buildPsiHistoricalSupplySnapshotMap,
   getPsiHistoricalUniverseForDay,
@@ -15,7 +16,6 @@ import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getPegTaxonomyByType } from "@shared/lib/peg-taxonomy";
 import { getPegReference } from "@shared/lib/peg-rates";
-import { getCommodityOuncesAtQuote } from "@shared/lib/commodity-median";
 import { evaluateReferenceAdmission, admittedDeviationBps } from "@shared/lib/reference-admission";
 import { asRawDeviationBps } from "@shared/types/reference-admission";
 import { hasPeerDeviationReceipt, readBenchmarkOnset, readPeerDeviationMarks } from "./depeg-observation-marks";
@@ -102,10 +102,9 @@ function historicalEventMarks(
     return (at) => {
       const quote = readAdmittedNativeEventObservation(event, at);
       if (!quote || quote.observedAt < start || !isCovered(quote.observedAt)) return null;
-      const reference = getCommodityOuncesAtQuote(event.peg_reference, {
-        assetId: event.stablecoin_id, quoteObservedAtSec: quote.observedAt,
-        commodityEntitlement: references?.entitlementAt?.(event.stablecoin_id, quote.observedAt),
-      });
+      const reference = resolveAssetCommodityOunces({
+        id: event.stablecoin_id, commodityEntitlement: references?.entitlementAt?.(event.stablecoin_id, quote.observedAt),
+      }, event.peg_reference, quote.observedAt);
       return reference != null ? deriveDepegSignal(quote.value, reference)?.bps ?? null : null;
     };
   }
@@ -147,7 +146,7 @@ function historicalEventMarks(
   }
   consider(event.start_price, event.started_at);
   const marks = candidates.sort((left, right) => right.at - left.at).flatMap((quote) => {
-    if (currency === "USD" || (coinId !== "xagm-matrixdock" && event.disposition === "restored-evidenced" &&
+    if (currency === "USD" || (!requiresDatedEntitlement(coinId) && event.disposition === "restored-evidenced" &&
         quote.at === event.started_at && quote.price === event.start_price)) {
       const signal = deriveDepegSignal(quote.price, event.peg_reference);
       return signal && Number.isFinite(signal.bps) ? [{ at: quote.at, bps: signal.bps }] : [];

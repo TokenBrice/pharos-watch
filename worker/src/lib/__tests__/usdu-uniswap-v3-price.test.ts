@@ -13,7 +13,7 @@ import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-sup
 import { fetchUsdafUniswapV4Price, usdafUniswapV4Provider } from "../authoritative-price-sources/usdaf-uniswap-v4";
 import { USDS_UNISWAP_V4_POOL_KEY, USDS_UNISWAP_V4_UPSTREAM_KEYS } from "../dex-liquidity-price-lineage";
 import { fetchUsdsUniswapV4Price } from "../usds-uniswap-v4-price";
-import { fetchCanonicalPinnedEthereumState } from "../authoritative-price-sources/pinned-ethereum-runtime";
+import { fetchCanonicalPinnedEthereumState } from "../authoritative-price-sources/pinned-evm-runtime";
 
 const reviewedRuntime = readGzipJsonFixture<{ code: string }[]>(
   new URL("./fixtures/usdu-uniswap-v3-runtime.json.gz", import.meta.url),

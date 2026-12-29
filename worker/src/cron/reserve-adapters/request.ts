@@ -1,3 +1,4 @@
+import { jsonParseFailureCategory, ReserveAdapterError } from "./errors";
 import type { ChainObservationContext } from "../../lib/chain-observation-context";
 import {
   ADAPTER_USER_AGENT, buildRequestHeaders, fetchBodyOptions, prepareJsonGet, prepareJsonPost,
@@ -274,6 +275,18 @@ export function getCachedRequest<T>(
   return promise;
 }
 
+// The shared JSON transport intentionally exposes redacted diagnostics only.
+// Match its fixed prefix so URL text cannot override the transport outcome.
+function rethrowJsonRequestError(error: unknown): never {
+  const message = toErrorMessage(error);
+  if (/^HTTP \d{3} for /.test(message)) throw new ReserveAdapterError("upstream-http", message, { cause: error });
+  if (/^(?:POST )?[Ff]etch failed for /.test(message)) throw new ReserveAdapterError("network", message, { cause: error });
+  if (message.startsWith("JSON parse failed for ")) {
+    throw new ReserveAdapterError(jsonParseFailureCategory(message), message, { cause: error });
+  }
+  throw error;
+}
+
 export async function fetchJsonWithRetry<T = unknown>(
   url: string,
   signal: AbortSignal,
@@ -286,7 +299,7 @@ export async function fetchJsonWithRetry<T = unknown>(
   const { headers, redirect } = request;
   const factory = async (): Promise<CachedRequestValue<T>> => runAdapterIo(ctx, `json-get:${redactProviderUrls(url)}`, async () => {
     const observation = createRequestBodyObserver(ctx, maxResponseBytes);
-    const value = await request.execute<T>(observation.onBodyRead);
+    const value = await request.execute<T>(observation.onBodyRead).catch(rethrowJsonRequestError);
     return { value, cacheBytes: observation.intakeBytes == null ? null : 8 * observation.intakeBytes, basis: "intake-estimate" };
   });
   return getCachedRequest(
@@ -310,7 +323,7 @@ export async function fetchJsonPostWithRetry<T = unknown>(
   const { headers, redirect, serializedBody } = request;
   const factory = async (): Promise<CachedRequestValue<T>> => runAdapterIo(ctx, `json-post:${redactProviderUrls(url)}`, async () => {
     const observation = createRequestBodyObserver(ctx, maxResponseBytes);
-    const value = await request.execute<T>(observation.onBodyRead);
+    const value = await request.execute<T>(observation.onBodyRead).catch(rethrowJsonRequestError);
     return { value, cacheBytes: observation.intakeBytes == null ? null : 8 * observation.intakeBytes, basis: "intake-estimate" };
   });
   return getCachedRequest(
@@ -360,10 +373,10 @@ async function fetchTextResponse(
       },
     );
     if (!result) {
-      throw new Error(`Fetch failed for ${redactProviderUrls(url)}`);
+      throw new ReserveAdapterError("network", `Fetch failed for ${redactProviderUrls(url)}`);
     }
     if (!result.response.ok) {
-      throw new Error(`HTTP ${result.response.status} for ${redactProviderUrls(url)}`);
+      throw new ReserveAdapterError("upstream-http", `HTTP ${result.response.status} for ${redactProviderUrls(url)}`);
     }
     return {
       value: { body: result.body, finalUrl: result.response.url || url, headers: result.response.headers },
@@ -444,11 +457,11 @@ export async function fetchBinaryResponseWithRetry(
       },
     );
     if (!result) {
-      throw new Error(`Fetch failed for ${requestHost(url)}`);
+      throw new ReserveAdapterError("network", `Fetch failed for ${requestHost(url)}`);
     }
     if (!result.response.ok) {
       await cancelResponseBodyQuietly(result.response);
-      throw new Error(`HTTP ${result.response.status} for ${requestHost(url)}`);
+      throw new ReserveAdapterError("upstream-http", `HTTP ${result.response.status} for ${requestHost(url)}`);
     }
     return {
       body: result.body,
@@ -494,11 +507,11 @@ export async function fetchBinaryPostWithRetry(
       },
     );
     if (!result) {
-      throw new Error(`POST fetch failed for ${requestHost(url)}`);
+      throw new ReserveAdapterError("network", `POST fetch failed for ${requestHost(url)}`);
     }
     if (!result.response.ok) {
       await cancelResponseBodyQuietly(result.response);
-      throw new Error(`HTTP ${result.response.status} for POST ${requestHost(url)}`);
+      throw new ReserveAdapterError("upstream-http", `HTTP ${result.response.status} for POST ${requestHost(url)}`);
     }
     return result.body;
   });

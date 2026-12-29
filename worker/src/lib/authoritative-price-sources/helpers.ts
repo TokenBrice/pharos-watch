@@ -21,23 +21,31 @@ import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import type { PriceValidationReferences } from "../price-validation";
 import type { PriceCacheEntry } from "../price-cache";
 
-export const ETHEREUM_CHAIN = "ethereum";
+import {
+  AUTHORITATIVE_MAX_BLOCK_AGE_SEC,
+  CACHED_VAULT_RATE_MAX_AGE_SEC,
+  CACHED_VAULT_RATE_SOURCE,
+  ERC4626_NAV_MAX_RATIO,
+  ERC4626_NAV_MIN_RATIO,
+  ETHEREUM_CHAIN,
+  PROTOCOL_REDEEM_SOURCE,
+  USDC_CIRCLE_ID,
+  VAULT_RATE_LEDGER_UNREADABLE,
+} from "./constants";
+import { decimalFromRaw, ratioToNumber } from "../bigint-ratio";
 
-export const PROTOCOL_REDEEM_SOURCE = "protocol-redeem";
-
-export const CACHED_VAULT_RATE_SOURCE = "protocol-redeem-cached-rate";
-
-/**
- * Vault share rates accrue a few bps per day, so a day-old rate misprices by
- * roughly a basis point — categorically better than a missing active price
- * while staying honest through the dedicated low-confidence source key.
- */
-export const CACHED_VAULT_RATE_MAX_AGE_SEC = 24 * 60 * 60;
-
-export const USDC_CIRCLE_ID = "usdc-circle";
-
-export const ERC4626_NAV_MIN_RATIO = 0.5;
-export const ERC4626_NAV_MAX_RATIO = 10;
+export {
+  AUTHORITATIVE_MAX_BLOCK_AGE_SEC,
+  CACHED_VAULT_RATE_MAX_AGE_SEC,
+  CACHED_VAULT_RATE_SOURCE,
+  ERC4626_NAV_MAX_RATIO,
+  ERC4626_NAV_MIN_RATIO,
+  ETHEREUM_CHAIN,
+  PROTOCOL_REDEEM_SOURCE,
+  USDC_CIRCLE_ID,
+  VAULT_RATE_LEDGER_UNREADABLE,
+} from "./constants";
+export { decimalFromRaw, ratioToNumber } from "../bigint-ratio";
 
 export interface CachedVaultRate {
   rate: number;
@@ -375,11 +383,6 @@ export type HistoricalBlockPriceResolver = (
   signal?: AbortSignal,
 ) => Promise<number | null>;
 
-export function decimalFromRaw(value: bigint, decimals: number): number {
-  const scale = 10n ** BigInt(decimals);
-  return Number(value / scale) + Number(value % scale) / Number(scale);
-}
-
 export function encodeIndexedCall(selector: string, index: number): string {
   return `${selector}${encodeUint256(index)}`;
 }
@@ -544,7 +547,7 @@ export function defineGuardedCurvePoolProvider(config: GuardedCurvePoolProviderC
     coinsSelector: config.coinsSelector ?? "0xc6610657",
     balancesSelector: config.balancesSelector ?? "0x4903b0d1",
     maxQuoteImpactRatio: config.maxQuoteImpactRatio ?? 0.05,
-    maxBlockAgeSec: config.maxBlockAgeSec ?? 5 * 60,
+    maxBlockAgeSec: config.maxBlockAgeSec ?? AUTHORITATIVE_MAX_BLOCK_AGE_SEC,
     assetId: config.assetId,
     pool: config.pool,
     tokens: config.tokens,
@@ -587,23 +590,6 @@ export function decodeUint256WordBigInt(result: `0x${string}`, wordIndex = 0): b
     logWorkerEventArgs("lib", "warn", "[price-sources] hex parse ignored:", err);
     return null;
   }
-}
-
-export function ratioToNumber(
-  outputAmount: bigint,
-  outputDecimals: number,
-  inputAmount: bigint,
-  inputDecimals: number,
-  precision = 8,
-): number {
-  if (inputAmount <= 0n) return Number.NaN;
-
-  const scale = 10n ** BigInt(precision);
-  const numerator = outputAmount * 10n ** BigInt(inputDecimals) * scale;
-  const denominator = inputAmount * 10n ** BigInt(outputDecimals);
-  if (denominator <= 0n) return Number.NaN;
-
-  return Number(numerator / denominator) / 10 ** precision;
 }
 
 function getFinitePositivePrice(asset: Pick<PeggedAsset, "price"> | undefined): number | null {
@@ -832,8 +818,6 @@ function isTrustedCachedVaultRate(entry: CachedVaultRate | undefined, nowSec: nu
   if (!Number.isFinite(entry.observedAt) || entry.observedAt <= 0 || entry.observedAt > nowSec + 60) return false;
   return nowSec - entry.observedAt <= CACHED_VAULT_RATE_MAX_AGE_SEC;
 }
-
-export const VAULT_RATE_LEDGER_UNREADABLE = "vault-rate-ledger-unreadable";
 
 export function isFreshVaultRateTombstone(entry: CachedVaultRate | undefined, nowSec: number): boolean {
   return (

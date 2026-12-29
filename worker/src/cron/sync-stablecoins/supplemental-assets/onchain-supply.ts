@@ -85,7 +85,7 @@ import { jsonRequestExecutor } from "../../../lib/json-request";
 import { mapWithConcurrency } from "../../../lib/concurrency";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import type { PeggedAsset } from "../enrich-prices";
-import { isSupplyObservationWithinRestoreCeiling, rescaleChainPartition } from "../shared";
+import { isSupplyObservationWithinRestoreCeiling, rescaleChainPartition } from "../supply-restore";
 
 export { computeExcludedBalanceAdjustedSupplyRaw };
 export { prefersOnChainSupplyMcap } from "@shared/lib/onchain-supply-probe";

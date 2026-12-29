@@ -1,3 +1,4 @@
+import { evaluateReserveAttempt } from "../sync-live-reserves-evaluate";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { computeLiveReserveConfigFingerprint, LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapters";
@@ -59,6 +60,20 @@ describe("syncLiveReserves", () => {
     if (!coin) throw new Error("Missing independent configured live-reserve feed");
     return coin;
   }
+
+  it("rejects an invalid composition before consulting retained redemption evidence", async () => {
+    const coin = getIndependentConfiguredCoin();
+    const readRetained = vi.fn();
+    const decision = await evaluateReserveAttempt({
+      coin, adapter: adapterForCoin(coin), previousState: null, readRetained,
+      breakerKey: "test", signal: new AbortController().signal, attemptStartedAt: 100, attemptId: "test", durationMs: 9,
+      result: { slices: [{ name: "Cash", pct: -1, risk: "low" }] },
+    });
+    expect(decision).toMatchObject({
+      kind: "reject", attemptStatus: "error", reason: "validation-failed", metadata: { durationMs: 9 },
+    });
+    expect(readRetained).not.toHaveBeenCalled();
+  });
 
   function adapterForCoin(coin: ConfiguredCoin): ReserveAdapterDefinition {
     const definition = LIVE_RESERVE_ADAPTER_DEFINITIONS[coin.liveReservesConfig.adapter];
@@ -405,6 +420,70 @@ describe("syncLiveReserves", () => {
     await syncReserveCoin({ ...inputs, previousState: await getReserveSyncState(db, coin.id), runAdapter: async () => { throw error; } });
     const { metadata } = (await getReserveSyncState(db, coin.id))!;
     expect([metadata.redemptionHoldBlocked, metadata.redemptionReadFailed]).toEqual([blocked, blocked ? undefined : true]);
+  });
+
+  it("keeps null multicall failures ineligible for redemption holds and blocks holds after observed zero-debt or pause constraints", async () => {
+    const { db } = fixtures.open();
+    const coin = CONFIGURED_COINS.find((c) => c.id === "reusd-resupply")!;
+    const redemption = { capacityUsd: 100, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain", routeStatus: "open" } as const;
+    const inputs = syncInputs(db, coin);
+    await syncReserveCoin({
+      ...inputs,
+      runAdapter: async () => ({
+        slices: [{ name: "a", pct: 100, risk: "low" }],
+        metadata: { freshnessMode: "not-applicable", redemption },
+      }),
+    });
+
+    // Null multicall failure from executeMulticallObservationPlan must not be classified as transport/network or set redemptionReadFailed.
+    const { executeMulticallObservationPlan } = await import("../reserve-adapters/onchain");
+    await syncReserveCoin({
+      ...inputs,
+      previousState: await getReserveSyncState(db, coin.id),
+      runAdapter: async () => {
+        await executeMulticallObservationPlan({
+          adapterKey: "resupply-pairs",
+          chain: "ethereum",
+          signal: new AbortController().signal,
+          fields: [],
+          multicallErrorMessage: "resupply-pairs collateral conversion multicall failed",
+          read: async () => null,
+        });
+        return { slices: [] };
+      },
+    });
+    const afterNullMulticall = (await getReserveSyncState(db, coin.id))!;
+    expect(afterNullMulticall.metadata.redemptionReadFailed).toBeUndefined();
+    expect(afterNullMulticall.metadata.failureCategory).toBe("unknown");
+
+    // A transport outage after recording a blocked constraint (e.g. Parallelizer paused or Resupply zero debt) must block the hold.
+    await syncReserveCoin({
+      ...inputs,
+      runAdapter: async () => ({
+        slices: [{ name: "a", pct: 100, risk: "low" }],
+        metadata: { freshnessMode: "not-applicable", redemption },
+      }),
+    });
+    const runner = createReserveAdapterRunner({
+      signal: new AbortController().signal,
+      adapterCtx: {},
+      adapterTimeoutMs: 1_000,
+      telemetry: { recordAttempt() {} } as unknown as Parameters<typeof createReserveAdapterRunner>[0]["telemetry"],
+    });
+    await syncReserveCoin({
+      ...inputs,
+      previousState: await getReserveSyncState(db, coin.id),
+      runAdapter: () => runner(coin, coin.liveReservesConfig, {
+        ...adapterForCoin(coin),
+        fetch: async (_c, _cfg, _sig, ctx) => {
+          ctx?.recordRedemptionHoldConstraint?.({ blocked: true });
+          throw new Error("HTTP 503 upstream timeout");
+        },
+      }),
+    });
+    const afterBlockedTransport = (await getReserveSyncState(db, coin.id))!;
+    expect(afterBlockedTransport.metadata.redemptionHoldBlocked).toBe(true);
+    expect(afterBlockedTransport.metadata.redemptionReadFailed).toBeUndefined();
   });
 
   it("bridges legacy fingerprints in bindReserveRedemption, merges fallback limits, and closes withheld fallbacks on tighter limits", async () => {

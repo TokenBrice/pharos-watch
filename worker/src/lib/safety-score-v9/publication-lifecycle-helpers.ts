@@ -33,7 +33,13 @@ import {
   type SafetyScoreV9ReplayCaptureInput,
   type SafetyScoreV9ReplayLaneScreeningInput,
 } from "./publication-replay-capture";
-import { persistSafetyScoreV9PublicationAttempt } from "./publication-store";
+import { journalSafetyScorePublication, type SafetyScoreJournalResult } from "./publication-journal";
+import {
+  persistSafetyScoreV9Publication,
+  persistSafetyScoreV9PublicationAttempt,
+  type PersistSafetyScoreV9PublicationInput,
+  type PersistSafetyScoreV9PublicationResult,
+} from "./publication-store";
 import type { SafetyScoreV9TransferMaterialityGeneration } from "./transfer-materiality";
 
 /**
@@ -464,4 +470,85 @@ export async function persistFailedPublicationAttemptBestEffort(args: {
       },
     });
   }
+}
+
+type CandidateSettlement = Omit<Parameters<typeof journalSafetyScorePublication>[0], "outcome" | "holdReasons"> &
+  Pick<PersistSafetyScoreV9PublicationInput, "queueFence" | "timing" | "work"> & {
+    clockSec: number;
+    quarantines: readonly V9AssetQuarantine[];
+    affectedAssetIds: readonly string[];
+    beforeJournal?: () => void;
+  } & (
+    | {
+        outcome: "held";
+        reasons: V9PublicationHoldReason[];
+        acceptedPublication: SafetyScoreV9AcceptedPublicationBaseline | null;
+        previousHealth: V9PublicationHealth | null;
+        alreadyHeld?: boolean;
+      }
+    | {
+        outcome: "accepted";
+        alreadyCommitted?: boolean;
+        onCommitted?: (result: PersistSafetyScoreV9PublicationResult) => void;
+        acceptance: Pick<PersistSafetyScoreV9PublicationInput,
+          "publicationReplayCaptureValue" | "publicationReplayBaseValue" | "evaluatorCommitSha" | "deferPublicMaterialization"> &
+          Required<Pick<PersistSafetyScoreV9PublicationInput, "buildAcceptedProjections">>;
+      }
+  );
+
+/** Ownership/admission and ambiguous-write recovery stay with the caller. Only
+ * a verified queue retry can skip the canonical write and replay side effects. */
+export async function settleSafetyScoreV9Candidate(input: CandidateSettlement) {
+  const { db, clockSec, publication, signal, quarantines, affectedAssetIds, queueFence } = input;
+  const held = input.outcome === "held";
+  const generationId = publication.publicationGenerationId;
+  const common = {
+    publicationClockSec: clockSec, signal, queueFence, timing: input.timing, work: input.work,
+    publicationAttempt: publicationAttempt({
+      attemptedAtSec: clockSec, quarantines, affectedAssetIds,
+      outcome: held ? "held" : affectedAssetIds.length ? "published-partial" : "published-clean",
+      publicationGenerationId: held ? null : generationId,
+    }),
+  };
+  let persisted: PersistSafetyScoreV9PublicationResult | undefined;
+  if (held) {
+    if (!queueFence || !input.alreadyHeld) {
+      await persistSafetyScoreV9Publication(db, {
+        ...common,
+        publicationHealth: heldPublicationHealth({
+          attemptedAtSec: clockSec, reasons: input.reasons,
+          acceptedPublication: input.acceptedPublication, previousHealth: input.previousHealth,
+        }),
+      });
+    }
+  } else {
+    if (!queueFence || !input.alreadyCommitted) {
+      persisted = await persistSafetyScoreV9Publication(db, {
+        ...common, ...input.acceptance, publication,
+        publicationHealth: {
+          schemaVersion: 2, status: "current", acceptedPublicationGenerationId: generationId,
+          acceptedAtSec: clockSec, attemptedAtSec: clockSec, heldSinceSec: null, reasons: [],
+        },
+      });
+      input.onCommitted?.(persisted);
+    }
+    await persistAlertEnvelopeBestEffort(db, publication, clockSec, signal);
+  }
+
+  let journal: SafetyScoreJournalResult = { status: "skipped", reason: "post-commit-interrupted", rows: 0 };
+  try {
+    input.beforeJournal?.();
+    journal = await journalSafetyScorePublication({
+      db, publication, signal, fixedInput: input.fixedInput, attemptId: input.attemptId,
+      attemptedAtSec: input.attemptedAtSec, outcome: input.outcome,
+      ...(held ? { holdReasons: input.reasons } : {}),
+      transferMaterialityGenerationId: input.transferMaterialityGenerationId,
+    });
+  } catch (error) {
+    // Queue completion is independent of the best-effort journal. The single
+    // pass runner records interruption after either durable outcome.
+    if (!queueFence && !held) throw error;
+    return { persisted, journal, interruption: { error } };
+  }
+  return { persisted, journal };
 }

@@ -3,7 +3,7 @@ import { FROZEN_SNAPSHOTS_BY_ID } from "@shared/lib/stablecoins/frozen-snapshots
 import { mergeFrozenSnapshots } from "../intake";
 import { applyTrackedAssetOverrides, filterStructurallyValidAssets } from "../phase-helpers";
 import { applyConsensusResults, createValidationContextResolver } from "../pricing";
-import { normalizeStablecoinsPayload } from "../shared";
+import { normalizeStablecoinsPayload } from "../payload-normalize";
 import { makePeggedAsset } from "./_fixtures";
 
 const syncStartSec = Date.parse("2026-10-30T12:00:00Z") / 1_000;

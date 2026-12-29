@@ -18,10 +18,10 @@ import { checkSingleSourcePrices } from "./single-source-price-checks";
 import {
   COINGECKO_MICRO_VOLUME_OUTLIER_REASON,
   detectDefiLlamaContractFillDefaultPrices,
-  getPriceCacheMaxAgeSec,
   isCoingeckoAggregatorSource,
   isReplaySafePriceSource,
 } from "@shared/lib/pricing-source-policy";
+import { assessReplayPrice } from "../../lib/peg-reference-admission/replay-price";
 import { measureCoingeckoMicroVolumeDeviation } from "../../lib/coingecko-simple-price";
 import { HIVE_MARKET_POLICY } from "../../lib/hive-market-price";
 import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
@@ -29,9 +29,10 @@ import { WORKER_ACTIVE_META_BY_ID, WORKER_FROZEN_IDS } from "@shared/lib/stablec
 import {
   type AuthoritativeLivePriceOverrideStats,
   fetchAuthoritativeLivePriceOverrides,
-  usesVaultRateLedger,
 } from "../../lib/authoritative-price-sources";
-import { isContractNavOnlyPrice, isContractNavSource } from "../../lib/authoritative-price-sources/lorenzo-nav";
+import {
+  usesVaultRateLedger,
+} from "../../lib/authoritative-price-sources/route-capabilities";
 import { priceCacheObservationClock, type PriceCacheEntry, type PriceCacheWriteEntry } from "../../lib/price-cache";
 import { detectDepegEvents } from "../detect-depegs";
 import { confirmPendingDepegs } from "../confirm-pending-depegs";
@@ -71,22 +72,22 @@ import {
   isRetiredQuote,
   validateAssetPricingSourceFreshness,
   withholdMarketPricesFromContractNavCoins,
-  type CronResult,
-} from "./shared";
+} from "./price-metadata";
+import type { CronResult } from "./payload-normalize";
 import {
   applyAcceptedPriceCandidate,
   applyProtocolPriceOverrides,
   getFiatPremiumEvidenceForCurrentAsset,
   getPostEnrichmentCandidatePricesForCurrentAsset,
+  matchesAppliedAuthoritativeOverride,
   recordProtocolPriceOverridePublicationRejection,
   settleNominalPriceReferences,
+  type AppliedAuthoritativeOverride,
   type ProtocolPriceOverride,
 } from "./pricing";
 import type { PricingProviderAttemptDiagnostic } from "../../lib/pricing-provider-diagnostics";
 import type { BinanceFetchSession } from "../../lib/cex-tickers";
 import { abortResult, returnIfAborted } from "./runtime";
-
-const PRICE_CACHE_TTL = 6 * 60 * 60;
 
 export interface PostEnrichmentInput {
   assets: PeggedAsset[];
@@ -119,12 +120,24 @@ export interface PriceValidationResult {
   priceCacheEntries: PriceCacheWriteEntry[];
 }
 
+export interface AuthoritativeOverrideCounts {
+  fetched: number;
+  admitted: number;
+  repaired: number;
+  finalWinning: number;
+}
+
 export interface SharedPriceCompletionInput extends PostEnrichmentInput {
   previousMissingGenerationsById?: ReadonlyMap<string, number>;
+  initialAuthoritativeOverrideFetchedCount?: number;
+  initialAuthoritativeOverrideAdmittedCount?: number;
+  appliedAuthoritativeOverrides?: ReadonlyMap<string, AppliedAuthoritativeOverride>;
+  deferredNominalOverrides?: ReadonlyMap<string, AppliedAuthoritativeOverride>;
 }
 
 export interface SharedPriceCompletionResult extends PriceValidationResult {
   authoritativeOverrideCount: number;
+  authoritativeOverrideCounts?: AuthoritativeOverrideCounts;
   authoritativeOverrideStats: AuthoritativeLivePriceOverrideStats;
 }
 
@@ -335,27 +348,45 @@ export async function runPostEnrichmentPricePipeline(
     for (const attempt of input.authoritativeOverrideStats?.assetAttempts ?? []) {
       if (attempt.rejectionClass === "vault-rate-rejected") rejectedVaultRateIds.add(attempt.assetId);
     }
-    const isValidContractNavReplay = (cached: PriceCacheEntry, replayNow: number): boolean => {
-      if (!isContractNavSource(cached.source) || !isReplaySafePriceSource(cached.source)) return false;
-      if (cached.hasExplicitClocks === false || cached.observedAtMode === "nominal_reference") return false;
-      if (typeof cached.observedAt !== "number" || !Number.isFinite(cached.observedAt) || cached.observedAt <= 0) return false;
-      if (cached.observedAt > replayNow || replayNow - cached.observedAt >= getPriceCacheMaxAgeSec(cached.source, PRICE_CACHE_TTL)) return false;
-      const isNavList = (sources: readonly string[] | undefined): boolean =>
-        sources != null && sources.length > 0 && sources.every((entry) => isContractNavSource(entry) && isReplaySafePriceSource(entry));
-      return isNavList(cached.agreeSources) && isNavList(cached.consensusSources);
-    };
-    const replayableQuote = (assetId: string): PriceCacheEntry | undefined => {
+    const cachedQuoteForFillDefaults = (assetId: string, replayNow: number): PriceCacheEntry | undefined => {
       if (rejectedVaultRateIds.has(assetId) ||
         (input.authoritativeOverrideStats?.vaultRateLedgerReason && usesVaultRateLedger(assetId))) return undefined;
       const cached = input.priceCache.get(assetId);
-      const replayNow = Math.floor(Date.now() / 1000);
       if (!cached) return undefined;
-      if (isContractNavOnlyPrice(assetId) && !isValidContractNavReplay(cached, replayNow)) return undefined;
-      if (isRetiredQuote(assetId, cached.source, replayNow)) return undefined;
-      if (hasExpiredLowVolumePrice({
-        id: assetId, priceSource: cached.source ?? undefined, agreeSources: cached.agreeSources, consensusSources: cached.consensusSources,
-      }, replayNow)) return undefined;
+      const retired = isRetiredQuote(assetId, cached.source, replayNow) || hasExpiredLowVolumePrice({
+        id: assetId,
+        priceSource: cached.source ?? undefined,
+        agreeSources: cached.agreeSources,
+        consensusSources: cached.consensusSources,
+      }, replayNow);
+      if (retired) return undefined;
+      if (assessReplayPrice(assetId, cached, replayNow, { consumer: "publication", retired: false }) === "nav-evidence") {
+        return undefined;
+      }
       return cached;
+    };
+    const replayableQuote = (assetId: string): PriceCacheEntry | undefined => {
+      const replayNow = Math.floor(Date.now() / 1000);
+      const cached = cachedQuoteForFillDefaults(assetId, replayNow);
+      if (!cached) return undefined;
+      const chainlinkNavFresh = cached.source === "chainlink-nav"
+        && WORKER_ACTIVE_META_BY_ID.get(assetId)?.flags.pegCurrency === "USD"
+        && chainlinkNavAgeForAsset(assetId) !== undefined
+        ? validateAssetPricingSourceFreshness(assetId, {
+          source: "chainlink-nav",
+          observedAt: priceCacheObservationClock(cached),
+          observedAtMode: cached.observedAtMode,
+          nowSec: replayNow,
+          requireObservedAt: true,
+        }).accepted
+        : undefined;
+      return assessReplayPrice(assetId, cached, replayNow, {
+        consumer: "publication",
+        retired: false,
+        chainlinkNavFresh,
+      }) === null
+        ? cached
+        : undefined;
     };
     const contractQuoteRows: { id: string; price: number; lineageGroup: string; tokenKey?: string }[] = [];
     // Mirrors reveal placeholders for list recovery without changing admission of missing prices.
@@ -387,8 +418,9 @@ export async function runPostEnrichmentPricePipeline(
         });
       }
     }
+    const fillDefaultNow = Math.floor(Date.now() / 1000);
     for (const asset of stillMissing) {
-      const cached = replayableQuote(asset.id);
+      const cached = cachedQuoteForFillDefaults(asset.id, fillDefaultNow);
       if (cached?.source && isContractRefreshSource(cached.source) && typeof cached.price === "number" && cached.price > 0) {
         (cached.source === "defillama-contract" ? contractQuoteRows : mirrorQuoteRows).push({
           id: asset.id,
@@ -503,20 +535,6 @@ export async function runPostEnrichmentPricePipeline(
         (input.rejectedCgReasons?.has(asset.id) || isWithheldByPrimaryQualityGate(asset, "coingecko", cached.price))) continue;
       if (isWithheldByPrimaryQualityGate(asset, cached.source, cached.price)) continue;
       const observedAt = priceCacheObservationClock(cached);
-      if ((cached.source === "defillama" || cached.source === "defillama-list" || cached.source === "defillama-contract") &&
-        (cached.observedAtMode !== "upstream" || cached.hasExplicitClocks === false || observedAt == null)) continue;
-      // The cached USD value of a foreign NAV also contains the FX rate from that run.
-      const navAge = cached.source === "chainlink-nav" && WORKER_ACTIVE_META_BY_ID.get(asset.id)?.flags.pegCurrency === "USD"
-        ? chainlinkNavAgeForAsset(asset.id) : undefined;
-      if (navAge !== undefined) {
-        if (observedAt == null || observedAt > now || cached.hasExplicitClocks === false || !validateAssetPricingSourceFreshness(asset.id, {
-          source: "chainlink-nav", observedAt, observedAtMode: cached.observedAtMode, nowSec: now, requireObservedAt: true,
-        }).accepted) continue;
-      } else {
-        const maxAgeSec = getPriceCacheMaxAgeSec(cached.source, PRICE_CACHE_TTL);
-        const replayClock = cached.source === "defillama-contract" || isContractNavOnlyPrice(asset.id) ? observedAt! : cached.updatedAt;
-        if (replayClock > now || now - replayClock >= maxAgeSec) continue;
-      }
       const cachedAgreeSources =
         cached.agreeSources && cached.agreeSources.length > 0
           ? cached.agreeSources
@@ -577,12 +595,48 @@ export async function runPostEnrichmentPricePipeline(
   };
 }
 
+function countWinningAuthoritativeOverrides(
+  assets: readonly PeggedAsset[],
+  appliedOverrides: ReadonlyMap<string, AppliedAuthoritativeOverride>,
+): number {
+  let winning = 0;
+  for (const asset of assets) {
+    if (asset.frozen || WORKER_FROZEN_IDS.has(asset.id)) continue;
+    const applied = appliedOverrides.get(asset.id);
+    if (!applied) continue;
+    if (matchesAppliedAuthoritativeOverride(asset, applied)) {
+      winning++;
+    }
+  }
+  return winning;
+}
+
 export async function runSharedPriceCompletion(
   input: SharedPriceCompletionInput,
   abortStagePrefix: string,
 ): Promise<SharedPriceCompletionResult | CronResult> {
   const authoritativeOverrideStats = input.authoritativeOverrideStats;
   const authoritativeOverrides = new Map(input.authoritativeOverrides);
+  const appliedOverrides = new Map<string, AppliedAuthoritativeOverride>(
+    input.appliedAuthoritativeOverrides
+      ?? ((input.initialAuthoritativeOverrideAdmittedCount ?? 0) > 0
+        ? [...input.authoritativeOverrides.entries()].map(([assetId, override]) => [
+            assetId,
+            {
+              price: override.price,
+              source: override.source,
+              observedAt: override.observedAtMode === "nominal_reference"
+                ? null
+                : (override.observedAt ?? input.syncStartSec),
+              observedAtMode: override.observedAtMode ?? "local_fetch",
+            },
+          ])
+        : []),
+  );
+  const pass1AppliedOverrides = new Map(appliedOverrides);
+  const deferredNominals = new Map<string, AppliedAuthoritativeOverride>(
+    input.deferredNominalOverrides ?? [],
+  );
   const postFallbackLocalOverrides = await fetchAuthoritativeLivePriceOverrides(
     input.assets,
     input.signal,
@@ -595,10 +649,8 @@ export async function runSharedPriceCompletion(
       previousMissingGenerationsById: input.previousMissingGenerationsById,
     },
   );
-  for (const [assetId, override] of postFallbackLocalOverrides) {
-    authoritativeOverrides.set(assetId, override);
-  }
-  const authoritativeOverrideCount = applyProtocolPriceOverrides({
+  const pass2AppliedOverrides = new Map<string, AppliedAuthoritativeOverride>();
+  const repaired = applyProtocolPriceOverrides({
     assets: input.assets,
     overrides: postFallbackLocalOverrides,
     previousTrustedPrices: input.previousTrustedPrices,
@@ -607,18 +659,44 @@ export async function runSharedPriceCompletion(
     syncStartSec: input.syncStartSec,
     authoritativeOverrideStats,
     preserveExistingNominalReferences: true,
+    appliedOverrides: pass2AppliedOverrides,
+    deferredNominalOverrides: deferredNominals,
+    previousAppliedOverrides: pass1AppliedOverrides,
   });
+  for (const [assetId, applied] of pass2AppliedOverrides) {
+    appliedOverrides.set(assetId, applied);
+    const override = postFallbackLocalOverrides.get(assetId);
+    if (override) authoritativeOverrides.set(assetId, override);
+  }
+
+  const activeAuthoritativeOverrides = new Map<string, ProtocolPriceOverride>();
+  for (const assetId of appliedOverrides.keys()) {
+    const override = authoritativeOverrides.get(assetId);
+    if (override) activeAuthoritativeOverrides.set(assetId, override);
+  }
 
   const priceResult = await runPostEnrichmentPricePipeline({
     ...input,
-    authoritativeOverrides,
+    authoritativeOverrides: activeAuthoritativeOverrides,
     authoritativeOverrideStats,
   }, abortStagePrefix);
   if (isAbortResult(priceResult)) return priceResult;
-  settleNominalPriceReferences(input.assets, input.syncStartSec, input.validationReferences);
+  settleNominalPriceReferences(input.assets, input.syncStartSec, input.validationReferences, {
+    appliedOverrides,
+    deferredNominalOverrides: deferredNominals,
+  });
+
+  const finalWinning = countWinningAuthoritativeOverrides(input.assets, appliedOverrides);
+  const authoritativeOverrideCounts: AuthoritativeOverrideCounts = {
+    fetched: input.initialAuthoritativeOverrideFetchedCount ?? input.authoritativeOverrides.size,
+    admitted: input.initialAuthoritativeOverrideAdmittedCount ?? 0,
+    repaired,
+    finalWinning,
+  };
 
   return {
-    authoritativeOverrideCount,
+    authoritativeOverrideCount: finalWinning,
+    authoritativeOverrideCounts,
     authoritativeOverrideStats,
     ...priceResult,
   };

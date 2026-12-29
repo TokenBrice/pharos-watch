@@ -5,6 +5,7 @@ import { throwIfAborted } from "../abort";
 import { fetchJsonWithRetry } from "../fetch-retry";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
 import { logWorkerEvent, logWorkerEventArgs } from "../structured-log";
+import { AUTHORITATIVE_MAX_BLOCK_AGE_SEC } from "./constants";
 import { resolveTrustedOverrideParent, selectOldestObservedClock, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider, type TrustedOverrideParent } from "./helpers";
 
 const SOURCE = "hydration-stableswap";
@@ -17,7 +18,7 @@ const HOSTS = [
 const GENESIS = "0xafdc188f45c71dacbaa0b62e16a91f726c7b8699a9748cdf715459de6b7f366d";
 // Two serial batches per host and at most two hosts fit the 6s candidate deadline.
 const REQUEST_TIMEOUT_MS = 1_400;
-const MAX_AGE_SEC = 300;
+const MAX_AGE_SEC = AUTHORITATIVE_MAX_BLOCK_AGE_SEC;
 const HOLLAR = 222;
 const UNIT = 10n ** 18n;
 const SAMPLE = 1_000n;

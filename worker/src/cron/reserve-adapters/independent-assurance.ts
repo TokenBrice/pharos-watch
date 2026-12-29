@@ -257,10 +257,26 @@ type AssuranceAdapterKey = {
 }[keyof LiveReserveAdapterParamsByKey];
 
 export function bindAssuranceProfile<K extends AssuranceAdapterKey>(
-  adapter: K,
+  adapter: K | "gemini-independent-assurance",
   binding: IndependentAssuranceProfile | ((params: LiveReserveAdapterParamsByKey[K]) => IndependentAssuranceProfile),
+  expectedCoinId?: string,
 ): AdapterFn {
-  return (coin, config, signal, ctx) => {
+  return async (coin, config, signal, ctx) => {
+    if (expectedCoinId && (coin.id !== expectedCoinId || config.adapter !== adapter)) {
+      throw new Error(`${adapter}: unexpected adapter or coin identity`);
+    }
+    if (adapter === "gemini-independent-assurance") {
+      // Gemini has no configured hosts. Pin both to the reviewed manifest.
+      parseLiveReserveAdapterParams(adapter, config.params);
+      if (typeof binding === "function") throw new Error("Gemini requires a fixed assurance profile");
+      const manifest = getIndependentAssuranceManifest(binding.product);
+      return fetchIndependentAssuranceReserves(coin, config, signal, binding, {
+        product: binding.product,
+        profile: binding.profile,
+        indexHost: new URL(manifest.officialIndexUrl).hostname,
+        reportHosts: [new URL(manifest.reportUrl).hostname],
+      }, ctx);
+    }
     const params = parseLiveReserveAdapterParams(adapter, config.params);
     const profile = typeof binding === "function" ? binding(params) : binding;
     return fetchIndependentAssuranceReserves(coin, config, signal, profile, params, ctx);

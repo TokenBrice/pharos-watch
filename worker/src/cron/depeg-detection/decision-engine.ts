@@ -1,3 +1,5 @@
+import { admitsUsdQuote, resolveDepegBasis } from "../../lib/peg-reference-admission/basis";
+import { requiresDatedEntitlement } from "../../lib/peg-reference-admission/commodity";
 import { DEX_PROTOCOL_SOURCE_FRESHNESS_SEC, DEX_FRESHNESS_SEC, DEPEG_CONFIRMATION_SUPPLY_THRESHOLD, DEPEG_DEX_PROTOCOL_CORROBORATION_MIN, DEPEG_EVENT_MIN_SUPPLY_USD, DEPEG_EXTREME_MOVE_BPS, DEPEG_PENDING_MIN_AGE_SEC, DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, DEPEG_SUSTAINED_PRIMARY_RECOVERY_SEC, DEPEG_SUSTAINED_SINGLE_SOURCE_MAX_SUPPLY_USD, DEX_PRICE_CHECK_DEPEG_MIN_TVL_USD, getDepegSustainedSingleSourceThresholdBps } from "@shared/lib/depeg-config";
 import type { DepegPrimaryTrust } from "@shared/types/price";
 import { logWorkerEventArgs } from "../../lib/structured-log";
@@ -38,6 +40,7 @@ import {
 import {
   classifyPrimaryDepegTrust,
   hasFreshMultiSourcePrimaryAgreement,
+  assessDexPriceRow,
   isAffirmativeDexPriceRow,
   isFreshDexPoolObservation,
   isTrustedDexPriceRow,
@@ -73,7 +76,7 @@ import {
 } from "./escalation";
 import { deriveAuthoritativePegSignal } from "../authoritative-peg-signal";
 import { isNativePegEvent } from "@shared/lib/depeg-quote-domain";
-import { assessDetectionReference, assessIndependentPeerMove, benchmarkAdmission, canPersistPeerEvents, getClockedTradedNativeQuote, getKnownPrimaryUpstreamKeys, getTradedNativeEvidence, hasIncompatibleParityPrice, independentPrimaryTrustInput, observationPegMeta, independenceKey, isIndependentDexObservation, isIndependentVenue, primaryVenueKeys, retainedDexObservation, sourceObservationClock } from "./reference-policy";
+import { assessDetectionReference, canPersistPeerEvents, getClockedTradedNativeQuote, getKnownPrimaryUpstreamKeys, getTradedNativeEvidence, hasIncompatibleParityPrice, independentPrimaryTrustInput, observationPegMeta, independenceKey, isIndependentDexObservation, isIndependentVenue, primaryVenueKeys, retainedDexObservation, sourceObservationClock } from "../../lib/peg-reference-admission/reference-policy";
 
 interface DecisionContext extends DexEvidence {
   trackedCoinId: string;
@@ -110,7 +113,7 @@ interface DecisionContext extends DexEvidence {
   nativeVenue?: string;
   independentNativeBasis: boolean;
   closedSessionEvidence: boolean;
-  peerMove?: NonNullable<ReturnType<typeof assessIndependentPeerMove>>;
+  peerMove?: NonNullable<ReturnType<typeof resolveDepegBasis>["peerMove"]>;
 }
 
 const DEPEG_CONFIRMATION_SOFT_SUPPLY_THRESHOLD = DEPEG_CONFIRMATION_SUPPLY_THRESHOLD * 0.75;
@@ -318,7 +321,8 @@ function deriveDexEvidence(params: {
   direction: DepegDirection;
 }): DexEvidence {
   const { input, existing, now, pegRef, threshold, recoveryThreshold, direction } = params;
-  const dexSignal = input.dexRow && isTrustedDexPriceRow(input.dexRow, now, "depeg")
+  const trust = input.dexRow && assessDexPriceRow(input.dexRow, now, "depeg");
+  const dexSignal = input.dexRow && trust?.publicationTrusted
     ? deriveDepegSignal(input.dexRow.dex_price_usd, pegRef)
     : null;
   const independentSources = input.protocolSources?.filter((source) => isIndependentDexObservation(input.asset, source));
@@ -351,7 +355,7 @@ function deriveDexEvidence(params: {
   const independentAggregate = input.dexRow != null && isIndependentDexObservation(input.asset, input.dexRow);
   const dexSupportsDirection =
     independentAggregate && dexSignal != null &&
-    input.dexRow != null && isAffirmativeDexPriceRow(input.dexRow, now, "depeg") &&
+    trust?.affirmative === true &&
     signalCrossesThreshold(dexSignal, threshold) &&
     signalsShareDirection(dexSignal, direction) &&
     dexDirectionProtocolCount >= DEPEG_DEX_PROTOCOL_CORROBORATION_MIN;
@@ -511,19 +515,16 @@ function deriveDecisionContext(input: DepegAssetDecisionInput, quoteObservedAt: 
   });
   const defaultThreshold = getDepegThresholdBps(asset.pegType);
   const recoveryThreshold = getDepegRecoveryThresholdBps(asset.pegType);
-  const reference = assessDetectionReference({ ...input, meta, signal: pegSignal.kind === "signal" ? pegSignal.signal : null });
   const existingNative = existing != null && isNativePegEvent(existing);
   const existingPeer = parsePendingReason(existing?.pending_reason).has("peer-relative");
-  const observationBoundary = Math.max(reference?.boundary ?? 0, existing?.started_at ?? 0, existing?.last_trusted_price_at ?? 0);
-  const usableNative = native && native.quote.updatedAt >= observationBoundary ? native : null;
-  const independentNativeEvidence = usableNative && isIndependentVenue(asset, usableNative.venue) ? usableNative : null;
-  const benchmark = benchmarkAdmission(reference, pegSignal.kind === "signal" ? pegSignal.signal : null,
-    independentNativeEvidence, defaultThreshold);
-  const directAdmitted = benchmark != null && pegSignal.kind === "signal";
-  const peerMove = reference && canPersistPeerEvents(input) && (existingPeer || !directAdmitted) && !existingNative
-    ? assessIndependentPeerMove({ reference, asset, native: usableNative, pools: input.challengerPools, threshold: defaultThreshold,
-      recoveryThreshold: existing ? recoveryThreshold : undefined, now })
-    : null;
+  const basis = resolveDepegBasis({
+    ...input, meta, native, signal: pegSignal.kind === "signal" ? pegSignal.signal : null,
+    floorAt: Math.max(existing?.started_at ?? 0, existing?.last_trusted_price_at ?? 0),
+    threshold: defaultThreshold, recoveryThreshold: existing ? recoveryThreshold : undefined,
+    directEligible: pegSignal.kind === "signal", peerEligible: canPersistPeerEvents(input) && !existingNative,
+    preferPeer: existingPeer, pools: input.challengerPools,
+  });
+  const { reference, observationBoundary, usableNative, benchmark, directAdmitted, peerMove } = basis;
   const independentNative = usableNative && (existingNative ||
     (!directAdmitted && !peerMove && (signalCrossesThreshold(usableNative.signal, defaultThreshold) ||
       (existing != null && signalIsWithinThreshold(usableNative.signal, recoveryThreshold)))))
@@ -603,15 +604,11 @@ function deriveDecisionContext(input: DepegAssetDecisionInput, quoteObservedAt: 
   const clockedNative = observedNative && (existingNative || independentNative || isIndependentVenue(asset, observedNative.derivation?.lineage.venue))
     ? observedNative : undefined;
   const rawNativeSignal = clockedNative ? deriveDepegSignal(clockedNative.price, 1) : null;
-  const silverEntitlementRequired = asset.id === "xagm-matrixdock";
-  const isUsdObservationAdmitted = (value: number, observedAt: number | null | undefined, quoteMaxAgeSec: number) => {
-    if (silverEntitlementRequired && observedAt !== asset.commodityEntitlement?.quoteObservedAtSec) return false;
-    if (!reference) return true;
-    const signal = deriveDepegSignal(value, pegRef);
-    const verdict = assessDetectionReference({ ...input, meta, signal, quoteObservedAt: observedAt ?? null,
-      quoteMaxAgeSec, cohort: reference.peer });
-    return benchmarkAdmission(verdict, signal, independentNativeEvidence, defaultThreshold) != null;
-  };
+  const silverEntitlementRequired = requiresDatedEntitlement(asset.id);
+  const isUsdObservationAdmitted = (value: number, observedAt: number | null | undefined, quoteMaxAgeSec: number) =>
+    admitsUsdQuote({ ...input, meta, basis, threshold: defaultThreshold, pegReference: pegRef,
+      hasQuoteUnit: !silverEntitlementRequired || observedAt === asset.commodityEntitlement?.quoteObservedAtSec,
+    }, value, observedAt, quoteMaxAgeSec);
   // Independent quotes have already been assessed on their own basis. USD DEX quotes
   // against a held reference cannot veto or extend their lifecycle.
   const dexInput = peerMove || !directAdmitted || independentNative
@@ -1252,7 +1249,7 @@ function withPriceCoverage(
         input.now - source.observedAt > DEX_PROTOCOL_SOURCE_FRESHNESS_SEC ||
         source.aggregateObservedAt == null || source.aggregateObservedAt <= 0 || source.aggregateObservedAt > input.now ||
         input.now - source.aggregateObservedAt > DEX_FRESHNESS_SEC) return [];
-      if (input.asset.id === "xagm-matrixdock" && source.observedAt !== input.asset.commodityEntitlement?.quoteObservedAtSec) return [];
+      if (requiresDatedEntitlement(input.asset.id) && source.observedAt !== input.asset.commodityEntitlement?.quoteObservedAtSec) return [];
       const admission = input.meta && assessDetectionReference({ ...input, meta: input.meta, signal, quoteObservedAt: source.observedAt });
       if (admission && (admission.verdict.status !== "admitted" || (admission.closed && !admission.closedTradedMedian))) return [];
       return [{ family: dexProtocolGroupKey(source), protocol: source.protocol, chain: source.chain,
@@ -1288,7 +1285,7 @@ export function decideDepegAsset(input: DepegAssetDecisionInput): DepegAssetDeci
     }
     return withPriceCoverage(decision, { ...input, meta: undefined });
   }
-  if (input.asset.id === "xagm-matrixdock") {
+  if (requiresDatedEntitlement(input.asset.id)) {
     // A raw native silver quote is oz/token and needs its own dated entitlement, too.
     input = { ...input, meta, nativePegQuote: undefined };
   }

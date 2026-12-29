@@ -25,7 +25,11 @@ import type { SupplyChainGuardProvenance } from "@shared/types/supply";
 import type { PeggedAsset } from "./enrich-prices";
 import { CHAIN_DROPOUT_POLICY } from "./chain-dropout-guard";
 import { pendingCarriedSupplyBaselines, producerSupplyBaselines } from "../../lib/pegged-asset";
-import { isSupplyObservationWithinRestoreCeiling, reviewedOnchainSupplyHoldFields, type PreviousStablecoinsCacheState } from "./shared";
+import {
+  isSupplyObservationWithinRestoreCeiling,
+  reviewedOnchainSupplyHoldFields,
+  type PreviousStablecoinsCacheState,
+} from "./supply-restore";
 import { TRACKED_ASSET_ADDRESS_OVERRIDES } from "./tracked-asset-overrides";
 
 /**

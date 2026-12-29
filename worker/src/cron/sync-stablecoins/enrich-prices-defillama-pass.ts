@@ -9,7 +9,11 @@ import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 import { CIRCUIT_SOURCE, DEFILLAMA_COINS } from "../../lib/constants";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { throwIfAborted } from "../../lib/abort";
-import { recordOutcome, shouldAttemptFetch } from "../../lib/circuit-breaker";
+import {
+  buildPricingProviderDiagnostic,
+  isProviderCircuitAllowed,
+  recordProviderOutcomeSafe,
+} from "../../lib/pricing-provider-lifecycle";
 import { resolveContractFillLineageGroup } from "../../lib/price-publish-policy";
 import { DLPriceEntrySchema, DLPriceResponseSchema } from "../../lib/schemas";
 import { endpointLabel, type PricingProviderAttemptDiagnostic } from "../../lib/pricing-provider-diagnostics";
@@ -19,7 +23,7 @@ import {
   isUsableGeckoId,
   type PeggedAsset,
 } from "./enrich-prices-shared";
-import { clearPriceMetadata } from "./shared";
+import { clearPriceMetadata } from "./price-metadata";
 import { STAGING_TO_NEXT_PUBLICATION_SEC } from "./price-corroboration-observations";
 import {
   type DlContractPassResult,
@@ -111,18 +115,32 @@ async function fetchPriceMapByIds(
   const completedCoinIds = new Set<string>();
   if (ids.length === 0) return { prices, failed: false, diagnostics, completedCoinIds };
 
-  if (db && !(await shouldAttemptFetch(db, CIRCUIT_SOURCE.DL_COINS))) {
-    return { prices, failed: false, diagnostics, completedCoinIds };
-  }
-
   // DefiLlama IDs are one URL path segment. Preserve the documented chain:id
   // separator while escaping embedded slashes such as Osmosis IBC denoms.
   const prefix = `${DEFILLAMA_COINS}/prices/current/`;
+  const allowed = await isProviderCircuitAllowed({
+    db,
+    circuitSource: CIRCUIT_SOURCE.DL_COINS,
+    diagnostic: {
+      source: "defillama-contract",
+      stage: "fallback",
+      endpoint: endpointLabel(prefix),
+      candidateCount: ids.length,
+    },
+    diagnostics,
+    errorMessage: "DefiLlama coins circuit open",
+  });
+  if (!allowed) {
+    return { prices, failed: false, diagnostics, completedCoinIds };
+  }
+
   const batches: Array<{ encoded: string; rawIds: string[] }> = [];
   let batch = "";
   let batchRawIds: string[] = [];
   let failed = false;
-  let providerOutcome: boolean | null = null;
+  let terminalFailure = false;
+  let attempted = 0;
+  let successful = 0;
   for (const id of new Set(ids)) {
     const encoded = encodeURIComponent(id).replaceAll("%3A", ":");
     if (prefix.length + encoded.length > DL_CONTRACT_MAX_URL_LENGTH) {
@@ -146,6 +164,7 @@ async function fetchPriceMapByIds(
       break;
     }
     budget.remaining -= 1;
+    attempted += 1;
     let result: Awaited<ReturnType<typeof fetchJsonWithRetry<unknown>>>;
     try {
       result = await fetchJsonWithRetry<unknown>(
@@ -154,14 +173,14 @@ async function fetchPriceMapByIds(
       );
     } catch {
       throwIfAborted(signal);
-      providerOutcome = false;
       failed = true;
+      terminalFailure = true;
       break;
     }
     throwIfAborted(signal);
     if (!result?.response.ok) {
-      providerOutcome = false;
       failed = true;
+      terminalFailure = true;
       break;
     }
     let parsed: ReturnType<typeof parseDefiLlamaPriceMap>;
@@ -169,8 +188,8 @@ async function fetchPriceMapByIds(
       parsed = parseDefiLlamaPriceMap(result.body);
     } catch {
       logWorkerEventArgs("handler", "error", `[enrich-prices] Failed to parse JSON from ${source}: ${result.response.status}`);
-      providerOutcome = false;
       failed = true;
+      terminalFailure = true;
       break;
     }
     for (const [id, quote] of parsed.prices) prices.set(id, quote);
@@ -178,27 +197,35 @@ async function fetchPriceMapByIds(
     // no valid row counts as a provider failure, and later batches still run.
     const allInvalid = parsed.invalidCount > 0 && parsed.invalidCount === parsed.rowCount;
     if (parsed.invalidCount > 0) {
-      diagnostics.push({
-        source: "defillama-contract",
-        stage: "fallback",
-        endpoint: endpointLabel(prefix),
-        status: result.response.status,
-        ok: true,
-        success: !allInvalid,
-        responseRowCount: parsed.rowCount,
-        rejectionReasonCounts: { "invalid-shape": parsed.invalidCount },
-        ...(allInvalid ? { errorClass: "invalid-shape" } : {}),
-      });
+      diagnostics.push(buildPricingProviderDiagnostic(
+        {
+          source: "defillama-contract",
+          stage: "fallback",
+          endpoint: endpointLabel(prefix),
+        },
+        {
+          status: result.response.status,
+          ok: true,
+          success: !allInvalid,
+          responseRowCount: parsed.rowCount,
+          rejectionReasonCounts: { "invalid-shape": parsed.invalidCount },
+          ...(allInvalid ? { errorClass: "invalid-shape" } : {}),
+        },
+      ));
     }
     if (allInvalid) {
       failed = true;
-      providerOutcome ??= false;
     } else {
-      providerOutcome = true;
+      successful += 1;
       for (const rawId of rawIds) completedCoinIds.add(rawId);
     }
   }
-  if (db && providerOutcome != null) await recordOutcome(db, CIRCUIT_SOURCE.DL_COINS, providerOutcome);
+  await recordProviderOutcomeSafe({
+    db,
+    circuitSource: CIRCUIT_SOURCE.DL_COINS,
+    attempted,
+    successful: terminalFailure ? 0 : successful,
+  });
   return { prices, failed, diagnostics, completedCoinIds };
 }
 

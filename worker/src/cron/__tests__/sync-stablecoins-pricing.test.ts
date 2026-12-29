@@ -4,7 +4,7 @@ import { validatePrimaryPriceCandidate } from "../../lib/price-publish-policy";
 import type { PrimaryPriceResult } from "../sync-stablecoins/enrich-prices";
 import type { PeggedAsset } from "../sync-stablecoins/enrich-prices";
 import { makePeggedAsset } from "../sync-stablecoins/__tests__/_fixtures";
-import { normalizeStablecoinsPayload } from "../sync-stablecoins/shared";
+import { normalizeStablecoinsPayload } from "../sync-stablecoins/payload-normalize";
 
 vi.mock("../../lib/price-publish-policy", () => ({
   validatePrimaryPriceCandidate: vi.fn(),

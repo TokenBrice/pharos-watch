@@ -99,7 +99,8 @@ vi.mock("../../../reserve-adapters/hive-hbd-protocol", () => ({
 import { fetchFiatCoinGeckoTokens as fetchFiatTokens, FIAT_CG_METAS } from "../fiat-cg";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { prevalidatePrices, applyConsensusResults, createValidationContextResolver } from "../../pricing";
-import { normalizeStablecoinsPayload, restoreMissingTrackedAssets, reviewedOnchainSupplyHoldFields } from "../../shared";
+import { normalizeStablecoinsPayload } from "../../payload-normalize";
+import { restoreMissingTrackedAssets, reviewedOnchainSupplyHoldFields } from "../../supply-restore";
 import { overlayFallbackCuratedAggregateSupply } from "../../fallback-intake";
 import { captureChainSplitProvenance } from "../../../../lib/safety-score-v9/capture";
 import { validatePublishedAssetPrice } from "../../../../lib/price-publish-policy";

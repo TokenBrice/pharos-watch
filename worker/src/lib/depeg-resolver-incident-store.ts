@@ -132,28 +132,23 @@ class DdrIncidentRepairRequiredError extends Error {
   }
 }
 
-export interface DdrCanonicalIncident {
+/** An unresolved source event has identity and eligibility before any durable lock or audit state. */
+interface DdrIncidentIdentity {
   incidentKey: string;
   stablecoinId: string;
   pegCurrency: string;
   direction: DdrIncidentDirection;
-  firstEventId: number;
   currentEventId: number;
-  firstStartedAt: number;
-  currentStartedAt: number;
-  firstObservedPeakBucketBps: number;
-  incidentState: DdrIncidentState;
-  closedPreLockAt: number | null;
-  supersededByIncidentKey: string | null;
-  sourceFingerprint: string;
-  createdAt: number;
-  updatedAt: number;
   eventId: number;
-  relation?: DdrIncidentRelation;
-  policyMembership?: DdrIncidentPolicyMembership;
   startedAt: number;
   eligibleAt: number;
   policyUniverseIncluded: boolean;
+}
+
+interface DdrIncidentStatus {
+  incidentState: DdrIncidentState;
+  closedPreLockAt: number | null;
+  supersededByIncidentKey: string | null;
   rolloutActiveAtEnablement: boolean;
   confirmedAt: number | null;
   lockState: {
@@ -168,6 +163,20 @@ export interface DdrCanonicalIncident {
     backstopAt: number | null;
     backstopDelaySec: number | null;
   } | null;
+}
+
+export type DdrResolverIncident = DdrIncidentIdentity & Partial<DdrIncidentStatus>;
+
+export interface DdrCanonicalIncident extends DdrIncidentIdentity, DdrIncidentStatus {
+  firstEventId: number;
+  firstStartedAt: number;
+  currentStartedAt: number;
+  firstObservedPeakBucketBps: number;
+  sourceFingerprint: string;
+  createdAt: number;
+  updatedAt: number;
+  relation?: DdrIncidentRelation;
+  policyMembership?: DdrIncidentPolicyMembership;
 }
 
 export interface DdrIncidentPolicyMembership {

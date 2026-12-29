@@ -7,7 +7,8 @@ import {
   resolveFreshCoinGeckoFallbackEntry, runFallbackIntakePhase,
 } from "../fallback-intake";
 import { restoreFallbackCacheState } from "../fallback";
-import { loadPreviousStablecoinsById, normalizeStablecoinsPayload, restoreMissingTrackedAssets } from "../shared";
+import { loadPreviousStablecoinsById, restoreMissingTrackedAssets } from "../supply-restore";
+import { normalizeStablecoinsPayload } from "../payload-normalize";
 import { checkStablecoinsPriceStaleness } from "../runtime";
 import { runStablecoinsPostIntakePublication } from "../publication";
 import { buildChainRpcs } from "../../../lib/chain-registry";

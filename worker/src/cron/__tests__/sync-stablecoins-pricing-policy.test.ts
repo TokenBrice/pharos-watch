@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyConsensusResults, createValidationContextResolver, prevalidatePrices } from "../sync-stablecoins/pricing";
-import { restoreMissingTrackedAssets } from "../sync-stablecoins/shared";
+import { restoreMissingTrackedAssets } from "../sync-stablecoins/supply-restore";
 import { carryForwardSupplyGapFill } from "../sync-stablecoins/supply-gap-reconciliation";
 import * as supplyGapReviewedPairs from "../sync-stablecoins/supply-gap-reviewed-pairs";
 import { enrichMissingPrices, type PeggedAsset, type PrimaryPriceResult } from "../sync-stablecoins/enrich-prices";

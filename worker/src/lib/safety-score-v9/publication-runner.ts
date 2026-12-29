@@ -21,7 +21,6 @@ import {
   type V9PublicationCoverageFloor,
 } from "./publication-assessment";
 import {
-  persistSafetyScoreV9Publication,
   loadSafetyScoreV9PublicationIdentityEnvelope,
   type SafetyScoreV9PersistWork,
 } from "./publication-store";
@@ -35,7 +34,7 @@ import { buildSafetyScoreV9PublicationIdentity } from "../report-cards-v9-cache"
 import { logWorkerEvent } from "../structured-log";
 import type { SafetyScoreV9TransferMaterialityGeneration } from "./transfer-materiality";
 import type { SafetyScoreV9ReplayCaptureInput } from "./publication-replay-capture";
-import { journalSafetyScorePublication, type SafetyScoreJournalResult } from "./publication-journal";
+import type { SafetyScoreJournalResult } from "./publication-journal";
 import { archiveSafetyScoreCapture, type SafetyScoreCaptureArchiveResult } from "./capture-archive";
 import { buildSafetyScoreV9AcceptedProjections } from "./accepted-projections";
 import { materializeAcceptedPublication, type SafetyScoreV9PublicMaterializationRunResult } from "./publication-materialization";
@@ -44,13 +43,11 @@ import {
   assessV9PublicationWithFallback,
   buildReplayCaptureBestEffort,
   extractReplayCaptureInput,
-  heldPublicationHealth,
+  settleSafetyScoreV9Candidate,
   loadReviewedLaneCertificatesForClock,
   logPublicationGenerationDeltas,
   observationCoverageFloors,
-  persistAlertEnvelopeBestEffort,
   persistFailedPublicationAttemptBestEffort,
-  publicationAttempt,
   withIndependentPublicationBudget,
 } from "./publication-lifecycle-helpers";
 
@@ -425,40 +422,19 @@ export async function runSafetyScoreV9Publication(
       pipeline.quarantineAffectedAssetIds,
     );
 
+    const settlement = {
+      db: input.db, publication, fixedInput, attemptId, attemptedAtSec,
+      clockSec: fixedInput.clockSec, signal: publicationSignal, timing: subphaseElapsedMs, work,
+      transferMaterialityGenerationId: input.transferMaterialityGeneration?.generationId ?? null,
+      quarantines: pipeline.quarantines, affectedAssetIds: assessment.affectedAssetIds,
+      beforeJournal: () => beginPhase("journal", "journal"),
+    };
     if (assessment.decision === "hold") {
       beginPhase("publication-write", "persist");
-      await persistSafetyScoreV9Publication(input.db, {
-        publicationHealth: heldPublicationHealth({
-          attemptedAtSec: fixedInput.clockSec,
-          reasons: assessment.reasons,
-          acceptedPublication,
-          previousHealth,
-        }),
-        publicationAttempt: publicationAttempt({
-          attemptedAtSec: fixedInput.clockSec,
-          outcome: "held",
-          publicationGenerationId: null,
-          quarantines: pipeline.quarantines,
-          affectedAssetIds: assessment.affectedAssetIds,
-        }),
-        publicationClockSec: fixedInput.clockSec,
-        signal: publicationSignal,
-        timing: subphaseElapsedMs,
-        work,
+      const { journal, interruption } = await settleSafetyScoreV9Candidate({
+        ...settlement, outcome: "held", reasons: assessment.reasons, acceptedPublication, previousHealth,
       });
-      let journal: SafetyScoreJournalResult = { status: "skipped", reason: "post-commit-interrupted", rows: 0 };
-      let postCommitFailure: { stage: SafetyScoreV9PublicationFailureStage; code: string; message: string } | null = null;
-      try {
-        beginPhase("journal", "journal");
-        journal = await journalSafetyScorePublication({
-          db: input.db, publication, fixedInput, attemptId, attemptedAtSec,
-          outcome: "held", holdReasons: assessment.reasons,
-          transferMaterialityGenerationId: input.transferMaterialityGeneration?.generationId ?? null,
-          signal: publicationSignal,
-        });
-      } catch (error) {
-        postCommitFailure = { stage, ...safeFailure(error, stage) };
-      }
+      let postCommitFailure = interruption ? { stage, ...safeFailure(interruption.error, stage) } : null;
       finishPhase();
       const cause = abortCause();
       if (postCommitFailure === null && cause !== null) {
@@ -532,59 +508,27 @@ export async function runSafetyScoreV9Publication(
       warnings: laneCertificateWarnings, postCommitFailure: null, phaseElapsedMs, subphaseElapsedMs, work, abortCause: null,
       phaseTimingBasis: "workers-io-boundary-attributed",
     };
-    const persisted = await persistSafetyScoreV9Publication(input.db, {
-      publication,
-      buildAcceptedProjections: (accepted) =>
-        buildSafetyScoreV9AcceptedProjections(
-          accepted,
-          pipeline.measuredExitExpiry.witnessesByAssetId,
-          pipeline.verifiedEmptyExitBaselineOptions,
-          pipeline.lenderCollateralBackingScoresByAssetId,
+    const { persisted, journal } = await settleSafetyScoreV9Candidate({
+      ...settlement, outcome: "accepted",
+      acceptance: {
+        buildAcceptedProjections: (accepted) => buildSafetyScoreV9AcceptedProjections(
+          accepted, pipeline.measuredExitExpiry.witnessesByAssetId,
+          pipeline.verifiedEmptyExitBaselineOptions, pipeline.lenderCollateralBackingScoresByAssetId,
         ),
-      publicationReplayCaptureValue: replayCaptureValue,
-      publicationReplayBaseValue: replayCaptureValue === undefined ? undefined : input.fixedInputCacheValue,
-      publicationHealth: {
-        schemaVersion: 2,
-        status: "current",
-        acceptedPublicationGenerationId:
-          publication.publicationGenerationId,
-        acceptedAtSec: fixedInput.clockSec,
-        attemptedAtSec: fixedInput.clockSec,
-        heldSinceSec: null,
-        reasons: [],
+        publicationReplayCaptureValue: replayCaptureValue,
+        publicationReplayBaseValue: replayCaptureValue === undefined ? undefined : input.fixedInputCacheValue,
+        ...(input.evaluatorCommitSha === undefined ? {} : { evaluatorCommitSha: input.evaluatorCommitSha }),
+        deferPublicMaterialization: input.deferPublicMaterialization,
       },
-      publicationAttempt: publicationAttempt({
-        attemptedAtSec: fixedInput.clockSec,
-        outcome: partial
-          ? "published-partial"
-          : "published-clean",
-        publicationGenerationId:
-          publication.publicationGenerationId,
-        quarantines: pipeline.quarantines,
-        affectedAssetIds: assessment.affectedAssetIds,
-      }),
-      publicationClockSec: fixedInput.clockSec,
-      ...(input.evaluatorCommitSha === undefined ? {} : { evaluatorCommitSha: input.evaluatorCommitSha }),
-      signal: publicationSignal,
-      timing: subphaseElapsedMs,
-      work,
-      deferPublicMaterialization: input.deferPublicMaterialization,
-    });
-    committed = true;
-    finishPhase();
-    stage = "alert-envelope";
-    // Thin alert-lane projection of the publication just accepted. Non-fatal:
-    // alert lanes fail closed until a matching thin envelope is available.
-    await persistAlertEnvelopeBestEffort(input.db, publication, fixedInput.clockSec, publicationSignal);
-    beginPhase("journal", "journal");
-    const journal = await journalSafetyScorePublication({
-      db: input.db, publication, fixedInput, attemptId, attemptedAtSec,
-      outcome: "accepted",
-      transferMaterialityGenerationId: input.transferMaterialityGeneration?.generationId ?? null,
-      signal: publicationSignal,
+      onCommitted() {
+        committed = true;
+        finishPhase();
+        stage = "alert-envelope";
+      },
     });
     pendingPublished.journal = journal;
     beginPhase("archive", "archive");
+    if (!persisted) throw new Error("Missing single-pass publication receipt");
     const captureArchive = await archiveSafetyScoreCapture({
       db: input.db, bucket: input.captureArchiveBucket, publication,
       cacheRows: persisted.captureArchiveCacheRows, signal: publicationSignal,

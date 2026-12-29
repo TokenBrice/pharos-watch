@@ -1,17 +1,33 @@
 import { MODIFIED_OPINION_PATTERN, linePattern, type CompilerProfile } from "./shared";
 
-export const PROFILE: CompilerProfile = {
-  product: "PAXG",
-  profile: "paxg-v1",
-  officialIndexUrl: "https://www.paxos.com/transparency/paxg",
+const period = {
   reportUrl: "https://framerusercontent.com/assets/l9DYLigrfO3kNBvpX7ECGtlYBXE.pdf",
   reportDate: "2026-11-30",
   reportAsOf: "2026-11-30T17:00:00-05:00",
   reportTimeZone: "Eastern Standard Time (UTC-5)",
   reportIssuedAt: "2026-12-21T23:59:00-05:00",
+  conclusion: "unmodified",
+  reportedAssetTotal: "448142",
+  computedAssetTotal: "448142",
+  reportedLiabilityTotal: "448141",
+} as const;
+
+const totals = {
+  redeemableTokens: "447727",
+  accessRestrictedTemporaryDifference: "414",
+};
+
+const periodChecks = {
+  reportDate: /November 30, 2026 at 5:00 PM Eastern Time/,
+};
+
+export const PROFILE: CompilerProfile = {
+  ...period,
+  product: "PAXG",
+  profile: "paxg-v1",
+  officialIndexUrl: "https://www.paxos.com/transparency/paxg",
   attestor: "KPMG LLP",
   engagement: "Independent accountants' examination under AICPA attestation standards",
-  conclusion: "unmodified",
   unit: "fine-troy-ounce",
   assetRows: [
     { code: "allocated-gold", label: "London Good Delivery gold in fine troy ounces", pattern: linePattern("London Good Delivery gold in fine troy ounces of gold") },
@@ -27,19 +43,16 @@ export const PROFILE: CompilerProfile = {
   ],
   requiredText: [
     { label: "KPMG LLP", pattern: /KPMG LLP/ },
-    { label: "November 30, 2026 report date", pattern: /November 30, 2026 at 5:00 PM Eastern Time/ },
+    { label: "November 30, 2026 report date", pattern: periodChecks.reportDate },
     { label: "AICPA examination", pattern: /attestation standards established by the American Institute/ },
     { label: "favorable opinion", pattern: /In our opinion, Management.s Assertion is fairly stated, in all material respects/ },
     { label: "frozen tokens backed by reserves", pattern: /These tokens remain outstanding and are fully backed by reserves at all times\./ },
   ],
   rejectedText: [{ label: "qualified/adverse/disclaimed opinion", pattern: MODIFIED_OPINION_PATTERN }],
   reportedTotals: [
-    { label: "PAXG gold assets", expected: "448142", pattern: linePattern("Total redemption assets in fine troy ounces of gold \\(Exhibit B\\)") },
-    { label: "PAXG natively minted tokens", expected: "448141", pattern: linePattern("Total PAXG natively minted tokens \\(Exhibit A line a\\)") },
-    { label: "PAXG redeemable tokens", expected: "447727", pattern: /^\s*Less: Amount of PAXG redeemable tokens outstandingi\s+(\d[\d,]*)\s*$/m },
-    { label: "PAXG access-restricted temporary difference", expected: "414", pattern: /^\s*PAXG access-restricted tokens\s+\((\d[\d,]*)\)\s*$/m },
+    { label: "PAXG gold assets", expected: period.reportedAssetTotal, pattern: linePattern("Total redemption assets in fine troy ounces of gold \\(Exhibit B\\)") },
+    { label: "PAXG natively minted tokens", expected: period.reportedLiabilityTotal, pattern: linePattern("Total PAXG natively minted tokens \\(Exhibit A line a\\)") },
+    { label: "PAXG redeemable tokens", expected: totals.redeemableTokens, pattern: /^\s*Less: Amount of PAXG redeemable tokens outstandingi\s+(\d[\d,]*)\s*$/m },
+    { label: "PAXG access-restricted temporary difference", expected: totals.accessRestrictedTemporaryDifference, pattern: /^\s*PAXG access-restricted tokens\s+\((\d[\d,]*)\)\s*$/m },
   ],
-  reportedAssetTotal: "448142",
-  computedAssetTotal: "448142",
-  reportedLiabilityTotal: "448141",
 };

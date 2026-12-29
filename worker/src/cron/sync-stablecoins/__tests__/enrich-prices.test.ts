@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { enrichMissingPrices, hasMissingPrice } from "../enrich-prices";
+import { runDlContractPasses } from "../enrich-prices-defillama-pass";
+import { CIRCUIT_SOURCE } from "../../../lib/constants";
 import type { EnrichmentProgressReporter } from "../enrich-prices-progress";
 import { makePeggedAsset } from "./_fixtures";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -26,7 +29,7 @@ describe("enrichMissingPrices", () => {
       progressEvents.push(event);
     };
 
-    const stats = await enrichMissingPrices(assets, undefined, undefined, undefined, null, null, onProgress);
+    const stats = await enrichMissingPrices(assets, { jupiterApiKey: null, coingeckoApiKey: null, onProgress });
 
     expect(stats).toEqual({
       totalMissing: 0,
@@ -106,6 +109,41 @@ describe("fallback quote admission helpers", () => {
     expect(isUsableFallbackPrice(asset, 1, undefined)).toBe(true);
     for (const price of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 100]) {
       expect(isUsableFallbackPrice(asset, price, undefined)).toBe(false);
+    }
+  });
+
+  it.each([
+    ["HTTP 503", () => new Response("upstream error", { status: 503 })],
+    ["malformed envelope", () => Response.json({ coins: "not-an-object" })],
+  ] as const)("records DL_COINS circuit failure when an earlier batch succeeds before a later %s", async (_label, makeSecondResponse) => {
+    const { db, sqlite } = createLatestSchemaSqlite();
+    try {
+      // Create enough contract addresses (> DL_CONTRACT_MAX_URL_LENGTH = 8,000) to force 2 DefiLlama batches.
+      const assets = Array.from({ length: 175 }, (_, index) => makePeggedAsset({
+        id: `batch-coin-${index}`,
+        symbol: `BC${index}`,
+        address: `0x${index.toString(16).padStart(40, "0")}`,
+        chains: ["Ethereum"],
+        price: null,
+      }));
+      let callCount = 0;
+      vi.stubGlobal("fetch", vi.fn(async () => {
+        callCount += 1;
+        if (callCount === 1) return Response.json({ coins: {} });
+        return makeSecondResponse();
+      }));
+
+      const result = await runDlContractPasses(assets, undefined, undefined, db);
+      expect(callCount).toBeGreaterThanOrEqual(2);
+      expect(result.failures).toContain("dl-contracts");
+
+      const row = sqlite
+        .prepare("SELECT value FROM cache WHERE key = ?")
+        .get(`circuit:${CIRCUIT_SOURCE.DL_COINS}`) as { value?: string } | undefined;
+      expect(row?.value).toBeTruthy();
+      expect(JSON.parse(row!.value!)).toMatchObject({ consecutiveFailures: 1 });
+    } finally {
+      sqlite.close();
     }
   });
 });

@@ -1,10 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { computeDdrPublicRowHash } from "@shared/lib/depeg-resolver/public-contract";
-import type {
-  DdrFirstPublicationMembership,
-  DdrSealedPublicPrediction,
-  DdrSealInput,
-} from "../../depeg-resolver-v2-contracts";
+import type { DdrFirstPublication, DdrSealedPublicPrediction } from "../../../lib/depeg-resolver-publication-store";
+import type { DdrSealInput } from "../storage-adapters";
 import {
   makeDdrPublicationManifest,
   makeDdrResolverRow,
@@ -225,7 +222,7 @@ describe("DDR storage adapters", () => {
     ] as DdrSealedPublicPrediction[];
     const memberships = [
       { publicPredictionId: 2 },
-    ] as DdrFirstPublicationMembership[];
+    ] as DdrFirstPublication[];
 
     expect([...sealedByIncident(sealed).keys()]).toEqual(["first", "second"]);
     expect([...firstPublicationByPredictionId(memberships).keys()]).toEqual([2]);

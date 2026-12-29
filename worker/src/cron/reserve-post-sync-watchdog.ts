@@ -12,6 +12,7 @@ import { buildAlertReserveSourceEnvelope } from "../lib/alert-reserve-source-cac
 import { rethrowIfAborted, throwIfAborted } from "../lib/abort";
 import { checkCollateralDrift, type CollateralDriftCheckResult } from "../lib/collateral-drift";
 import type { CronResult } from "../lib/cron-logger";
+import { createCronResult } from "../lib/cron-result";
 import { recordCronFailure } from "../lib/cron-logger";
 import { buildInClause, chunkArray, D1_SAFE_IN_CLAUSE_BIND_LIMIT } from "../lib/db";
 import { getCache, setCache } from "../lib/db-cache";
@@ -27,7 +28,8 @@ import {
 } from "../lib/live-reserves/store-shared";
 import { resolveAcknowledgedReserveFeedIds } from "../lib/reserve-feed-reviews";
 import { logWorkerEventArgs } from "../lib/structured-log";
-import { REDEMPTION_INFO_ADAPTERS, SYNC_ORDERED_CONFIGURED_COINS } from "./sync-live-reserves-shared";
+import { REDEMPTION_INFO_ADAPTERS } from "./reserve-adapters/index";
+import { SYNC_ORDERED_CONFIGURED_COINS } from "./sync-live-reserves-shared";
 import { SNAPSHOT_KEYS, buildReserveDriftScoreMap } from "./telegram/sources/telegram-alert-snapshots";
 import { resolveScheduledSlotPolicy } from "../lib/scheduled-slot-policy";
 
@@ -391,9 +393,25 @@ export async function runReservePostSyncWatchdog(
   let maxPersistentlyStaleAgeSec = 0;
   let liveReserveMap: CollateralDriftCheckResult["liveReserveMap"] | null = null;
 
+  // One unbatched authority read for drift, age, overview and alert decisions.
+  // A failed read cannot reset continuity, clear alerts or certify a healthy census.
+  const configuredIds = SYNC_ORDERED_CONFIGURED_COINS.map((coin) => coin.id);
+  let reserveSyncById: Map<string, ReserveSyncStateRecord>;
   try {
     throwIfAborted(signal);
-    const drift = await checkCollateralDrift(db);
+    reserveSyncById = await loadReserveSyncStateMap(db);
+    const configured = new Set(configuredIds);
+    for (const id of reserveSyncById.keys()) if (!configured.has(id)) reserveSyncById.delete(id);
+  } catch (error) {
+    rethrowIfAborted(error, signal);
+    recordCronFailure("reserve-post-sync-watchdog", error, { metadata: { stage: "reserve-sync-state" } });
+    const reason = "reserve-sync-state-read-failed";
+    return createCronResult({ status: "degraded", metadata: { reason, degradedReasons: [reason], maxSyncAgeSec: null } });
+  }
+
+  try {
+    throwIfAborted(signal);
+    const drift = await checkCollateralDrift(db, reserveSyncById);
     throwIfAborted(signal);
     liveReserveMap = drift.liveReserveMap;
     driftCoinCount = drift.driftCoins.length;
@@ -451,7 +469,7 @@ export async function runReservePostSyncWatchdog(
     maxSyncAgeSec = await getMaxSyncAge(
       db,
       Math.floor(Date.now() / 1000),
-      SYNC_ORDERED_CONFIGURED_COINS.map((coin) => coin.id),
+      configuredIds, reserveSyncById,
     );
     throwIfAborted(signal);
   } catch (error) {
@@ -502,7 +520,7 @@ export async function runReservePostSyncWatchdog(
 
   try {
     throwIfAborted(signal);
-    const overview = await computeReserveCompositionOverview(db, Math.floor(Date.now() / 1000), resolveScheduledSlotPolicy("fourHourlyReserveSync"), undefined, { adapterReliability: false });
+    const overview = await computeReserveCompositionOverview(db, Math.floor(Date.now() / 1000), resolveScheduledSlotPolicy("fourHourlyReserveSync"), undefined, { adapterReliability: false, syncById: reserveSyncById });
     throwIfAborted(signal);
     const persistentlyStale = overview.persistentlyStaleIndependentCoins;
     persistentlyStaleIndependentCoinCount = persistentlyStale.length;
@@ -523,23 +541,11 @@ export async function runReservePostSyncWatchdog(
     recordCronFailure("reserve-post-sync-watchdog", error, { metadata: { stage: "persistent-stale-overview" } });
   }
 
-  let syncDegradedCoinCount = 0;
-  let reserveSyncById = new Map<string, ReserveSyncStateRecord>();
-  try {
-    throwIfAborted(signal);
-    const configuredIds = SYNC_ORDERED_CONFIGURED_COINS.map((coin) => coin.id);
-    reserveSyncById = await loadReserveSyncStateMap(db, configuredIds);
-    throwIfAborted(signal);
-    syncDegradedCoinCount = configuredIds.filter((id) => {
-      const status = reserveSyncById.get(id)?.lastStatus;
-      return status === "degraded" || status === "error";
-    }).length;
-    if (syncDegradedCoinCount > 0) firedRuleIds.push("reserve-sync-degraded");
-  } catch (error) {
-    rethrowIfAborted(error, signal);
-    degradedReasons.push("reserve-sync-state-read-failed");
-    recordCronFailure("reserve-post-sync-watchdog", error, { metadata: { stage: "reserve-sync-state" } });
-  }
+  const syncDegradedCoinCount = configuredIds.filter((id) => {
+    const status = reserveSyncById.get(id)?.lastStatus;
+    return status === "degraded" || status === "error";
+  }).length;
+  if (syncDegradedCoinCount > 0) firedRuleIds.push("reserve-sync-degraded");
 
   let activeAlertReasons: string[] = [];
   let adapterAlert: {

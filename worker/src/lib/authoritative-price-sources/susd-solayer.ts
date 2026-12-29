@@ -5,8 +5,8 @@ import { CIRCUIT_SOURCE } from "../constants";
 import { fetchJsonWithRetry } from "../fetch-retry";
 import { getRpcAuthHeaders, registryRpcUrls } from "../chain-registry";
 import { throwIfAborted } from "../abort";
+import { AUTHORITATIVE_MAX_BLOCK_AGE_SEC, PROTOCOL_REDEEM_SOURCE } from "./constants";
 import {
-  PROTOCOL_REDEEM_SOURCE,
   type CurrentPriceOverride,
   type LivePriceContext,
   type PriceSourceProvider,
@@ -44,7 +44,7 @@ const SUSD_SUNSET_RESPONSE_MAX_BYTES = 4_096;
 const SUSD_BLOCK_TIME_MAX_BYTES = 4_096;
 // Block-time freshness ceiling for the confirmed account read (same window the
 // USDv Jupiter route uses for its Solana slot evidence).
-const SUSD_OBSERVATION_MAX_AGE_SEC = 5 * 60;
+const SUSD_OBSERVATION_MAX_AGE_SEC = AUTHORITATIVE_MAX_BLOCK_AGE_SEC;
 const SUSD_MAX_FUTURE_SKEW_SEC = 60;
 
 const SunsetAccountSchema = z.object({

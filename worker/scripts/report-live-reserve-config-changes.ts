@@ -7,7 +7,7 @@ import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-ad
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { CliUsageError, parseStrictCliArgs, runDirectCli } from "../../scripts/lib/cli-args.mjs";
 import { getReserveAdapter } from "../src/cron/reserve-adapters/index";
-import { selectConfigRecoveryTargets } from "../src/lib/live-reserves/config-recovery-targets";
+import { selectConfigRecoveryTargets } from "../src/lib/live-reserves/sync-queue-roster";
 
 runDirectCli(import.meta.url, () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { base: { type: "string" } } });

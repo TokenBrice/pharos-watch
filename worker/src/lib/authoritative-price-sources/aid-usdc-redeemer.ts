@@ -11,7 +11,7 @@ import {
   type LivePriceContext,
   type PriceSourceProvider,
 } from "./helpers";
-import { fetchCanonicalPinnedEthereumState, fetchRedemptionHead } from "./pinned-ethereum-runtime";
+import { fetchCanonicalPinnedEvmState, fetchRedemptionHead } from "./pinned-evm-runtime";
 
 const AID_GAIB_ID = "aid-gaib";
 const REDEEMER = "0x52323f33551188f170d8de14fe8d8423a839629d";
@@ -79,7 +79,7 @@ export async function fetchAidUsdcRedeemerPrice(
   const head = await fetchRedemptionHead(context, reject, signal);
   if (!head) return null;
   const currentDay = BigInt(head.blockTs) / SECONDS_PER_DAY;
-  const pinned = await fetchCanonicalPinnedEthereumState({
+  const pinned = await fetchCanonicalPinnedEvmState({
     mode: "redemption",
     head, reject,
     reviewedCodeHashes: REVIEWED_RUNTIME,

@@ -42,7 +42,7 @@ import {
 import { evaluatePromotionDecision } from "./pending-depeg-confirmation-decision";
 import { collectConfirmationEvidence } from "./pending-depeg-confirmation-evidence";
 import { loadReopenEscalationCandidate } from "./depeg-detection/escalation";
-import { detectionPrice, deriveDetectionPegRates } from "./depeg-detection/reference-policy";
+import { detectionPrice, deriveDetectionPegRates } from "../lib/peg-reference-admission/reference-policy";
 import type { DepegStageResult } from "./depeg-detection/types";
 
 /**

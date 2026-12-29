@@ -3,7 +3,7 @@ import { decodeAbiParameters, encodeAbiParameters, keccak256, parseAbiParameters
 import { CIRCUIT_SOURCE } from "../constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../dex-cron-constants";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
-import { fetchCanonicalPinnedEthereumState } from "./pinned-ethereum-runtime";
+import { fetchCanonicalPinnedEvmState } from "./pinned-evm-runtime";
 import { resolveTrustedOverrideParent, selectOldestObservedClock, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider } from "./helpers";
 import { DECIMALS_SELECTOR } from "../evm-selectors";
 
@@ -44,7 +44,7 @@ export async function fetchUsdafUniswapV4Price(context: LivePriceContext, signal
   // actual tick-range principal: active liquidity's virtual reserves are NOT TVL.
   const tvlCalldata = TVL_SELECTOR +
     encodeAbiParameters(parseAbiParameters("address,(address,address,uint24,int24,address)"), [MANAGER, KEY]).slice(2);
-  const pinned = await fetchCanonicalPinnedEthereumState({
+  const pinned = await fetchCanonicalPinnedEvmState({
     mode: "number",
     context, signal, reject,
     maxBlockAgeSec: maxAgeSec,

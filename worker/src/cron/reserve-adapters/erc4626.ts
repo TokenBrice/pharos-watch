@@ -1,5 +1,5 @@
 import type { LiveReserveInput, LiveReserveWarning } from "@shared/types/live-reserves";
-import { ratioToNumber } from "../../lib/authoritative-price-sources/helpers";
+import { ratioToNumber } from "../../lib/bigint-ratio";
 import type { AdapterContext } from "./types";
 import type { EvmMulticall3Result } from "../../lib/evm-rpc";
 import {

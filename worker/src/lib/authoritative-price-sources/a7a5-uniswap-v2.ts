@@ -4,7 +4,7 @@ import { CIRCUIT_SOURCE } from "../constants";
 import { UNISWAP_V2_EXACT_POOL_GUARD } from "../dex-cron-constants";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
 import { validateCompositePricingSourceFreshness } from "../pricing-source-freshness";
-import { fetchCanonicalPinnedEthereumState } from "./pinned-ethereum-runtime";
+import { fetchCanonicalPinnedEvmState } from "./pinned-evm-runtime";
 import { resolveTrustedOverrideParent, selectOldestObservedClock, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider } from "./helpers";
 
 const SOURCE = "uniswap-v2-exact";
@@ -65,7 +65,7 @@ export async function fetchA7a5UniswapV2Price(
   const parentAge = Math.floor(Date.now() / 1000) - parent.trustedParent.observedAt;
   if (parentAge < 0 || parentAge >= maxObservationAgeSec) return reject("parent-age");
 
-  const pinned = await fetchCanonicalPinnedEthereumState({
+  const pinned = await fetchCanonicalPinnedEvmState({
     mode: "number",
     context, signal, reject,
     maxBlockAgeSec: maxObservationAgeSec,

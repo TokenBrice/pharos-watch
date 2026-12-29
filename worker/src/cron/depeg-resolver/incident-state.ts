@@ -6,12 +6,9 @@ import {
 } from "@shared/lib/methodology-versions/depeg-resolver-constants";
 import { DDR_V2_EFFECTIVE_AT } from "@shared/lib/methodology-versions/windows.generated";
 import { getPegTaxonomyByCurrency, getPegTaxonomyByType } from "@shared/lib/peg-taxonomy";
-import type {
-  DdrCanonicalIncident,
-  DdrLockTiming,
-  DdrLockOpportunityInput,
-  DdrV2StoreContracts,
-} from "../depeg-resolver-v2-contracts";
+import type { DdrResolverIncident } from "../../lib/depeg-resolver-incident-store";
+import type { DdrPublicPredictionLockTiming } from "../../lib/depeg-resolver-publication-store";
+import type { DdrLockOpportunityInput, DdrStoreOverrides } from "./storage-adapters";
 import type { ComputeDepegResolverV2Options, DdrEventDbRow, DdrPendingPromotionOutcomeRow } from "./types";
 import {
   fallbackIncidentForEvent,
@@ -21,10 +18,10 @@ import {
 import { queryRowsChunked } from "./context";
 
 export function computeLockTiming(
-  incident: DdrCanonicalIncident,
+  incident: DdrResolverIncident,
   lockedAt: number,
   eligibleAt = incident.eligibleAt,
-): DdrLockTiming {
+): DdrPublicPredictionLockTiming {
   const lockState = incident.lockState;
   if (lockState && lockState.deferralCount > 0) return "deferred";
   if (incident.confirmedAt != null && incident.confirmedAt > eligibleAt) return "late_confirmation";
@@ -85,7 +82,7 @@ export async function loadPendingPromotionConfirmationTimes(
 }
 
 export function applyConfirmationTimes(
-  incidentsByEventId: Map<number, DdrCanonicalIncident>,
+  incidentsByEventId: Map<number, DdrResolverIncident>,
   confirmedAtByEventId: Map<number, number>,
 ): void {
   for (const [eventId, confirmedAt] of confirmedAtByEventId) {
@@ -106,7 +103,7 @@ export interface QuarantinedIncidentEvent {
 }
 
 export interface EnsureCanonicalIncidentsResult {
-  byEventId: Map<number, DdrCanonicalIncident>;
+  byEventId: Map<number, DdrResolverIncident>;
   /**
    * Events needing an explicit repair migration. They are excluded from this
    * run (no canonical incident, no fallback pseudo-incident) so one
@@ -117,7 +114,7 @@ export interface EnsureCanonicalIncidentsResult {
 }
 
 export async function ensureCanonicalIncidentsForEvents(
-  stores: DdrV2StoreContracts,
+  stores: DdrStoreOverrides,
   db: D1Database,
   events: DdrEventDbRow[],
   options: Required<Pick<ComputeDepegResolverV2Options, "ddrRunId" | "runAt">>,
@@ -144,7 +141,7 @@ export async function ensureCanonicalIncidentsForEvents(
       },
     },
   );
-  const byEventId = new Map<number, DdrCanonicalIncident>();
+  const byEventId = new Map<number, DdrResolverIncident>();
   for (const incident of incidents) {
     byEventId.set(incident.eventId, incident);
     byEventId.set(incident.currentEventId, incident);
@@ -180,7 +177,7 @@ export async function ensureCanonicalIncidentsForEvents(
 }
 
 export interface IncidentWriteContext {
-  stores: DdrV2StoreContracts;
+  stores: DdrStoreOverrides;
   db: D1Database;
   signal?: AbortSignal;
   failedIncidentKeys?: Set<string>;
@@ -200,7 +197,7 @@ export async function recordIncidentDeferral(input: IncidentWriteContext, lock: 
 }
 
 export async function recordSystemHealthDeferrals(input: IncidentWriteContext & {
-  incidentsByEventId: Map<number, DdrCanonicalIncident>;
+  incidentsByEventId: Map<number, DdrResolverIncident>;
   activeRows: DdrEventDbRow[];
   nowSec: number;
   ddrRunId: string;
@@ -238,7 +235,7 @@ export async function recordSystemHealthDeferrals(input: IncidentWriteContext & 
 
 export async function recordConfirmedSeenOpportunities(input: IncidentWriteContext & {
   activeRows: DdrEventDbRow[];
-  incidentsByEventId: Map<number, DdrCanonicalIncident>;
+  incidentsByEventId: Map<number, DdrResolverIncident>;
   confirmedAtByEventId: Map<number, number>;
   ddrRunId: string;
   runAt: number;

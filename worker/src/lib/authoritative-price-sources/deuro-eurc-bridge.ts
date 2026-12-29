@@ -12,7 +12,7 @@ import {
   type PriceSourceProvider,
   type TrustedOverrideParent,
 } from "./helpers";
-import { fetchCanonicalPinnedEthereumState, fetchRedemptionHead, type RedemptionHead } from "./pinned-ethereum-runtime";
+import { fetchCanonicalPinnedEvmState, fetchRedemptionHead, type RedemptionHead } from "./pinned-evm-runtime";
 
 const EURC_BRIDGE = "0xdcc4835b34b4c05eb28b8defac4d03d00842c2df";
 const EURS_BRIDGE = "0x73f38ca06b27eaefb1612d062d885f58924f5897";
@@ -50,7 +50,7 @@ async function evaluateEurcBridgeLane(
   reject: (lane: string, reason: string) => null,
 ): Promise<CurrentPriceOverride | null> {
   const lane = "deuro-eurc-bridge";
-  const pinned = await fetchCanonicalPinnedEthereumState({
+  const pinned = await fetchCanonicalPinnedEvmState({
     mode: "redemption",
     head,
     reject: (reason) => reject(lane, reason),
@@ -92,7 +92,7 @@ async function evaluateEursBridgeLane(
   // StablecoinBridge._burn is fee-less (18 -> 2 decimal truncation via 10^16);
   // EURSToken has no paused()/isBlacklisted(), so pin its active zero-fee delegate,
   // frozen slot, address flags and calculateFee(1000 EURS) == 0 alongside bridge coverage.
-  const pinned = await fetchCanonicalPinnedEthereumState({
+  const pinned = await fetchCanonicalPinnedEvmState({
     mode: "redemption",
     head,
     reject: (reason) => reject(lane, reason),

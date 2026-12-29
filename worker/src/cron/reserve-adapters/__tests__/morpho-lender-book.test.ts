@@ -10,7 +10,7 @@ import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtim
 import { MULTICALL3_ADDRESS } from "../../../lib/evm-rpc";
 import { encodeUint256 } from "../../../lib/evm-selectors";
 import { createAdapterIoLimiter } from "../../../lib/reserve-observation/concurrency";
-import { accruedMorphoLenderAssets, observeMorphoLenderBook } from "../morpho-lender-book";
+import { accruedMorphoLenderAssets, observeMorphoLenderBook } from "../erc4626/morpho";
 import { createReserveAdapterRunner } from "../../reserve-adapter-runner";
 import { createAdapterLatencyCollector } from "../../sync-live-reserves-core";
 import { CONFIGURED_COINS } from "../../sync-live-reserves-shared";

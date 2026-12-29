@@ -12,7 +12,7 @@ import { PSI_ELIGIBLE_META_BY_ID, PSI_HISTORICAL_IDS } from "@shared/lib/psi-eli
 import { seedDexEvidence, seedOpenEvent } from "../../__tests__/detect-depegs.test-support";
 import { hydrateDepegDetection } from "../hydration";
 import { OPEN_DEPEG_EVENTS_BASE_SELECT, OPEN_DEPEG_EVENTS_HYDRATION_SELECT, loadReopenEscalationCandidate, resolvePromotionEscalationCarryForward } from "../escalation";
-import { loadFreshFxRates } from "../../sync-stablecoins/shared";
+import { loadFreshFxRates } from "../../sync-stablecoins/fx-loader";
 import { detectDepegEvents } from "../../detect-depegs";
 import { decideDepegAsset } from "../decision-engine";
 import { loadFxRateState, persistFxRateState, type FxRatesMeta } from "../../../lib/fx-rate-state";
@@ -23,7 +23,7 @@ import * as dex from "../../../lib/depeg-helpers";
 import { pool, referenceState, tradedPair } from "./reference-fixtures";
 import { resolveDirectRecovery, resolvePeakUpdateCommand } from "../native-quote-policy";
 import { persistDepegCommands } from "../persistence";
-import { deriveDetectionPegRates } from "../reference-policy";
+import { deriveDetectionPegRates } from "../../../lib/peg-reference-admission/reference-policy";
 import { FxSyncRunState } from "../../sync-fx-rates-helpers";
 import { isValidFxRate } from "../../../lib/fx-config";
 import { ensureCanonicalIncidents } from "../../../lib/depeg-resolver-incident-store";

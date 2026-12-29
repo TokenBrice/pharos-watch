@@ -2,16 +2,13 @@ import { decodeAbiParameters, encodeFunctionData, parseAbi, parseAbiParameters, 
 import { decodeMentoPoolExchange, MENTO_POOL_SPREAD_FIXIDITY_SCALE } from "@shared/lib/mento-contracts";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { isMentoMarketClosed, resolveMentoFxMarketReopen } from "@shared/lib/reference-market-hours";
-import { STATUS_ALLOWED_FUTURE_SKEW_SEC } from "@shared/lib/status-thresholds";
 import type { PeggedAsset } from "../pegged-asset";
 import { CIRCUIT_SOURCE } from "../constants";
-import { fetchEvmBlockHeaderAtTag, fetchEvmBlockHeader, fetchEvmMulticall3Aggregate3AtBlock } from "../evm-rpc";
-import { throwIfAborted } from "../abort";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
 import { buildPriceValidationContext, getFreshReferencePriceForContext } from "../price-validation";
 import { protocolParProvider } from "./protocol-par";
 import { classifyPrimaryDepegTrust } from "../depeg-trust-policy";
-import { getPublicFallbackRpcUrls } from "../public-rpc-registry";
+import { fetchCanonicalPinnedEvmMulticall3State } from "./pinned-evm-runtime";
 import { resolveTrustedOverrideParent, selectOldestObservedClock, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider } from "./helpers";
 
 const BROKER = "0x777a8255ca72412f0d706dc03c9d1987306b4cad";
@@ -21,7 +18,6 @@ const RESERVE = "0x9380fa34fd9e4fd14c06305fd7b6199089ed4eb9";
 const ORACLE = "0xefb84935239dacdecf7c5ba76d8de40b077b7b33";
 const BREAKER = "0x303ed1df62fa067659b586ebee8de0ece824ab39";
 const UNIT = 10n ** 18n;
-const MAX_BLOCK_AGE_SEC = 5 * 60;
 const MENTO_REOPEN_PROBE_WINDOW_SEC = 20 * 60;
 const ROUTES: Record<string, { token: string; exchange: string; feed: string; depth: bigint }> = {
   "audm-mento": { token: "0x7175504c455076f15c04a2f90a8e352281f492f9", exchange: "0xd580d237231109e6a96d67d82450611c610a805a26660c90281bdc0cd04a95c7", feed: "0x646bd504c3864ea5b8a6b6d25743721f61864a07", depth: 1_000n * UNIT },
@@ -54,16 +50,6 @@ export async function fetchMentoBrokerPrice(id: string, context: LivePriceContex
   const parentAge = Math.floor(Date.now() / 1000) - parent.trustedParent.observedAt;
   const maxObservationAgeSec = getPricingSourceRegistryEntry("mento-broker")?.maxTrustedAgeSec;
   if (parentAge < 0 || maxObservationAgeSec == null || parentAge >= maxObservationAgeSec) return reject("parent-age");
-  // Leave room for the public fallback inside the candidate deadline.
-  const options = { signal, chainRpcs: context.chainRpcs, extraRpcUrls: getPublicFallbackRpcUrls("celo"), timeoutMs: 1_000, maxRetries: 0, rpcAffinity: {} };
-  throwIfAborted(signal);
-  const head = await fetchEvmBlockHeaderAtTag("celo", "latest", options);
-  throwIfAborted(signal);
-  const now = Math.floor(Date.now() / 1000);
-  if (!head) return reject("block-age-unavailable");
-  const block = head.number;
-  if (head.timestamp > now + STATUS_ALLOWED_FUTURE_SKEW_SEC) return reject("block-age-future");
-  if (now - head.timestamp >= MAX_BLOCK_AGE_SEC) return reject("block-age-stale");
   const call = (label: string, target: string, signature: string, args: readonly unknown[] = []) => ({ label, target,
     callData: encodeFunctionData({ abi: parseAbi([signature]) as ParseAbi<readonly string[]>, functionName: signature.match(/function (\w+)/)![1], args }) });
   const calls = [
@@ -92,18 +78,17 @@ export async function fetchMentoBrokerPrice(id: string, context: LivePriceContex
   }
   for (const [label, amount] of [["small", UNIT], ["depth", route.depth]] as const) calls.push(call(label, BROKER,
     "function getAmountOut(address,bytes32,address,address,uint256) view returns(uint256)", [MANAGER, route.exchange, route.token, USDM, amount]));
-  const rows = await fetchEvmMulticall3Aggregate3AtBlock("celo", calls, block, { ...options, stateBlockHash: head.hash });
-  throwIfAborted(signal);
-  if (!rows) return reject(`state-rpc-null:block-${block}`);
-  if (rows.length !== calls.length || rows.some((r, i) => r.label !== calls[i].label)) {
-    return reject(`state-batch-shape:block-${block}`);
-  }
-  const failedCall = rows.findIndex((r) => !r.success);
-  if (failedCall >= 0) return reject(`state-subcall-${calls[failedCall].label}:block-${block}`);
-  const closing = await fetchEvmBlockHeader("celo", block, options);
-  throwIfAborted(signal);
-  if (closing?.hash !== head.hash) return reject("canonical-check");
-  const values = new Map(rows.map((r) => [r.label, r.returnData]));
+  // Leave room for the public fallback inside the candidate deadline.
+  const pinned = await fetchCanonicalPinnedEvmMulticall3State({
+    chain: "celo",
+    context,
+    calls,
+    reject,
+    signal,
+    timeoutMs: 1_000,
+  });
+  if (!pinned) return null;
+  const { blockTs, values } = pinned;
   const raw = (label: string) => values.get(label)!;
   try {
     const uint = (label: string) => decodeAbiParameters(parseAbiParameters("uint256"), raw(label))[0];
@@ -123,7 +108,7 @@ export async function fetchMentoBrokerPrice(id: string, context: LivePriceContex
     if (pool.asset0.toLowerCase() !== USDM || pool.asset1.toLowerCase() !== route.token || pool.config.referenceRateFeedID.toLowerCase() !== route.feed ||
       pool.config.referenceRateResetFrequency !== 360n || pool.config.minimumReports < 1n || uint("oracleCount") < pool.config.minimumReports ||
       uint("mode") !== 0n || decodeAbiParameters(parseAbiParameters("bool,address"), raw("expired"))[0] ||
-      oracleTime > head.timestamp || head.timestamp - oracleTime >= 360) return reject("oracle-state");
+      oracleTime > blockTs || blockTs - oracleTime >= 360) return reject("oracle-state");
     const small = uint("small"), depth = uint("depth");
     if (small <= 0n || depth <= 0n || depth * UNIT * 100n < small * route.depth * 95n || depth * UNIT * 100n > small * route.depth * 105n) return reject("quote-depth");
     for (const [label, amounts] of [["input", [UNIT, route.depth]], ["output", [-small, -depth]]] as const) {
@@ -139,7 +124,7 @@ export async function fetchMentoBrokerPrice(id: string, context: LivePriceContex
       }
     }
     const { observedAt, observedAtMode } = selectOldestObservedClock([
-      { observedAt: head.timestamp, observedAtMode: "upstream" },
+      { observedAt: blockTs, observedAtMode: "upstream" },
       { observedAt: oracleTime, observedAtMode: "upstream" },
       parent.trustedParent,
     ]);

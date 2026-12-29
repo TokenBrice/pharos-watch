@@ -1,3 +1,5 @@
+import { computeAndStoreDepegResolverReview } from "../compute-depeg-resolver-review";
+import { writeDepegResolverAssessments } from "../../lib/depeg-resolver-assessment-store";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import {
   DDR_PREDICTION_POLICY_VERSION,
@@ -8,14 +10,9 @@ import type {
   DdrPredictionErratum,
   DdrRow,
 } from "@shared/types/depeg-resolver";
-import {
-  type DdrCanonicalIncident,
-  type DdrFirstPublicationMembership,
-  type DdrPublicationManifest,
-  type DdrSealedPublicPrediction,
-  type DdrSealInput,
-  type DdrV2StoreContracts,
-} from "../depeg-resolver-v2-contracts";
+import type { DdrResolverIncident } from "../../lib/depeg-resolver-incident-store";
+import type { DdrFirstPublication, DdrPublicationManifest, DdrSealedPublicPrediction } from "../../lib/depeg-resolver-publication-store";
+import type { DdrSealInput, DdrStoreOverrides } from "./storage-adapters";
 import type { DdrDiagnosticResponse, DdrEventDbRow } from "./types";
 import {
   DDR_LOCK_ACCOUNTING_START_AT,
@@ -32,12 +29,12 @@ import {
 import { formatDdrrFailure, publicationSnapshotToken } from "./utils";
 
 export async function loadSealedAndPublicationState(input: {
-  stores: DdrV2StoreContracts;
+  stores: DdrStoreOverrides;
   db: D1Database;
   incidentKeys: string[];
 }): Promise<{
   sealed: DdrSealedPublicPrediction[];
-  firstPublication: DdrFirstPublicationMembership[];
+  firstPublication: DdrFirstPublication[];
 }> {
   if (input.incidentKeys.length === 0) {
     return { sealed: [], firstPublication: [] };
@@ -54,7 +51,7 @@ export async function loadSealedAndPublicationState(input: {
 export async function sealEligibleLocks(input: IncidentWriteContext & {
   rows: DdrRow[];
   activeEventById: Map<number, DdrEventDbRow>;
-  incidentsByEventId: Map<number, DdrCanonicalIncident>;
+  incidentsByEventId: Map<number, DdrResolverIncident>;
   existingSealed: DdrSealedPublicPrediction[];
   /** Promoted events whose `depeg_pending_outcomes` clock could not be read this run. */
   confirmationTimingUnknownEventIds: ReadonlySet<number>;
@@ -165,11 +162,11 @@ export async function sealEligibleLocks(input: IncidentWriteContext & {
 }
 
 export async function loadErrataForSealedPredictions(input: {
-  stores: DdrV2StoreContracts;
+  stores: DdrStoreOverrides;
   db: D1Database;
   sealed: DdrSealedPublicPrediction[];
 }): Promise<{ errata: DdrPredictionErratum[]; error: string | null }> {
-  if (!input.stores.loadPredictionErrata || input.sealed.length === 0) return { errata: [], error: null };
+  if (input.sealed.length === 0) return { errata: [], error: null };
   try {
     const rows = await input.stores.loadPredictionErrata(input.db, {
       publicPredictionIds: input.sealed.map((sealed) => sealed.id),
@@ -186,9 +183,9 @@ export async function loadErrataForSealedPredictions(input: {
 
 export async function writePublicationBeforeCache(input: IncidentWriteContext & {
   snapshot: DdrDiagnosticResponse;
-  incidentsByEventId: Map<number, DdrCanonicalIncident>;
+  incidentsByEventId: Map<number, DdrResolverIncident>;
   sealed: DdrSealedPublicPrediction[];
-  firstPublication: DdrFirstPublicationMembership[];
+  firstPublication: DdrFirstPublication[];
   errata: DdrPredictionErratum[];
   ddrRunId: string;
   nowSec: number;
@@ -196,7 +193,7 @@ export async function writePublicationBeforeCache(input: IncidentWriteContext & 
   attempted: boolean;
   ok: boolean;
   manifest: DdrPublicationManifest | null;
-  firstPublication: DdrFirstPublicationMembership[];
+  firstPublication: DdrFirstPublication[];
   error: string | null;
 }> {
   throwIfAborted(input.signal);
@@ -205,7 +202,7 @@ export async function writePublicationBeforeCache(input: IncidentWriteContext & 
   const retryPendingSealed = input.sealed.filter((sealed) => !existingFirstPublication.has(sealed.id));
   const firstPublication = [
     ...input.firstPublication,
-    ...retryPendingSealed.map((sealed): DdrFirstPublicationMembership => ({
+    ...retryPendingSealed.map((sealed): DdrFirstPublication => ({
       publicPredictionId: sealed.id,
       incidentKey: sealed.incidentKey,
       snapshotToken,
@@ -316,4 +313,50 @@ export async function writePublicationBeforeCache(input: IncidentWriteContext & 
     }
     return { attempted: true, ok: false, manifest: null, firstPublication: input.firstPublication, error: formatDdrrFailure(error) };
   }
+}
+
+export interface DepegResolverReviewArtifacts {
+  assessmentWriteCount: number;
+  reviewRows: number;
+  reviewError: string | null;
+  reviewDegraded: boolean;
+  reviewDegradedReason: string | null;
+}
+
+export async function persistDepegResolverReviewArtifacts(
+  db: D1Database,
+  snapshot: DdrDiagnosticResponse,
+  storeContracts: DdrStoreOverrides,
+  signal?: AbortSignal,
+): Promise<DepegResolverReviewArtifacts> {
+  let assessmentWriteCount = 0;
+  let reviewRows = 0;
+  let reviewDegraded = false;
+  let reviewDegradedReason: string | null = null;
+
+  try {
+    assessmentWriteCount = await writeDepegResolverAssessments(db, snapshot);
+    const reviewResult = await computeAndStoreDepegResolverReview(db, signal, { storeContracts });
+    reviewRows = reviewResult.reviewedEventCount;
+    if (typeof reviewResult.degraded !== "boolean") {
+      throw new Error("ddrr-review-metadata-unavailable");
+    }
+    reviewDegraded = reviewResult.degraded;
+    reviewDegradedReason = reviewDegraded
+      ? typeof reviewResult.degradedReason === "string" && reviewResult.degradedReason.trim()
+        ? reviewResult.degradedReason
+        : "ddrr-review-degraded"
+      : null;
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return {
+      assessmentWriteCount,
+      reviewRows,
+      reviewError: formatDdrrFailure(error),
+      reviewDegraded,
+      reviewDegradedReason,
+    };
+  }
+
+  return { assessmentWriteCount, reviewRows, reviewError: null, reviewDegraded, reviewDegradedReason };
 }

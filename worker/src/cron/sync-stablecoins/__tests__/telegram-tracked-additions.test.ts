@@ -7,7 +7,7 @@ import { getCache } from "../../../lib/db-cache";
 import { prepareTelegramDigestAppendices } from "../../../telegram/digest/digest-appendices";
 import { validateAndWriteStablecoinsCache } from "../cache-publication";
 import { buildFallbackAssetsFromCoinGecko } from "../fallback-intake";
-import { loadPreviousStablecoinsById, restoreMissingTrackedAssets } from "../shared";
+import { loadPreviousStablecoinsById, restoreMissingTrackedAssets } from "../supply-restore";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { makePeggedAsset } from "./_fixtures";
 

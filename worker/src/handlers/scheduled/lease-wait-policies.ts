@@ -1,5 +1,5 @@
 import type { CronScheduleKey } from "@shared/lib/cron-jobs";
-import { resolveLiveReserveSyncBudgetConfig } from "../../cron/sync-live-reserves-config";
+import { resolveLiveReserveSyncBudgetConfig } from "../../lib/live-reserves/sync-budget-config";
 import type { CronLeaseOptions } from "../../lib/cron-lease-primitives";
 import type { CronProgressReporter } from "../../lib/cron-logger";
 import type { SlotDeadline } from "../../lib/cron-timeouts";

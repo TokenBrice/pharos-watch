@@ -19,7 +19,7 @@ import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { isKinesisWrapperSupplyId } from "@shared/lib/onchain-supply-probe";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
 import { buildSupplyObservationProvenance, parseSupplyObservationProvenance } from "@shared/lib/supply-provenance";
-import { isDailyStockObservation, SUPPLY_SNAPSHOT_MAX_AGE_SEC } from "../lib/dews/native-quantity";
+import { isDailyStockObservation, SUPPLY_SNAPSHOT_MAX_AGE_SEC } from "../lib/supply-history/native-quantity";
 import { CACHE_FRESHNESS_LANES } from "@shared/lib/api-freshness";
 import { formatIsoDate } from "@shared/lib/format";
 import { recordCronFailure, type CronResult } from "../lib/cron-logger";

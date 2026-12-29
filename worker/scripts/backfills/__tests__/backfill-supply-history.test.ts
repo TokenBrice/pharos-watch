@@ -1,5 +1,5 @@
 import * as perimeters from "@shared/lib/supply-perimeter-changes";
-import { readNativeSupplyCheckpoint, type NativeSupplyHistoryRow } from "../../../src/lib/dews/native-quantity";
+import { readNativeSupplyCheckpoint, type NativeSupplyHistoryRow } from "../../../src/lib/supply-history/native-quantity";
 import { readJsonResponse as readJson } from "../../../src/test-helpers/__shared/auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 as baseMockD1, type MockD1Database } from "@shared/test-utils/mock-d1";

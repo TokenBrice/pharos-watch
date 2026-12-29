@@ -1,4 +1,4 @@
-import { mapWithConcurrency } from "../../lib/concurrency";
+import { mapWithConcurrency } from "../../../lib/concurrency";
 import { keccak256, toFunctionSelector } from "viem/utils";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
@@ -28,12 +28,12 @@ import {
   type EvmBlockHeader,
   type EvmMulticall3Call,
   type EvmRpcOptions,
-} from "../../lib/evm-rpc";
-import { encodeBalanceOfCallData, encodeUint256 } from "../../lib/evm-selectors";
-import { decodeAbiWordAt, decodeStrictAddressWord, decodeUint256Word } from "../../lib/evm-abi-codec";
-import { runAdapterIo } from "../../lib/reserve-observation/concurrency";
-import type { AdapterContext } from "./types";
-import { getCachedRequest } from "./request";
+} from "../../../lib/evm-rpc";
+import { encodeBalanceOfCallData, encodeUint256 } from "../../../lib/evm-selectors";
+import { decodeAbiWordAt, decodeStrictAddressWord, decodeUint256Word } from "../../../lib/evm-abi-codec";
+import { runAdapterIo } from "../../../lib/reserve-observation/concurrency";
+import type { AdapterContext } from "../types";
+import { getCachedRequest } from "../request";
 
 const ZERO = "0x0000000000000000000000000000000000000000";
 const WAD = 10n ** 18n;

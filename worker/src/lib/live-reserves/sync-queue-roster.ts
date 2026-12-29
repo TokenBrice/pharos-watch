@@ -69,3 +69,35 @@ export const LIVE_RESERVE_QUEUE_HASH = fnv1aHash(JSON.stringify(
     breakerScope: coin.liveReservesConfig?.breakerScope ?? null,
   })),
 ));
+
+export function selectConfiguredCoinRunQueue(
+  configuredCoins: readonly ConfiguredCoin[],
+  nextStablecoinId: string | null,
+): ConfiguredCoin[] {
+  if (!nextStablecoinId) return [...configuredCoins];
+
+  const cursorIndex = configuredCoins.findIndex((coin) => coin.id === nextStablecoinId);
+  if (cursorIndex < 0) return [...configuredCoins];
+
+  return configuredCoins.slice(cursorIndex);
+}
+
+/** Config refresh repairs proven prior bindings only; new bindings use the regular producer. */
+export function selectConfigRecoveryTargets(
+  previous: ReadonlyMap<string, string | null>,
+  current: ReadonlyMap<string, string>,
+  hasRegisteredFetcher: (stablecoinId: string) => boolean,
+): { targets: string[]; missingFetcherIds: string[] } {
+  const targets: string[] = [];
+  const missingFetcherIds: string[] = [];
+  for (const [id, fingerprint] of current) {
+    const retained = previous.get(id);
+    if (retained == null || retained === fingerprint) continue;
+    if (!hasRegisteredFetcher(id)) {
+      missingFetcherIds.push(id);
+      continue;
+    }
+    targets.push(id);
+  }
+  return { targets, missingFetcherIds };
+}

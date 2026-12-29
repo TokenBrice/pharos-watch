@@ -23,7 +23,13 @@ interface EnrichmentPassResult {
   diagnostics?: PricingProviderAttemptDiagnostic[];
 }
 
-interface EnrichmentPassContext {
+export interface EnrichmentPassCoveredIds {
+  contracts?: ReadonlySet<string>;
+  jupiter?: ReadonlySet<string>;
+  dexScreener?: ReadonlySet<string>;
+}
+
+export interface EnrichmentPassContext {
   assets: PeggedAsset[];
   cmcApiKey?: string;
   coingeckoApiKey?: string | null;
@@ -34,6 +40,7 @@ interface EnrichmentPassContext {
   previousMissingGenerationsById?: ReadonlyMap<string, number>;
   originalMissingPriceIds?: ReadonlySet<string>;
   chainRpcs?: Map<string, ChainRpcConfig>;
+  coveredIds?: EnrichmentPassCoveredIds;
   onProgress?: EnrichmentPassProgressReporter;
   onDexScreenerTargets?: (outcomes: readonly DexScreenerTargetOutcome[]) => void;
 }
@@ -70,12 +77,26 @@ function singleCountPassResult(
   };
 }
 
+function selectUncoveredMissingAssets(
+  assets: PeggedAsset[],
+  coveredIds: EnrichmentPassCoveredIds | undefined,
+  passCovered: ReadonlySet<string> | undefined,
+): PeggedAsset[] {
+  if (!coveredIds) return assets;
+  return assets.filter((asset) => hasMissingPrice(asset) && !passCovered?.has(asset.id));
+}
+
 const FALLBACK_PRICE_PASSES: readonly EnrichmentPassDefinition[] = [
   {
     key: "pass1",
     label: "DefiLlama contracts",
-    run: async ({ assets, fxRates, db, signal }) => {
-      const result = await runDlContractPasses(assets, fxRates, signal, db);
+    failureLabel: "dl-contracts",
+    run: async ({ assets, fxRates, db, signal, coveredIds }) => {
+      const targetAssets = selectUncoveredMissingAssets(assets, coveredIds, coveredIds?.contracts);
+      if (coveredIds && targetAssets.length === 0) {
+        return { counts: { pass1: 0, pass1b: 0 } };
+      }
+      const result = await runDlContractPasses(targetAssets, fxRates, signal, db);
       return {
         counts: {
           pass1: result.pass1,
@@ -97,15 +118,24 @@ const FALLBACK_PRICE_PASSES: readonly EnrichmentPassDefinition[] = [
     key: "passJupiter",
     label: "Jupiter",
     failureLabel: "jupiter",
-    run: async ({ assets, fxRates, db, signal, jupiterApiKey, chainRpcs }) =>
-      singleCountPassResult("passJupiter", await runJupiterPass(assets, fxRates, db, signal, jupiterApiKey, chainRpcs)),
+    run: async ({ assets, fxRates, db, signal, jupiterApiKey, chainRpcs, coveredIds }) => {
+      const targetAssets = selectUncoveredMissingAssets(assets, coveredIds, coveredIds?.jupiter);
+      if (coveredIds && targetAssets.length === 0) {
+        return { counts: { passJupiter: 0 } };
+      }
+      return singleCountPassResult("passJupiter", await runJupiterPass(targetAssets, fxRates, db, signal, jupiterApiKey, chainRpcs));
+    },
   },
   {
     key: "passDex",
     label: "DexScreener",
     failureLabel: "dexscreener",
-    run: async ({ assets, fxRates, db, signal, previousMissingGenerationsById, originalMissingPriceIds, onDexScreenerTargets }) => {
-      const result = await runDexScreenerPass(assets, fxRates, db, signal, previousMissingGenerationsById, undefined, originalMissingPriceIds);
+    run: async ({ assets, fxRates, db, signal, previousMissingGenerationsById, originalMissingPriceIds, coveredIds, onDexScreenerTargets }) => {
+      const targetAssets = selectUncoveredMissingAssets(assets, coveredIds, coveredIds?.dexScreener);
+      if (coveredIds && targetAssets.length === 0) {
+        return { counts: { passDex: 0 } };
+      }
+      const result = await runDexScreenerPass(targetAssets, fxRates, db, signal, previousMissingGenerationsById, undefined, originalMissingPriceIds);
       onDexScreenerTargets?.(result.targetOutcomes ?? []);
       return singleCountPassResult("passDex", result);
     },

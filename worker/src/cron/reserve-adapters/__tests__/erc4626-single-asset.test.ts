@@ -17,12 +17,12 @@ import {
   runAdapter,
 } from "./reserve-adapter.test-support";
 import { morphoRateLimitCacheKey, persistMorphoRateLimitBackoff } from "../../../lib/morpho-rate-limit";
-import type { RedemptionCapacityTelemetry } from "../erc4626-capacity-observation";
+import type { RedemptionCapacityTelemetry } from "../erc4626/capacity-observation";
 import { DEPLOYED_EXPOSURE_MAX_AGE_SEC } from "../erc4626-single-asset";
-import { rpowRay } from "../erc4626-capacity-stusds";
+import { rpowRay } from "../erc4626/capacity-stusds";
 import {
   finalizeErc4626RedemptionCapacity, projectErc4626RedemptionMetadata, projectErc4626RedemptionTelemetry,
-} from "../erc4626-redemption-capacity";
+} from "../erc4626/redemption-capacity";
 import {
   admission,
   asUnderlyingFixture,

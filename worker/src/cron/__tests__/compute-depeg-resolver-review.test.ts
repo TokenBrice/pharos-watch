@@ -8,7 +8,7 @@ import { DdrrResponseSchema } from "@shared/types/depeg-resolver-review";
 import { matchCacheLookup, matchRows, mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { buildDepegResolverReviewSnapshot, computeAndStoreDepegResolverReview } from "../compute-depeg-resolver-review";
 import { buildEmptyDdrrSummary } from "../../lib/depeg-resolver-review-response";
-import type { DdrV2StoreContracts } from "../compute-depeg-resolver";
+import type { DdrStoreOverrides } from "../compute-depeg-resolver";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import { coverageRowForIncident } from "../depeg-resolver-review/coverage-rows";
 import { makeDdrSealedPublicPrediction, type DdrSealedPredictionOverrides } from "./depeg-public-projection.test-support";
@@ -31,9 +31,10 @@ const reviewHorizons = () => [{
   probabilityInterval: { lower: 0.5, upper: 0.6 }, rawAtRisk: 20, uniqueCoins: 12, intervalClosures: 11, intervalNonClosures: 9,
 }];
 
-function durableStores(overrides: Partial<DdrV2StoreContracts> = {}): DdrV2StoreContracts {
+function durableStores(overrides: Partial<DdrStoreOverrides> = {}): DdrStoreOverrides {
   return {
     ensureCanonicalIncidents: vi.fn(async () => []),
+    closeRecoveredPreLockIncidents: vi.fn(async () => 0),
     recordLockDeferral: vi.fn(async () => undefined),
     sealPublicPrediction: vi.fn(async () => { throw new Error("not used"); }),
     sealPublicNoCall: vi.fn(async () => { throw new Error("not used"); }),
@@ -70,8 +71,8 @@ function makeReviewIncident(overrides: Record<string, unknown> = {}) {
   };
 }
 
-type ReviewSealedPrediction = Awaited<ReturnType<DdrV2StoreContracts["loadSealedPublicPredictions"]>>[number];
-type ReviewFirstPublication = Awaited<ReturnType<DdrV2StoreContracts["loadFirstPublicationMembership"]>>[number];
+type ReviewSealedPrediction = Awaited<ReturnType<DdrStoreOverrides["loadSealedPublicPredictions"]>>[number];
+type ReviewFirstPublication = Awaited<ReturnType<DdrStoreOverrides["loadFirstPublicationMembership"]>>[number];
 
 function sealedPrediction(overrides: DdrSealedPredictionOverrides = {}): ReviewSealedPrediction {
   const { sealedPayload: payloadOverrides, ...recordOverrides } = overrides;
@@ -138,7 +139,7 @@ function chunkAbortDb(input: {
   };
 }
 
-type ReviewIncident = Awaited<ReturnType<DdrV2StoreContracts["loadCanonicalIncidents"]>>[number];
+type ReviewIncident = Awaited<ReturnType<DdrStoreOverrides["loadCanonicalIncidents"]>>[number];
 const storesFor = (incidents: ReviewIncident[]) => durableStores({ loadCanonicalIncidents: vi.fn(async () => incidents) });
 // A single published prediction belongs to the first (canonical) incident.
 function publishedStores(
@@ -159,10 +160,10 @@ function publishedStores(
 
 const storesWithIncident = (incident: ReviewIncident) => storesFor([incident]);
 /** Review snapshot at `at` with only durable store contracts (no signal, no v2 builder). */
-const review = (db: Parameters<typeof buildDepegResolverReviewSnapshot>[0], at: number, stores: DdrV2StoreContracts) =>
+const review = (db: Parameters<typeof buildDepegResolverReviewSnapshot>[0], at: number, stores: DdrStoreOverrides) =>
   buildDepegResolverReviewSnapshot(db, at, undefined, { storeContracts: stores });
 const incidentFor = (key: string, eventId: number) => makeReviewIncident({ incidentKey: `ddr2:${key}`, eventId });
-const reviewAfterHour = (db: Parameters<typeof review>[0], stores: DdrV2StoreContracts) =>
+const reviewAfterHour = (db: Parameters<typeof review>[0], stores: DdrStoreOverrides) =>
   review(db, ELIGIBLE_AT + 3600, stores);
 
 function expectFrozenBeforeLock(

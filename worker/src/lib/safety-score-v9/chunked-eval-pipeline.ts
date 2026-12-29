@@ -26,6 +26,7 @@ import { admitV9Capture } from "./input-admission";
 import { SAFETY_SCORE_V9_PEG_PROVENANCE_SEED_CACHE_KEY } from "./peg-provenance";
 import { throwIfAborted } from "../abort";
 import { executeAtomicBatch } from "../db";
+import { buildInClause } from "../d1-primitives";
 import { getCaches } from "../db-cache";
 import { boundedWindowWait, runWithOverloadRetry } from "../d1-overload-retry";
 import { runVerifiedCas } from "../fenced-atomic-publish";
@@ -80,7 +81,6 @@ import {
 } from "./publication-assessment";
 import { SafetyScoreV9AcceptedBaselineProjectionError } from "./publication-failure";
 import { SAFETY_SCORE_V9_CACHE_KEYS } from "./publication-health";
-import { journalSafetyScorePublication } from "./publication-journal";
 import { retryPendingSafetyScoreV9PublicMaterialization } from "./publication-materialization";
 import { loadSafetyScoreV9PublicationStoredRow } from "./publication-chunks";
 import {
@@ -91,24 +91,15 @@ import {
   assessV9PublicationWithFallback,
   buildReplayCaptureBestEffort,
   extractReplayCaptureInput,
-  heldPublicationHealth,
+  settleSafetyScoreV9Candidate,
   loadReviewedLaneCertificatesForClock,
   logPublicationGenerationDeltas,
   observationCoverageFloors,
   summarizeBridgeJoinDiagnostics,
   summarizeCoverageFloors,
-  persistAlertEnvelopeBestEffort,
-  publicationAttempt,
 } from "./publication-lifecycle-helpers";
 import type { SafetyScoreV9ReplayCaptureInput } from "./publication-replay-capture";
-import { persistSafetyScoreV9Publication } from "./publication-store";
 import type { SafetyScoreV9TransferMaterialityGeneration } from "./transfer-materiality";
-
-const RUN_CONTEXT_HEADER_INDEX = 0;
-const RUN_CONTEXT_PINNED_INPUT_INDEX = 1;
-const RUN_CONTEXT_COMMIT_INDEX = 2;
-const RUN_CONTEXT_DOC_GAPS_INDEX = 3;
-const RUN_CONTEXT_REPLAY_INDEX = 4;
 
 export interface V9EvalRunContextHeader {
   schemaVersion: 1;
@@ -348,6 +339,28 @@ const parseReplayInputBlob = (v: unknown) => parseStagedEvalBlob<V9EvalReplayInp
     strings: ["fixedInputCacheValue"],
   },
 );
+
+function contextSlot<T>(index: number, epoch: "immutable" | "current", parse: (value: unknown) => T) {
+  function key(currentEpoch: number) {
+    return { chunkKind: "run_context" as const, chunkIndex: index, quarantineEpoch: epoch === "immutable" ? 0 : currentEpoch };
+  }
+  return {
+    index, epoch, key, label: `run_context[${index}]`,
+    read(db: D1Database, run: V9EvalRunRow, signal?: AbortSignal) {
+      return readV9EvalChunk(db, { runId: run.run_id, ...key(run.quarantine_epoch) }, signal, parse);
+    },
+  };
+}
+
+const contextSlots = {
+  header: contextSlot(0, "current", parseRunContextHeader),
+  pinned: contextSlot(1, "immutable", parsePinnedInputBlob),
+  commit: contextSlot(2, "current", parseCommitContextBlob),
+  docGaps: contextSlot(3, "current", parseCumulativeDocGapsBlob),
+  replay: contextSlot(4, "immutable", parseReplayInputBlob),
+};
+const immutableSlots = Object.values(contextSlots).filter((slot) => slot.epoch === "immutable");
+
 const parseUpstreamStatePayload = (expectedChunkIndex: number) => (v: unknown) => {
   const parsed = parseStagedEvalBlob<V9EvalUpstreamStatePayload>(
     v, `upstream_state[${expectedChunkIndex}]`, { chunkIndex: expectedChunkIndex, arrays: ["upstreams"] },
@@ -532,9 +545,7 @@ async function persistEpochStagingChunks(
     db,
     {
       runId: input.runId,
-      chunkKind: "run_context",
-      chunkIndex: RUN_CONTEXT_HEADER_INDEX,
-      quarantineEpoch: input.quarantineEpoch,
+      ...contextSlots.header.key(input.quarantineEpoch),
       value: input.header,
       createdAt: input.nowSec,
       fence: input.fence,
@@ -548,9 +559,7 @@ async function persistEpochStagingChunks(
     db,
     {
       runId: input.runId,
-      chunkKind: "run_context",
-      chunkIndex: RUN_CONTEXT_COMMIT_INDEX,
-      quarantineEpoch: input.quarantineEpoch,
+      ...contextSlots.commit.key(input.quarantineEpoch),
       value: input.commitContext,
       createdAt: input.nowSec,
       fence: input.fence,
@@ -715,9 +724,7 @@ export async function seedChunkedV9Evaluation(
       input.db,
       {
         runId,
-        chunkKind: "run_context",
-        chunkIndex: RUN_CONTEXT_PINNED_INPUT_INDEX,
-        quarantineEpoch: 0,
+        ...contextSlots.pinned.key(0),
         value: {
           schemaVersion: 1,
           fixedInput: normalizedInput,
@@ -734,9 +741,7 @@ export async function seedChunkedV9Evaluation(
         input.db,
         {
           runId,
-          chunkKind: "run_context",
-          chunkIndex: RUN_CONTEXT_REPLAY_INDEX,
-          quarantineEpoch: 0,
+          ...contextSlots.replay.key(0),
           value: {
             schemaVersion: 1,
             replayInput: extractReplayCaptureInput(normalizedInput),
@@ -987,17 +992,16 @@ async function escalateQuarantineEpoch(input: {
   };
   const contextWrite = {
     runId: input.run.run_id,
-    chunkKind: "run_context" as const,
-    quarantineEpoch: nextEpoch,
     createdAt: nowSec,
     fence: epochFence,
   };
   // Pruning, replacement and epoch advancement must commit together for retries.
+  const immutableSlotIn = buildInClause(immutableSlots.map((slot) => slot.index));
   const statements = [
     input.db.prepare(
       `DELETE FROM v9_eval_chunks
         WHERE run_id = ?
-          AND NOT (chunk_kind = 'run_context' AND chunk_index IN (?, ?))
+          AND NOT (chunk_kind = 'run_context' AND chunk_index IN (${immutableSlotIn.sql}))
           AND EXISTS (
             SELECT 1 FROM v9_eval_runs
              WHERE run_id = ?
@@ -1010,8 +1014,7 @@ async function escalateQuarantineEpoch(input: {
           )`,
     ).bind(
       input.run.run_id,
-      RUN_CONTEXT_PINNED_INPUT_INDEX,
-      RUN_CONTEXT_REPLAY_INDEX,
+      ...immutableSlotIn.binds,
       input.run.run_id,
       input.run.execution_generation,
       input.run.quarantine_epoch,
@@ -1020,10 +1023,10 @@ async function escalateQuarantineEpoch(input: {
       input.run.next_chunk_index,
     ),
     ...buildWriteV9EvalChunkStatements(input.db, {
-      ...contextWrite, chunkIndex: RUN_CONTEXT_HEADER_INDEX, value: artifacts.header,
+      ...contextWrite, ...contextSlots.header.key(nextEpoch), value: artifacts.header,
     }).statements,
     ...buildWriteV9EvalChunkStatements(input.db, {
-      ...contextWrite, chunkIndex: RUN_CONTEXT_COMMIT_INDEX, value: artifacts.commitContext,
+      ...contextWrite, ...contextSlots.commit.key(nextEpoch), value: artifacts.commitContext,
     }).statements,
     input.db.prepare(
       `UPDATE v9_eval_runs
@@ -1255,33 +1258,13 @@ export async function runChunkedV9EvalStep(
     throw new Error(`V9 eval run ${run.run_id} is not ready for eval chunk ${chunkIndex}`);
   }
 
-  const header = await readV9EvalChunk<V9EvalRunContextHeader>(
-    db,
-    {
-      runId: run.run_id,
-      chunkKind: "run_context",
-      chunkIndex: RUN_CONTEXT_HEADER_INDEX,
-      quarantineEpoch: run.quarantine_epoch,
-    },
-    options.signal,
-    parseRunContextHeader,
-  );
-  if (!header) return failRunOnMissingBlob(db, run, "eval", "run_context[0]", options);
+  const header = await contextSlots.header.read(db, run, options.signal);
+  if (!header) return failRunOnMissingBlob(db, run, "eval", contextSlots.header.label, options);
 
-  const pinned = await readV9EvalChunk<V9EvalPinnedInputBlob>(
-    db,
-    { runId: run.run_id, chunkKind: "run_context", chunkIndex: RUN_CONTEXT_PINNED_INPUT_INDEX, quarantineEpoch: 0 },
-    options.signal,
-    parsePinnedInputBlob,
-  );
-  if (!pinned) return failRunOnMissingBlob(db, run, "eval", "run_context[1]", options);
-  const commitContext = await readV9EvalChunk<V9EvalCommitContextBlob>(
-    db,
-    { runId: run.run_id, chunkKind: "run_context", chunkIndex: RUN_CONTEXT_COMMIT_INDEX, quarantineEpoch: run.quarantine_epoch },
-    options.signal,
-    parseCommitContextBlob,
-  );
-  if (!commitContext) return failRunOnMissingBlob(db, run, "eval", "run_context[2]", options);
+  const pinned = await contextSlots.pinned.read(db, run, options.signal);
+  if (!pinned) return failRunOnMissingBlob(db, run, "eval", contextSlots.pinned.label, options);
+  const commitContext = await contextSlots.commit.read(db, run, options.signal);
+  if (!commitContext) return failRunOnMissingBlob(db, run, "eval", contextSlots.commit.label, options);
 
   const denied = await recheckV9RunCapture(db, run, header, commitContext, options, pinned.fixedInput);
   if (denied) return denied;
@@ -1308,19 +1291,9 @@ export async function runChunkedV9EvalStep(
   // O(1) read of cumulative doc-gap entries instead of re-inflating every prior chunk_summary.
   let priorDocumentationGapEntries: Array<[string, V9DocumentationClassification]> = [];
   if (chunkIndex > 0) {
-    const cumulativeDocGaps = await readV9EvalChunk<V9EvalCumulativeDocGapsBlob>(
-      db,
-      {
-        runId: run.run_id,
-        chunkKind: "run_context",
-        chunkIndex: RUN_CONTEXT_DOC_GAPS_INDEX,
-        quarantineEpoch: run.quarantine_epoch,
-      },
-      options.signal,
-      parseCumulativeDocGapsBlob,
-    );
+    const cumulativeDocGaps = await contextSlots.docGaps.read(db, run, options.signal);
     if (!cumulativeDocGaps || cumulativeDocGaps.completedThroughChunkIndex !== chunkIndex - 1) {
-      return failRunOnMissingBlob(db, run, "eval", "run_context[3]", options);
+      return failRunOnMissingBlob(db, run, "eval", contextSlots.docGaps.label, options);
     }
     priorDocumentationGapEntries = cumulativeDocGaps.entries;
   }
@@ -1421,9 +1394,7 @@ export async function runChunkedV9EvalStep(
     ...(nextStage === "evaluating"
       ? buildWriteV9EvalChunkStatements(db, {
           runId: run.run_id,
-          chunkKind: "run_context",
-          chunkIndex: RUN_CONTEXT_DOC_GAPS_INDEX,
-          quarantineEpoch: run.quarantine_epoch,
+          ...contextSlots.docGaps.key(run.quarantine_epoch),
           value: {
             schemaVersion: 1,
             completedThroughChunkIndex: chunkIndex,
@@ -1664,42 +1635,17 @@ async function commitV9Evaluation(
     throw new Error(`V9 eval run ${run.run_id} is in stage ${run.stage}, not committing`);
   }
 
-  const header = await readV9EvalChunk<V9EvalRunContextHeader>(
-    db,
-    {
-      runId: run.run_id,
-      chunkKind: "run_context",
-      chunkIndex: RUN_CONTEXT_HEADER_INDEX,
-      quarantineEpoch: run.quarantine_epoch,
-    },
-    options.signal,
-    parseRunContextHeader,
-  );
-  if (!header) return failRunOnMissingBlob(db, run, "commit", "run_context[0]", options);
+  const header = await contextSlots.header.read(db, run, options.signal);
+  if (!header) return failRunOnMissingBlob(db, run, "commit", contextSlots.header.label, options);
 
-  const commitContext = await readV9EvalChunk<V9EvalCommitContextBlob>(
-    db,
-    {
-      runId: run.run_id,
-      chunkKind: "run_context",
-      chunkIndex: RUN_CONTEXT_COMMIT_INDEX,
-      quarantineEpoch: run.quarantine_epoch,
-    },
-    options.signal,
-    parseCommitContextBlob,
-  );
-  if (!commitContext) return failRunOnMissingBlob(db, run, "commit", "run_context[2]", options);
+  const commitContext = await contextSlots.commit.read(db, run, options.signal);
+  if (!commitContext) return failRunOnMissingBlob(db, run, "commit", contextSlots.commit.label, options);
 
   const prepared = await prepareV9Commit(db, run, header, commitContext, options);
   if (prepared.result) return prepared.result;
   if (prepared.newFailures) {
-    const pinned = await readV9EvalChunk<V9EvalPinnedInputBlob>(
-      db,
-      { runId: run.run_id, chunkKind: "run_context", chunkIndex: RUN_CONTEXT_PINNED_INPUT_INDEX, quarantineEpoch: 0 },
-      options.signal,
-      parsePinnedInputBlob,
-    );
-    if (!pinned) return failRunOnMissingBlob(db, run, "commit", "run_context[1]", options);
+    const pinned = await contextSlots.pinned.read(db, run, options.signal);
+    if (!pinned) return failRunOnMissingBlob(db, run, "commit", contextSlots.pinned.label, options);
     const escalated = await escalateQuarantineEpoch({
       db,
       run,
@@ -1768,52 +1714,21 @@ async function commitV9Evaluation(
   // Deterministic per-run attemptId prevents double-journaling after a crash-after-persist retry.
   const attemptedAtSec = Math.max(header.clockSec, run.created_at);
   const attemptId = `safety-score-v9-publication:${run.run_id}`;
-  const journalFixedInputSummary = {
-    sourceGeneration: commitContext.sourceGeneration,
-    baseInputGenerationId: commitContext.baseInputGenerationId,
-    dexGenerationId: commitContext.dexGenerationId,
-    redemptionGenerationId: commitContext.redemptionGenerationId,
-    registryFingerprint: commitContext.registryFingerprint,
-    inputFreshness: commitContext.inputFreshness,
+  const settlement = {
+    db, publication, fixedInput: commitContext, attemptId, attemptedAtSec, clockSec: header.clockSec,
+    quarantines: header.quarantines, affectedAssetIds: assessment.affectedAssetIds,
+    transferMaterialityGenerationId: commitContext.transferMaterialityGeneration?.generationId ?? null,
+    signal: options.signal, queueFence: { run, deadlineMs: options.deadlineMs },
   };
 
   if (assessment.decision === "hold") {
     diagnostics.captureArchive = { status: "skipped", reason: "publication-held" };
     await requireRunOwnership(db, run, "committing", runningWorkerVersion, nowSec, "before persisting held commit", options.signal);
-    const alreadyHeld =
-      liveHealth?.status === "held" &&
-      liveHealth.attemptedAtSec === header.clockSec;
-    if (!alreadyHeld) {
-      await persistSafetyScoreV9Publication(db, {
-        queueFence: { run, deadlineMs: options.deadlineMs },
-        publicationHealth: heldPublicationHealth({
-          attemptedAtSec: header.clockSec,
-          reasons: assessment.reasons,
-          acceptedPublication: liveBaseline,
-          previousHealth: liveHealth ?? commitContext.previousHealth,
-        }),
-        publicationAttempt: publicationAttempt({
-          attemptedAtSec: header.clockSec,
-          outcome: "held",
-          publicationGenerationId: null,
-          quarantines: header.quarantines,
-          affectedAssetIds: assessment.affectedAssetIds,
-        }),
-        publicationClockSec: header.clockSec,
-        signal: options.signal,
-      });
-    }
-    await journalSafetyScorePublication({
-      db,
-      publication,
-      fixedInput: journalFixedInputSummary,
-      attemptId,
-      attemptedAtSec,
-      outcome: "held",
-      holdReasons: assessment.reasons,
-      transferMaterialityGenerationId: commitContext.transferMaterialityGeneration?.generationId ?? null,
-      signal: options.signal,
-    }).catch(() => undefined);
+    await settleSafetyScoreV9Candidate({
+      ...settlement, outcome: "held", reasons: assessment.reasons, acceptedPublication: liveBaseline,
+      previousHealth: liveHealth ?? commitContext.previousHealth,
+      alreadyHeld: liveHealth?.status === "held" && liveHealth.attemptedAtSec === header.clockSec,
+    });
 
     await completeRunOrThrow(db, run, null, null, nowSec, "completing held commit", options);
     return {
@@ -1837,21 +1752,11 @@ async function commitV9Evaluation(
   let persistedPayloadSha256: string | null = null;
   let shouldDeferMaterialization = header.deferPublicMaterialization;
 
+  let replayCaptureValue: string | undefined;
+  let fixedInputCacheValue: string | undefined;
   if (!alreadyCommitted) {
-    let replayCaptureValue: string | undefined;
-    let fixedInputCacheValue: string | undefined;
     if (header.hasFixedInputCacheValue) {
-      const replayBlob = await readV9EvalChunk<V9EvalReplayInputBlob>(
-        db,
-        {
-          runId: run.run_id,
-          chunkKind: "run_context",
-          chunkIndex: RUN_CONTEXT_REPLAY_INDEX,
-          quarantineEpoch: 0,
-        },
-        options.signal,
-        parseReplayInputBlob,
-      );
+      const replayBlob = await contextSlots.replay.read(db, run, options.signal);
       if (replayBlob) {
         fixedInputCacheValue = replayBlob.fixedInputCacheValue;
         replayCaptureValue = await buildReplayCaptureBestEffort({
@@ -1872,61 +1777,11 @@ async function commitV9Evaluation(
           event: "safety_score_v9_replay_capture_retention_failed",
           job: "compute-safety-score-v9",
           message: "Accepted replay input is missing during chunked commit",
-          metadata: { reason: "missing-staging-blob:run_context[4]" },
+          metadata: { reason: `missing-staging-blob:${contextSlots.replay.label}` },
         });
       }
     }
 
-    const persisted = await persistSafetyScoreV9Publication(db, {
-      queueFence: { run, deadlineMs: options.deadlineMs },
-      publication,
-      buildAcceptedProjections: (accepted) =>
-        buildSafetyScoreV9AcceptedProjections(
-          accepted,
-          measuredExitExpiryWitnessesByAssetId,
-          verifiedEmptyExitBaselineOptions,
-          lenderCollateralBackingScoresByAssetId,
-        ),
-      publicationReplayCaptureValue: replayCaptureValue,
-      publicationReplayBaseValue: replayCaptureValue === undefined ? undefined : fixedInputCacheValue,
-      publicationHealth: {
-        schemaVersion: 2,
-        status: "current",
-        acceptedPublicationGenerationId: publication.publicationGenerationId,
-        acceptedAtSec: header.clockSec,
-        attemptedAtSec: header.clockSec,
-        heldSinceSec: null,
-        reasons: [],
-      },
-      publicationAttempt: publicationAttempt({
-        attemptedAtSec: header.clockSec,
-        outcome: partial ? "published-partial" : "published-clean",
-        publicationGenerationId: publication.publicationGenerationId,
-        quarantines: header.quarantines,
-        affectedAssetIds: assessment.affectedAssetIds,
-      }),
-      publicationClockSec: header.clockSec,
-      ...(options.evaluatorCommitSha === undefined ? {} : { evaluatorCommitSha: options.evaluatorCommitSha }),
-      signal: options.signal,
-      deferPublicMaterialization: header.deferPublicMaterialization,
-    });
-
-    if (options.captureArchiveBucket && persisted.captureArchiveCacheRows) {
-      archive.input = {
-        db,
-        bucket: options.captureArchiveBucket,
-        publication: {
-          publicationGenerationId: publication.publicationGenerationId, publishedAtSec: publication.publishedAtSec,
-          policyVersion: publication.policyVersion, policy: publication.policy, evaluationBuildDigest: publication.evaluationBuildDigest,
-        },
-        cacheRows: persisted.captureArchiveCacheRows,
-        signal: options.signal,
-        deadlineMs: options.deadlineMs,
-        ctx: options.captureArchiveContext,
-      };
-    }
-    persistedPayloadSha256 = persisted.publicationPayloadSha256;
-    shouldDeferMaterialization = persisted.acceptedMaterialization !== null;
   } else {
     persistedPayloadSha256 = run.payload_sha256 ??
       await readCommittedPublicationPayloadSha256(db, publication.publicationGenerationId, options.signal);
@@ -1974,19 +1829,37 @@ async function commitV9Evaluation(
     }
   }
 
-  // Restore the alert envelope and idempotent journal on crash-after-persist recovery too.
-  await persistAlertEnvelopeBestEffort(db, publication, header.clockSec, options.signal);
-
-  await journalSafetyScorePublication({
-    db,
-    publication,
-    fixedInput: journalFixedInputSummary,
-    attemptId,
-    attemptedAtSec,
-    outcome: "accepted",
-    transferMaterialityGenerationId: commitContext.transferMaterialityGeneration?.generationId ?? null,
-    signal: options.signal,
-  }).catch(() => undefined);
+  // A recovered commit still restores the alert envelope and idempotent journal.
+  await settleSafetyScoreV9Candidate({
+    ...settlement, outcome: "accepted", alreadyCommitted,
+    acceptance: {
+      buildAcceptedProjections: (accepted) => buildSafetyScoreV9AcceptedProjections(
+        accepted, measuredExitExpiryWitnessesByAssetId, verifiedEmptyExitBaselineOptions, lenderCollateralBackingScoresByAssetId,
+      ),
+      publicationReplayCaptureValue: replayCaptureValue,
+      publicationReplayBaseValue: replayCaptureValue === undefined ? undefined : fixedInputCacheValue,
+      ...(options.evaluatorCommitSha === undefined ? {} : { evaluatorCommitSha: options.evaluatorCommitSha }),
+      deferPublicMaterialization: header.deferPublicMaterialization,
+    },
+    onCommitted(persisted) {
+      if (options.captureArchiveBucket && persisted.captureArchiveCacheRows) {
+        archive.input = {
+          db,
+          bucket: options.captureArchiveBucket,
+          publication: {
+            publicationGenerationId: publication.publicationGenerationId, publishedAtSec: publication.publishedAtSec,
+            policyVersion: publication.policyVersion, policy: publication.policy, evaluationBuildDigest: publication.evaluationBuildDigest,
+          },
+          cacheRows: persisted.captureArchiveCacheRows,
+          signal: options.signal,
+          deadlineMs: options.deadlineMs,
+          ctx: options.captureArchiveContext,
+        };
+      }
+      persistedPayloadSha256 = persisted.publicationPayloadSha256;
+      shouldDeferMaterialization = persisted.acceptedMaterialization !== null;
+    },
+  });
 
   const payloadSha256 = persistedPayloadSha256;
 

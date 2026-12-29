@@ -47,7 +47,8 @@ import {
   type ReserveAdapterAlertEvaluation,
 } from "../reserve-post-sync-watchdog";
 import { SNAPSHOT_KEYS } from "../telegram/sources/telegram-alert-snapshots";
-import { CONFIGURED_COINS, REDEMPTION_INFO_ADAPTERS, SYNC_ORDERED_CONFIGURED_COINS } from "../sync-live-reserves-shared";
+import { REDEMPTION_INFO_ADAPTERS } from "../reserve-adapters/index";
+import { CONFIGURED_COINS, SYNC_ORDERED_CONFIGURED_COINS } from "../sync-live-reserves-shared";
 import { setCache } from "../../lib/db-cache";
 
 const COIN = "iusd-infinifi";
@@ -311,6 +312,16 @@ describe("runReservePostSyncWatchdog reserve adapter alerts", () => {
     mocks.redemption.mockImplementation(async () => publication("resolved"));
   });
 
+  it("leaves alert and census state untouched when the authority read fails", async () => {
+    mocks.states.mockRejectedValueOnce(new Error("read unavailable"));
+    const result = await runReservePostSyncWatchdog(historyDb([]));
+    expect(result.status).toBe("degraded");
+    expect(JSON.parse(result.metadata!)).toMatchObject({ reason: "reserve-sync-state-read-failed", maxSyncAgeSec: null });
+    expect(mocks.drift).not.toHaveBeenCalled();
+    expect(mocks.overview).not.toHaveBeenCalled();
+    expect(setCache).not.toHaveBeenCalled();
+  });
+
   it("rosters every adapter that can quietly lose redemption", () => {
     const eligible = CONFIGURED_COINS.filter(({ id }) => getRedemptionBackstopConfig(id)?.capacityModel.kind === "reserve-sync-metadata");
     // The rest fail, degrade or publish an unknown route instead. Classify any new adapter here or in the roster.
@@ -397,7 +408,11 @@ describe("runReservePostSyncWatchdog reserve adapter alerts", () => {
       nowSpy.mockReturnValue(t0 * 1000);
       mocks.drift.mockResolvedValue({ ...emptyDrift(), observedIds: [COIN] });
       await runReservePostSyncWatchdog(historyDb([]));
-      expect(mocks.overview.mock.calls[0].slice(3)).toEqual([undefined, { adapterReliability: false }]);
+      expect(mocks.states).toHaveBeenCalledOnce();
+      const snapshot = mocks.drift.mock.calls[0][1];
+      expect(snapshot).toBeInstanceOf(Map);
+      expect(mocks.maxAge.mock.calls[0][3]).toBe(snapshot);
+      expect(mocks.overview.mock.calls[0].slice(3)).toEqual([undefined, { adapterReliability: false, syncById: snapshot }]);
       const healthy = JSON.parse(cache.get(SNAPSHOT_KEYS.reserve)!) as { observedSince: Record<string, number> };
       expect(healthy.observedSince[COIN]).toBe(t0);
 

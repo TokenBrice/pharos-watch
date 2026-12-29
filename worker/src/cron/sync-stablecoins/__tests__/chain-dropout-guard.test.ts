@@ -19,7 +19,7 @@ import {
 } from "@shared/lib/supply";
 import { makeChainBaseline as baseline, makeChainLeg as leg, makeChartPoint as chartPoint, makeDropoutUsdg, makeGapFill as gapFill } from "@shared/test-utils/stablecoin";
 import { buildChainRpcs, hasRegistryRpc } from "../../../lib/chain-registry";
-import { normalizeStablecoinsPayload } from "../shared";
+import { normalizeStablecoinsPayload } from "../payload-normalize";
 import { overlayCanonicalDetailForTest } from "../../../api/stablecoin-detail/__tests__/overlay.test-support";
 import type { PeggedAsset as Asset } from "../enrich-prices-shared";
 

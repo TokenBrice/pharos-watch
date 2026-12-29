@@ -13,10 +13,10 @@ import {
 } from "../lib/live-reserves/store";
 import {
   createAdapterLatencyCollector,
-  syncReserveCoin,
   type AdapterLatencyCollector,
   type AdapterTelemetryProgress,
-} from "./sync-live-reserves-core";
+} from "./adapter-latency";
+import { syncReserveCoin } from "./sync-live-reserves-core";
 import {
   breakerKeyForConfig,
   CONFIGURED_COINS,
@@ -34,11 +34,11 @@ import { finalizeReserveSyncRun, type ReserveSyncAttemptFailureGroup } from "./s
 import { createReserveAdapterRunner } from "./reserve-adapter-runner";
 import {
   selectConfiguredCoinRunQueue,
-} from "./sync-live-reserves-run-state";
+} from "../lib/live-reserves/sync-queue-roster";
 import {
   resolveLiveReserveSyncBudgetConfig,
   type LiveReserveSyncBudgetConfig,
-} from "./sync-live-reserves-config";
+} from "../lib/live-reserves/sync-budget-config";
 import {
   advanceLiveReserveCheckpoint,
   loadLiveReserveCheckpoint,
@@ -488,20 +488,13 @@ export async function syncLiveReserves(
     adapterLatency: telemetry.finalize(),
     adapterTelemetryProgress: telemetry.progress(),
   });
-  const parsedMetadata: unknown = JSON.parse(result.metadata ?? "{}");
-  const metadata: Record<string, unknown> = parsedMetadata && typeof parsedMetadata === "object" && !Array.isArray(parsedMetadata)
-    ? Object.fromEntries(Object.entries(parsedMetadata))
-    : {};
-  const finalizationDeadlineMs = typeof metadata.finalizationDeadlineMs === "number" ? metadata.finalizationDeadlineMs : undefined;
+  const { metadata, ...summary } = result;
+  let accepted: Awaited<ReturnType<typeof sealAcceptedReserveGeneration>> = null;
   if (queueResult.counts.deferredCoins === 0) {
-    const accepted = await sealAcceptedReserveGeneration(
-      db, checkpointIdentity, LIVE_RESERVE_QUEUE_HASH, CONFIGURED_COINS.map((coin) => coin.id), result,
-      undefined, { signal, deadlineMs: finalizationDeadlineMs },
+    accepted = await sealAcceptedReserveGeneration(
+      db, checkpointIdentity, LIVE_RESERVE_QUEUE_HASH, CONFIGURED_COINS.map((coin) => coin.id), summary,
+      undefined, { signal, deadlineMs: metadata.finalizationDeadlineMs },
     );
-    if (accepted) {
-      metadata.acceptedReserveGenerationId = accepted.generationId;
-      metadata.acceptedReserveContentSha256 = accepted.contentSha256;
-    }
   }
   const { attemptedCoins, synced, failed, circuitSkipped, deferredCoins } = queueResult.counts;
   logWorkerEvent({
@@ -513,9 +506,13 @@ export async function syncLiveReserves(
     },
   });
   return {
-    ...result,
+    ...summary,
     metadata: JSON.stringify({
       ...metadata,
+      ...(accepted ? {
+        acceptedReserveGenerationId: accepted.generationId,
+        acceptedReserveContentSha256: accepted.contentSha256,
+      } : {}),
       d1Cost: d1Cost.snapshot(),
       resourcePressure: getRequestResourceSnapshot(effectiveAdapterCtx, "terminal"),
     }),

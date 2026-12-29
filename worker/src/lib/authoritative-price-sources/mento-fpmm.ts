@@ -1,12 +1,11 @@
 import { decodeAbiParameters, parseAbiParameters } from "viem/utils";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
-import { STATUS_ALLOWED_FUTURE_SKEW_SEC } from "@shared/lib/status-thresholds";
 import type { PeggedAsset } from "../pegged-asset";
 import { CIRCUIT_SOURCE } from "../constants";
-import { fetchEvmBlockHeaderAtTag, fetchEvmBlockHeader, fetchEvmMulticall3Aggregate3AtBlock, fetchEvmStorageAtBlock } from "../evm-rpc";
+import { fetchEvmStorageAtBlock } from "../evm-rpc";
 import { throwIfAborted } from "../abort";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
-import { getPublicFallbackRpcUrls } from "../public-rpc-registry";
+import { fetchCanonicalPinnedEvmMulticall3State } from "./pinned-evm-runtime";
 import { resolveTrustedOverrideParent, selectOldestObservedClock, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider } from "./helpers";
 import { BALANCE_OF_SELECTOR, DECIMALS_SELECTOR, GET_RESERVES_SELECTOR, TOKEN0_SELECTOR, TOKEN1_SELECTOR } from "../evm-selectors";
 
@@ -16,7 +15,6 @@ const TOKEN_IMPLEMENTATION = "0x815795c30d0758a297b08cd4e0643620c974c318";
 const POOL_IMPLEMENTATION_WORD = "0x0000000000000000000000008cb0518a0510ab62450f79f3cd9ee0cbddb77f30";
 const IMPLEMENTATION_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
 const UNIT = 10n ** 18n;
-const MAX_BLOCK_AGE_SEC = 5 * 60;
 // Reviewed USDm/token FPMM pools. JPYm amounts match CHFm's USD scale (~$125 impact quote, ~$1,250 inventory floor).
 const ROUTES: Record<string, { symbol: string; token: string; pool: string; impactInput: bigint; minInputReserve: bigint }> = {
   "chfm-mento": { symbol: "CHFm", token: "0xb55a79f398e759e43c95b979163f30ec87ee131d", pool: "0xdc81135fd82f02cae736e261fb676b716663e8b8", impactInput: 100n * UNIT, minInputReserve: 1_000n * UNIT },
@@ -44,21 +42,6 @@ export async function fetchMentoFpmmPrice(id: string, context: LivePriceContext,
   const parentAge = Math.floor(Date.now() / 1000) - parent.trustedParent.observedAt;
   const maxObservationAgeSec = getPricingSourceRegistryEntry("mento-fpmm")?.maxTrustedAgeSec;
   if (parentAge < 0 || maxObservationAgeSec == null || parentAge >= maxObservationAgeSec) return reject("parent-age");
-  // Leave room for the public fallback inside the candidate deadline.
-  const options = { signal, chainRpcs: context.chainRpcs, extraRpcUrls: getPublicFallbackRpcUrls("celo"), timeoutMs: 1_000, maxRetries: 0, rpcAffinity: {} };
-  throwIfAborted(signal);
-  const head = await fetchEvmBlockHeaderAtTag("celo", "latest", options);
-  throwIfAborted(signal);
-  if (!head) return reject("block-age-unavailable");
-  const { number: block, timestamp } = head;
-  const now = Math.floor(Date.now() / 1000);
-  if (timestamp > now + STATUS_ALLOWED_FUTURE_SKEW_SEC) return reject("block-age-future");
-  if (now - timestamp >= MAX_BLOCK_AGE_SEC) return reject("block-age-stale");
-  const stateOptions = { ...options, stateBlockHash: head.hash };
-  const implementation = await fetchEvmStorageAtBlock("celo", route.pool, IMPLEMENTATION_SLOT, block, stateOptions);
-  throwIfAborted(signal);
-  if (implementation?.toLowerCase() !== POOL_IMPLEMENTATION_WORD) return reject("pool-implementation");
-
   // All pool state and both quotes share one block and one bounded multicall.
   const calls = [
     ["token0", route.pool, TOKEN0_SELECTOR], ["token1", route.pool, TOKEN1_SELECTOR],
@@ -72,18 +55,26 @@ export async function fetchMentoFpmmPrice(id: string, context: LivePriceContext,
     ["smallQuote", route.pool, quoteData(UNIT, route.token)], ["impactQuote", route.pool, quoteData(route.impactInput, route.token)],
     ["rate", route.pool, "0x93965ec9"], // getRebalancingState()
   ].map(([label, target, callData]) => ({ label, target, callData }));
-  const rows = await fetchEvmMulticall3Aggregate3AtBlock("celo", calls, block, stateOptions);
-  throwIfAborted(signal);
-  if (!rows) return reject(`state-rpc-null:block-${block}`);
-  if (rows.length !== calls.length || rows.some((row, index) => row.label !== calls[index].label)) {
-    return reject(`state-batch-shape:block-${block}`);
-  }
-  const failedCall = rows.findIndex((row) => !row.success);
-  if (failedCall >= 0) return reject(`state-subcall-${calls[failedCall].label}:block-${block}`);
-  const closing = await fetchEvmBlockHeader("celo", block, options);
-  throwIfAborted(signal);
-  if (closing?.hash !== head.hash) return reject("canonical-check");
-  const values = new Map(rows.map((row) => [row.label, row.returnData]));
+  // Leave room for the public fallback inside the candidate deadline.
+  const pinned = await fetchCanonicalPinnedEvmMulticall3State({
+    chain: "celo",
+    context,
+    calls,
+    reject,
+    signal,
+    timeoutMs: 1_000,
+    beforeMulticall: async (head, stateOptions) => {
+      const implementation = await fetchEvmStorageAtBlock("celo", route.pool, IMPLEMENTATION_SLOT, head.number, stateOptions);
+      throwIfAborted(signal);
+      if (implementation?.toLowerCase() !== POOL_IMPLEMENTATION_WORD) {
+        reject("pool-implementation");
+        return false;
+      }
+      return true;
+    },
+  });
+  if (!pinned) return null;
+  const { blockTs: timestamp, values } = pinned;
   const raw = (label: string) => values.get(label)!;
   try {
     const uint = (label: string) => decodeAbiParameters(UINT, raw(label))[0];
