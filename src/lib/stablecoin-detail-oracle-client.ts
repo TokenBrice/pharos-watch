@@ -1,5 +1,5 @@
 import { formatWholeUnitDurationSeconds } from "@shared/lib/relative-time";
-import methodologyPolicy from "@shared/data/safety-score-v9/methodology-policy-candidate-v1.json";
+import { V9_POLICY_CONTRACT } from "@shared/types/v9-policy-contract";
 import type { OracleRiskConfidence, OracleRiskRole, OracleRiskTier } from "@shared/types/oracle-risk";
 import type { StablecoinLink } from "@shared/types/stablecoin-meta-primitives";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
@@ -175,10 +175,10 @@ const TIER_SHORT_LABELS: Record<OracleRiskTier, string> = {
  * Known tiers use the policy table; unresolved topology has its own neutral
  * band at the U price because this client projection carries no gap cause.
  */
-const oracleTierQuality = methodologyPolicy.semantic.control.oracleTierQuality;
+const oracleTierQuality = V9_POLICY_CONTRACT.oracleTierQuality;
 export const ORACLE_TIER_POLICY_BANDS: readonly { quality: number; tiers: readonly OracleRiskTier[] }[] = [
   { quality: oracleTierQuality["single-source-or-laggy"], tiers: ["privileged-internal-pricing", "single-source-or-laggy"] },
-  { quality: methodologyPolicy.semantic.unknownQuality.control.U, tiers: ["opaque-or-unknown"] },
+  { quality: V9_POLICY_CONTRACT.unknownControlQuality.U, tiers: ["opaque-or-unknown"] },
   { quality: oracleTierQuality["standard-external"], tiers: ["standard-external"] },
   { quality: oracleTierQuality["medianized-with-delay"], tiers: ["medianized-with-delay"] },
   { quality: oracleTierQuality["redundant-with-failover"], tiers: ["redundant-with-failover"] },

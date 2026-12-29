@@ -18,7 +18,9 @@ runGeneratorCli(import.meta.url, () => {
     accessLookthrough: { edgeKinds, coverageStates, authorityCapabilities, unresolvedReasons },
     reserveScope: { observationKinds, liabilityExclusionKinds, admissionRejectionCodes },
     reserveAssetClasses: Object.keys(backing.reserve.assetClassQuality),
+    materialExposureShare: backing.structural.materialExposureShare,
     immutableNoPower: control.authorityLadder.immutableNoPower,
+    oracleTierQuality: control.oracleTierQuality,
     reviewedResearchMaxAgeSec: evidence.evidenceExpiry.reviewedResearchMaxAgeSec,
     gradeThresholds,
     pillarWeights,
@@ -26,6 +28,7 @@ runGeneratorCli(import.meta.url, () => {
     boundedAttributionReasonCodes: policy.reasonRegistry
       .filter((reason) => reason.defaultTreatment !== "diagnostic")
       .map((reason) => reason.code),
+    unknownControlQuality: unknownQuality.control,
     unknownExitQuality: unknownQuality.exit,
     supplyAttribution: {
       amountBases, holdingKinds, accountingFamilies, inFlightTreatments, reviewMaxAgeDays,

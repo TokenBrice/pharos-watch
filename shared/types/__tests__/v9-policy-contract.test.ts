@@ -6,7 +6,7 @@ import { V9_POLICY_CONTRACT } from "../v9-policy-contract";
 
 describe("V9 schema policy projection", () => {
   const policy = V9MethodologyPolicySchema.parse(candidate);
-  const { formula, backing, evidence, supplyAttribution } = policy.semantic;
+  const { formula, backing, control, evidence, supplyAttribution, unknownQuality } = policy.semantic;
 
   it("preserves every grade boundary and pillar weight", () => {
     expect(V9_PILLAR_WEIGHTS).toStrictEqual(formula.pillarWeights);
@@ -21,7 +21,10 @@ describe("V9 schema policy projection", () => {
       policy.reasonRegistry.filter((row) => row.defaultTreatment !== "diagnostic").map((row) => row.code),
     );
     expect(V9_POLICY_CONTRACT.reserveAssetClasses).toStrictEqual(Object.keys(backing.reserve.assetClassQuality));
+    expect(V9_POLICY_CONTRACT.materialExposureShare).toBe(backing.structural.materialExposureShare);
     expect(V9_POLICY_CONTRACT.reviewedResearchMaxAgeSec).toBe(evidence.evidenceExpiry.reviewedResearchMaxAgeSec);
+    expect(V9_POLICY_CONTRACT.oracleTierQuality).toStrictEqual(control.oracleTierQuality);
+    expect(V9_POLICY_CONTRACT.unknownControlQuality).toStrictEqual(unknownQuality.control);
     expect(V9_POLICY_CONTRACT.supplyAttribution.censusMaxAgeSec).toBe(
       supplyAttribution.chainSupplyMaxAgeBySource.maxAgeSecBySource["deployment-supply-census-v1"],
     );

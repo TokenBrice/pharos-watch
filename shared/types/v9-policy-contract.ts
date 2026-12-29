@@ -75,7 +75,16 @@ export const V9_POLICY_CONTRACT = {
     "commodity-allocated",
     "other"
   ],
+  "materialExposureShare": 0.1,
   "immutableNoPower": 90,
+  "oracleTierQuality": {
+    "oracleless": 95,
+    "privileged-internal-pricing": 45,
+    "redundant-with-failover": 90,
+    "medianized-with-delay": 80,
+    "standard-external": 70,
+    "single-source-or-laggy": 45
+  },
   "reviewedResearchMaxAgeSec": 31536000,
   "gradeThresholds": [
     {
@@ -188,6 +197,10 @@ export const V9_POLICY_CONTRACT = {
     "unreviewed-reserve-envelope",
     "tokenized-fund-not-graded"
   ],
+  "unknownControlQuality": {
+    "C": 50,
+    "U": 60
+  },
   "unknownExitQuality": {
     "C": 50,
     "U": 50
