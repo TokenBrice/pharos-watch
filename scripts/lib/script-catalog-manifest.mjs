@@ -89,7 +89,7 @@ const manualGroups = [
   ["local-write", "remote", "write", "measure-protocol-api-mechanism-metrics audit-mint-burn-conservation-admission safety-score-movement-ledger"],
   ["local-write", "remote", "check", "export-safety-score-capture-archive"],
   ["read-only", "none", "check", "report-live-reserve-config-changes"],
-  ["read-only", "remote", "check", "check-safety-score-attribution-evidence worker-status-profile"],
+  ["read-only", "remote", "check", "check-safety-score-attribution-evidence worker-status-profile replay-dex-without-dl"],
   ["remote-write", "remote", "dry-run", `
     offload-public-snapshots rebuild-blacklist-current-balances reconcile-blacklist-current-balances-from-kyc-rip
     reconcile-blacklist-events-from-kyc-rip record-depeg-input-corruption replay-blacklist-config-history yield-history-cleanup`],
@@ -101,7 +101,8 @@ const credentials = [
     rebuild-blacklist-current-balances reconcile-blacklist-current-balances-from-kyc-rip reconcile-blacklist-events-from-kyc-rip
     record-depeg-input-corruption replay-blacklist-config-history yield-history-cleanup`, "Wrangler"],
   ["offload-public-snapshots", "CLOUDFLARE_ACCOUNT_ID R2_PUBLIC_SNAPSHOT_ARCHIVE_ACCESS_KEY_ID R2_PUBLIC_SNAPSHOT_ARCHIVE_SECRET_ACCESS_KEY"],
-  ["worker-status-profile", "CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_D1_DATABASE_ID CLOUDFLARE_API_TOKEN"],
+  ["worker-status-profile replay-dex-without-dl", "CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_D1_DATABASE_ID CLOUDFLARE_API_TOKEN"],
+  ["replay-dex-without-dl", "GRAPH_API_KEY Wrangler"],
   ["audit-mint-burn-conservation-admission check-safety-score-attribution-evidence", "ALCHEMY_API_KEY DWELLIR_API_KEY"],
   ["check-safety-score-attribution-evidence", "DRPC_API_KEY"],
   ["rebuild-blacklist-current-balances", "ETHERSCAN_API_KEY ETHERSCAN_V2_API_KEY TRONGRID_API_KEY DRPC_API_KEY ALCHEMY_API_KEY"],

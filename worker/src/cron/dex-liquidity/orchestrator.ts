@@ -12,7 +12,7 @@ import { isDailyDexShadowTargetPublicationSlot } from "@shared/lib/cron-cadences
 import { DEX_LIQUIDITY_STAGE_LEAD_SEC } from "@shared/lib/cron-jobs";
 import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/liquidity-score.generated";
 import { getReferenceMarket } from "@shared/lib/reference-market-hours";
-import type { LiquidityFallbackCounters, LiquidityMetrics, LlamaPool } from "./types";
+import type { CurvePoolEntry, LiquidityFallbackCounters, LiquidityMetrics, LlamaPool } from "./types";
 import type { CurveNavQuoteRejectionRecord } from "./scoring-helpers";
 import { boundedWindowWait, runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { createD1CostTracker } from "../../lib/d1-cost";
@@ -1036,7 +1036,7 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   subgraphEnrichment.nativeCandidates = [];
   return {
     nativeCandidates,
-    belowFloorKeys: curveBelowFloorKeys ?? new Map(),
+    belowFloorKeys: curveBelowFloorKeys ?? new Map<string, number>(),
     validationReferences,
     stablecoinPriceById,
     primaryPriceById,
@@ -1153,8 +1153,8 @@ async function buildDexLiquidityPoolState(
   const knownPoolIndex = buildKnownPoolAddresses(
     preferredPrimaryPools,
     sourceState.dataSources.dexProjects,
-    sourceState.dataSources.dlYieldsAvailable ? sourceState.curvePoolMap : new Map(),
-    sourceState.dataSources.dlYieldsAvailable ? sourceState.subgraphEnrichment.uniV3PoolFees : new Map(),
+    sourceState.dataSources.dlYieldsAvailable ? sourceState.curvePoolMap : new Map<string, CurvePoolEntry>(),
+    sourceState.dataSources.dlYieldsAvailable ? sourceState.subgraphEnrichment.uniV3PoolFees : new Map<string, number>(),
   );
 
   const { metrics, rejections, concentratedFeeTiers } = processPoolMetrics({

@@ -178,7 +178,7 @@ export function createFullDirectReplayInjector(graphApiKey: string | null): Full
     } else {
       notes.push("Partial live comparison. GRAPH_API_KEY unavailable, so fresh Uniswap V3 and V4 inventory is excluded.");
     }
-    const belowFloorKeys: BelowFloorReserveMap = curve.belowFloorKeys ?? new Map();
+    const belowFloorKeys: BelowFloorReserveMap = curve.belowFloorKeys ?? new Map<string, number>();
     const pools = await prepareNativeScoringPools({
       belowFloorKeys,
       db, candidates, chainAddressToId, stablecoinPriceById, signal, graphApiKey,

@@ -1,4 +1,5 @@
 import { parseDexVolumeAvailabilityRecord, readStoredDexVolumeWindow } from "@shared/lib/dex-volume-availability";
+import { isRecord } from "@shared/lib/type-guards";
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { buildDexLiquidityPublicationGenerationId } from "../../cron/dex-liquidity/persistence";
 import {
@@ -50,7 +51,8 @@ function validateMeasuredGenerations({ tables, manifest }: DexReplaySnapshot) {
       if (ids.size !== count) throw new Error(`Duplicate measured targets in ${id}`);
       targets.set(id, ids);
     } else {
-      const dependency = JSON.parse(generation.dependency_snapshot_json ?? "{}")?.targetGenerationId;
+      const dependencyRaw: unknown = JSON.parse(generation.dependency_snapshot_json ?? "{}");
+      const dependency = isRecord(dependencyRaw) ? dependencyRaw.targetGenerationId : undefined;
       if (typeof dependency !== "string" || !dependency) throw new Error(`Missing target dependency for ${id}`);
       quotes.set(id, dependency);
     }
@@ -101,13 +103,16 @@ export function readPublishedBaseline(snapshot: DexReplaySnapshot) {
     if (typeof key !== "string" || !key || coins.has(key) || row.publication_generation_id !== id ||
         row.publication_state !== "published" || row.updated_at !== generation.started_at ||
         typeof row.coverage_class !== "string") throw new Error(`Mismatched published DEX row for ${id}`);
-    const details = typeof row.score_components_json === "string" ? JSON.parse(row.score_components_json) : null;
+    const detailsRaw: unknown = typeof row.score_components_json === "string" ? JSON.parse(row.score_components_json) : null;
+    const unavailableReason = isRecord(detailsRaw) && typeof detailsRaw.liquidityScoreUnavailableReason === "string"
+      ? detailsRaw.liquidityScoreUnavailableReason
+      : null;
     coins.set(key, {
       score: row.liquidity_score === null ? null : amount(row.liquidity_score, "liquidity score"),
       tvl: amount(row.total_tvl_usd, "TVL"),
       poolCount: amount(row.pool_count, "pool count"),
       coverageClass: row.coverage_class,
-      liquidityScoreUnavailableReason: details?.liquidityScoreUnavailableReason ?? null,
+      liquidityScoreUnavailableReason: unavailableReason,
     });
   }
   const global = rows.find((row) => row.stablecoin_id === "__global__");
