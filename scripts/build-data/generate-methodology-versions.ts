@@ -210,10 +210,11 @@ function renderWindows(histories: Histories): string {
     [...new Set(histories[key].entries.map(({ version }) => methodologyArchiveKey(version)))]
       .map((archive) => `${publicPath}archive/${archive}/`),
   );
+  const laneKeyUnion = METHODOLOGY_LANES.map((lane) => JSON.stringify(lane.key)).join(" | ");
   return `${HEADER}
-import type { MethodologyLaneKey } from "./metadata.mts";
 
 // Strict chronology is validated at generation. Newest first also resolves tied activations.
+type MethodologyLaneKey = ${laneKeyUnion};
 type Window = readonly [version: string, effectiveAt: number];
 const WINDOWS: Record<MethodologyLaneKey, readonly Window[]> = {
 ${windows.join("\n")}
@@ -264,8 +265,10 @@ function renderRegistry(histories: Histories): string {
   return `${HEADER}
 import type { MethodologyChangelogEntry } from "../../types/editorial-content";
 import { createMethodologyVersion } from "./base";
-import { PUBLIC_METHODOLOGY_LANES, type PublicMethodologyLane } from "./metadata.mts";
 ${imports.join("\n")}
+
+export const PUBLIC_METHODOLOGY_LANES = ${JSON.stringify(PUBLIC_METHODOLOGY_LANES, null, 2)} as const;
+export type PublicMethodologyLane = (typeof PUBLIC_METHODOLOGY_LANES)[number];
 
 export const METHODOLOGY_HISTORIES = {
 ${configs.join("\n")}

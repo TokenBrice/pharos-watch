@@ -1,4 +1,4 @@
-import { PUBLIC_METHODOLOGY_LANES, type PublicMethodologyLane } from "@shared/lib/methodology-versions/metadata.mts";
+import { PUBLIC_METHODOLOGY_LANES, type PublicMethodologyLane } from "@shared/lib/methodology-versions/registry.generated";
 import { METHODOLOGY_HISTORY_ARCHIVES } from "@shared/lib/methodology-versions/archives";
 import type { MethodologySiblingArchive } from "@/components/methodology-history/methodology-changelog-page";
 
