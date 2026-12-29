@@ -1,57 +1,34 @@
-import {
-  STATIC_ENDPOINT_ROUTE_DEFINITIONS,
-  getStaticEndpointDependenciesByKey,
-} from "@shared/lib/api-endpoints/selectors";
+import type { DYNAMIC_ENDPOINT_DESCRIPTORS } from "@shared/lib/api-endpoints/dynamic";
+import type { EndpointKey } from "@shared/lib/api-endpoints/definitions";
 import { ADMIN_STATIC_ROUTES } from "./admin-routes";
 import { getDynamicRouteMatch } from "./dynamic-routes";
 import { MESSAGING_STATIC_ROUTES } from "./messaging-routes";
-import { OPS_STATIC_ROUTES } from "./ops-routes";
 import { PUBLIC_STATIC_ROUTES } from "./public-routes";
-import type { RouteDependency, RouteMatch, StaticRouteDefinition } from "./shared";
+import type { RouteMatch, StaticRouteDefinition } from "./shared";
 
-const STATIC_ROUTES = [
+type StaticEndpointKey = Exclude<EndpointKey, (typeof DYNAMIC_ENDPOINT_DESCRIPTORS)[number]["key"]>;
+
+function indexRoutes<const Routes extends readonly StaticRouteDefinition[]>(routes: Routes) {
+  // Object.fromEntries widens keys to string. Keep only the exact keys supplied by the bindings.
+  const entries = routes.map((route) => [route.endpoint.key, route] as const);
+  return Object.fromEntries(entries) as Record<Routes[number]["endpoint"]["key"], StaticRouteDefinition>;
+}
+
+const STATIC_ROUTES = indexRoutes([
   ...PUBLIC_STATIC_ROUTES,
   ...ADMIN_STATIC_ROUTES,
-  ...OPS_STATIC_ROUTES,
   ...MESSAGING_STATIC_ROUTES,
-] as const satisfies readonly StaticRouteDefinition[];
+]) satisfies Record<StaticEndpointKey, StaticRouteDefinition>;
 
-const STATIC_ROUTE_DEFINITIONS = new Map<string, StaticRouteDefinition>(
-  STATIC_ROUTES.map((route) => [route.endpoint.path, route] as const),
+const STATIC_MATCHES = new Map<string, RouteMatch>(
+  Object.values(STATIC_ROUTES).map(({ endpoint, handler }) => [
+    endpoint.path,
+    { endpoint, dependencies: endpoint.routeDependencies ?? [], methods: endpoint.methods, handle: handler },
+  ]),
 );
 
-function getStaticRouteDefinition(path: string): StaticRouteDefinition | undefined {
-  return STATIC_ROUTE_DEFINITIONS.get(path);
-}
-
-function getStaticRouteDependencies(staticRoute: StaticRouteDefinition): readonly RouteDependency[] {
-  const dependencies = getStaticEndpointDependenciesByKey(staticRoute.endpoint.key);
-  if (!dependencies) {
-    throw new Error(`Endpoint "${staticRoute.endpoint.key}" is routed but has no static dependency policy`);
-  }
-  return dependencies;
-}
-
 export function getRouteMatch(path: string): RouteMatch | null {
-  const staticRoute = getStaticRouteDefinition(path);
-  if (staticRoute) {
-    return {
-      endpoint: staticRoute.endpoint,
-      dependencies: getStaticRouteDependencies(staticRoute),
-      methods: staticRoute.endpoint.methods,
-      handle: staticRoute.handler,
-    };
-  }
-
-  return getDynamicRouteMatch(path);
+  return STATIC_MATCHES.get(path) ?? getDynamicRouteMatch(path);
 }
 
-
-export const ROUTER_STATIC_PATHS = [...STATIC_ROUTE_DEFINITIONS.keys()];
-
-const STATIC_ROUTE_KEYS = new Set(STATIC_ROUTES.map((route) => route.endpoint.key));
-for (const endpoint of STATIC_ENDPOINT_ROUTE_DEFINITIONS) {
-  if (!STATIC_ROUTE_KEYS.has(endpoint.key)) {
-    throw new Error(`Endpoint "${endpoint.key}" is defined but has no handler in STATIC_ROUTES`);
-  }
-}
+export const ROUTER_STATIC_PATHS = [...STATIC_MATCHES.keys()];

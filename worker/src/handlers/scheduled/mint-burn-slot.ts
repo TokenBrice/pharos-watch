@@ -13,10 +13,10 @@ import {
   summarizeCronResult,
 } from "./slot-summary";
 import { parseJsonObject } from "../../lib/json-parse";
+import { assertSingleJobBinding, type SingleJobBinding } from "./slot-groups";
 
-interface MintBurnSlotOptions {
+type MintBurnSlotOptions = Extract<SingleJobBinding, { scheduleKey: "halfHourlyMintBurnCritical" | "halfHourlyMintBurnExtended" }> & {
   lane: MintBurnLane;
-  jobName: string;
   runSidecar?: (runtime: ScheduledRuntimeContext, signal: AbortSignal) => Promise<MintBurnSidecarOutcome>;
 }
 
@@ -129,7 +129,8 @@ export async function runMintBurnSlot(
   runtime: ScheduledRuntimeContext,
   options: MintBurnSlotOptions,
 ) {
-  const result = await runtime.runLeasedCron(options.jobName, async (signal, reportProgress) => {
+  assertSingleJobBinding(runtime, options);
+  const result = await runtime.runLeasedCron(options.job, async (signal, reportProgress) => {
     const alchemyAllowed = await shouldAttemptFetch(runtime.db, CIRCUIT_SOURCE.ALCHEMY);
     const endpoints = new Map([...runtime.chainRpcs.values()].flatMap((config) =>
       config.endpoints.map((endpoint) => [endpoint.url, endpoint.operator] as const)));
@@ -205,7 +206,7 @@ export async function runMintBurnSlot(
         disabledConfigIds: runtime.mintBurnDisabledIds,
         disabledSymbols: runtime.mintBurnDisabledSymbols,
         lane: options.lane,
-        jobName: options.jobName,
+        jobName: options.job,
         onProgress: reportProgress,
         chainRpcs: runtime.chainRpcs,
         dwellirNative: runtime.dwellirNative,
@@ -232,7 +233,7 @@ export async function runMintBurnSlot(
           : statusDecision === "success" && alchemy.successes + alchemy.failures + alchemy.neutral > 0 ? "success" : "neutral";
         await recordOutcomeDecision(runtime.db, CIRCUIT_SOURCE.ALCHEMY, decision).catch((error) => {
           logWorkerEvent({ scope: "handler", level: "error", event: "mint_burn_provider_outcome_write_failed",
-            message: "Failed to record observed mint/burn RPC outcome", job: options.jobName,
+            message: "Failed to record observed mint/burn RPC outcome", job: options.job,
             provider: "alchemy", error });
         });
       }
@@ -247,5 +248,5 @@ export async function runMintBurnSlot(
     const sidecar = await options.runSidecar(runtime, signal);
     return appendSidecarOutcome(primary, sidecar);
   });
-  return buildScheduledSlotSummary([summarizeCronResult(options.jobName, result)]);
+  return buildScheduledSlotSummary([summarizeCronResult(options.job, result)]);
 }

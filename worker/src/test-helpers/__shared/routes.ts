@@ -1,3 +1,4 @@
+import { route } from "../../router";
 import type { FullRouteContext } from "../../routes/shared";
 
 const INERT_EXEC_CTX = {
@@ -23,4 +24,11 @@ export function routeContextFactory(defaults: { db: D1Database; execCtx?: Execut
       url,
     };
   };
+}
+
+/** Exercise registration, auth and the error boundary without writing a catalog audit in unit fixtures. */
+export function dispatchTestRoute(context: Partial<FullRouteContext> & { db: D1Database; request: Request }) {
+  const response = route(routeContextFactory(context)({ ...context, internalProbe: "status-self-check" }));
+  if (!response) throw new Error("Expected a registered test route");
+  return response;
 }

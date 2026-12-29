@@ -2,7 +2,6 @@ import {
   adminErrorResponse,
   adminJsonResponse,
   type AdminRouteContext,
-  makeIdempotentAdminRoute,
 } from "../../lib/route-wrappers";
 import { parseRequestJsonWithSchema } from "../../lib/api-json-body";
 import { logAdminAction } from "../../lib/admin-action-audit";
@@ -177,236 +176,74 @@ function buildDeliveryEstimate(currentPendingActive: number, targetMessageCount:
   };
 }
 
-export const handleAdminTelegramBroadcast = makeIdempotentAdminRoute<BroadcastContext>(
-  "route-admin-telegram-broadcast",
-  "admin-telegram-broadcast",
-  async ({ db, request, telegramBotToken }) => {
-    const parsed = await parseBody(request);
-    if (parsed instanceof Response) return parsed;
-    const { messageHtml, scope, dryRun, canaryChatId } = parsed;
-    const htmlPreflight = preflightTelegramHtml(messageHtml);
-    if (!htmlPreflight.ok) {
-      await logAdminAction(
-        db,
-        {
-          action: "admin-telegram-broadcast",
-          target: scope,
-          result: "error",
-          httpStatus: 422,
-          details: {
-            scope,
-            dryRun,
-            messageLength: messageHtml.length,
-            rejectedReason: "html-preflight",
-            htmlError: htmlPreflight.error,
-            htmlErrorPosition: htmlPreflight.position,
-          },
-        },
-        request,
-      );
-      return adminJsonResponse(
-        {
-          error: htmlPreflight.error,
-          position: htmlPreflight.position,
-        },
-        { status: 422 },
-      );
-    }
-
-    let chunks: string[];
-    try {
-      chunks = splitMessage(messageHtml);
-    } catch (error) {
-      // The message is deterministic validation input: nothing has been sent
-      // or enqueued, so a split failure is a 4xx rejection, not an unknown
-      // execution outcome.
-      await logAdminAction(
-        db,
-        {
-          action: "admin-telegram-broadcast",
-          target: scope,
-          result: "error",
-          httpStatus: 422,
-          details: {
-            scope,
-            dryRun,
-            messageLength: messageHtml.length,
-            rejectedReason: "message-not-splittable",
-          },
-        },
-        request,
-      );
-      return adminJsonResponse(
-        { error: toErrorMessage(error), reason: "message-not-splittable" },
-        { status: 422 },
-      );
-    }
-    const { total: targetChatCount, fleet, sample } = await summarizeBroadcastTargets(db, scope, canaryChatId ?? null, SAMPLE_SIZE);
-    const targetMessageCount = fleet * chunks.length;
-    const nowSec = Math.floor(Date.now() / 1000);
-    const pendingCapacity = await readTelegramPendingCapacitySnapshot(db, nowSec);
-    const deliveryEstimate = buildDeliveryEstimate(pendingCapacity.active, targetMessageCount, fleet);
-
-    if (dryRun) {
-      await logAdminAction(
-        db,
-        {
-          action: "admin-telegram-broadcast",
-          target: scope,
-          result: "ok",
-          httpStatus: 200,
-          details: {
-            scope,
-            dryRun: true,
-            targetChatCount,
-            chunkCount: chunks.length,
-            targetMessageCount,
-            deliveryEstimate,
-            messageLength: messageHtml.length,
-          },
-        },
-        request,
-      );
-      return adminJsonResponse(
-        {
-          targetChatCount,
-          chunkCount: chunks.length,
-          targetMessageCount,
-          pendingCapacity,
-          deliveryEstimate,
-          htmlPreflight: "ok",
-          canary: {
-            requiredForLive: true,
-            chatId: canaryChatId ? maskBroadcastChatId(canaryChatId) : null,
-            wouldSendChunkCount: chunks.length,
-          },
-          sample: sample.map(maskBroadcastChatId),
-        },
-        { status: 200 },
-      );
-    }
-
-    if (!deliveryEstimate.hasMaterialTtlReserve) {
-      await logAdminAction(
-        db,
-        {
-          action: "admin-telegram-broadcast",
-          target: scope,
-          result: "error",
-          httpStatus: 409,
-          details: {
-            scope,
-            dryRun: false,
-            targetChatCount,
-            chunkCount: chunks.length,
-            targetMessageCount,
-            deliveryEstimate,
-            messageLength: messageHtml.length,
-            rejectedReason: "insufficient-ttl-reserve",
-          },
-        },
-        request,
-      );
-      return adminJsonResponse(
-        {
-          error: "Projected admin broadcast backlog does not retain the required TTL reserve",
-          targetChatCount,
-          chunkCount: chunks.length,
-          targetMessageCount,
-          pendingCapacity,
-          deliveryEstimate,
-        },
-        { status: 409 },
-      );
-    }
-
-    if (!canaryChatId) {
-      return adminErrorResponse(400, "Live broadcast requires canaryChatId for a private Telegram parse/send canary");
-    }
-    if (!telegramBotToken) {
-      return adminErrorResponse(500, "TELEGRAM_BOT_TOKEN is not configured");
-    }
-
-    if (!await shouldAttemptFetch(db, CIRCUIT_SOURCE.TELEGRAM_API)) {
-      await logAdminAction(
-        db,
-        {
-          action: "admin-telegram-broadcast",
-          target: scope,
-          result: "error",
-          httpStatus: 409,
-          details: {
-            scope,
-            dryRun: false,
-            targetChatCount,
-            targetMessageCount,
-            rejectedReason: "transport-outage",
-          },
-        },
-        request,
-      );
-      return adminJsonResponse(
-        {
-          error: "Telegram admin delivery is temporarily unavailable",
-          reason: "transport-outage",
-        },
-        { status: 409 },
-      );
-    }
-
-    const canaryResults = [];
-    for (const chunk of chunks) {
-      const result = await sendToChat(canaryChatId, chunk, telegramBotToken, {
-        disableWebPagePreview: true,
-        disableNotification: true,
-      });
-      canaryResults.push(result);
-      if (!result.ok) break;
-    }
-    // One accepted request proves recovery, even if a later chunk fails.
-    if (canaryResults[0]?.ok) await recordOutcomeSafe(db, CIRCUIT_SOURCE.TELEGRAM_API, true);
-    const canaryFailure = canaryResults.find((result) => !result.ok);
-    if (canaryFailure || canaryResults.length !== chunks.length) {
-      if (canaryFailure?.errorClass === "auth_error") {
-        await recordOutcome(db, CIRCUIT_SOURCE.TELEGRAM_API, false, { openImmediately: true });
-      }
-      const status = canaryFailure?.errorClass === "bad_request"
-          || canaryFailure?.errorClass === "formatting_error"
-        ? 422
-        : 503;
-      await logAdminAction(db, {
+export async function handleAdminTelegramBroadcast({ db, request, telegramBotToken }: BroadcastContext): Promise<Response> {
+  const parsed = await parseBody(request);
+  if (parsed instanceof Response) return parsed;
+  const { messageHtml, scope, dryRun, canaryChatId } = parsed;
+  const htmlPreflight = preflightTelegramHtml(messageHtml);
+  if (!htmlPreflight.ok) {
+    await logAdminAction(
+      db,
+      {
         action: "admin-telegram-broadcast",
         target: scope,
         result: "error",
-        httpStatus: status,
+        httpStatus: 422,
         details: {
           scope,
-          dryRun: false,
-          rejectedReason: "telegram-canary-failed",
-          canaryChunksAttempted: canaryResults.length,
-          canaryErrorClass: canaryFailure?.errorClass ?? "incomplete",
+          dryRun,
+          messageLength: messageHtml.length,
+          rejectedReason: "html-preflight",
+          htmlError: htmlPreflight.error,
+          htmlErrorPosition: htmlPreflight.position,
         },
-      }, request);
-      return adminJsonResponse({
-        error: "Telegram rejected the private broadcast canary; fleet fanout was not enqueued",
-        errorClass: canaryFailure?.errorClass ?? "incomplete",
-        canaryChunksAttempted: canaryResults.length,
-        fleetEnqueued: 0,
-      }, { status });
-    }
+      },
+      request,
+    );
+    return adminJsonResponse(
+      {
+        error: htmlPreflight.error,
+        position: htmlPreflight.position,
+      },
+      { status: 422 },
+    );
+  }
 
-    // The fleet fan-out runs in the dispatcher (CPU-bounded pages), so the
-    // request only records one durable job.
-    const jobDigest = await sha256Hex(JSON.stringify({ messageHtml, scope, canaryChatId, nowSec }));
-    const jobId = `broadcast:${jobDigest.slice(0, 32)}`;
-    await enqueueTelegramJob(db, {
-      jobId,
-      kind: "broadcast",
-      payload: { messageHtml, scope, excludeChatId: canaryChatId } satisfies TelegramBroadcastJobPayload,
-      createdAt: nowSec,
-      expiresAt: nowSec + TELEGRAM_ALERT_TTL_SEC.adminBroadcast,
-    });
+  let chunks: string[];
+  try {
+    chunks = splitMessage(messageHtml);
+  } catch (error) {
+    // The message is deterministic validation input: nothing has been sent
+    // or enqueued, so a split failure is a 4xx rejection, not an unknown
+    // execution outcome.
+    await logAdminAction(
+      db,
+      {
+        action: "admin-telegram-broadcast",
+        target: scope,
+        result: "error",
+        httpStatus: 422,
+        details: {
+          scope,
+          dryRun,
+          messageLength: messageHtml.length,
+          rejectedReason: "message-not-splittable",
+        },
+      },
+      request,
+    );
+    return adminJsonResponse(
+      { error: toErrorMessage(error), reason: "message-not-splittable" },
+      { status: 422 },
+    );
+  }
+  const { total: targetChatCount, fleet, sample } = await summarizeBroadcastTargets(db, scope, canaryChatId ?? null, SAMPLE_SIZE);
+  const targetMessageCount = fleet * chunks.length;
+  const nowSec = Math.floor(Date.now() / 1000);
+  const pendingCapacity = await readTelegramPendingCapacitySnapshot(db, nowSec);
+  const deliveryEstimate = buildDeliveryEstimate(pendingCapacity.active, targetMessageCount, fleet);
 
+  if (dryRun) {
     await logAdminAction(
       db,
       {
@@ -416,25 +253,183 @@ export const handleAdminTelegramBroadcast = makeIdempotentAdminRoute<BroadcastCo
         httpStatus: 200,
         details: {
           scope,
+          dryRun: true,
           targetChatCount,
           chunkCount: chunks.length,
           targetMessageCount,
           deliveryEstimate,
-          enqueued: targetMessageCount,
-          jobId,
-          canaryChatId: maskBroadcastChatId(canaryChatId),
-          canaryChunksSent: canaryResults.length,
           messageLength: messageHtml.length,
         },
       },
       request,
     );
+    return adminJsonResponse(
+      {
+        targetChatCount,
+        chunkCount: chunks.length,
+        targetMessageCount,
+        pendingCapacity,
+        deliveryEstimate,
+        htmlPreflight: "ok",
+        canary: {
+          requiredForLive: true,
+          chatId: canaryChatId ? maskBroadcastChatId(canaryChatId) : null,
+          wouldSendChunkCount: chunks.length,
+        },
+        sample: sample.map(maskBroadcastChatId),
+      },
+      { status: 200 },
+    );
+  }
 
+  if (!deliveryEstimate.hasMaterialTtlReserve) {
+    await logAdminAction(
+      db,
+      {
+        action: "admin-telegram-broadcast",
+        target: scope,
+        result: "error",
+        httpStatus: 409,
+        details: {
+          scope,
+          dryRun: false,
+          targetChatCount,
+          chunkCount: chunks.length,
+          targetMessageCount,
+          deliveryEstimate,
+          messageLength: messageHtml.length,
+          rejectedReason: "insufficient-ttl-reserve",
+        },
+      },
+      request,
+    );
+    return adminJsonResponse(
+      {
+        error: "Projected admin broadcast backlog does not retain the required TTL reserve",
+        targetChatCount,
+        chunkCount: chunks.length,
+        targetMessageCount,
+        pendingCapacity,
+        deliveryEstimate,
+      },
+      { status: 409 },
+    );
+  }
+
+  if (!canaryChatId) {
+    return adminErrorResponse(400, "Live broadcast requires canaryChatId for a private Telegram parse/send canary");
+  }
+  if (!telegramBotToken) {
+    return adminErrorResponse(500, "TELEGRAM_BOT_TOKEN is not configured");
+  }
+
+  if (!await shouldAttemptFetch(db, CIRCUIT_SOURCE.TELEGRAM_API)) {
+    await logAdminAction(
+      db,
+      {
+        action: "admin-telegram-broadcast",
+        target: scope,
+        result: "error",
+        httpStatus: 409,
+        details: {
+          scope,
+          dryRun: false,
+          targetChatCount,
+          targetMessageCount,
+          rejectedReason: "transport-outage",
+        },
+      },
+      request,
+    );
+    return adminJsonResponse(
+      {
+        error: "Telegram admin delivery is temporarily unavailable",
+        reason: "transport-outage",
+      },
+      { status: 409 },
+    );
+  }
+
+  const canaryResults = [];
+  for (const chunk of chunks) {
+    const result = await sendToChat(canaryChatId, chunk, telegramBotToken, {
+      disableWebPagePreview: true,
+      disableNotification: true,
+    });
+    canaryResults.push(result);
+    if (!result.ok) break;
+  }
+  // One accepted request proves recovery, even if a later chunk fails.
+  if (canaryResults[0]?.ok) await recordOutcomeSafe(db, CIRCUIT_SOURCE.TELEGRAM_API, true);
+  const canaryFailure = canaryResults.find((result) => !result.ok);
+  if (canaryFailure || canaryResults.length !== chunks.length) {
+    if (canaryFailure?.errorClass === "auth_error") {
+      await recordOutcome(db, CIRCUIT_SOURCE.TELEGRAM_API, false, { openImmediately: true });
+    }
+    const status = canaryFailure?.errorClass === "bad_request"
+        || canaryFailure?.errorClass === "formatting_error"
+      ? 422
+      : 503;
+    await logAdminAction(db, {
+      action: "admin-telegram-broadcast",
+      target: scope,
+      result: "error",
+      httpStatus: status,
+      details: {
+        scope,
+        dryRun: false,
+        rejectedReason: "telegram-canary-failed",
+        canaryChunksAttempted: canaryResults.length,
+        canaryErrorClass: canaryFailure?.errorClass ?? "incomplete",
+      },
+    }, request);
     return adminJsonResponse({
-      enqueued: targetMessageCount,
-      jobId,
-      deliveryEstimate,
-      canary: { chatId: maskBroadcastChatId(canaryChatId), chunksSent: canaryResults.length },
-    }, { status: 200 });
-  },
-);
+      error: "Telegram rejected the private broadcast canary; fleet fanout was not enqueued",
+      errorClass: canaryFailure?.errorClass ?? "incomplete",
+      canaryChunksAttempted: canaryResults.length,
+      fleetEnqueued: 0,
+    }, { status });
+  }
+
+  // The fleet fan-out runs in the dispatcher (CPU-bounded pages), so the
+  // request only records one durable job.
+  const jobDigest = await sha256Hex(JSON.stringify({ messageHtml, scope, canaryChatId, nowSec }));
+  const jobId = `broadcast:${jobDigest.slice(0, 32)}`;
+  await enqueueTelegramJob(db, {
+    jobId,
+    kind: "broadcast",
+    payload: { messageHtml, scope, excludeChatId: canaryChatId } satisfies TelegramBroadcastJobPayload,
+    createdAt: nowSec,
+    expiresAt: nowSec + TELEGRAM_ALERT_TTL_SEC.adminBroadcast,
+  });
+
+  await logAdminAction(
+    db,
+    {
+      action: "admin-telegram-broadcast",
+      target: scope,
+      result: "ok",
+      httpStatus: 200,
+      details: {
+        scope,
+        targetChatCount,
+        chunkCount: chunks.length,
+        targetMessageCount,
+        deliveryEstimate,
+        enqueued: targetMessageCount,
+        jobId,
+        canaryChatId: maskBroadcastChatId(canaryChatId),
+        canaryChunksSent: canaryResults.length,
+        messageLength: messageHtml.length,
+      },
+    },
+    request,
+  );
+
+  return adminJsonResponse({
+    enqueued: targetMessageCount,
+    jobId,
+    deliveryEstimate,
+    canary: { chatId: maskBroadcastChatId(canaryChatId), chunksSent: canaryResults.length },
+  }, { status: 200 });
+}

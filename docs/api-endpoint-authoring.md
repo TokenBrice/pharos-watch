@@ -16,8 +16,8 @@ For `/api/` and `/api/reference/`, see [API pages](./api-page.md).
 | Method validation helpers | `shared/lib/api-endpoints/validation.ts` |
 | Worker route registry | `worker/src/routes/registry.ts` |
 | Public route bindings | `worker/src/routes/public-routes.ts` |
-| Admin route bindings | `worker/src/routes/admin-routes.ts` |
-| Messaging and ops route bindings | `worker/src/routes/messaging-routes.ts`, `worker/src/routes/ops-routes.ts` |
+| Admin and ops route bindings | `worker/src/routes/admin-routes.ts` |
+| Messaging route bindings | `worker/src/routes/messaging-routes.ts` |
 | Dynamic route bindings | `worker/src/routes/dynamic-routes.ts` |
 | Frontend API helpers | `src/hooks/api-hooks.ts`, `src/hooks/use-api-query.ts`, `src/lib/api.ts` |
 | Frontend API query descriptors | `src/lib/api-query-descriptors.ts` is the single declaration table for public-frontend paths, query keys, polling/freshness policy, response mode, and cached lazy schema loaders; admin surfaces use the twin table `src/lib/admin-api-query-descriptors.ts`, which carries no `responseMode` and polls on the generic one-minute ops budget. `src/hooks/api-hooks.ts` derives plain-versus-meta execution from each descriptor's `responseMode`. |
@@ -56,7 +56,9 @@ Use the [surface split](./api-reference.md#surface-split) and [public API auth](
 
 Admin route authentication follows [Admin Auth And Idempotency](./api-reference-admin.md#admin-auth-and-idempotency).
 
-- Mutating admin handlers must require `X-Pharos-Admin: 1`; idempotent mutations should use the existing idempotency wrappers.
+The registry requires a binding for every static endpoint. Admin bindings check the verified Access verdict, `Sec-Fetch-Site` and the mutation header `X-Pharos-Admin: 1` before loading a handler. The router owns uncaught errors and applies `no-store` to admin responses on every method. Use the registered route in tests of those policies.
+
+For `mutatingAdmin` endpoints the endpoint key names the idempotency action. `worker/src/routes/admin-idempotency.ts` owns POST-only overrides for mixed paths, dynamic actions and replay redaction. The dependency extractors in `worker/src/routes/dependency-hydrators.ts` determine the context field types.
 
 ## Validation Commands
 

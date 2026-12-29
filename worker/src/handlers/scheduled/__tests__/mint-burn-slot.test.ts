@@ -205,7 +205,7 @@ describe("mint/burn slot lanes", () => {
       vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify({ id: 1, result: "0x7b" }), {
         status: url === DWELLIR_URL ? 503 : 200,
       })));
-      const rt = withProviders(runtime());
+      const rt = withProviders(runSlot === runCriticalSlot ? runtime() : extendedRuntime());
       for (const status of ["degraded", "degraded", "error"] as const) {
         mocks.syncMintBurn.mockImplementationOnce(async () => {
           await configRead(DWELLIR_URL);

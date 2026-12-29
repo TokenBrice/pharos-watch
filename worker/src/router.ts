@@ -3,7 +3,7 @@ import {
   isAdminPath,
   validateAllowedEndpointMethods,
 } from "@shared/lib/api-endpoints/validation";
-import type { EndpointDefinition, EndpointMethodValidationError } from "@shared/lib/api-endpoints/definitions";
+import type { EndpointMethodValidationError } from "@shared/lib/api-endpoints/definitions";
 
 import { errorResponse, jsonResponse, methodNotAllowedResponse, noStoreResponse } from "./lib/api-response";
 import { getRouteMatch } from "./routes/registry";
@@ -14,16 +14,6 @@ import type { FullRouteContext, RouteMatch } from "./routes/shared";
 export interface ResolvedRoute {
   routeMatch: RouteMatch;
   methodValidation: EndpointMethodValidationError | null;
-}
-
-function addAdminGetNoStoreHeader(
-  endpoint: EndpointDefinition | undefined,
-  request: Request | undefined,
-  response: Response,
-): Response {
-  if (request?.method !== "GET") return response;
-  if (!endpoint?.adminRequired) return response;
-  return noStoreResponse(response);
 }
 
 function auditPersistenceFailureResponse(response: Response): Response {
@@ -87,7 +77,9 @@ async function handleRouteWithErrorBoundary(
     response = errorResponse(500, "Internal Server Error");
   }
 
-  const responseWithHeaders = addAdminGetNoStoreHeader(routeMatch.endpoint, routeCtx.request, response);
+  // Include failed imports and thrown mutations, including dynamic admin routes.
+  const responseWithHeaders = (routeMatch.endpoint?.adminRequired ?? isAdminPath(path))
+    ? noStoreResponse(response) : response;
   const audited = await auditCatalogActionResponseSafely({
     db: routeCtx.db,
     endpoint: routeMatch.endpoint,
@@ -108,12 +100,12 @@ export function route(
   if (!resolvedRoute) return null;
 
   if (resolvedRoute.methodValidation) {
-    return Promise.resolve(
-      methodNotAllowedResponse(resolvedRoute.methodValidation.message, resolvedRoute.methodValidation.allowedMethods),
-    );
+    const { message, allowedMethods } = resolvedRoute.methodValidation;
+    const response = methodNotAllowedResponse(message, allowedMethods);
+    return Promise.resolve(isAdminPath(path) ? noStoreResponse(response) : response);
   }
 
-  // Backstop for the handler-level admin checks: `trustedAdmin` is the dispatch
+  // Backstop for the registration-time admin checks: `trustedAdmin` is the dispatch
   // gate's verified Access verdict or an in-process trusted call.
   if (routeCtx.trustedAdmin !== true && isAdminPath(path)) {
     return Promise.resolve(errorResponse(401, "Unauthorized", { noStore: true }));

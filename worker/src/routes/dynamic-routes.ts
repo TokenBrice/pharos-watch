@@ -2,6 +2,8 @@ import { decodeStrictPathSegment } from "../lib/worker-coin-id";
 import { DYNAMIC_ENDPOINT_DESCRIPTORS, getDynamicEndpointDescriptorByKey } from "@shared/lib/api-endpoints/dynamic";
 import { matchDynamicAdminEndpoint } from "@shared/lib/api-endpoints/validation";
 import type { DynamicAdminEndpointMatch, EndpointMethod } from "@shared/lib/api-endpoints/definitions";
+import { dynamicAdminAction } from "./admin-idempotency";
+import { runAdminRoute } from "../lib/route-wrappers";
 import { errorResponse } from "../lib/api-response";
 import {
   defineDynamicRoute,
@@ -203,7 +205,9 @@ function bindMatchedDynamicAdminRoute(dynamicAdminEndpoint: DynamicAdminEndpoint
   return {
     dependencies: binding.dependencies,
     methods: binding.methods,
-    handle: (routeCtx) => binding.handle(routeCtx, dynamicAdminEndpoint),
+    handle: (routeCtx) => runAdminRoute(
+      routeCtx, () => binding.handle(routeCtx, dynamicAdminEndpoint), dynamicAdminAction(dynamicAdminEndpoint.key),
+    ),
   };
 }
 

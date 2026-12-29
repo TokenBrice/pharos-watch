@@ -365,7 +365,7 @@ export async function handleRemediateBlacklistAmountGapsTrusted({
 
     if (updates.length > 0) {
       // One atomic batch, never chunked. This route is wrapped by
-      // makeIdempotentAdminRoute (worker/src/routes/admin-routes.ts:87), which persists
+      // the registered admin route policy, which persists
       // EXECUTION_UNKNOWN when the handler throws mid-flight and answers same-key retries
       // from that record. A chunked write that failed after an earlier chunk committed
       // would therefore strand partial status/attempt mutations behind stale derived

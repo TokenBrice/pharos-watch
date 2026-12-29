@@ -1,4 +1,3 @@
-import { readSourceText } from "../lib/ts-ast.mts";
 import {
   CRON_CONNECTION_BUDGET,
   CRON_CONNECTION_BUDGET_ENTRIES,
@@ -10,13 +9,7 @@ import { V9_CONTINUATION_CONNECTION_BUDGET } from "@shared/lib/v9-continuation-b
 import { SCHEDULED_SLOT_PLANS, type ScheduledWorkerRole } from "@shared/lib/scheduled-runner-registry";
 import { SLOT_CATCH_UP_SCHEDULE_KEYS } from "@shared/lib/scheduled-slot-catch-up-policy";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
-import {
-  evaluateCadenceFreshnessAuthority,
-  evaluateCronScheduleSync,
-  parseWranglerCronTriggers,
-  printCadenceFreshnessReports,
-  printCronScheduleSyncReport,
-} from "./check-cron-schedule-sync";
+import { runCronTopologyPreflight } from "./check-cron-schedule-sync";
 import type {
   CronConnectionBudgetConfigForCheck,
   CronConnectionBudgetEntryForCheck,
@@ -343,16 +336,7 @@ export function printReport(report: CronConnectionBudgetReport): void {
 runDirectCli(import.meta.url, () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2));
   if (writeCliHelpIfRequested(values, "Usage: tsx scripts/ci/check-cron-connection-budget.ts")) return;
-  const topology = evaluateCronScheduleSync({
-    wranglerCronTriggers: {
-      public: parseWranglerCronTriggers(readSourceText("worker/wrangler.toml")),
-      heavy: parseWranglerCronTriggers(readSourceText("worker/wrangler.heavy.toml")),
-    },
-  });
-  printCronScheduleSyncReport(topology);
-  const authority = evaluateCadenceFreshnessAuthority();
-  const freshnessExit = printCadenceFreshnessReports(authority);
-  if (topology.failed || freshnessExit !== 0) process.exit(1);
+  if (!runCronTopologyPreflight()) process.exit(1);
   const report = evaluateCronConnectionBudget();
   printReport(report);
   if (report.failed) {

@@ -303,6 +303,9 @@ const SCHEDULED_SLOT_PLAN_INPUTS = {
   },
 } as const satisfies Record<CronScheduleKey, ScheduledSlotPlanInput>;
 
+/** Preserve the literal job chains and placement for Worker bindings without exposing mutable plans. */
+export type ScheduledSlotPlanInputs = typeof SCHEDULED_SLOT_PLAN_INPUTS;
+
 type QueueCatchUpScheduleKey = {
   [Key in CronScheduleKey]: (typeof SCHEDULED_SLOT_PLAN_INPUTS)[Key] extends { catchUpQueueOrder: number } ? Key : never;
 }[CronScheduleKey];

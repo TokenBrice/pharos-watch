@@ -8,7 +8,7 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { createApiKey, deactivateApiKey, updateApiKey } from "../../lib/api-key-admin";
 import { redeemApiKeyEmailDelivery } from "../../lib/api-key-email-deliveries";
 import { makeJsonRequest } from "../../test-helpers/__shared/auth";
-import { handleApiKeyEmailDeliveriesRoute, handleApiKeyEmailDeliveryRevokeRoute } from "../api-key-email-deliveries";
+import { dispatchTestRoute } from "../../test-helpers/__shared/routes";
 import { handleApiKeyPickupRedeem } from "../api-key-pickup";
 
 const fixtures = createLatestSchemaFixtureTracker();
@@ -33,12 +33,12 @@ function setup() {
   const execCtx = { waitUntil: (promise: Promise<unknown>) => void waits.push(promise) } as unknown as ExecutionContext;
   const context = { db, trustedAdmin: true, emailSender: { send }, emailDeliveryDisabled: false, apiKeyHashPepper: pepper, execCtx };
   const admin = (body: Record<string, unknown> = issue, intent = "delivery", overrides: Partial<typeof context> = {}) =>
-    handleApiKeyEmailDeliveriesRoute({
+    dispatchTestRoute({
       ...context,
       ...overrides,
       request: makeJsonRequest(API_PATHS.apiKeyEmailDeliveries(), body, { adminKey: "yes", headers: { "Idempotency-Key": intent } }),
     });
-  const rotate = (apiKeyId: number, extra: Record<string, unknown> = {}) => handleApiKeyEmailDeliveriesRoute({
+  const rotate = (apiKeyId: number, extra: Record<string, unknown> = {}) => dispatchTestRoute({
     ...context,
     request: makeJsonRequest(API_PATHS.apiKeyEmailDeliveries(), { purpose: "rotate", apiKeyId, ...extra }, { adminKey: "yes" }),
   });
@@ -198,7 +198,7 @@ it("supersedes only after send succeeds, releases pre-send reservations, and ret
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual(invalid);
   }
-  const revoked = await handleApiKeyEmailDeliveryRevokeRoute({
+  const revoked = await dispatchTestRoute({
     ...context, request: makeJsonRequest(API_PATHS.apiKeyEmailDeliveryRevoke(), { deliveryId: delivery.id }, { adminKey: "yes" }),
   });
   expect(revoked.status).toBe(200);
@@ -246,7 +246,7 @@ it("flags a stale rotation and rejects changed preconditions, null plans, and do
     .resolves.toMatchObject({ reason: "key_changed" });
   expect((await rotate(id, { expectedOwnerEmail: "admin@example.com", expectedKeyPrefix: keyPrefix })).status).toBe(201);
   sqlite.prepare("UPDATE api_keys SET plan = NULL WHERE id = ?").run(id);
-  const inventory = await handleApiKeyEmailDeliveriesRoute({
+  const inventory = await dispatchTestRoute({
     ...context, request: new Request(`https://ops-api.pharos.watch${API_PATHS.apiKeyEmailDeliveries()}`),
   });
   await expect(inventory.json()).resolves.toMatchObject({ deliveries: [{ status: "stale" }] });
@@ -279,7 +279,7 @@ it("revokes pending rotation grants on deactivation or owner change, uses the ro
       expires_at, created_at, revoked_at, revoke_reason)
     SELECT printf('%032x', i), 'issue', 'x@example.com', 'Old', 'commercial', '{}', 'h' || i, 'op', ?, ?, ?, 'operator' FROM n`)
     .run(now + 60, now + 1, now);
-  const { deliveries } = (await (await handleApiKeyEmailDeliveriesRoute({
+  const { deliveries } = (await (await dispatchTestRoute({
     ...context, request: new Request(`https://ops-api.pharos.watch${API_PATHS.apiKeyEmailDeliveries()}`),
   })).json()) as { deliveries: { id: string }[] };
   expect(deliveries.map((row) => row.id).indexOf(delivery.id)).toBe(100);

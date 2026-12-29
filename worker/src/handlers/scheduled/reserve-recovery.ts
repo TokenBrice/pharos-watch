@@ -287,6 +287,7 @@ export async function runFiveMinuteReserveRecoverySlot(runtime: ScheduledRuntime
   });
   runtime.slotSignal?.throwIfAborted();
   return runSingleScheduledJob(runtime, "isolated reserve recovery slot", {
+    scheduleKey: "fiveMinuteReserveRecovery",
     job: "reserve-recovery",
     errorMessage: "[reserve-recovery] Recovery poll failed:",
     run: (signal, reportProgress, deadlineMs) => runReserveRecovery(runtime, signal, reportProgress, deadlineMs),

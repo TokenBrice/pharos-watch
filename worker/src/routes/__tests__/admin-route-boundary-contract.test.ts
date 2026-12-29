@@ -1,7 +1,9 @@
 import { DatabaseSync } from "node:sqlite";
 import { describe, expect, it, vi } from "vitest";
+import { mockD1 } from "@shared/test-utils/mock-d1";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { ENDPOINT_DEFINITIONS } from "@shared/lib/api-endpoints/definitions";
+import { STATIC_ENDPOINT_ROUTE_DEFINITIONS } from "@shared/lib/api-endpoints/selectors";
 import type { FullRouteContext, StaticRouteDefinition } from "../shared";
 import { runAdminJob } from "../../lib/admin-job";
 
@@ -12,8 +14,18 @@ const handlers = vi.hoisted(() => ({
 const moduleLoads = vi.hoisted(() => ({
   dews: vi.fn(),
   remediate: vi.fn(),
+  status: vi.fn(),
+  apiKeys: vi.fn(),
 }));
 
+vi.mock("../../api/status", () => {
+  moduleLoads.status();
+  return {};
+});
+vi.mock("../../api/api-keys", () => {
+  moduleLoads.apiKeys();
+  return {};
+});
 vi.mock("../../api/backfill-dews", () => {
   moduleLoads.dews();
   return {
@@ -28,8 +40,9 @@ vi.mock("../../api/remediate-blacklist-amount-gaps", () => {
   };
 });
 
+import { route as dispatch } from "../../router";
 import { ADMIN_STATIC_ROUTES } from "../admin-routes";
-import { getRouteMatch } from "../registry";
+import { ROUTER_STATIC_PATHS } from "../registry";
 
 const execCtx = {
   waitUntil: (_promise: Promise<unknown>) => {},
@@ -77,6 +90,13 @@ async function expectNoStoreJson(response: Response, status: number, body: unkno
 }
 
 describe("admin route boundary contract", () => {
+  it("registers every static path and keeps all admin bindings together", () => {
+    expect([...ROUTER_STATIC_PATHS].sort()).toEqual(STATIC_ENDPOINT_ROUTE_DEFINITIONS.map(({ path }) => path).sort());
+    expect(ADMIN_STATIC_ROUTES.map(({ endpoint }) => endpoint.key).sort()).toEqual(
+      STATIC_ENDPOINT_ROUTE_DEFINITIONS.filter(({ adminRequired }) => adminRequired).map(({ key }) => key).sort(),
+    );
+  });
+
   it.each([
     ["an idempotent", "remediate-blacklist-amount-gaps", "remediate"],
     ["a conditional-idempotency", "backfill-dews", "dews"],
@@ -90,6 +110,21 @@ describe("admin route boundary contract", () => {
     const response = await route.handler(makeContext(route, { method: "POST" }));
 
     await expectNoStoreJson(response, 401, { error: "Unauthorized" });
+    expect(moduleLoads[load]).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["/api/status", "GET", "status"],
+    ["/api/api-keys", "POST", "apiKeys"],
+    ["/api/api-keys/7/rotate", "POST", "apiKeys"],
+  ] as const)("rejects cross-site requests before loading %s", async (path, method, load) => {
+    vi.resetModules();
+    moduleLoads[load].mockClear();
+    const { getRouteMatch } = await import("../registry");
+    const url = new URL(path, "https://ops-api.pharos.watch");
+    const request = new Request(url, { method, headers: { "Sec-Fetch-Site": "cross-site", "X-Pharos-Admin": "1" } });
+    const response = await getRouteMatch(path)!.handle({ db: unusedDb, execCtx, request, trustedAdmin: true, url });
+    await expectNoStoreJson(response, 403, { error: "Cross-site admin request refused; use the ops UI or paste the URL." });
     expect(moduleLoads[load]).not.toHaveBeenCalled();
   });
 
@@ -126,8 +161,20 @@ describe("admin route boundary contract", () => {
     const route = findRoute("remediate-blacklist-amount-gaps");
     handlers.remediate.mockRejectedValueOnce(new Error("sensitive database detail"));
 
-    const response = await route.handler(makeContext(route, { trustedAdmin: true }));
+    const db = mockD1([{ match: "INSERT INTO admin_action_audit", rows: [] }]);
+    const response = await dispatch(makeContext(route, { trustedAdmin: true, db }))!;
 
+    await expectNoStoreJson(response, 500, { error: "Internal Server Error" });
+  });
+
+  it.each(["POST", "DELETE"])("keeps thrown dynamic admin %s failures uncached", async (method) => {
+    const url = new URL("https://ops-api.pharos.watch/api/api-keys/7/deactivate");
+    const request = new Request(url, { method, headers: { "X-Pharos-Admin": "1" } });
+    // Exercise the post-validation boundary without exposing a new DELETE endpoint.
+    const response = await dispatch({ url, request, db: unusedDb, execCtx, trustedAdmin: true }, {
+      methodValidation: null,
+      routeMatch: { dependencies: [], methods: ["POST"], handle: async () => { throw new Error("failed"); } },
+    });
     await expectNoStoreJson(response, 500, { error: "Internal Server Error" });
   });
 
@@ -148,7 +195,7 @@ describe("admin route boundary contract", () => {
         } }) } as unknown as D1Database;
         const url = new URL(`https://ops-api.pharos.watch${path}`);
         const request = new Request(url, { method: "POST", headers: { "X-Pharos-Admin": "1", "Idempotency-Key": key }, body: "{}" });
-        await getRouteMatch(path)!.handle({ db, execCtx, request, trustedAdmin: true, url });
+        await dispatch({ db, execCtx, request, trustedAdmin: true, url, internalProbe: "status-self-check" });
         expect([String(calls[0]?.[0]).split("\n")[0], calls[0]?.[2]], key)
           .toEqual(["INSERT OR IGNORE INTO admin_idempotency_keys", key]);
         actions.add(calls[0]?.[1]);
@@ -177,7 +224,7 @@ describe("admin route boundary contract", () => {
   it("applies no-store to successful conditional-idempotency reads", async () => {
     const route = findRoute("backfill-dews");
 
-    const response = await route.handler(makeContext(route, { method: "GET", trustedAdmin: true }));
+    const response = await route.handler(makeContext(route, { method: "GET", trustedAdmin: true, idempotencyKey: "preview-no-reservation" }));
 
     await expectNoStoreJson(response, 200, { ok: true });
   });

@@ -44,7 +44,8 @@ async function publishHotAggregateCaches(
 export async function runHalfHourlyMintBurnCriticalSlot(runtime: ScheduledRuntimeContext) {
   return runMintBurnSlot(runtime, {
     lane: "critical",
-    jobName: "sync-mint-burn",
+    scheduleKey: "halfHourlyMintBurnCritical",
+    job: "sync-mint-burn",
     runSidecar: publishHotAggregateCaches,
   });
 }

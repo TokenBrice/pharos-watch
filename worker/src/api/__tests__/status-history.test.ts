@@ -1,3 +1,4 @@
+import { dispatchTestRoute } from "../../test-helpers/__shared/routes";
 import { queryRows, queryFirst } from "./p4-route-response.test-support";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, it, expect, vi } from "vitest";
@@ -28,11 +29,9 @@ const mockD1 = createMockD1Preset([
   ...statusDependencies,
 ]);
 
-const { handleStatusHistoryRoute } = await import("../status-history");
-
 function statusHistory(db: D1Database, query = "") {
   const request = makeApiRequest(`/api/status-history${query}`, { adminKey: "secret-key" });
-  return handleStatusHistoryRoute({ db, trustedAdmin: true, request });
+  return dispatchTestRoute({ db, trustedAdmin: true, request });
 }
 
 const healthyStateRow = (now: number) => queryFirst("FROM status_state", {
@@ -51,7 +50,7 @@ const healthyStateRow = (now: number) => queryFirst("FROM status_state", {
 describe("handleStatusHistoryRoute", () => {
   registerUnauthorizedEndpointContract({
     name: "status history",
-    invoke: () => handleStatusHistoryRoute({
+    invoke: () => dispatchTestRoute({
       db: createMockD1(statusDependencies),
       trustedAdmin: false,
       request: makeApiRequest("/api/status-history"),
@@ -173,7 +172,7 @@ describe("handleStatusHistoryRoute", () => {
     for (let id = 1; id <= 201; id++) insert.run(id, 1700000000 + id);
     const request = makeApiRequest("/api/status-history?limit=200", { adminKey: "secret-key" });
     const read = async () => StatusHistoryResponseSchema.parse(await readJsonResponse(
-      await handleStatusHistoryRoute({ db, trustedAdmin: true, request }), 200,
+      await dispatchTestRoute({ db, trustedAdmin: true, request }), 200,
     ));
     const body = await read();
     expect(body.transitions.map((row) => row.id)).toEqual(Array.from({ length: 200 }, (_, i) => 201 - i));

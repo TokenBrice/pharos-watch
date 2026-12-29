@@ -12,6 +12,7 @@ import { runSingleScheduledJob } from "./slot-groups";
 
 export async function runHourlyDexSourceSlot(runtime: ScheduledRuntimeContext) {
   return runSingleScheduledJob(runtime, "hourly dex source slot", {
+    scheduleKey: "halfHourlyOffset",
     job: "sync-dex-liquidity-stage",
     run: (signal, reportProgress, deadlineMs) =>
       stageDexLiquidityScoring(

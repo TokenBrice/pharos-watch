@@ -45,7 +45,7 @@ describe("lazy route loading", () => {
     // Dynamic imports intentionally exercise the cold module-loading boundary.
     await import("../../index");
     await Promise.all([
-      import("../admin-routes"), import("../dynamic-routes"), import("../messaging-routes"), import("../ops-routes"),
+      import("../admin-routes"), import("../dynamic-routes"), import("../messaging-routes"),
     ]);
     const { PUBLIC_STATIC_ROUTES } = await import("../public-routes");
     expect(loads.health).not.toHaveBeenCalled();

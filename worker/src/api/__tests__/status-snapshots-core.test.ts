@@ -1,3 +1,4 @@
+import { dispatchTestRoute } from "../../test-helpers/__shared/routes";
 import { queryRows, queryBinds, queryFirst } from "./p4-route-response.test-support";
 import { unixNowSec as nowSec } from "@shared/lib/time-constants";
 import type { MockTableConfig } from "@shared/test-utils/mock-d1";
@@ -150,7 +151,7 @@ describe("handleStatus", () => {
   afterEach(cleanupStatusTest);
   registerUnauthorizedEndpointContract({
     name: "status",
-    invoke: () => handleStatus({ db: fixtureMockD1([]) }),
+    invoke: () => dispatchTestRoute({ db: fixtureMockD1([]), request: fixtureMakeApiRequest("/api/status") }),
     body: { error: "Unauthorized" },
   });
 

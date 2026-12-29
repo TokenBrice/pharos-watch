@@ -18,7 +18,7 @@ vi.mock("../lib/db-cache", async (importOriginal) => {
 
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
-import { handleTriggerDigest } from "../api/admin-actions";
+import { dispatchTestRoute } from "../test-helpers/__shared/routes";
 import { DIGEST_STYLE_GATE_MODE_CACHE_KEYS } from "../lib/digest-style-gate";
 import { DIGEST_LLM_PROFILE_CACHE_KEYS } from "../lib/digest-llm-profile";
 
@@ -47,7 +47,7 @@ describe("trigger-digest route", () => {
     // Idempotency-Key is optional; absent header makes the handler run
     // directly via runIdempotentAction's no-key shortcut.
 
-    const response = await handleTriggerDigest(
+    const response = await dispatchTestRoute(
       {
         request,
         db: mockD1(),
@@ -86,7 +86,7 @@ describe("trigger-digest route", () => {
   it.each(["daily", "weekly"] as const)("queues an explicit %s kind on Monday", async (kind) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-12T11:00:00Z"));
-    const response = await handleTriggerDigest({
+    const response = await dispatchTestRoute({
       request: makeRequest(JSON.stringify({ kind })),
       db: mockD1(),
       trustedAdmin: true,
@@ -106,7 +106,7 @@ describe("trigger-digest route", () => {
   it.each(["2026-10-13T00:00:00Z", "2026-10-12T08:32:59Z"])("rejects an early or expired weekly trigger at %s", async (date) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(date));
-    const response = await handleTriggerDigest({
+    const response = await dispatchTestRoute({
       request: makeRequest('{"kind":"weekly"}'),
       db: mockD1(),
       trustedAdmin: true,
@@ -120,7 +120,7 @@ describe("trigger-digest route", () => {
     const stored = new Map<string, string>([[DIGEST_STYLE_GATE_MODE_CACHE_KEYS.weekly, "shadow"]]);
     dbCacheMocks.setCache.mockImplementation(async (_db, key, value) => { stored.set(key, value); });
     dbCacheMocks.getCache.mockRejectedValue(new Error("D1 unavailable after commit"));
-    const response = await handleTriggerDigest({
+    const response = await dispatchTestRoute({
       request: makeRequest(JSON.stringify({ styleGateMode: { daily: "enforce" } })),
       db: mockD1(),
       trustedAdmin: true,
@@ -139,7 +139,7 @@ describe("trigger-digest route", () => {
       const invoke = async () => {
         const request = makeRequest('{"styleGateMode":{"daily":"enforce"}}');
         request.headers.set("Idempotency-Key", "digest-mode-replay-123");
-        return handleTriggerDigest({ request, db, trustedAdmin: true });
+        return dispatchTestRoute({ request, db, trustedAdmin: true });
       };
       const first = await invoke();
       const replay = await invoke();
@@ -161,7 +161,7 @@ describe("trigger-digest route", () => {
       const invoke = async () => {
         const request = makeRequest('{"styleGateMode":{"weekly":"enforce"}}');
         request.headers.set("Idempotency-Key", "digest-mode-unknown-123");
-        return handleTriggerDigest({ request, db, trustedAdmin: true });
+        return dispatchTestRoute({ request, db, trustedAdmin: true });
       };
       const first = await invoke();
       const replay = await invoke();
@@ -179,7 +179,7 @@ describe("trigger-digest route", () => {
 
   it("does not report a guessed profile when the post-write read fails", async () => {
     dbCacheMocks.getCache.mockRejectedValue(new Error("D1 unavailable after commit"));
-    const response = await handleTriggerDigest({
+    const response = await dispatchTestRoute({
       request: makeRequest(JSON.stringify({ llmProfile: { daily: "standard" } })),
       db: mockD1(),
       trustedAdmin: true,
@@ -197,7 +197,7 @@ describe("trigger-digest route", () => {
     { llmProfile: { daily: "heavy" }, kind: "daily" },
     { llmProfile: { daily: "heavy" }, styleGateMode: { daily: "enforce" } },
   ])("rejects an unscoped, malformed, or combined LLM profile payload (%j)", async (body) => {
-    const response = await handleTriggerDigest({
+    const response = await dispatchTestRoute({
       request: makeRequest(JSON.stringify(body)),
       db: mockD1(),
       trustedAdmin: true,
@@ -214,7 +214,7 @@ describe("trigger-digest route", () => {
     { styleGateMode: { daily: "blocking" } },
     { styleGateMode: null },
   ])("rejects an unscoped or malformed style gate payload without queueing (%j)", async (body) => {
-    const response = await handleTriggerDigest({
+    const response = await dispatchTestRoute({
       request: makeRequest(JSON.stringify(body)),
       db: mockD1(),
       trustedAdmin: true,
@@ -234,7 +234,7 @@ describe("trigger-digest route", () => {
     ["backfill date", '{"kind":"weekly","date":"2026-10-05"}', 400],
     ["oversized body", " ".repeat(1_025), 413],
   ] as const)("rejects %s without changing settings or queueing", async (_name, body, status) => {
-    const response = await handleTriggerDigest({
+    const response = await dispatchTestRoute({
       request: makeRequest(body),
       db: mockD1(),
       trustedAdmin: true,

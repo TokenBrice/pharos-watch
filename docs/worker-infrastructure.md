@@ -506,6 +506,10 @@ The critical mint/burn producer also hosts the [daily operator supply invariant]
 
 ### Event-entry lifecycle and admission
 
+The shared slot plan determines the required lazy loaders for each Worker and the jobs in each bound chain. `slot-groups.ts` evaluates optional admission checks in chain order. The quarter-hour lane checks snapshot eligibility before cache safety. Telegram, digest polling and reserve sync retain their own state-dependent gates. `lease-wait-policies.ts` bounds waits for sentinel and reserve writers. `observed-budget-task.ts` attaches elapsed time and producer identity to budget-only work.
+
+The manual digest endpoint enqueues an intent through `worker/src/lib/digest-force-run.ts`. The poller claims it inside the job lease through `worker/src/cron/digest/force-run-state.ts`, and each transition compares the stored intent before replacement or deletion. Delivery recovery and scheduled admission stay in the poller.
+
 `runScheduledSlotWithFence()` arms the inherited absolute deadline before the first D1 await, not after claim or child-protocol stamping. Same-key presweeps no longer precede admission; same-slot stale takeover remains CAS-fenced. Mandatory await boundaries recheck expiry before admitting the next stage. Replay keeps the executing event's deadline and its separate producer/source identity.
 The default child lease heartbeat is capped at the slot heartbeat interval. Reserve Queue continuations and every sentinel mode use the long-running lease policy.
 

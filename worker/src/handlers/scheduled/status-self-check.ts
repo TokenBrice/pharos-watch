@@ -1,6 +1,6 @@
 import { rethrowIfAborted } from "../../lib/abort";
 import { runPriceDexRefresh } from "../../cron/sync-stablecoins/price-dex-refresh";
-import { recordBudgetSurfaceTelemetry } from "../../lib/budget-surface-telemetry";
+import { recordBudgetObservation, runObservedBudgetTask } from "./observed-budget-task";
 import { logCronEvent } from "../../lib/cron-logger";
 import {
   isPriceCorroborationSlot,
@@ -13,7 +13,7 @@ import { runCronSentinel } from "../../cron/cron-sentinel";
 import { buildTelegramOperatorCreds } from "../../lib/runtime-credentials";
 import { resolveCloudflareD1StatusConfig, resolveDdrRepairTaskRunnerConfig } from "../../lib/env";
 import { normalizeWorkerCanaryMode } from "../../lib/canary-checks";
-import { getRuntimeProducerIdentity, runRuntimeBudgetOnlyTask, type ScheduledRuntimeContext } from "./context";
+import type { ScheduledRuntimeContext } from "./context";
 import { bindScheduledSlotPlan, runScheduledSlotGroups } from "./slot-groups";
 
 export function buildStatusSelfCheckSlotGroups(runtime: ScheduledRuntimeContext) {
@@ -67,7 +67,7 @@ export async function runStatusSelfCheckSlot(runtime: ScheduledRuntimeContext) {
     try {
       // Declared in the registry as a budget-only entry (maxConnections 4);
       // calling it outside the wrapper spent those fetches unaccounted.
-      const collected = await runRuntimeBudgetOnlyTask(
+      const observation = await runObservedBudgetTask(
         runtime,
         "price-corroboration",
         async (signal) => {
@@ -94,36 +94,35 @@ export async function runStatusSelfCheckSlot(runtime: ScheduledRuntimeContext) {
                 addressProvider,
                 ...(dex?.sharedRefreshReceipts ? { sharedDexRefresh: dex.sharedRefreshReceipts } : {}),
               })) : null;
-          return { dex, corroboration, phaseErrors };
+          const corroborationSummary = corroboration ? summarizePriceCorroboration(corroboration) : null;
+          const dexTelemetry = dex ? (() => {
+            const { sharedRefreshReceipts: _sharedRefreshReceipts, ...serializable } = dex;
+            return serializable;
+          })() : null;
+          const phaseFailed = Object.keys(phaseErrors).length > 0;
+          const throttledOnly = !!dex && !dex.timedOut && dex.errorClasses.length > 0
+            && dex.errorClasses.every((errorClass) => errorClass === "rate-limited");
+          const addressRefreshRefused = !!dex?.addressRefresh?.enabled
+            && (dex.addressRefresh.circuitOpen || dex.addressRefresh.timedOut || dex.addressRefresh.failureClasses.length > 0);
+          const shortLivedRefreshRefused = [dex?.contractRefresh, dex?.jupiterRefresh]
+            .some((refresh) => refresh && (refresh.timedOut || refresh.failedPasses.length > 0));
+          const degraded = phaseFailed
+            || !!dex && !throttledOnly && (dex.errorClasses.length > 0 || dex.timedOut || dex.deferredBatches > 0
+              || (dex.hintedAttempted > 0 && dex.hintedResolved === 0))
+            || addressRefreshRefused
+            || shortLivedRefreshRefused
+            || !!corroborationSummary && (corroborationSummary.failedPasses.length > 0 || corroborationSummary.providerDiagnostics.some((row) => !row.success));
+          return { dex, corroboration, corroborationSummary, dexTelemetry, phaseErrors, phaseFailed, degraded };
         },
+        ({ dex, corroboration, dexTelemetry, phaseErrors, phaseFailed, degraded }) => ({
+          dueCount: corroboration?.cohortSize ?? dex?.cohortSize ?? 0, processedCount: corroboration?.cacheEntriesWritten ?? dex?.resolved ?? 0,
+          outcome: phaseFailed ? "error" : degraded ? "degraded" : "ok",
+          ...(phaseFailed ? { error: Object.values(phaseErrors)[0] } : {}),
+          metadata: { slotStartedAt: runtime.slotStartedAt, workerVersion: runtime.workerVersion ?? null, dexRefresh: dexTelemetry, addressRefresh: dex?.addressRefresh ?? null, phaseErrors, ...(phaseFailed ? { errorClass: Object.values(phaseErrors)[0] } : {}) },
+        }),
+        startedMs,
       );
-      const corroborationSummary = collected.corroboration ? summarizePriceCorroboration(collected.corroboration) : null;
-      const dex = collected.dex;
-      const dexTelemetry = dex ? (() => {
-        const { sharedRefreshReceipts: _sharedRefreshReceipts, ...serializable } = dex;
-        return serializable;
-      })() : null;
-      const phaseFailed = Object.keys(collected.phaseErrors).length > 0;
-      const throttledOnly = !!dex && !dex.timedOut && dex.errorClasses.length > 0
-        && dex.errorClasses.every((errorClass) => errorClass === "rate-limited");
-      const addressRefreshRefused = !!dex?.addressRefresh?.enabled
-        && (dex.addressRefresh.circuitOpen || dex.addressRefresh.timedOut || dex.addressRefresh.failureClasses.length > 0);
-      const shortLivedRefreshRefused = [dex?.contractRefresh, dex?.jupiterRefresh]
-        .some((refresh) => refresh && (refresh.timedOut || refresh.failedPasses.length > 0));
-      const degraded = phaseFailed
-        || !!dex && !throttledOnly && (dex.errorClasses.length > 0 || dex.timedOut || dex.deferredBatches > 0
-          || (dex.hintedAttempted > 0 && dex.hintedResolved === 0))
-        || addressRefreshRefused
-        || shortLivedRefreshRefused
-        || !!corroborationSummary && (corroborationSummary.failedPasses.length > 0 || corroborationSummary.providerDiagnostics.some((row) => !row.success));
-      await recordBudgetSurfaceTelemetry(runtime.db, {
-        surface: "price-corroboration", durationMs: Date.now() - startedMs,
-        dueCount: collected.corroboration?.cohortSize ?? dex?.cohortSize ?? 0, processedCount: collected.corroboration?.cacheEntriesWritten ?? dex?.resolved ?? 0,
-        outcome: phaseFailed ? "error" : degraded ? "degraded" : "ok",
-        ...(phaseFailed ? { error: Object.values(collected.phaseErrors)[0] } : {}),
-        producer: getRuntimeProducerIdentity(runtime, "price-corroboration"),
-        metadata: { slotStartedAt: runtime.slotStartedAt, workerVersion: runtime.workerVersion ?? null, dexRefresh: dexTelemetry, addressRefresh: dex?.addressRefresh ?? null, phaseErrors: collected.phaseErrors, ...(phaseFailed ? { errorClass: Object.values(collected.phaseErrors)[0] } : {}) },
-      });
+      const { dex, corroborationSummary, dexTelemetry, phaseErrors, phaseFailed, degraded } = observation;
       await logCronEvent(runtime.db, {
         job: "sync-stablecoins",
         eventType: "price-corroboration",
@@ -132,16 +131,14 @@ export async function runStatusSelfCheckSlot(runtime: ScheduledRuntimeContext) {
           + `${dex?.addressRefresh.enabled ? ` and ${dex.addressRefresh.resolved}/${dex.addressRefresh.cohortSize} exact-address rows` : ""}`
           + `${dex ? `, ${dex.contractRefresh.resolved} contract rows and ${dex.jupiterRefresh.resolved} Jupiter rows` : ""}`
           + `${corroborationSummary ? " and completed hourly corroboration" : ""}`,
-        metadata: { slotStartedAt: runtime.slotStartedAt, workerVersion: runtime.workerVersion ?? null, ...(corroborationSummary ?? {}), dexRefresh: dexTelemetry, addressRefresh: dex?.addressRefresh ?? null, phaseErrors: collected.phaseErrors, ...(phaseFailed ? { errorClass: Object.values(collected.phaseErrors)[0] } : {}) },
+        metadata: { slotStartedAt: runtime.slotStartedAt, workerVersion: runtime.workerVersion ?? null, ...(corroborationSummary ?? {}), dexRefresh: dexTelemetry, addressRefresh: dex?.addressRefresh ?? null, phaseErrors, ...(phaseFailed ? { errorClass: Object.values(phaseErrors)[0] } : {}) },
       });
     } catch (error) {
       rethrowIfAborted(error, runtime.slotSignal);
       const errorClass = error instanceof Error && ["Error", "TypeError", "RangeError", "TimeoutError", "AbortError"].includes(error.name)
         ? error.name : "unknown-error";
-      await recordBudgetSurfaceTelemetry(runtime.db, {
-        surface: "price-corroboration", durationMs: Date.now() - startedMs,
+      await recordBudgetObservation(runtime, "price-corroboration", startedMs, {
         dueCount: 0, processedCount: 0, outcome: "error", error: errorClass,
-        producer: getRuntimeProducerIdentity(runtime, "price-corroboration"),
         metadata: { slotStartedAt: runtime.slotStartedAt, workerVersion: runtime.workerVersion ?? null },
       });
       await logCronEvent(runtime.db, {

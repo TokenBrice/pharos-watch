@@ -1,7 +1,9 @@
-import type { ScheduledRuntimeContext } from "./context";
+import type { ScheduledChildDeadline, ScheduledRuntimeContext } from "./context";
 import {
   flattenScheduledSlotPlanJobs,
   SCHEDULED_SLOT_PLANS,
+  type ScheduledSlotPlanInputs,
+  type ScheduledWorkerRole,
 } from "@shared/lib/scheduled-runner-registry";
 import type { CronScheduleKey } from "@shared/lib/cron-jobs";
 import {
@@ -16,9 +18,26 @@ import {
 } from "./slot-summary";
 import { logSkippedCronRun } from "./preflight-skip";
 
+export type JobsForSlot<K extends CronScheduleKey> = ScheduledSlotPlanInputs[K]["jobChains"][number][number];
+export type SlotsForRole<Role extends ScheduledWorkerRole> = {
+  [K in CronScheduleKey]: ScheduledSlotPlanInputs[K]["worker"] extends Role ? K : never;
+}[CronScheduleKey];
+
+export type SingleJobBinding = {
+  [K in CronScheduleKey]: ScheduledSlotPlanInputs[K]["jobChains"] extends readonly [readonly [string]]
+    ? { scheduleKey: K; job: JobsForSlot<K> } : never;
+}[CronScheduleKey];
+
+type Admission = { skip: ScheduledSlotJobSummary } | { bounded?: ScheduledChildDeadline } | undefined;
+type Admit<Job extends string> = (
+  job: Job,
+  prior: ReadonlyMap<string, BestEffortScheduledJobOutcome>,
+) => Promise<Admission>;
+
 export interface ScheduledSlotTask {
   job: string;
   errorMessage?: string;
+  admit?: (prior: ReadonlyMap<string, BestEffortScheduledJobOutcome>) => Promise<Admission>;
   run: Parameters<ScheduledRuntimeContext["runLeasedCron"]>[1];
 }
 
@@ -32,22 +51,26 @@ export interface ScheduledSlotTaskChain extends ChainOptions {
   tasks: readonly ScheduledSlotTask[];
 }
 
-interface ScheduledSlotPlanBindingOptions extends ChainOptions {
-  implementations: Readonly<Record<string, ScheduledSlotTask["run"]>>;
+interface ScheduledSlotPlanBindingOptions<K extends CronScheduleKey> extends ChainOptions {
+  implementations: Readonly<Record<JobsForSlot<K>, ScheduledSlotTask["run"]>>;
+  admit?: Admit<JobsForSlot<K>>;
   chainLabels?: readonly string[];
 }
 
-export function bindScheduledSlotPlan(
-  scheduleKey: CronScheduleKey,
-  options: ScheduledSlotPlanBindingOptions,
+export function bindScheduledSlotPlan<K extends CronScheduleKey>(
+  scheduleKey: K,
+  options: ScheduledSlotPlanBindingOptions<NoInfer<K>>,
 ): ScheduledSlotTaskChain[][] {
   const plan = SCHEDULED_SLOT_PLANS[scheduleKey];
+  const { admit } = options;
   const chains = plan.jobChains.map((jobs, chainIndex) => ({
     label: options.chainLabels?.[chainIndex] ?? jobs.join(" → "),
-    tasks: jobs.map((job) => {
+    tasks: jobs.map((name): ScheduledSlotTask => {
+      // The runtime projection preserves the input chains but widens their names to string.
+      const job = name as JobsForSlot<K>;
       const run = options.implementations[job];
       if (!run) throw new Error(`Missing scheduled implementation for ${scheduleKey}/${job}`);
-      return { job, run };
+      return { job, run, admit: admit && ((prior) => admit(job, prior)) };
     }),
     stopOnFailure: options.stopOnFailure,
     stopOnNonNeutralSkip: options.stopOnNonNeutralSkip,
@@ -56,34 +79,22 @@ export function bindScheduledSlotPlan(
   return [chains];
 }
 
-/**
- * Runs a slot whose plan is a single one-job chain. The plan check is the
- * single-job counterpart of `bindScheduledSlotPlan`: without it, adding a job
- * to such a chain compiles and silently never runs.
- */
-export async function runSingleScheduledJob(
-  runtime: ScheduledRuntimeContext,
-  slotLabel: string,
-  task: ScheduledSlotTask,
-): Promise<ScheduledSlotSummary> {
+export function assertSingleJobBinding(runtime: ScheduledRuntimeContext, task: SingleJobBinding): void {
   const plannedJobs = flattenScheduledSlotPlanJobs(SCHEDULED_SLOT_PLANS[runtime.scheduleKey]);
-  if (plannedJobs.length !== 1 || plannedJobs[0] !== task.job) {
+  if (runtime.scheduleKey !== task.scheduleKey || plannedJobs.length !== 1 || plannedJobs[0] !== task.job) {
     throw new Error(
       `Scheduled slot ${runtime.scheduleKey} plans [${plannedJobs.join(", ")}] but runs only ${task.job}`,
     );
   }
-  const outcome = await runSingleScheduledJobWithOutcome(runtime, slotLabel, task);
-  return buildScheduledSlotSummary([outcome.summary]);
 }
 
-async function runSingleScheduledJobWithOutcome(
+export async function runSingleScheduledJob(
   runtime: ScheduledRuntimeContext,
   slotLabel: string,
-  task: ScheduledSlotTask,
-): Promise<BestEffortScheduledJobOutcome> {
-  return runBestEffortScheduledJobWithOutcome(runtime, slotLabel, task.job, task.run, {
-    errorMessage: task.errorMessage,
-  });
+  task: ScheduledSlotTask & SingleJobBinding,
+): Promise<ScheduledSlotSummary> {
+  assertSingleJobBinding(runtime, task);
+  return runScheduledSlotGroups(runtime, slotLabel, [[{ label: slotLabel, tasks: [task] }]]);
 }
 
 async function runSerialScheduledJobs(
@@ -93,9 +104,18 @@ async function runSerialScheduledJobs(
   options: ChainOptions,
 ): Promise<ScheduledSlotJobSummary[]> {
   const outcomes: ScheduledSlotJobSummary[] = [];
+  const prior = tasks.some((task) => task.admit) ? new Map<string, BestEffortScheduledJobOutcome>() : null;
   for (let index = 0; index < tasks.length; index++) {
     const task = tasks[index];
-    const summary = (await runSingleScheduledJobWithOutcome(runtime, slotLabel, task)).summary;
+    const admission = prior && task.admit ? await task.admit(prior) : undefined;
+    const outcome = admission && "skip" in admission
+      ? { job: task.job, result: null, summary: admission.skip }
+      : await runBestEffortScheduledJobWithOutcome(runtime, slotLabel, task.job, task.run, {
+        errorMessage: task.errorMessage,
+        bounded: admission?.bounded,
+      });
+    prior?.set(task.job, outcome);
+    const { summary } = outcome;
     outcomes.push(summary);
     const terminalChainFailure = options.stopOnFailure && summary.outcome === "error";
     const terminalChainSkip =

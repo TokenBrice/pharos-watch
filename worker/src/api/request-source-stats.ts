@@ -8,7 +8,7 @@ import {
   type SourceKeyRow,
   type SourceKeySummaryRow,
 } from "../lib/request-source-attribution";
-import { makeAdminRoute, type AdminRouteContext } from "../lib/route-wrappers";
+import type { AdminRouteContext } from "../lib/route-wrappers";
 
 // Both sample stores use the same [from,to) clock. Expand dimensions through
 // VALUES because D1 allows at most five SELECT terms per compound.
@@ -52,7 +52,7 @@ SELECT dimension, dimension_key, route_path, consumer_class, inverse_rate,
 FROM dimension_events
 GROUP BY dimension, dimension_key, route_path, consumer_class, inverse_rate`;
 
-export const handleRequestSourceStats = makeAdminRoute<AdminRouteContext>("request-source-stats", async ({ db, request }) => {
+export async function handleRequestSourceStats({ db, request }: AdminRouteContext): Promise<Response> {
   const now = Math.floor(Date.now() / 1000);
   const url = new URL(request?.url ?? "https://ops-api.pharos.watch/api/request-source-stats");
   if (url.searchParams.get("measurementVersion") !== String(REQUEST_SOURCE_MEASUREMENT_VERSION)) {
@@ -94,4 +94,4 @@ export const handleRequestSourceStats = makeAdminRoute<AdminRouteContext>("reque
     generatedAt: now, from, to: now, bucketSizeSec: bucketSec, routeLimit, apiKeyLimit,
     rows: sourceRows.results, keySummary, keyRows: keyRows.results,
   }), { noStore: true });
-});
+}
