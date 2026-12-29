@@ -8,10 +8,9 @@ import {
   type EndpointMethod,
 } from "@shared/lib/api-endpoints/definitions";
 import type { AuthenticatedApiKey } from "../lib/api-key-core";
-import type { CloudflareD1StatusBindings } from "../lib/env";
-import type { ChainRpcConfig } from "../lib/chain-registry";
-import type { FeedbackEnv } from "../api/feedback";
-import type { WorkerCanaryMode } from "../lib/canary-checks";
+import type { ROUTE_DEPENDENCY_HYDRATORS } from "./dependency-hydrators";
+import { staticAdminAction } from "./admin-idempotency";
+import { runAdminRoute, runLazyAdminRoute } from "../lib/route-wrappers";
 import type { InternalRouteProbe } from "../lib/catalog-action-audit";
 
 /** Core context available to every route handler. */
@@ -31,61 +30,9 @@ export interface RouteContext {
 
 export type RouteDependency = EndpointDependency;
 
-export interface TelegramRouteFields {
-  telegramWebhookSecret: string | undefined;
-  telegramWebhookSecretPrevious: string | undefined;
-  telegramBotToken: string | undefined;
-  telegramBotTokenPrevious: string | undefined;
-}
-
-
-export interface DonorKeyClaimRouteFields {
-  donorKeyClaimRateLimit: RateLimit | undefined;
-}
-
-export interface FeedbackRouteFields {
-  feedbackEnv: FeedbackEnv;
-}
-
-export interface ApiKeysRouteFields {
-  apiKeyHashPepper: string | undefined;
-}
-
-export interface CoingeckoRouteFields {
-  coingeckoApiKey: string | null;
-}
-
-export interface ChainRpcRouteFields {
-  chainRpcs: Map<string, ChainRpcConfig>;
-}
-
-export interface CloudflareD1StatusRouteFields {
-  cloudflareD1StatusBindings: CloudflareD1StatusBindings;
-}
-
-export interface WorkerVersionRouteFields {
-  workerVersion: string | null;
-  /** Exact deployment UUID; workerVersion retains its existing tag-first display identity. */
-  workerVersionId: string | null;
-}
-
-export interface WorkerStatusConfigRouteFields {
-  workerCanaryMode: WorkerCanaryMode;
-}
-
-export interface RouteDependencyFieldMap {
-  apiKeyHashPepper: ApiKeysRouteFields;
-  cloudflareD1StatusConfig: CloudflareD1StatusRouteFields;
-  chainRpcs: ChainRpcRouteFields;
-  coingeckoApiKey: CoingeckoRouteFields;
-  donorKeyClaimRateLimit: DonorKeyClaimRouteFields;
-  keyPickupRateLimit: { keyPickupRateLimit: RateLimit | undefined };
-  emailSender: { emailSender: SendEmail | undefined; emailDeliveryDisabled: boolean };
-  feedbackEnv: FeedbackRouteFields;
-  workerStatusConfig: WorkerStatusConfigRouteFields;
-  workerVersion: WorkerVersionRouteFields;
-  telegram: TelegramRouteFields;
-}
+export type RouteDependencyFieldMap = {
+  [Dependency in RouteDependency]: ReturnType<(typeof ROUTE_DEPENDENCY_HYDRATORS)[Dependency]>;
+};
 
 type UnionToIntersection<U> = (
   U extends unknown ? (value: U) => void : never
@@ -113,12 +60,13 @@ export type StaticRouteHandler<K extends EndpointKey> = (context: RouteContextFo
 
 export type StaticRouteHandlerLoader<K extends EndpointKey> = () => Promise<StaticRouteHandler<K>>;
 
-export interface StaticRouteDefinition {
-  endpoint: EndpointDefinition;
+export interface StaticRouteDefinition<K extends EndpointKey = EndpointKey> {
+  endpoint: EndpointDefinition & { key: K };
   handler: (context: FullRouteContext) => Promise<Response>;
 }
 
 export interface DynamicRouteDefinition {
+  key: string;
   pattern: RegExp;
   dependencies: readonly RouteDependency[];
   methods: readonly EndpointMethod[];
@@ -127,6 +75,8 @@ export interface DynamicRouteDefinition {
 
 export interface RouteMatch {
   endpoint?: EndpointDefinition;
+  /** Stable route identifier for dynamic routes (avoids logging raw paths with IDs). */
+  routeKey?: string;
   dependencies: readonly RouteDependency[];
   methods: readonly EndpointMethod[];
   handle: (routeCtx: FullRouteContext) => Promise<Response>;
@@ -145,10 +95,14 @@ function requireEndpoint<K extends EndpointKey>(key: K): EndpointDefinitionByKey
   return endpoint as EndpointDefinitionByKey<K>;
 }
 
-export function defineStaticRoute<K extends EndpointKey>(key: K, handler: StaticRouteHandler<K>): StaticRouteDefinition {
+export function defineStaticRoute<K extends EndpointKey>(key: K, handler: StaticRouteHandler<K>): StaticRouteDefinition<K> {
+  const endpoint = requireEndpoint(key);
+  const invoke = handler as StaticRouteDefinition["handler"];
+  if (!endpoint.adminRequired) return { endpoint, handler: invoke };
+
   return {
-    endpoint: requireEndpoint(key),
-    handler: handler as StaticRouteDefinition["handler"],
+    endpoint,
+    handler: (ctx) => runAdminRoute(ctx, () => invoke(ctx), staticAdminAction(key, endpoint.mutatingAdmin, ctx.request)),
   };
 }
 
@@ -156,11 +110,28 @@ export function defineStaticRoute<K extends EndpointKey>(key: K, handler: Static
 export function defineLazyStaticRoute<K extends EndpointKey>(
   key: K,
   loadHandler: StaticRouteHandlerLoader<K>,
-): StaticRouteDefinition {
-  return defineStaticRoute(key, async (context) => {
-    const handler = await loadHandler();
-    return handler(context);
-  });
+): StaticRouteDefinition<K> {
+  const endpoint = requireEndpoint(key);
+  if (!endpoint.adminRequired) {
+    return {
+      endpoint,
+      handler: async (context) => {
+        const handler = (await loadHandler()) as StaticRouteDefinition["handler"];
+        return handler(context);
+      },
+    };
+  }
+  return {
+    endpoint,
+    handler: (ctx) => runLazyAdminRoute(
+      ctx,
+      async () => {
+        const handler = (await loadHandler()) as StaticRouteDefinition["handler"];
+        return () => handler(ctx);
+      },
+      staticAdminAction(key, endpoint.mutatingAdmin, ctx.request),
+    ),
+  };
 }
 
 type LazyHandlerLoader<TArgs extends readonly unknown[]> = () => Promise<
@@ -170,7 +141,7 @@ type LazyHandlerLoader<TArgs extends readonly unknown[]> = () => Promise<
 export function defineLazyDbRoute<K extends EndpointKey>(
   key: K,
   loadHandler: LazyHandlerLoader<readonly [D1Database]>,
-): StaticRouteDefinition {
+): StaticRouteDefinition<K> {
   return defineLazyStaticRoute(key, async () => {
     const handler = await loadHandler();
     return ({ db }) => handler(db);
@@ -180,7 +151,7 @@ export function defineLazyDbRoute<K extends EndpointKey>(
 export function defineLazyDbUrlRoute<K extends EndpointKey>(
   key: K,
   loadHandler: LazyHandlerLoader<readonly [D1Database, URL]>,
-): StaticRouteDefinition {
+): StaticRouteDefinition<K> {
   return defineLazyStaticRoute(key, async () => {
     const handler = await loadHandler();
     return ({ db, url }) => handler(db, url);
@@ -190,7 +161,7 @@ export function defineLazyDbUrlRoute<K extends EndpointKey>(
 export function defineLazyDbRequestRoute<K extends EndpointKey>(
   key: K,
   loadHandler: LazyHandlerLoader<readonly [D1Database, Request]>,
-): StaticRouteDefinition {
+): StaticRouteDefinition<K> {
   return defineLazyStaticRoute(key, async () => {
     const handler = await loadHandler();
     return ({ db, request }) => handler(db, request);
@@ -200,7 +171,7 @@ export function defineLazyDbRequestRoute<K extends EndpointKey>(
 export function defineLazyNoContextRoute<K extends EndpointKey>(
   key: K,
   loadHandler: LazyHandlerLoader<readonly []>,
-): StaticRouteDefinition {
+): StaticRouteDefinition<K> {
   return defineLazyStaticRoute(key, async () => {
     const handler = await loadHandler();
     return () => handler();
@@ -208,12 +179,14 @@ export function defineLazyNoContextRoute<K extends EndpointKey>(
 }
 
 export function defineDynamicRoute<const Deps extends readonly RouteDependency[]>(
+  key: string,
   pattern: RegExp,
   dependencies: Deps,
   methods: readonly EndpointMethod[],
   handle: DynamicRouteHandler<Deps>,
 ): DynamicRouteDefinition {
   return {
+    key,
     pattern,
     dependencies,
     methods,

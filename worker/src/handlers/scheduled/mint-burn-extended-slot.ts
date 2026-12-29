@@ -4,6 +4,7 @@ import type { ScheduledRuntimeContext } from "./context";
 export async function runHalfHourlyMintBurnExtendedSlot(runtime: ScheduledRuntimeContext) {
   return runMintBurnSlot(runtime, {
     lane: "extended",
-    jobName: "sync-mint-burn-extended",
+    scheduleKey: "halfHourlyMintBurnExtended",
+    job: "sync-mint-burn-extended",
   });
 }

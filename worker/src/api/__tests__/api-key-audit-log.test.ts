@@ -2,7 +2,7 @@ import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { registerUnauthorizedEndpointContract } from "../../test-helpers/__shared/endpoint-contracts";
-import { handleApiKeyAuditLog } from "../api-key-audit-log";
+import { dispatchTestRoute } from "../../test-helpers/__shared/routes";
 
 async function readAuditRow(id: number, action: string, detailJson: string, createdAt: number) {
   const db = mockD1([
@@ -22,13 +22,13 @@ async function readAuditRow(id: number, action: string, detailJson: string, crea
   ]);
 
   const request = new Request("https://api.pharos.watch/api/api-keys/audit-log");
-  return handleApiKeyAuditLog({ db, trustedAdmin: true, request });
+  return dispatchTestRoute({ db, trustedAdmin: true, request });
 }
 
 describe("api-key-audit-log handler", () => {
   registerUnauthorizedEndpointContract({
     name: "API key audit log",
-    invoke: () => handleApiKeyAuditLog({
+    invoke: () => dispatchTestRoute({
       db: mockD1([]),
       trustedAdmin: false,
       request: new Request("https://api.pharos.watch/api/api-keys/audit-log"),
@@ -48,7 +48,7 @@ describe("api-key-audit-log handler", () => {
 
   it("uses the configured default and maximum limits", async () => {
     const defaultDb = mockD1([{ match: "FROM api_key_audit_log", rows: [] }]);
-    await handleApiKeyAuditLog({
+    await dispatchTestRoute({
       db: defaultDb,
       trustedAdmin: true,
       request: new Request("https://api.pharos.watch/api/api-keys/audit-log"),
@@ -56,7 +56,7 @@ describe("api-key-audit-log handler", () => {
     expect(defaultDb.getHistory()[0]?.binds).toEqual([50]);
 
     const maximumDb = mockD1([{ match: "FROM api_key_audit_log", rows: [] }]);
-    await handleApiKeyAuditLog({
+    await dispatchTestRoute({
       db: maximumDb,
       trustedAdmin: true,
       request: new Request("https://api.pharos.watch/api/api-keys/audit-log?limit=200"),
@@ -69,7 +69,7 @@ describe("api-key-audit-log handler", () => {
     const db = mockD1([]);
     const request = new Request("https://api.pharos.watch/api/api-keys/audit-log?apiKeyId=7abc");
 
-    const response = await handleApiKeyAuditLog({ db, trustedAdmin: true, request });
+    const response = await dispatchTestRoute({ db, trustedAdmin: true, request });
 
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({ error: "Invalid apiKeyId: must be a positive integer" });

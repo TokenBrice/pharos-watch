@@ -8,12 +8,13 @@ import { CRON_RUNS_RETENTION_SEC } from "@shared/lib/retention-policy";
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { CacheStatus } from "@shared/types/status";
 import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
-import { runWithOverloadRetry } from "../lib/d1-overload-retry";
+import { runBoundedPrune } from "../lib/bounded-prune";
+import { createBudgetedD1Retry, type OverloadRetryOptions } from "../lib/d1-overload-retry";
 import { DETAIL_WRITE_FAILURE_KEY_PREFIX } from "../lib/detail-cache-generation";
 import type { CronResult } from "../lib/cron-logger";
 import { buildInClause, chunkArray, D1_MAX_BOUND_PARAMETERS, keyPrefixRange, runChunkedInFilter } from "../lib/db";
 import { buildCacheStatuses } from "../lib/status/cache-freshness";
-import { getCache, setCache } from "../lib/db-cache";
+import { getCacheJson, getCaches, setCache } from "../lib/db-cache";
 import { parseJsonObject } from "../lib/json-parse";
 import type { TelegramCreds } from "../telegram/delivery/telegram";
 import {
@@ -31,19 +32,23 @@ import {
   confirmSupplyIntegrityConditions,
   loadSupplyIntegrityReport,
 } from "../lib/supply-integrity";
-import { deliverOperatorAlert, type CronSentinelFreshnessRuleId } from "./cron-sentinel-rules";
+import type { CronSentinelFreshnessRuleId } from "./cron-sentinel-rules";
 import {
   classifyFreshnessConditionTier,
-  enqueueOperatorQueueItem,
+  dispatchOperatorAlertPlan,
   flushOperatorDailyDigest,
   flushOperatorP2Queue,
   formatOperatorAlertCard,
+  isEntryOnlyWatchCondition,
   isOperatorQuietHours,
   OPERATOR_ADMIN_URLS,
-  OPERATOR_DIGEST_QUEUE_KEY,
-  OPERATOR_P2_QUEUE_KEY,
-  OPERATOR_SECTION_GUIDANCE,
   OPERATOR_STANDING_MIN_AGE_SEC,
+  OPERATOR_WATCH_SECTIONS,
+  OPERATOR_WATCHES,
+  operatorWatchConditionKey,
+  operatorWatchIdOfKey,
+  operatorWatchSectionOfKey,
+  readWriteWatchdogState,
   type OperatorAlertTier,
   type OperatorStandingItem,
 } from "./operator-alert-policy";
@@ -147,29 +152,36 @@ export async function loadDetailWriteFailures(
   nowSec: number,
   signal?: AbortSignal,
 ): Promise<DetailWriteFailureObservation[]> {
-  const waitBudgetUntilMs = Date.now() + 60_000;
-  const retryOptions = { get waitOutResourceWindow() { return Date.now() < waitBudgetUntilMs; } };
-  const retry = <T>(query: () => Promise<T>) => runWithOverloadRetry(query, 3, signal, retryOptions);
+  const { retry, options: retryOptions } = createBudgetedD1Retry(60_000, signal);
   const markerRange = keyPrefixRange(DETAIL_WRITE_FAILURE_KEY_PREFIX);
   // Retain unresolved evidence for active coins, bounded to one row per ID.
-  // Non-active and orphan markers expire; cap that cleanup independently of recovery.
-  await retry(() =>
-    db
-      .prepare(
-        `DELETE FROM cache WHERE rowid IN (
-           SELECT rowid FROM cache WHERE key >= ? AND key < ? AND updated_at < ?
-             AND key NOT IN (SELECT ? || value FROM json_each(?)) LIMIT ?
-         )`,
-      )
-      .bind(
-        ...markerRange,
-        nowSec - DETAIL_WRITE_FAILURE_RETENTION_SEC,
-        DETAIL_WRITE_FAILURE_KEY_PREFIX,
-        JSON.stringify([...WORKER_ACTIVE_IDS]),
-        DETAIL_WRITE_FAILURE_PRUNE_BUDGET,
-      )
-      .run(),
-  );
+  // Non-active and orphan markers expire; cap that cleanup via runBoundedPrune
+  // so ambiguous commits never replay DELETE LIMIT past the per-run ceiling.
+  const activeIdsJson = JSON.stringify([...WORKER_ACTIVE_IDS]);
+  await runBoundedPrune({
+    batchLimit: DETAIL_WRITE_FAILURE_PRUNE_BUDGET,
+    runLimit: DETAIL_WRITE_FAILURE_PRUNE_BUDGET,
+    signal,
+    retry: retryOptions,
+    deleteBatch: async (limit) => {
+      const result = await db
+        .prepare(
+          `DELETE FROM cache WHERE rowid IN (
+             SELECT rowid FROM cache WHERE key >= ? AND key < ? AND updated_at < ?
+               AND key NOT IN (SELECT ? || value FROM json_each(?)) LIMIT ?
+           )`,
+        )
+        .bind(
+          ...markerRange,
+          nowSec - DETAIL_WRITE_FAILURE_RETENTION_SEC,
+          DETAIL_WRITE_FAILURE_KEY_PREFIX,
+          activeIdsJson,
+          limit,
+        )
+        .run();
+      return result.meta?.changes;
+    },
+  });
 
   const rows = await retry(() =>
     db
@@ -417,68 +429,73 @@ interface StoredConditionState {
 
 type ProducerFreshnessState = Record<string, StoredConditionState>;
 
-const OPERATOR_SECTION_TITLES: Record<OperatorWatchSection, { raised: string; recovered: string }> = {
-  producer: { raised: "Stale producers", recovered: "Recovered producers" },
-  "detail-write": { raised: "Detail cache write failures", recovered: "Detail cache writes recovered" },
-  dependency: { raised: "Dependency still stale after root recovery", recovered: "Dependency caught up" },
-  "safety-publication": { raised: "Safety Score publication held", recovered: "Safety Score publication released" },
-  supply: { raised: "Supply integrity findings", recovered: "Supply integrity recovered" },
-  canary: { raised: "Canary findings raised", recovered: "Canary findings recovered" },
-  probe: { raised: "Probe paths persistently failing", recovered: "Probe paths recovered" },
-  "fx-rates": { raised: "FX rate publication degraded", recovered: "FX rate publication recovered" },
-  "daily-lane": { raised: "Daily pricing lanes incomplete", recovered: "Daily pricing lanes complete" },
-  "producer-quality": { raised: "Producer quality regressions", recovered: "Producer quality recovered" },
-  "psi-daily-coverage": { raised: "Daily PSI sample coverage low", recovered: "Daily PSI sample coverage restored" },
-  "blacklist-config": { raised: "Stale blacklist configs", recovered: "Blacklist configs recovered" },
-  "mint-burn-config": { raised: "Stuck mint/burn configs", recovered: "Mint/burn configs recovered" },
-  "api-key-expiry": { raised: "Partner API keys expiring within 14 days", recovered: "Partner API keys extended, revoked or expired" },
-};
+const WAIT_OUT_WINDOW: OverloadRetryOptions = { waitOutResourceWindow: true };
 
-function conditionKey(condition: Pick<OperatorWatchCondition, "section" | "id">): string {
-  return condition.section === "producer" ? condition.id : `${condition.section}:${condition.id}`;
-}
+type ParsedProducerFreshnessState =
+  | { status: "missing"; state: ProducerFreshnessState }
+  | { status: "ok"; state: ProducerFreshnessState }
+  | { status: "invalid"; state: null };
 
-function sectionOfKey(key: string): OperatorWatchSection {
-  const prefix = key.slice(0, key.indexOf(":"));
-  return key.includes(":") && prefix in OPERATOR_SECTION_TITLES && prefix !== "producer"
-    ? prefix as OperatorWatchSection
-    : "producer";
-}
-
-function idOfKey(key: string, section: OperatorWatchSection): string {
-  return section === "producer" ? key : key.slice(section.length + 1);
-}
-
-/** Backward-compatible reader: supports both legacy `"ok" | "stale"` and structured entries. */
-function parseProducerFreshnessState(value: string | null | undefined): ProducerFreshnessState {
+/**
+ * Backward-compatible reader: supports both legacy `"ok" | "stale"` and
+ * structured entries, while strictly distinguishing absent state from corrupt
+ * JSON or malformed individual entries (ADR-28).
+ */
+function parseProducerFreshnessStateStrict(value: string | null | undefined): ParsedProducerFreshnessState {
+  if (value == null) return { status: "missing", state: {} };
   const parsed = parseJsonObject(value);
-  if (!parsed) return {};
+  if (!parsed) return { status: "invalid", state: null };
   const result: ProducerFreshnessState = {};
   for (const [key, raw] of Object.entries(parsed)) {
     if (raw === "ok" || raw === "stale") {
-      const section = sectionOfKey(key);
-      const id = idOfKey(key, section);
+      const section = operatorWatchSectionOfKey(key);
+      const id = operatorWatchIdOfKey(key, section);
       result[key] = {
         state: raw,
         ...(raw === "stale" ? { tier: classifyFreshnessConditionTier(section, id), paged: true } : {}),
       };
       continue;
     }
-    if (raw && typeof raw === "object" && !Array.isArray(raw)) {
-      const record = raw as Record<string, unknown>;
-      if (record.state !== "ok" && record.state !== "stale") continue;
-      const tier = record.tier === "P1" || record.tier === "P2" || record.tier === "P3" ? record.tier : undefined;
-      result[key] = {
-        state: record.state,
-        ...(typeof record.label === "string" ? { label: record.label } : {}),
-        ...(tier ? { tier } : {}),
-        ...(typeof record.paged === "boolean" ? { paged: record.paged } : {}),
-        ...(typeof record.raisedAt === "number" && Number.isFinite(record.raisedAt) ? { raisedAt: record.raisedAt } : {}),
-        ...(typeof record.entryOnly === "boolean" ? { entryOnly: record.entryOnly } : {}),
-      };
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      return { status: "invalid", state: null };
     }
+    const record = raw as Record<string, unknown>;
+    if (record.state !== "ok" && record.state !== "stale") {
+      return { status: "invalid", state: null };
+    }
+    if (record.label !== undefined && typeof record.label !== "string") {
+      return { status: "invalid", state: null };
+    }
+    if (record.tier !== undefined && record.tier !== "P1" && record.tier !== "P2" && record.tier !== "P3") {
+      return { status: "invalid", state: null };
+    }
+    if (record.paged !== undefined && typeof record.paged !== "boolean") {
+      return { status: "invalid", state: null };
+    }
+    if (record.raisedAt !== undefined && (typeof record.raisedAt !== "number" || !Number.isFinite(record.raisedAt))) {
+      return { status: "invalid", state: null };
+    }
+    if (record.entryOnly !== undefined && typeof record.entryOnly !== "boolean") {
+      return { status: "invalid", state: null };
+    }
+    result[key] = {
+      state: record.state,
+      ...(record.label !== undefined ? { label: record.label } : {}),
+      ...(record.tier !== undefined ? { tier: record.tier } : {}),
+      ...(record.paged !== undefined ? { paged: record.paged } : {}),
+      ...(record.raisedAt !== undefined ? { raisedAt: record.raisedAt } : {}),
+      ...(record.entryOnly !== undefined ? { entryOnly: record.entryOnly } : {}),
+    };
   }
-  return result;
+  return { status: "ok", state: result };
+}
+
+function parseProducerFreshnessStateOrThrow(value: string | null | undefined): ProducerFreshnessState {
+  const parsed = parseProducerFreshnessStateStrict(value);
+  if (parsed.status === "invalid") {
+    throw new Error("producer freshness watchdog state invalid");
+  }
+  return parsed.state;
 }
 
 function serializeProducerFreshnessState(state: ProducerFreshnessState): string {
@@ -532,28 +549,29 @@ function buildTieredFreshnessCard(
   const raised = items.filter((item) => item.direction === "raised");
   const recovered = items.filter((item) => item.direction === "recovered");
   const primarySection = (raised[0] ?? recovered[0])!.section;
-  const guidance = OPERATOR_SECTION_GUIDANCE[primarySection];
+  const watch = OPERATOR_WATCHES[primarySection];
   const uniqueSections = new Set(items.map((item) => item.section));
-  const area = uniqueSections.size === 1 ? guidance.area : "Operations";
+  const area = uniqueSections.size === 1 ? watch.area : "Operations";
   const headline = raised.length > 0
     ? uniqueSections.size === 1
-      ? guidance.title
+      ? watch.title
       : `${raised.length} ${tier} operational alert${raised.length === 1 ? "" : "s"}`
     : uniqueSections.size === 1
-      ? OPERATOR_SECTION_TITLES[primarySection].recovered
+      ? watch.recoveredTitle
       : `${recovered.length} operational condition${recovered.length === 1 ? "" : "s"} recovered`;
 
   // Group by (section, direction) with per-group char budget so a systemic
   // 200-coin cohort cannot crowd out sibling sections in the same card.
   const groups: Array<{ title: string; labels: string[] }> = [];
-  for (const section of Object.keys(OPERATOR_SECTION_TITLES) as OperatorWatchSection[]) {
+  for (const section of OPERATOR_WATCH_SECTIONS) {
+    const descriptor = OPERATOR_WATCHES[section];
     const sectionRaised = raised.filter((item) => item.section === section).map((item) => item.label);
     if (sectionRaised.length > 0) {
-      groups.push({ title: OPERATOR_SECTION_TITLES[section].raised, labels: sectionRaised });
+      groups.push({ title: descriptor.raisedTitle, labels: sectionRaised });
     }
     const sectionRecovered = recovered.filter((item) => item.section === section).map((item) => item.label);
     if (sectionRecovered.length > 0) {
-      groups.push({ title: OPERATOR_SECTION_TITLES[section].recovered, labels: sectionRecovered });
+      groups.push({ title: descriptor.recoveredTitle, labels: sectionRecovered });
     }
   }
   const perGroupBudget = Math.max(120, Math.floor(2_800 / Math.max(1, groups.length)));
@@ -566,13 +584,13 @@ function buildTieredFreshnessCard(
     details,
     ...(raised.length > 0 ? {
       publicImpact: uniqueSections.size === 1
-        ? guidance.publicImpact
+        ? watch.publicImpact
         : "Multiple subsystems reported issues; check impacted lanes in admin triage.",
       owner: uniqueSections.size === 1
-        ? guidance.owner
+        ? watch.owner
         : "Engineering / coding agent (open admin triage to prioritize).",
     } : {}),
-    adminUrl: uniqueSections.size === 1 ? guidance.adminUrl : OPERATOR_ADMIN_URLS.triage,
+    adminUrl: uniqueSections.size === 1 ? watch.adminUrl : OPERATOR_ADMIN_URLS.triage,
   });
 }
 
@@ -587,35 +605,29 @@ export interface CronStalenessWatchdogOptions {
   workerCanaryMode?: WorkerCanaryMode;
 }
 
-async function alertOnFreshnessTransitions(params: {
-  db: D1Database;
-  conditions: readonly OperatorWatchCondition[];
-  /** Sections whose evidence could not be read this run keep their prior state. */
-  unknownSections?: readonly OperatorWatchSection[];
-  nowSec: number;
-  operatorTelegramCreds: TelegramCreds | null;
-  signal?: AbortSignal;
-}): Promise<{
+interface ComputedFreshnessTransitions {
+  next: ProducerFreshnessState;
   stale: string[];
   recovered: string[];
-  sent: boolean;
-  cooldown: boolean;
-  deferredQuietHours?: boolean;
-  queuedDigest?: boolean;
-  deliveryFailed?: boolean;
-  queueFull?: boolean;
-  queueInvalid?: boolean;
-  /** A transition exists but no operator chat is configured; nothing was sent. */
-  credentialsMissing?: boolean;
+  p1Items: TieredTransitionItem[];
+  p2Items: TieredTransitionItem[];
+  p3Items: TieredTransitionItem[];
   activeFreshnessKeys: Set<string>;
   standingItems: OperatorStandingItem[];
-}> {
-  const [stateCache, p1AlertCache, p2AlertCache] = await Promise.all([
-    getCache(params.db, WATCHDOG_STATE_KEY, params.signal, undefined, { waitOutResourceWindow: true }),
-    getCache(params.db, WATCHDOG_ALERT_KEY, params.signal, undefined, { waitOutResourceWindow: true }),
-    getCache(params.db, WATCHDOG_P2_ALERT_KEY, params.signal, undefined, { waitOutResourceWindow: true }),
-  ]);
-  const previous = parseProducerFreshnessState(stateCache?.value);
+}
+
+/**
+ * Pure transition calculator: computes next persisted state, tiered raises /
+ * recoveries, active freshness keys, and >6h standing items without touching D1
+ * or Telegram. ADR-31 unknown conditions and unknown sections retain prior state.
+ */
+function computeFreshnessTransitions(params: {
+  previous: ProducerFreshnessState;
+  conditions: readonly OperatorWatchCondition[];
+  unknownSections?: readonly OperatorWatchSection[];
+  nowSec: number;
+}): ComputedFreshnessTransitions {
+  const { previous, nowSec } = params;
   const next: ProducerFreshnessState = {};
   const seen = new Set<string>();
   const stale: string[] = [];
@@ -626,7 +638,7 @@ async function alertOnFreshnessTransitions(params: {
   const activeFreshnessKeys = new Set<string>();
 
   for (const condition of params.conditions) {
-    const key = conditionKey(condition);
+    const key = operatorWatchConditionKey(condition);
     seen.add(key);
     const current: "ok" | "stale" = condition.active ? "stale" : "ok";
     const priorEntry = previous[key];
@@ -651,7 +663,7 @@ async function alertOnFreshnessTransitions(params: {
           label,
           tier,
           paged: priorEntry?.paged ?? false,
-          raisedAt: priorEntry?.raisedAt ?? params.nowSec,
+          raisedAt: priorEntry?.raisedAt ?? nowSec,
           ...(condition.entryOnly ? { entryOnly: true } : {}),
         };
         continue;
@@ -662,7 +674,7 @@ async function alertOnFreshnessTransitions(params: {
         label,
         tier,
         paged: false,
-        raisedAt: params.nowSec,
+        raisedAt: nowSec,
         ...(condition.entryOnly ? { entryOnly: true } : {}),
       };
       const item: TieredTransitionItem = { key, section: condition.section, id: condition.id, label, tier, direction: "raised" };
@@ -670,7 +682,7 @@ async function alertOnFreshnessTransitions(params: {
       else if (tier === "P2") p2Items.push(item);
       else p3Items.push(item);
     } else {
-      if (condition.section === "producer") next[key] = { state: "ok" };
+      if (OPERATOR_WATCHES[condition.section].keyStyle === "bare") next[key] = { state: "ok" };
       if (prior !== "stale") continue;
       if (condition.entryOnly || priorEntry?.entryOnly) continue;
       recovered.push(key);
@@ -694,8 +706,8 @@ async function alertOnFreshnessTransitions(params: {
 
   const unknown = new Set(params.unknownSections ?? []);
   for (const [key, priorEntry] of Object.entries(previous)) {
-    const section = sectionOfKey(key);
-    if (section === "producer" || seen.has(key)) continue;
+    const section = operatorWatchSectionOfKey(key);
+    if (OPERATOR_WATCHES[section].keyStyle === "bare" || seen.has(key)) continue;
     if (unknown.has(section)) {
       if (priorEntry.state === "stale") {
         next[key] = priorEntry;
@@ -704,11 +716,8 @@ async function alertOnFreshnessTransitions(params: {
       continue;
     }
     if (priorEntry.state !== "stale") continue;
-    // Generation-keyed FX events are entry-only: disappearing is not a recovery.
-    const id = idOfKey(key, section);
-    const isEntryOnlyFx = section === "fx-rates"
-      && (id.startsWith("fx-regime-shift-confirmed:") || id.startsWith("fx-reference-regression:"));
-    if (priorEntry.entryOnly || isEntryOnlyFx) continue;
+    const id = operatorWatchIdOfKey(key, section);
+    if (priorEntry.entryOnly || isEntryOnlyWatchCondition(section, id)) continue;
     recovered.push(key);
     if (priorEntry.paged === true) {
       const recoveryTier = priorEntry.tier === "P1" ? "P1" : "P2";
@@ -730,15 +739,83 @@ async function alertOnFreshnessTransitions(params: {
       if (entry.state !== "stale") return [];
       const raisedAt = entry.raisedAt ?? null;
       if (raisedAt == null) return [];
-      const ageSec = params.nowSec - raisedAt;
+      const ageSec = nowSec - raisedAt;
       if (ageSec < OPERATOR_STANDING_MIN_AGE_SEC) return [];
-      const section = sectionOfKey(key);
+      const section = operatorWatchSectionOfKey(key);
       return [{
-        label: `${OPERATOR_SECTION_TITLES[section].raised}: ${entry.label ?? idOfKey(key, section)}`,
+        label: `${OPERATOR_WATCHES[section].raisedTitle}: ${entry.label ?? operatorWatchIdOfKey(key, section)}`,
         ageSec,
       }];
     })
     .sort((left, right) => right.ageSec - left.ageSec);
+
+  return { next, stale, recovered, p1Items, p2Items, p3Items, activeFreshnessKeys, standingItems };
+}
+
+async function alertOnFreshnessTransitions(params: {
+  db: D1Database;
+  conditions: readonly OperatorWatchCondition[];
+  /** Sections whose evidence could not be read this run keep their prior state. */
+  unknownSections?: readonly OperatorWatchSection[];
+  nowSec: number;
+  operatorTelegramCreds: TelegramCreds | null;
+  signal?: AbortSignal;
+}): Promise<{
+  stale: string[];
+  recovered: string[];
+  sent: boolean;
+  cooldown: boolean;
+  deferredQuietHours?: boolean;
+  queuedDigest?: boolean;
+  deliveryFailed?: boolean;
+  queueFull?: boolean;
+  queueInvalid?: boolean;
+  stateInvalid?: boolean;
+  /** A transition exists but no operator chat is configured; nothing was sent. */
+  credentialsMissing?: boolean;
+  activeFreshnessKeys: Set<string>;
+  standingItems: OperatorStandingItem[];
+}> {
+  // Batch the 3 initial watchdog cache reads into one D1 query (3→1 read).
+  const initialCaches = await getCaches(
+    params.db,
+    [WATCHDOG_STATE_KEY, WATCHDOG_ALERT_KEY, WATCHDOG_P2_ALERT_KEY],
+    params.signal,
+    WAIT_OUT_WINDOW,
+  );
+  const stateCache = initialCaches.get(WATCHDOG_STATE_KEY);
+  const p1AlertCache = initialCaches.get(WATCHDOG_ALERT_KEY);
+  const p2AlertCache = initialCaches.get(WATCHDOG_P2_ALERT_KEY);
+  const parsedPrevious = parseProducerFreshnessStateStrict(stateCache?.value);
+  if (parsedPrevious.status === "invalid") {
+    // Fail closed: preserve the existing state row and queued alerts rather than
+    // treating corrupt history as empty and pruning unrecovered items.
+    return {
+      stale: [],
+      recovered: [],
+      sent: false,
+      cooldown: false,
+      stateInvalid: true,
+      activeFreshnessKeys: new Set(),
+      standingItems: [],
+    };
+  }
+  const previous = parsedPrevious.state;
+  const {
+    next,
+    stale,
+    recovered,
+    p1Items,
+    p2Items,
+    p3Items,
+    activeFreshnessKeys,
+    standingItems,
+  } = computeFreshnessTransitions({
+    previous,
+    conditions: params.conditions,
+    unknownSections: params.unknownSections,
+    nowSec: params.nowSec,
+  });
 
   const commitState: ProducerFreshnessState = { ...next };
   const restoreBlocked = (items: readonly TieredTransitionItem[]) => {
@@ -766,112 +843,133 @@ async function alertOnFreshnessTransitions(params: {
 
   // P3 transitions always batch into the 09:00 Europe/Paris silent Daily Ops Digest.
   for (const item of p3Items) {
-    const guidance = OPERATOR_SECTION_GUIDANCE[item.section];
-    const enqueue = await enqueueOperatorQueueItem(params.db, OPERATOR_DIGEST_QUEUE_KEY, {
-      key: `freshness:${item.key}`,
-      source: "freshness",
-      area: guidance.area,
-      headline: OPERATOR_SECTION_TITLES[item.section].raised,
-      details: [item.label],
-      adminUrl: guidance.adminUrl,
-      queuedAtSec: params.nowSec,
-      freshnessKey: item.key,
-    }, params.signal);
-    if (enqueue.enqueued) {
+    const watch = OPERATOR_WATCHES[item.section];
+    const outcome = await dispatchOperatorAlertPlan({
+      db: params.db,
+      nowSec: params.nowSec,
+      creds: params.operatorTelegramCreds,
+      signal: params.signal,
+      item: {
+        tier: "P3",
+        queueItem: {
+          key: `freshness:${item.key}`,
+          source: "freshness",
+          area: watch.area,
+          headline: watch.raisedTitle,
+          details: [item.label],
+          adminUrl: watch.adminUrl,
+          queuedAtSec: params.nowSec,
+          freshnessKey: item.key,
+        },
+      },
+    });
+    if (outcome.status === "queued-digest") {
       queuedDigest = true;
     } else {
-      if (enqueue.queueInvalid) queueInvalid = true;
+      if (outcome.status === "queue-invalid") queueInvalid = true;
       restoreBlocked([item]);
     }
   }
 
   // P1 transitions page immediately 24/7 with their own dedicated cooldown clock.
   if (p1Items.length > 0) {
-    const lastP1At = Number(p1AlertCache?.value);
-    const p1Cooldown = Number.isFinite(lastP1At) && params.nowSec - lastP1At < CRON_STALENESS_ALERT_COOLDOWN_SEC;
-    if (p1Cooldown) {
-      cooldown = true;
-      restoreBlocked(p1Items);
-    } else if (!params.operatorTelegramCreds) {
-      credentialsMissing = true;
-      restoreBlocked(p1Items);
+    const lastP1At = p1AlertCache ? Number(p1AlertCache.value) : null;
+    const outcome = await dispatchOperatorAlertPlan({
+      db: params.db,
+      nowSec: params.nowSec,
+      creds: params.operatorTelegramCreds,
+      signal: params.signal,
+      item: {
+        tier: "P1",
+        renderCard: () => buildTieredFreshnessCard("P1", p1Items),
+        cooldown: {
+          lastSentAtSec: lastP1At,
+          cooldownSec: CRON_STALENESS_ALERT_COOLDOWN_SEC,
+          cacheKey: WATCHDOG_ALERT_KEY,
+          retry: WAIT_OUT_WINDOW,
+        },
+      },
+    });
+    if (outcome.status === "sent") {
+      sent = true;
+      markPaged(p1Items);
     } else {
-      const delivery = await deliverOperatorAlert(
-        params.operatorTelegramCreds,
-        buildTieredFreshnessCard("P1", p1Items),
-        params.signal,
-      );
-      if (delivery.ok) {
-        sent = true;
-        markPaged(p1Items);
-        await setCache(params.db, WATCHDOG_ALERT_KEY, String(params.nowSec), params.signal, { waitOutResourceWindow: true });
-      } else {
-        deliveryFailed = true;
-        restoreBlocked(p1Items);
-      }
+      if (outcome.status === "cooldown") cooldown = true;
+      else if (outcome.status === "credentials-missing") credentialsMissing = true;
+      else deliveryFailed = true;
+      restoreBlocked(p1Items);
     }
   }
 
   // P2 transitions respect 22:00-07:30 Europe/Paris quiet hours and use a separate cooldown clock.
   if (p2Items.length > 0) {
-    const quiet = isOperatorQuietHours(params.nowSec);
-    if (quiet) {
+    if (isOperatorQuietHours(params.nowSec)) {
       const p2Raises = p2Items.filter((item) => item.direction === "raised");
-      if (p2Raises.length > 0) {
-        for (const item of p2Raises) {
-          const guidance = OPERATOR_SECTION_GUIDANCE[item.section];
-          const enqueue = await enqueueOperatorQueueItem(params.db, OPERATOR_P2_QUEUE_KEY, {
-            key: `freshness:${item.key}`,
-            source: "freshness",
-            area: guidance.area,
-            headline: guidance.title,
-            details: [`${OPERATOR_SECTION_TITLES[item.section].raised}: ${item.label}`],
-            publicImpact: guidance.publicImpact,
-            owner: guidance.owner,
-            adminUrl: guidance.adminUrl,
-            queuedAtSec: params.nowSec,
-            freshnessKey: item.key,
-          }, params.signal);
-          if (enqueue.enqueued) {
-            deferredQuietHours = true;
-          } else {
-            if (enqueue.overflow) queueFull = true;
-            if (enqueue.queueInvalid) queueInvalid = true;
-            restoreBlocked([item]);
-          }
+      for (const item of p2Raises) {
+        const watch = OPERATOR_WATCHES[item.section];
+        const outcome = await dispatchOperatorAlertPlan({
+          db: params.db,
+          nowSec: params.nowSec,
+          creds: params.operatorTelegramCreds,
+          signal: params.signal,
+          item: {
+            tier: "P2",
+            queueItem: {
+              key: `freshness:${item.key}`,
+              source: "freshness",
+              area: watch.area,
+              headline: watch.title,
+              details: [`${watch.raisedTitle}: ${item.label}`],
+              publicImpact: watch.publicImpact,
+              owner: watch.owner,
+              adminUrl: watch.adminUrl,
+              queuedAtSec: params.nowSec,
+              freshnessKey: item.key,
+            },
+          },
+        });
+        if (outcome.status === "deferred-quiet-hours") {
+          deferredQuietHours = true;
+        } else {
+          if (outcome.status === "queue-full") queueFull = true;
+          if (outcome.status === "queue-invalid") queueInvalid = true;
+          restoreBlocked([item]);
         }
       }
       // P2 recoveries during quiet hours do not wake the operator; state commits cleanly.
     } else {
-      const lastP2At = Number(p2AlertCache?.value);
-      const p2Cooldown = Number.isFinite(lastP2At) && params.nowSec - lastP2At < CRON_STALENESS_ALERT_COOLDOWN_SEC;
-      if (p2Cooldown) {
-        cooldown = true;
-        restoreBlocked(p2Items);
-      } else if (!params.operatorTelegramCreds) {
-        credentialsMissing = true;
-        restoreBlocked(p2Items);
+      const lastP2At = p2AlertCache ? Number(p2AlertCache.value) : null;
+      const outcome = await dispatchOperatorAlertPlan({
+        db: params.db,
+        nowSec: params.nowSec,
+        creds: params.operatorTelegramCreds,
+        signal: params.signal,
+        item: {
+          tier: "P2",
+          renderCard: () => buildTieredFreshnessCard("P2", p2Items),
+          cooldown: {
+            lastSentAtSec: lastP2At,
+            cooldownSec: CRON_STALENESS_ALERT_COOLDOWN_SEC,
+            cacheKey: WATCHDOG_P2_ALERT_KEY,
+            retry: WAIT_OUT_WINDOW,
+          },
+        },
+      });
+      if (outcome.status === "sent") {
+        sent = true;
+        markPaged(p2Items);
       } else {
-        const delivery = await deliverOperatorAlert(
-          params.operatorTelegramCreds,
-          buildTieredFreshnessCard("P2", p2Items),
-          params.signal,
-        );
-        if (delivery.ok) {
-          sent = true;
-          markPaged(p2Items);
-          await setCache(params.db, WATCHDOG_P2_ALERT_KEY, String(params.nowSec), params.signal, { waitOutResourceWindow: true });
-        } else {
-          deliveryFailed = true;
-          restoreBlocked(p2Items);
-        }
+        if (outcome.status === "cooldown") cooldown = true;
+        else if (outcome.status === "credentials-missing") credentialsMissing = true;
+        else deliveryFailed = true;
+        restoreBlocked(p2Items);
       }
     }
   }
 
   const serialized = serializeProducerFreshnessState(commitState);
   if (serialized !== stateCache?.value) {
-    await setCache(params.db, WATCHDOG_STATE_KEY, serialized, params.signal, { waitOutResourceWindow: true });
+    await setCache(params.db, WATCHDOG_STATE_KEY, serialized, params.signal, WAIT_OUT_WINDOW);
   }
 
   return {
@@ -903,35 +1001,50 @@ async function alertOnDepegNoticeTransitions(params: {
     return { sent: false, queuedDigest: false, pending: false, reason: "operator-notice-evidence-unavailable" };
   }
   try {
-    const state = await getCache(params.db, stateKey, params.signal, undefined, { waitOutResourceWindow: true });
-    const stored: unknown = state?.value ? JSON.parse(state.value) : {};
-    if (!stored || typeof stored !== "object" || Array.isArray(stored) ||
-      !Object.values(stored).every((value) => value === true)) return held("operator-notice-state-unavailable");
-    const previous = stored as Record<string, boolean>;
+    const stateRead = await getCacheJson(params.db, stateKey, {
+      signal: params.signal,
+      retry: WAIT_OUT_WINDOW,
+      parse: (parsed) => {
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+        if (!Object.values(parsed).every((value) => value === true)) return null;
+        return parsed as Record<string, boolean>;
+      },
+    });
+    if (stateRead.status === "invalid") return held("operator-notice-state-unavailable");
+    const previous = stateRead.status === "ok" ? stateRead.value : {};
     const active = (params.canaryWatch.notices ?? []).filter((notice) => notice.active);
     const ids = new Set(active.map((notice) => notice.id));
     const next = Object.fromEntries(Object.entries(previous).filter(([id]) => ids.has(id)));
-    if (Object.keys(next).length !== Object.keys(previous).length || !state) {
-      await setCache(params.db, stateKey, JSON.stringify(next), params.signal, { waitOutResourceWindow: true });
+    if (Object.keys(next).length !== Object.keys(previous).length || stateRead.status === "missing") {
+      await setCache(params.db, stateKey, JSON.stringify(next), params.signal, WAIT_OUT_WINDOW);
     }
     const entered = active.filter((notice) => !next[notice.id]);
     if (entered.length === 0) return { sent: false, queuedDigest: false, pending: false, reason: null };
     let anyQueued = false;
     for (const notice of entered) {
-      const enqueue = await enqueueOperatorQueueItem(params.db, OPERATOR_DIGEST_QUEUE_KEY, {
-        key: `depeg-notice:${notice.id}`,
-        source: "depeg-notice",
-        area: "Depeg Notice",
-        headline: notice.id,
-        details: [notice.label ?? notice.id],
-        adminUrl: OPERATOR_ADMIN_URLS.triage,
-        queuedAtSec: params.nowSec,
-      }, params.signal);
-      if (!enqueue.enqueued) return held("operator-alert-queue-invalid");
+      const outcome = await dispatchOperatorAlertPlan({
+        db: params.db,
+        nowSec: params.nowSec,
+        creds: null,
+        signal: params.signal,
+        item: {
+          tier: "P3",
+          queueItem: {
+            key: `depeg-notice:${notice.id}`,
+            source: "depeg-notice",
+            area: "Depeg Notice",
+            headline: notice.id,
+            details: [notice.label ?? notice.id],
+            adminUrl: OPERATOR_ADMIN_URLS.triage,
+            queuedAtSec: params.nowSec,
+          },
+        },
+      });
+      if (outcome.status !== "queued-digest") return held("operator-alert-queue-invalid");
       next[notice.id] = true;
       anyQueued = true;
     }
-    await setCache(params.db, stateKey, JSON.stringify(next), params.signal, { waitOutResourceWindow: true });
+    await setCache(params.db, stateKey, JSON.stringify(next), params.signal, WAIT_OUT_WINDOW);
     return { sent: false, queuedDigest: anyQueued, pending: false, reason: null };
   } catch (error) {
     rethrowIfAborted(error, params.signal);
@@ -1111,6 +1224,7 @@ export async function runCronStalenessWatchdog(
     signal,
   });
   const activeSupplyConditions = supplyWatch.conditions.filter((condition) => condition.active);
+  const apiKeyExpiryActive = apiKeyExpiryWatch.conditions.filter((condition) => condition.active);
   const qualityReasons = [
     ...(stale.length > 0 ? ["producer-output-stale"] : []),
     ...(detailWriteFailures.length > 0 ? ["detail-cache-write-failed"] : []),
@@ -1119,6 +1233,7 @@ export async function runCronStalenessWatchdog(
     ...(activeSupplyConditions.length > 0 ? ["supply-integrity-findings"] : []),
     ...(blacklistConfigStale ? ["blacklist-config-stale"] : []),
     ...(mintBurnConfigStuck ? ["mint-burn-config-stuck"] : []),
+    ...(apiKeyExpiryActive.length > 0 ? ["api-key-expiry"] : []),
     ...(blacklistConfigWatch.readFailed ? ["blacklist-config-watch-unavailable"] : []),
     ...(mintBurnStuckWatch.readFailed ? ["mint-burn-config-watch-unavailable"] : []),
     ...(apiKeyExpiryWatch.readFailed ? ["api-key-expiry-watch-unavailable"] : []),
@@ -1127,16 +1242,34 @@ export async function runCronStalenessWatchdog(
     ...(psiDailyCoverage.status === "shortfall" ? ["psi-daily-sample-coverage"] : []),
   ];
   const noticeTransitions = await alertOnDepegNoticeTransitions({ db, canaryWatch, nowSec, signal });
-  const p2Flush = await flushOperatorP2Queue({
-    db,
-    nowSec,
-    creds: options.operatorTelegramCreds ?? null,
-    activeFreshnessKeys: alertTransitions.activeFreshnessKeys,
-    signal,
-  });
+  const stateInvalid = alertTransitions.stateInvalid === true;
+  const p2Flush = stateInvalid
+    ? {
+        sent: 0,
+        pruned: 0,
+        pending: null as number | null,
+        deliveryFailed: false,
+        credentialsMissing: false,
+        queueInvalid: false,
+        sentFreshnessKeys: [] as string[],
+        skippedReason: "producer-freshness-state-invalid" as const,
+      }
+    : await flushOperatorP2Queue({
+        db,
+        nowSec,
+        creds: options.operatorTelegramCreds ?? null,
+        activeFreshnessKeys: alertTransitions.activeFreshnessKeys,
+        signal,
+      });
   if (p2Flush.sentFreshnessKeys.length > 0) {
-    const latestStateCache = await getCache(db, WATCHDOG_STATE_KEY, signal, undefined, { waitOutResourceWindow: true });
-    const latestState = parseProducerFreshnessState(latestStateCache?.value);
+    const stateHandle = await readWriteWatchdogState(db, {
+      key: WATCHDOG_STATE_KEY,
+      parse: parseProducerFreshnessStateOrThrow,
+      serialize: serializeProducerFreshnessState,
+      retry: WAIT_OUT_WINDOW,
+      signal,
+    });
+    const latestState: ProducerFreshnessState = { ...stateHandle.state };
     let updatedPaged = false;
     for (const key of p2Flush.sentFreshnessKeys) {
       if (latestState[key]?.state === "stale" && !latestState[key]!.paged) {
@@ -1145,16 +1278,29 @@ export async function runCronStalenessWatchdog(
       }
     }
     if (updatedPaged) {
-      await setCache(db, WATCHDOG_STATE_KEY, serializeProducerFreshnessState(latestState), signal, { waitOutResourceWindow: true });
+      await stateHandle.write(latestState);
     }
   }
-  const dailyDigest = await flushOperatorDailyDigest({
-    db,
-    nowSec,
-    creds: options.operatorTelegramCreds ?? null,
-    standingItems: alertTransitions.standingItems,
-    signal,
-  });
+  // Defer daily digest completion while producer state is corrupt so missing
+  // standing items never clear retry debt or mark today's digest complete.
+  const dailyDigest = stateInvalid
+    ? {
+        sent: false,
+        skippedEmpty: false,
+        itemCount: null as number | null,
+        deliveryFailed: false,
+        pending: true,
+        credentialsMissing: false,
+        queueInvalid: false,
+        skippedReason: "producer-freshness-state-invalid" as const,
+      }
+    : await flushOperatorDailyDigest({
+        db,
+        nowSec,
+        creds: options.operatorTelegramCreds ?? null,
+        standingItems: alertTransitions.standingItems,
+        signal,
+      });
   const anyDeliveryFailed = alertTransitions.deliveryFailed === true
     || p2Flush.deliveryFailed
     || dailyDigest.deliveryFailed;
@@ -1166,6 +1312,7 @@ export async function runCronStalenessWatchdog(
     || p2Flush.credentialsMissing
     || dailyDigest.credentialsMissing;
   const pendingTransition = noticeTransitions.pending
+    || stateInvalid
     || alertTransitions.cooldown
     || alertTransitions.queueFull === true
     || anyQueueInvalid
@@ -1182,28 +1329,40 @@ export async function runCronStalenessWatchdog(
     pending: pendingTransition,
     delivered: anyDelivered,
     reason: noticeTransitions.pending ? noticeTransitions.reason
-      : anyQueueInvalid ? "operator-alert-queue-invalid"
-        : anyDeliveryFailed ? "operator-alert-delivery-failed"
-          : anyCredentialsMissing ? "operator-alert-credentials-missing"
-            : alertTransitions.queueFull ? "operator-alert-queue-full"
-              : alertTransitions.cooldown ? "operator-alert-cooldown"
-                : null,
+      : stateInvalid ? "producer-freshness-state-invalid"
+        : anyQueueInvalid ? "operator-alert-queue-invalid"
+          : anyDeliveryFailed ? "operator-alert-delivery-failed"
+            : anyCredentialsMissing ? "operator-alert-credentials-missing"
+              : alertTransitions.queueFull ? "operator-alert-queue-full"
+                : alertTransitions.cooldown ? "operator-alert-cooldown"
+                  : null,
   }, signal);
   const operatorAlertDegraded = anyDeliveryFailed
     || anyQueueInvalid
+    || stateInvalid
     || (pendingTransition && anyCredentialsMissing);
   const perConfigActiveCount =
     blacklistConfigWatch.conditions.filter((condition) => condition.active).length
-    + mintBurnStuckWatch.conditions.filter((condition) => condition.active).length;
+    + mintBurnStuckWatch.conditions.filter((condition) => condition.active).length
+    + (apiKeyExpiryWatch.readFailed ? 0 : apiKeyExpiryActive.length);
+  const itemCountPartial = status.failures.length > 0
+    || !supplyWatch.ok
+    || canaryWatch.readFailed === true
+    || apiKeyExpiryWatch.readFailed === true
+    || stateInvalid;
 
   const { activeFreshnessKeys: _activeKeys, standingItems: _standing, ...alertTransitionsSummary } = alertTransitions;
 
   return {
     // Completed observations with confirmed findings are ok + metadata.quality
-    // (ADR-31); only failed evidence reads or alert delivery degrade the run.
+    // (ADR-31); only failed evidence reads, corrupt state, or alert delivery degrade the run.
     // A disabled canary (`off`/`shadow`) is configuration and stays `ok`; only
     // an enabled canary whose status read failed is missing evidence.
-    status: status.failures.length > 0 || operatorAlertDegraded || !supplyWatch.ok || canaryWatch.readFailed === true
+    status: status.failures.length > 0
+      || operatorAlertDegraded
+      || !supplyWatch.ok
+      || canaryWatch.readFailed === true
+      || apiKeyExpiryWatch.readFailed === true
       ? "degraded"
       : "ok",
     itemCount: stale.length + detailWriteFailures.length + activeSupplyConditions.length
@@ -1213,9 +1372,12 @@ export async function runCronStalenessWatchdog(
       ...(status.failures.length > 0 ? { reason: "freshness-evidence-read-failed" }
         : !supplyWatch.ok ? { reason: "supply-integrity-read-failed" }
           : canaryWatch.readFailed === true ? { reason: "canary-watch-read-failed" }
-            : anyQueueInvalid ? { reason: "operator-alert-queue-invalid" }
-              : anyDeliveryFailed ? { reason: "operator-alert-delivery-failed" }
-                : operatorAlertDegraded ? { reason: "operator-alert-credentials-missing" } : {}),
+            : apiKeyExpiryWatch.readFailed === true ? { reason: "api-key-expiry-watch-read-failed" }
+              : stateInvalid ? { reason: "producer-freshness-state-invalid" }
+                : anyQueueInvalid ? { reason: "operator-alert-queue-invalid" }
+                  : anyDeliveryFailed ? { reason: "operator-alert-delivery-failed" }
+                    : operatorAlertDegraded ? { reason: "operator-alert-credentials-missing" } : {}),
+      ...(itemCountPartial ? { itemCountPartial: true } : {}),
       ...(qualityReasons.length > 0 ? { quality: { reasons: qualityReasons } } : {}),
       firedRuleIds: [
         ...(stale.length > 0 ? ["producer-stale" as const] : []),
@@ -1229,6 +1391,7 @@ export async function runCronStalenessWatchdog(
         ...activeSupplyConditions.map((condition) => `supply-${condition.id}` as const),
         ...(blacklistConfigStale ? ["blacklist-config-stale" as const] : []),
         ...(mintBurnConfigStuck ? ["mint-burn-config-stuck" as const] : []),
+        ...(apiKeyExpiryActive.length > 0 ? ["api-key-expiry" as const] : []),
         ...producerQualityActive.map((condition) => condition.id),
         ...(psiDailyCoverage.status === "shortfall" ? ["psi-daily-coverage" as const] : []),
       ] satisfies CronSentinelFreshnessRuleId[],
@@ -1260,6 +1423,10 @@ export async function runCronStalenessWatchdog(
         : { status: "unknown", reason: "supply-integrity-read-failed" },
       blacklistConfigWatch,
       mintBurnStuckWatch,
+      apiKeyExpiryWatch: {
+        ...apiKeyExpiryWatch,
+        activeCount: apiKeyExpiryWatch.readFailed ? null : apiKeyExpiryActive.length,
+      },
       producerQuality: producerQualityConditions,
       alertTransitions: alertTransitionsSummary,
       dependencyRecoveryChecks,

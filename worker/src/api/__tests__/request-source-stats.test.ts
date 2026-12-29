@@ -2,7 +2,7 @@ import { expectNoStore } from "./p4-route-response.test-support";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiRequestAttributionResponseSchema } from "@pharos/contracts/request-source";
-import { handleRequestSourceStats } from "../request-source-stats";
+import { dispatchTestRoute } from "../../test-helpers/__shared/routes";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 
 const fixtures = createLatestSchemaFixtureTracker();
@@ -30,7 +30,7 @@ function seedPartnerStats(sqlite: ReturnType<typeof fixtures.open>["sqlite"], re
 
 async function readStats(db: D1Database) {
   const request = new Request("https://ops-api.pharos.watch/api/request-source-stats?measurementVersion=2&hours=1&bucketSec=3600&routeLimit=2&apiKeyLimit=2");
-  const response = await handleRequestSourceStats({ db, trustedAdmin: true, request });
+  const response = await dispatchTestRoute({ db, trustedAdmin: true, request });
   expectNoStore(response);
   return ApiRequestAttributionResponseSchema.parse(await readJsonResponse(response, 200));
 }
@@ -88,7 +88,7 @@ describe("handleRequestSourceStats", () => {
     const { db } = fixtures.open();
     const prepare = vi.spyOn(db, "prepare");
     for (const query of ["", "?measurementVersion=1", "?measurementVersion=3", "?measurementVersion=02"]) {
-      const response = await handleRequestSourceStats({ db, trustedAdmin: true, request: new Request(`https://ops-api.pharos.watch/api/request-source-stats${query}`) });
+      const response = await dispatchTestRoute({ db, trustedAdmin: true, request: new Request(`https://ops-api.pharos.watch/api/request-source-stats${query}`) });
       expect(response.status).toBe(400);
       expectNoStore(response);
       expect(await response.json()).toMatchObject({ reason: "attribution-measurement-version-required" });
@@ -138,7 +138,7 @@ describe("handleRequestSourceStats", () => {
       INSERT INTO site_data_request_samples VALUES (${FROM}, 'a', '/a', 'pages-upstream-timeout', 'site-api', 1, 2);
     `);
     seedPartnerStats(sqlite, 100, 100);
-    const response = await handleRequestSourceStats({
+    const response = await dispatchTestRoute({
       db, trustedAdmin: true,
       request: new Request(`https://ops-api.pharos.watch/api/request-source-stats?measurementVersion=2${query}`),
     });
@@ -197,7 +197,7 @@ describe("handleRequestSourceStats", () => {
     for (let index = 0; index < 4; index++) {
       sqlite.exec(`INSERT INTO site_data_request_samples VALUES (${FROM + index * 60}, 'r${index}', '/r${index}', 'pages-upstream-fetch', 'site-api', 64, 1)`);
     }
-    const response = await handleRequestSourceStats({ db, trustedAdmin: true, request: new Request("https://ops-api.pharos.watch/api/request-source-stats?measurementVersion=2&hours=1&bucketSec=90&routeLimit=1&apiKeyLimit=1") });
+    const response = await dispatchTestRoute({ db, trustedAdmin: true, request: new Request("https://ops-api.pharos.watch/api/request-source-stats?measurementVersion=2&hours=1&bucketSec=90&routeLimit=1&apiKeyLimit=1") });
     const body = ApiRequestAttributionResponseSchema.parse(await readJsonResponse(response, 200));
     expect(body.routes).toHaveLength(1);
     expect(body.totals.totalRequests).toBe(256);
@@ -251,9 +251,9 @@ describe("handleRequestSourceStats", () => {
   it("fails reads instead of manufacturing a populated zero response and retains admin auth", async () => {
     const { db } = fixtures.open();
     const request = new Request("https://ops-api.pharos.watch/api/request-source-stats?measurementVersion=2");
-    expect((await handleRequestSourceStats({ db, trustedAdmin: false, request })).status).toBe(401);
+    expect((await dispatchTestRoute({ db, trustedAdmin: false, request })).status).toBe(401);
     vi.spyOn(db, "prepare").mockImplementation(() => { throw new Error("database unavailable"); });
-    const response = await handleRequestSourceStats({ db, trustedAdmin: true, request });
+    const response = await dispatchTestRoute({ db, trustedAdmin: true, request });
     expect(response.status).toBe(500);
     expect(await response.json()).not.toHaveProperty("totals");
   });

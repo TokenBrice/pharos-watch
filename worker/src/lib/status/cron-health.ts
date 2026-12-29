@@ -84,12 +84,16 @@ export interface ScheduledDeliveryLagSummary {
 }
 
 export interface ScheduledSlotHealthSummary {
-  runningSlots: number;
-  staleCandidateSlots: number;
+  /** Null when the global `cron_slot_executions` table was not scanned (e.g. scoped job queries). */
+  runningSlots: number | null;
+  /** Null when the global `cron_slot_executions` table was not scanned (e.g. scoped job queries). */
+  staleCandidateSlots: number | null;
   oldestRunningAgeSec: number | null;
   oldestStaleAgeSec: number | null;
   /** Failed read from cron_slot_executions for currently running scheduled slots. */
   queryFailed: boolean;
+  /** False when the global running-slot scan was intentionally skipped for a job-scoped query. */
+  evaluated?: boolean;
 }
 
 const SEVERITY_RANK = { info: 0, warning: 1, error: 2 } as const;
@@ -685,29 +689,61 @@ export async function loadCronHealth(
   options: LoadCronHealthOptions = {},
 ): Promise<CronHealthSnapshot> {
   const progressReadNow = options.readNow ?? now;
+  const scopedToJobs = options.jobs != null;
   const cronJobs = options.jobs ? [...options.jobs] : Object.keys(CRON_INTERVALS);
+  const cronJobSet = new Set(cronJobs);
   const cronJobInClause = buildInClause(cronJobs);
-  const scheduleKeys = Object.keys(SCHEDULED_SLOT_PLANS) as Array<keyof typeof SCHEDULED_SLOT_PLANS>;
+  const allScheduleKeys = Object.keys(SCHEDULED_SLOT_PLANS) as Array<keyof typeof SCHEDULED_SLOT_PLANS>;
+  const scheduleKeys = scopedToJobs
+    ? allScheduleKeys.filter((scheduleKey) =>
+        flattenScheduledSlotPlanJobs(SCHEDULED_SLOT_PLANS[scheduleKey]).some((job) => cronJobSet.has(job)))
+    : allScheduleKeys;
+  const relevantScheduleKeySet = new Set(scheduleKeys);
   const slotEventKeys = scheduleKeys.map(staleSlotEventCacheKey);
   const corroborationEventKey = cronEventCacheKey("sync-stablecoins", "price-corroboration");
-  const catchUpKeys = new Map(SLOT_CATCH_UP_SCHEDULE_KEYS.map((key) => [getSlotCatchUpCacheKey(key), key]));
-  const eventKeyInClause = buildInClause([...slotEventKeys, corroborationEventKey, ...catchUpKeys.keys()]);
+  const includeCorroboration = !scopedToJobs || cronJobSet.has("sync-stablecoins");
+  const catchUpKeys = new Map(
+    SLOT_CATCH_UP_SCHEDULE_KEYS
+      .filter((key) => !scopedToJobs || relevantScheduleKeySet.has(key))
+      .map((key) => [getSlotCatchUpCacheKey(key), key] as const),
+  );
+  const eventKeys = [
+    ...slotEventKeys,
+    ...(includeCorroboration ? [corroborationEventKey] : []),
+    ...catchUpKeys.keys(),
+  ];
   const scheduleKeyByEventKey = new Map(slotEventKeys.map((key, index) => [key, scheduleKeys[index]]));
 
   // Fire independent query groups concurrently. The lease→progress
   // dependency is purely an in-memory post-fetch step, so only the raw fetches
   // run in parallel; the dependent processing below preserves the original
-  // ordering. This collapses ~13 sequential D1 awaits into one parallel wave.
+  // ordering. Per-job detail requests skip global slot-table scans and narrow
+  // slot-event markers to the lanes owning the requested job(s) (6→4 queries).
   const [historyResult, leaseResult, progressResult, slotEventResult, runningSlotResult, scheduledDeliveryLag] = await Promise.all([
     fetchCronHistoryRows(db, cronJobs, now),
     fetchCronLeaseRows(db, cronJobInClause),
     fetchCronProgressRows(db, cronJobInClause),
-    fetchCronSlotEventRows(db, eventKeyInClause),
-    fetchRunningCronSlotRows(db, now),
-    fetchScheduledDeliveryLag(db, progressReadNow),
+    eventKeys.length > 0
+      ? fetchCronSlotEventRows(db, buildInClause(eventKeys))
+      : Promise.resolve({ rows: [] as CronSlotEventRow[], failed: false }),
+    scopedToJobs
+      ? Promise.resolve({ rows: [] as RunningCronSlotRow[], failed: false })
+      : fetchRunningCronSlotRows(db, now),
+    scopedToJobs
+      ? Promise.resolve<ScheduledDeliveryLagSummary>({ startedSlots: null, lateSlots: null, maxLagSec: null, queryFailed: false })
+      : fetchScheduledDeliveryLag(db, progressReadNow),
   ]);
   const scheduledSlotEventMarkerQueryFailed = slotEventResult.failed;
-  const scheduledSlots = summarizeRunningCronSlots(runningSlotResult.rows, now, runningSlotResult.failed);
+  const scheduledSlots: ScheduledSlotHealthSummary = scopedToJobs
+    ? {
+        runningSlots: null,
+        staleCandidateSlots: null,
+        oldestRunningAgeSec: null,
+        oldestStaleAgeSec: null,
+        queryFailed: false,
+        evaluated: false,
+      }
+    : summarizeRunningCronSlots(runningSlotResult.rows, now, runningSlotResult.failed);
 
   const cronRows: { results?: CronHistoryRow[] } = { results: historyResult.value ?? [] };
   const cronHistoryQueryError = historyResult.error;

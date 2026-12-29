@@ -155,12 +155,23 @@ function fakeDb(
             results: blacklistSyncState ?? defaultBlacklistSyncState(Math.floor(Date.now() / 1000)),
           };
         }
+        if (sql.startsWith("SELECT key, value, updated_at FROM cache WHERE key IN")) {
+          return {
+            results: (args as string[]).flatMap((key) => {
+              const row = cacheRows.get(key);
+              return row ? [{ key, value: row.value, updated_at: row.updated_at }] : [];
+            }),
+          };
+        }
         if (sql.startsWith("SELECT key, updated_at FROM cache WHERE key IN")) {
           return { results: [] };
         }
         if (sql.includes("FROM worker_canary_runs")) {
           if (operatorWatch.canaryReadError) throw new Error("D1 unavailable");
           return { results: operatorWatch.canaryRows ?? [] };
+        }
+        if (sql.includes("FROM api_keys")) {
+          return { results: [] };
         }
         if (sql.includes("supply-integrity-previous-rows") || sql.includes("FROM supply_history")) {
           return { results: [] };
@@ -343,11 +354,22 @@ describe("cron staleness watchdog", () => {
     expect(String(sendToChatMock.mock.calls)).toContain("expiring within 14 days: key 145 (no plan, ");
     expect(sendToChatMock.mock.calls.map((c) => String(c[1] ?? "")).join("\n")).toContain("Stuck mint/burn configs");
     expect(meta(raised).alertTransitions.stale).toContain(`mint-burn-config:${configKey}`);
+    expect(meta(raised).firedRuleIds).toContain("api-key-expiry");
+    expect(meta(raised).quality.reasons).toContain("api-key-expiry");
+    expect(meta(raised).apiKeyExpiryWatch).toMatchObject({
+      readFailed: false,
+      conditions: [expect.objectContaining({ section: "api-key-expiry", id: "145", active: true })],
+    });
+    expect(raised.itemCount).toBeGreaterThanOrEqual(2);
     const before = sendToChatMock.mock.calls.length;
     vi.setSystemTime(new Date("2026-08-22T13:00:00Z"));
     sqlite.prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ?").run(attemptState(0), epochNow() - 60, stateKey);
     sqlite.exec("DROP TABLE api_keys");
     const recovered = await runWatchdog(db);
+    expect(recovered.status).toBe("degraded");
+    expect(meta(recovered).reason).toBe("api-key-expiry-watch-read-failed");
+    expect(meta(recovered).itemCountPartial).toBe(true);
+    expect(meta(recovered).apiKeyExpiryWatch).toMatchObject({ readFailed: true, activeCount: null });
     expect(meta(recovered).alertTransitions.recovered).not.toContain("api-key-expiry:145");
     expect(sendToChatMock.mock.calls.slice(before).map((c) => String(c[1] ?? "")).join("\n")).toContain("Mint/burn configs recovered");
     expect(meta(recovered).alertTransitions.recovered).toContain(`mint-burn-config:${configKey}`);
@@ -1021,5 +1043,103 @@ describe("cron staleness watchdog", () => {
     await db.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").bind("operator-alert:p2-queue:v1", "", 1).run();
     const corrupt = await runWatchdog(db);
     expect(corrupt.status).toBe("degraded"); expect(meta(corrupt).reason).toBe("operator-alert-queue-invalid");
+  });
+
+  it.each([
+    ["malformed JSON", "{broken"],
+    ["malformed individual entry", JSON.stringify({ "sync-stablecoins": { state: "bogus" } })],
+  ])("holds queued P2 items and defers daily digest when producer freshness state has %s, then delivers after repair", async (_label, badState) => {
+    // 08:09 UTC = 09:09 CET (inside the 09:00 Europe/Paris daily digest window).
+    startClock(new Date("2026-12-22T08:09:00Z"));
+    mockCacheStatus({});
+    const { sqlite, db } = openFixture();
+    sqlite.exec("DROP TABLE api_keys");
+    const queuedP2 = JSON.stringify({
+      version: 1,
+      items: [{
+        key: "freshness:api-key-expiry:145",
+        source: "freshness",
+        area: "API Keys",
+        headline: "API keys expiring",
+        details: ["key 145"],
+        adminUrl: "https://ops.pharos.watch",
+        queuedAtSec: epochNow() - 300,
+        freshnessKey: "api-key-expiry:145",
+      }],
+    });
+    cacheInsert(sqlite).run("cron-staleness-watchdog:producer-state:v1", badState, epochNow() - 60);
+    cacheInsert(sqlite).run("operator-alert:p2-queue:v1", queuedP2, epochNow() - 60);
+    cacheInsert(sqlite).run("operator-alert:digest-retry:v1", "2026-12-21", epochNow() - 3_600);
+
+    const res = await runWatchdog(db);
+    expect(res.status).toBe("degraded");
+    expect(meta(res).alertTransitions.stateInvalid).toBe(true);
+    expect(meta(res).alerting.reason).toBe("producer-freshness-state-invalid");
+    expect(meta(res).p2Flush).toMatchObject({ pending: null, skippedReason: "producer-freshness-state-invalid" });
+    expect(meta(res).dailyDigest).toMatchObject({ sent: false, skippedEmpty: false, pending: true, skippedReason: "producer-freshness-state-invalid" });
+    // Corrupt state, valid-v1 queued P2 item, and existing digest retry debt remain untouched; today's digest is NOT marked sent.
+    const storedState = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("cron-staleness-watchdog:producer-state:v1") as { value: string };
+    const storedQueue = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("operator-alert:p2-queue:v1") as { value: string };
+    const lastDigestDay = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("operator-alert:digest-last-day:v1") as { value: string } | undefined;
+    const retryDigestDay = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("operator-alert:digest-retry:v1") as { value: string } | undefined;
+    expect(storedState.value).toBe(badState);
+    expect(storedQueue.value).toBe(queuedP2);
+    expect(lastDigestDay).toBeUndefined();
+    expect(retryDigestDay?.value).toBe("2026-12-21");
+
+    // Repair state inside the same delivery window with a >6h standing stale item -> digest delivers and clears retry debt.
+    const repairedState = JSON.stringify({
+      "safety-publication:v9": {
+        state: "stale",
+        label: "v9 (held)",
+        tier: "P2",
+        paged: true,
+        raisedAt: epochNow() - 7 * 3_600,
+      },
+    });
+    loadPublicationHealthMock.mockResolvedValue({ status: "held", reasons: [{ code: "held" }] });
+    sqlite.prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ?")
+      .run(repairedState, epochNow(), "cron-staleness-watchdog:producer-state:v1");
+    vi.setSystemTime(new Date("2026-12-22T08:20:00Z"));
+    const afterRepair = await runWatchdog(db);
+    expect(meta(afterRepair).dailyDigest).toMatchObject({ sent: true, skippedEmpty: false, pending: false });
+    const retryAfterDelivery = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("operator-alert:digest-retry:v1") as { value: string } | undefined;
+    expect(retryAfterDelivery?.value ?? "").toBe("");
+  });
+
+  it("does not replay orphan detail-write DELETE LIMIT past the 500-row budget on ambiguous commit", async () => {
+    startClock();
+    const nowSec = epochNow();
+    const { sqlite, db } = openFixture();
+    const insert = cacheInsert(sqlite);
+    for (let i = 0; i < 650; i += 1) {
+      insert.run(`detail-write-failure:orphan-coin-${i}`, JSON.stringify({ reason: "err" }), nowSec - 10 * 86_400);
+    }
+    const origPrepare = db.prepare.bind(db);
+    let deleteCalls = 0;
+    vi.spyOn(db, "prepare").mockImplementation((sql: string) => {
+      const stmt = origPrepare(sql);
+      if (!sql.includes("DELETE FROM cache WHERE rowid IN")) return stmt;
+      const origBind = stmt.bind.bind(stmt);
+      stmt.bind = (...args: unknown[]) => {
+        const bound = origBind(...args);
+        const origRun = bound.run.bind(bound);
+        bound.run = async () => {
+          deleteCalls += 1;
+          // Commit the first 500-row batch, then simulate a lost acknowledgement.
+          await origRun();
+          throw new Error("Network connection lost");
+        };
+        return bound;
+      };
+      return stmt;
+    });
+
+    await expect(loadDetailWriteFailures(db, nowSec)).rejects.toThrow("retention-batch-outcome-unknown");
+    expect(deleteCalls).toBe(1);
+    const remaining = sqlite
+      .prepare("SELECT COUNT(*) AS cnt FROM cache WHERE key LIKE 'detail-write-failure:orphan-coin-%'")
+      .get() as { cnt: number };
+    expect(remaining.cnt).toBe(150);
   });
 });

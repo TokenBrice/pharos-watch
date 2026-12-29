@@ -31,6 +31,7 @@ export async function settleMeasuredExecutionLane(name: string, run: Promise<Cro
 
 export async function runHalfHourlyMeasuredExecutionSlot(runtime: ScheduledRuntimeContext) {
   return runSingleScheduledJob(runtime, "half-hour measured execution slot", {
+    scheduleKey: "halfHourlyMeasuredExecution",
     job: "sync-cl-exit-depth",
     run: async (signal, reportProgress) => {
       const evm = await settleMeasuredExecutionLane(
@@ -84,6 +85,7 @@ export async function runHalfHourlyMeasuredExecutionSlot(runtime: ScheduledRunti
  */
 export async function runSupplementalMeasuredExecutionSlot(runtime: ScheduledRuntimeContext) {
   return runSingleScheduledJob(runtime, "supplemental measured execution slot", {
+    scheduleKey: "halfHourlyMeasuredExecutionSupplemental",
     job: "sync-cl-exit-depth",
     run: (signal, reportProgress) => settleMeasuredExecutionLane(
       "evm",

@@ -1,4 +1,4 @@
-import type { CronScheduleKey } from "@shared/lib/cron-jobs";
+import type { SlotsForRole } from "./slot-groups";
 import type { SlotRunnerLoader } from "./runner-types";
 
 // Compile-time import boundary, not a second schedule/ownership authority.
@@ -32,4 +32,4 @@ export const PUBLIC_SLOT_RUNNER_LOADERS = {
   daily0805Utc: () => import("./daily-digest-slot").then((mod) => mod.runDaily0805Slot),
   daily0810Utc: () => import("./daily-0810").then((mod) => mod.runDaily0810Slot),
   monthlyYieldAudit: () => import("./monthly-yield-audit").then((mod) => mod.runMonthlyYieldAuditSlot),
-} satisfies Partial<Record<CronScheduleKey, SlotRunnerLoader>>;
+} satisfies Record<SlotsForRole<"public">, SlotRunnerLoader>;

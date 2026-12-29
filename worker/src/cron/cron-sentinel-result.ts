@@ -6,15 +6,20 @@ import { getCaches, setCacheIfNewer } from "../lib/db-cache";
 import { rethrowIfAborted, throwIfAborted } from "../lib/abort";
 import { stripSensitive } from "../lib/safe-error-message";
 import { sanitizeBoundedMetadata } from "../lib/sensitive-metadata";
-import { isRetriableD1OverloadError, runWithOverloadRetry } from "../lib/d1-overload-retry";
+import { createBudgetedD1Retry, d1First, isRetriableD1OverloadError } from "../lib/d1-overload-retry";
 import type { CronResult } from "../lib/cron-logger";
+import type { WorkerCanaryMode } from "../lib/worker-canary-mode";
 import { parseJsonObjectWithSchema } from "../lib/json-parse";
-import { CRON_SENTINEL_RULE_IDS, type CronSentinelRuleSource } from "./cron-sentinel-rules";
+import {
+  CRON_SENTINEL_RULE_IDS,
+  type CronSentinelRuleSource,
+  type OperatorTelegramCreds,
+} from "./cron-sentinel-rules";
 
 /**
  * Run labels published as `metadata.mode`. `daily` is produced only by
  * `runDailyCronSentinel`; every mode still reconciles the retained state of
- * every source, so the full label set lives here beside `SOURCES_BY_MODE`.
+ * every source, so the full label set lives here beside `CRON_SENTINEL_SOURCES`.
  */
 export type CronSentinelMode = "status" | "daily" | "turnover" | "reserve-post-sync";
 
@@ -26,6 +31,27 @@ export interface CronSentinelSourceResult {
   maxAgeSec: number;
 }
 
+export interface CronSentinelRunnerContext {
+  db: D1Database;
+  nowSec: number;
+  signal?: AbortSignal;
+  operatorTelegramCreds?: OperatorTelegramCreds | null;
+  workerCanaryMode?: WorkerCanaryMode;
+  repairRunnerEnabled?: boolean;
+  mintBurnDisabledIds?: readonly string[];
+  mintBurnDisabledSymbols?: readonly string[];
+}
+
+export interface CronSentinelSourceDescriptor {
+  readonly mode: CronSentinelMode;
+  readonly intervalSec: number;
+  /** Repair executes DDR writes; only observational daily sources may replay in other slots. */
+  readonly crossModeRetry: boolean;
+  readonly metadataMaxDepth: number;
+  /** Lazy-loaded runner for this source; keeps heavy watchdog graphs out of unrelated slots. */
+  readonly run: (ctx: CronSentinelRunnerContext) => Promise<CronResult>;
+}
+
 type StoredSourceResult = CronResult & {
   attempt?: {
     count: number;
@@ -35,49 +61,149 @@ type StoredSourceResult = CronResult & {
   };
 };
 
-const SOURCES_BY_MODE: Record<CronSentinelMode, readonly CronSentinelRuleSource[]> = {
-  status: ["freshness", "digest-publication"],
-  daily: ["supply-reconciliation", "growth", "duration", "repair-debt"],
-  turnover: ["turnover"],
-  "reserve-post-sync": ["reserve-post-sync"],
-};
-
 // `isDexLiquidityPublicationSlot` admits one of the two half-hourly chart
 // slots, so the turnover watchdog publishes hourly even though its host slot
 // is half-hourly. Retained state must outlive one real publication interval.
 const TURNOVER_INTERVAL_SEC = CRON_SCHEDULE_CADENCES.halfHourlyChartsOffset.intervalSec * 2;
 
-const SOURCE_INTERVAL_SEC: Record<CronSentinelRuleSource, number> = {
-  freshness: CRON_SCHEDULE_CADENCES.statusSelfCheckOffset.intervalSec,
-  "digest-publication": CRON_SCHEDULE_CADENCES.statusSelfCheckOffset.intervalSec,
-  growth: CRON_SCHEDULE_CADENCES.daily0300Utc.intervalSec,
-  "supply-reconciliation": CRON_SCHEDULE_CADENCES.daily0300Utc.intervalSec,
-  duration: CRON_SCHEDULE_CADENCES.daily0300Utc.intervalSec,
-  "repair-debt": CRON_SCHEDULE_CADENCES.daily0300Utc.intervalSec,
-  turnover: TURNOVER_INTERVAL_SEC,
-  "reserve-post-sync": CRON_SCHEDULE_CADENCES.fourHourlyReserveSync.intervalSec,
+/**
+ * Single typed descriptor registry for every cron sentinel source: owns mode
+ * assignment, cadence, cross-mode retry eligibility, metadata sanitization
+ * depth, and lazy-loaded execution.
+ */
+export const CRON_SENTINEL_SOURCES: Record<CronSentinelRuleSource, CronSentinelSourceDescriptor> = {
+  freshness: {
+    mode: "status",
+    intervalSec: CRON_SCHEDULE_CADENCES.statusSelfCheckOffset.intervalSec,
+    crossModeRetry: false,
+    metadataMaxDepth: 4,
+    run: async (ctx) => (await import("./cron-staleness-watchdog")).runCronStalenessWatchdog(
+      ctx.db,
+      ctx.signal,
+      {
+        operatorTelegramCreds: ctx.operatorTelegramCreds ?? null,
+        ...(ctx.workerCanaryMode !== undefined ? { workerCanaryMode: ctx.workerCanaryMode } : {}),
+      },
+    ),
+  },
+  "digest-publication": {
+    mode: "status",
+    intervalSec: CRON_SCHEDULE_CADENCES.statusSelfCheckOffset.intervalSec,
+    crossModeRetry: false,
+    metadataMaxDepth: 4,
+    run: async (ctx) => (await import("./digest-publication-watchdog")).runDigestPublicationWatchdog(
+      ctx.db,
+      ctx.nowSec,
+      { operatorTelegramCreds: ctx.operatorTelegramCreds ?? null },
+      ctx.signal,
+    ),
+  },
+  "supply-reconciliation": {
+    mode: "daily",
+    intervalSec: CRON_SCHEDULE_CADENCES.daily0300Utc.intervalSec,
+    crossModeRetry: true,
+    metadataMaxDepth: 4,
+    run: async (ctx) => (await import("./mint-burn-reconciliation-watchdog")).runMintBurnReconciliationWatchdog(
+      ctx.db,
+      {
+        nowSec: ctx.nowSec,
+        operatorTelegramCreds: ctx.operatorTelegramCreds ?? null,
+        signal: ctx.signal,
+      },
+    ),
+  },
+  growth: {
+    mode: "daily",
+    intervalSec: CRON_SCHEDULE_CADENCES.daily0300Utc.intervalSec,
+    crossModeRetry: true,
+    metadataMaxDepth: 4,
+    run: async (ctx) => (await import("./mint-burn-growth-watchdog")).runMintBurnGrowthWatchdog(
+      ctx.db,
+      ctx.signal,
+      {
+        disabledIds: ctx.mintBurnDisabledIds,
+        disabledSymbols: ctx.mintBurnDisabledSymbols,
+      },
+    ),
+  },
+  duration: {
+    mode: "daily",
+    intervalSec: CRON_SCHEDULE_CADENCES.daily0300Utc.intervalSec,
+    crossModeRetry: true,
+    // Publishes cap-hit diagnostics as metadata.durationDiagnostics[].{stageBreakdown,samples}[].
+    metadataMaxDepth: 6,
+    run: async (ctx) => (await import("./cron-duration-watchdog")).runCronDurationWatchdog(
+      ctx.db,
+      ctx.signal,
+    ),
+  },
+  "repair-debt": {
+    mode: "daily",
+    intervalSec: CRON_SCHEDULE_CADENCES.daily0300Utc.intervalSec,
+    crossModeRetry: false,
+    metadataMaxDepth: 4,
+    run: async (ctx) => (await import("../lib/repair-tasks")).runWorkerRepairTaskRunner(
+      ctx.db,
+      {
+        nowSec: ctx.nowSec,
+        signal: ctx.signal,
+        enabled: ctx.repairRunnerEnabled,
+      },
+    ),
+  },
+  turnover: {
+    mode: "turnover",
+    intervalSec: TURNOVER_INTERVAL_SEC,
+    crossModeRetry: false,
+    metadataMaxDepth: 4,
+    run: async (ctx) => (await import("./dex-exit-route-turnover-watchdog")).runDexExitRouteTurnoverWatchdog(
+      ctx.db,
+      ctx.signal,
+      { operatorTelegramCreds: ctx.operatorTelegramCreds ?? null },
+    ),
+  },
+  "reserve-post-sync": {
+    mode: "reserve-post-sync",
+    intervalSec: CRON_SCHEDULE_CADENCES.fourHourlyReserveSync.intervalSec,
+    crossModeRetry: false,
+    // Census findings need their added/removed identity arrays for diagnosis.
+    metadataMaxDepth: 5,
+    run: async (ctx) => (await import("./reserve-post-sync-watchdog")).runReservePostSyncWatchdog(
+      ctx.db,
+      ctx.signal,
+    ),
+  },
 };
+
+const ALL_SENTINEL_SOURCES = Object.keys(CRON_SENTINEL_SOURCES) as readonly CronSentinelRuleSource[];
+const VALID_SENTINEL_MODES = new Set<CronSentinelMode>(
+  ALL_SENTINEL_SOURCES.map((source) => CRON_SENTINEL_SOURCES[source].mode),
+);
+const CROSS_MODE_RETRY_SOURCES: readonly CronSentinelRuleSource[] = ALL_SENTINEL_SOURCES.filter(
+  (source) => CRON_SENTINEL_SOURCES[source].crossModeRetry,
+);
+
 const SOURCE_ERROR_BACKOFF_SEC = CRON_SCHEDULE_CADENCES.statusSelfCheckOffset.intervalSec;
-// Repair executes DDR writes; only observational daily sources may replay in other slots.
-const CROSS_MODE_RETRY_SOURCES: readonly CronSentinelRuleSource[] = SOURCES_BY_MODE.daily.filter((source) => source !== "repair-debt");
 const SOURCE_ERROR_MAX_ATTEMPTS = 4; // Native daily evaluation plus three cross-mode retries.
 const SOURCE_STATE_MAX_AGE_SEC = 48 * 60 * 60;
 const SOURCE_STATE_INTERVAL_MULTIPLIER = 2;
 
-// The duration watchdog publishes its cap-hit diagnostics as
-// metadata.durationDiagnostics[].{stageBreakdown,samples}[], one object level
-// deeper than the generic bound; without the extra depth every stage and
-// sample object collapses into the truncation placeholder.
-const SOURCE_METADATA_MAX_DEPTH: Partial<Record<CronSentinelRuleSource, number>> = {
-  duration: 6,
-  // Census findings need their added/removed identity arrays for diagnosis.
-  "reserve-post-sync": 5,
-};
+export function getCronSentinelSourcesForMode(
+  mode: CronSentinelMode,
+  ctx: CronSentinelRunnerContext,
+): Array<{ source: CronSentinelRuleSource; run: () => Promise<CronResult> }> {
+  return ALL_SENTINEL_SOURCES
+    .filter((source) => CRON_SENTINEL_SOURCES[source].mode === mode)
+    .map((source) => ({
+      source,
+      run: () => CRON_SENTINEL_SOURCES[source].run(ctx),
+    }));
+}
 
 function sourceStateMaxAgeSec(source: CronSentinelRuleSource): number {
   return Math.min(
     SOURCE_STATE_MAX_AGE_SEC,
-    SOURCE_INTERVAL_SEC[source] * SOURCE_STATE_INTERVAL_MULTIPLIER,
+    CRON_SENTINEL_SOURCES[source].intervalSec * SOURCE_STATE_INTERVAL_MULTIPLIER,
   );
 }
 
@@ -119,7 +245,7 @@ const StoredSourceResultSchema = z.object({
     count: z.int().positive(),
     attemptedAt: z.number(),
     mode: z.custom<CronSentinelMode>((mode) => typeof mode === "string"
-      && Object.prototype.hasOwnProperty.call(SOURCES_BY_MODE, mode)),
+      && VALID_SENTINEL_MODES.has(mode as CronSentinelMode)),
     // Only the retry-clock fields are load-bearing; the attempt status passes through unvalidated.
     status: z.custom<NonNullable<StoredSourceResult["attempt"]>["status"]>(),
   }).optional(),
@@ -217,13 +343,13 @@ function buildCronSentinelResult(
       })),
       sources: Object.fromEntries(sourceResults.map(({ source, result, observedAt, state, maxAgeSec }) => [source, {
         observedAt: observedAt ?? null,
-        intervalSec: SOURCE_INTERVAL_SEC[source],
+        intervalSec: CRON_SENTINEL_SOURCES[source].intervalSec,
         maxAgeSec,
         status: state === "current" ? result.status ?? "ok" : state,
         ...(state !== "current" ? { reason: `source-state-${state}`, lastStatus: result.status ?? null } : {}),
         ...(result.attempt ? { attempt: result.attempt } : {}),
         ...(result.status === "error" ? {
-          ...(CROSS_MODE_RETRY_SOURCES.includes(source) ? {
+          ...(CRON_SENTINEL_SOURCES[source].crossModeRetry ? {
             retryBackoffSec: SOURCE_ERROR_BACKOFF_SEC,
             retryAttemptLimit: SOURCE_ERROR_MAX_ATTEMPTS,
             retryExhausted: sourceRetryExhausted(result),
@@ -231,7 +357,7 @@ function buildCronSentinelResult(
               ? null : lastAttemptAt(result, observedAt) + SOURCE_ERROR_BACKOFF_SEC,
           } : {}),
           ...(state === "current" ? {
-            reason: CROSS_MODE_RETRY_SOURCES.includes(source) && sourceRetryExhausted(result)
+            reason: CRON_SENTINEL_SOURCES[source].crossModeRetry && sourceRetryExhausted(result)
               ? "source-retry-exhausted" : "source-evaluation-error",
           } : {}),
         } : {}),
@@ -253,16 +379,11 @@ export async function runCronSentinelSources(
   retryDailySource?: (source: CronSentinelRuleSource) => Promise<CronResult>,
 ): Promise<CronResult> {
   throwIfAborted(signal);
-  const allSources = [...new Set(Object.values(SOURCES_BY_MODE).flat())];
+  const allSources = ALL_SENTINEL_SOURCES;
   const keys = allSources.map((source) => `cron-sentinel:source:${source}`);
   // Cap sequential 10s resource-window waits inside a 120s budget (well under
   // cron-sentinel's 780s timeout) so sustained refusals keep partial results.
-  const waitBudgetUntilMs = Date.now() + 120_000;
-  const retry = {
-    get waitOutResourceWindow() {
-      return Date.now() < waitBudgetUntilMs;
-    },
-  };
+  const { options: retry } = createBudgetedD1Retry(120_000, signal);
   let saved = await getCaches(db, keys, signal, retry);
   // Bootstrap from retained source-specific history once; other modes must not
   // clear warnings that were recorded before per-source cache state existed.
@@ -270,7 +391,9 @@ export async function runCronSentinelSources(
   for (const source of allSources) {
     const key = `cron-sentinel:source:${source}`;
     if (saved.has(key)) continue;
-    const previous = await runWithOverloadRetry(() => db.prepare(`
+    const previous = await d1First<{ source_result: string; started_at: number }>(
+      db,
+      `
       SELECT source_result, started_at FROM (
         SELECT started_at,
           CASE WHEN json_valid(metadata) THEN json_extract(metadata, ?) END AS source_result
@@ -279,7 +402,10 @@ export async function runCronSentinelSources(
       WHERE CASE WHEN json_valid(source_result)
         THEN json_extract(source_result, '$.status') IN ('ok', 'degraded', 'error') ELSE 0 END
       ORDER BY started_at DESC LIMIT 1
-    `).bind(`$.sources."${source}"`).first<{ source_result: string; started_at: number }>(), 3, signal, retry);
+    `,
+      [`$.sources."${source}"`],
+      { signal, retry },
+    );
     if (!previous) continue;
     const result = parseJsonObjectWithSchema(previous.source_result, HistoricalSourceResultSchema);
     if (!result) continue;
@@ -361,7 +487,7 @@ export async function runCronSentinelSources(
     }
     const metadata = sanitizeBoundedMetadata(parseMetadata(result.metadata), {
       maxStringChars: 500, maxStackChars: 500, maxKeys: 40, maxArrayItems: 40,
-      maxDepth: SOURCE_METADATA_MAX_DEPTH[source] ?? 4,
+      maxDepth: CRON_SENTINEL_SOURCES[source].metadataMaxDepth,
     });
     await setCacheIfNewer(db, key, JSON.stringify({
       status: result.status ?? "ok", attempt,

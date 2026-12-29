@@ -1,11 +1,10 @@
 import type { ReserveContinuationMessage } from "@shared/types/reserve-continuation";
 import type { V9ContinuationMessage } from "@shared/types/v9-continuation";
 import type { CronTerminalAccountingStage, SchedulerSummaryOutcome } from "@shared/types/status/cron";
-import { CronTerminalAccountingError, resolveCronDegradedReason, type CronProgressReporter, type CronResult } from "../../lib/cron-logger";
+import { CronTerminalAccountingError, resolveCronDegradedReason, type CronResult } from "../../lib/cron-logger";
 import { describeError } from "@shared/lib/error-utils";
 import { parseJsonObject as readMetadataObject } from "../../lib/json-parse";
 import { stripSensitive } from "../../lib/safe-error-message";
-import type { ScheduledRuntimeContext } from "./context";
 import { foldScheduledOutcomes, projectCronResultOutcome } from "../../lib/cron-outcomes";
 
 export type ScheduledSlotJobSummary = {
@@ -128,23 +127,6 @@ export function buildScheduledSlotSummary(
     budgetOnlyJobs: options.budgetOnlyJobs ?? 0,
     jobs: [...jobs],
   };
-}
-
-/**
- * Runs a single leased cron job and returns a one-job slot summary.
- *
- * NOTE: errors propagate to the caller (event marked failed). This is
- * intentional — unlike runSingleScheduledJob which swallows errors into a
- * 'thrown' summary, these slots want the Cloudflare event itself to be marked
- * failed on unhandled rejection.
- */
-export async function runSinglePropagatingSlotJob(
-  runtime: ScheduledRuntimeContext,
-  job: string,
-  fn: (signal: AbortSignal, reportProgress: CronProgressReporter) => Promise<CronResult | void>,
-): Promise<ScheduledSlotSummary> {
-  const result = await runtime.runLeasedCron(job, fn);
-  return buildScheduledSlotSummary([summarizeCronResult(job, result)]);
 }
 
 export function mergeScheduledSlotSummaries(

@@ -39,10 +39,8 @@ import { ScheduledFetchBudget } from "../../lib/scheduled-fetch-budget";
 import {
   createReserveLeaseOwner,
   reserveRecoveryLeaseAdmission,
-  RESERVE_PRODUCER_FINALIZATION_MARGIN_MS,
-  RESERVE_PRODUCER_WAIT_MAX_MS,
 } from "../../lib/reserve-producer-priority";
-import { resolveLiveReserveSyncBudgetConfig } from "../../cron/sync-live-reserves-config";
+import { JOB_LEASE_WAIT_POLICIES } from "./lease-wait-policies";
 import type { CronLeaseRunResult } from "../../lib/cron-lease-primitives";
 import type { ScheduledExecutionFence } from "../../lib/scheduled-execution-contract";
 import type { ScheduledSlotCatchUpRequest } from "../../lib/scheduled-slot-fence";
@@ -54,10 +52,6 @@ const StablecoinsCapabilitiesMetadataSchema = z.object({
   downstreamSafe: z.unknown().optional(),
   capabilities: z.unknown().optional(),
 });
-
-/** Bounded lease wait for non-status cron-sentinel modes (see the scheduled job lease options). */
-const CRON_SENTINEL_LEASE_WAIT_MAX_MS = 25_000;
-const CRON_SENTINEL_LEASE_POLL_MS = 2_500;
 
 /**
  * Contract C: each scheduled runtime starts without Dwellir and admits routing
@@ -351,34 +345,13 @@ export function createScheduledRuntimeContext(
               settledAbortResult: retainCommittedCronResultAfterAbort,
             };
             if (scheduled.recoveryCheckpoint) leaseOptions.admissionPolicy = reserveRecoveryLeaseAdmission;
-            if (job === "cron-sentinel" && scheduled.scheduleKey !== "statusSelfCheckOffset") {
-              // Daily, turnover and reserve-post-sync sentinel modes are once-per-slot
-              // consumers: a quarter-hourly status run briefly holding the shared
-              // lease would otherwise skip them for the whole slot. Wait a bounded
-              // window with short polls; the status mode keeps its immediate skip.
-              const nowMs = Date.now();
-              leaseOptions.acquisitionWait = {
-                deadlineMs: Math.min(nowMs + CRON_SENTINEL_LEASE_WAIT_MAX_MS, runtime.deadline.latestAdmissionMs(0, 0)),
-                pollIntervalMs: CRON_SENTINEL_LEASE_POLL_MS,
-                onWait: (blockedBy, attempts) => reportProgress({
-                  stage: "waiting-for-sentinel-lease", message: "Waiting for the running cron sentinel to settle",
-                  leaseOwner, metadata: { ...slotMeta, blockedBy, leaseAcquisitionAttempts: attempts },
-                }),
-              };
-            }
-            if (job === "sync-live-reserves" && scheduled.scheduleKey === "fourHourlyReserveSync"
-              && producerKind === "scheduled-job" && !scheduled.recoveryCheckpoint) {
-              const nowMs = Date.now();
-              const reservationMs = resolveLiveReserveSyncBudgetConfig().runBudgetMs + RESERVE_PRODUCER_FINALIZATION_MARGIN_MS;
-              leaseOptions.acquisitionWait = {
-                deadlineMs: Math.min(nowMs + RESERVE_PRODUCER_WAIT_MAX_MS,
-                  nowMs + timeoutBudget.effectiveTimeoutMs - reservationMs,
-                  runtime.deadline.latestAdmissionMs(0, reservationMs)),
-                onWait: (blockedBy, attempts) => reportProgress({
-                  stage: "waiting-for-reserve-lease", message: "Waiting for the existing reserve writer to settle",
-                  leaseOwner, metadata: { ...slotMeta, blockedBy, leaseAcquisitionAttempts: attempts },
-                }),
-              };
+            const waitPolicy = JOB_LEASE_WAIT_POLICIES.get(job);
+            if (waitPolicy) {
+              leaseOptions.acquisitionWait = waitPolicy({
+                scheduleKey: scheduled.scheduleKey, producerKind, recovery: !!scheduled.recoveryCheckpoint,
+                deadline: runtime.deadline, effectiveTimeoutMs: timeoutBudget.effectiveTimeoutMs,
+                leaseOwner, slotMeta, reportProgress,
+              });
             }
             const lease = await runCronWithLease(db, job, async ({ signal: leaseSignal, leaseOwner: acquiredOwner }) => {
               // This update also persists the required attempt's lease owner;

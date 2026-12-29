@@ -1,14 +1,11 @@
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { SCHEDULED_SLOT_PLANS, type ScheduledWorkerRole } from "@shared/lib/scheduled-runner-registry";
-import { recordBudgetSurfaceTelemetry, type BudgetSurfaceOutcome } from "../lib/budget-surface-telemetry";
+import type { BudgetSurfaceOutcome } from "../lib/budget-surface-telemetry";
+import { recordBudgetObservation, runObservedBudgetTask } from "../handlers/scheduled/observed-budget-task";
 import { claimCacheWindow, getCache } from "../lib/db-cache";
 import { dispatchGithubWorkflow } from "../lib/github-workflow-dispatch";
 import { logWorkerEvent } from "../lib/structured-log";
-import {
-  getRuntimeProducerIdentity,
-  runRuntimeBudgetOnlyTask,
-  type ScheduledRuntimeContext,
-} from "../handlers/scheduled/context";
+import type { ScheduledRuntimeContext } from "../handlers/scheduled/context";
 
 /**
  * Four-hourly `workflow_dispatch` kick for the consolidated cron-liveness and
@@ -94,40 +91,30 @@ async function runCronLivenessKick({
 export async function runCronLivenessKickSurface(runtime: ScheduledRuntimeContext): Promise<CronLivenessKickResult | null> {
   const startedMs = Date.now();
   const worker = SCHEDULED_SLOT_PLANS[runtime.scheduleKey].worker;
-  const producer = () => getRuntimeProducerIdentity(runtime, CRON_LIVENESS_KICK_JOB);
   try {
-    const result = await runRuntimeBudgetOnlyTask(runtime, CRON_LIVENESS_KICK_JOB, (signal) => runCronLivenessKick({
+    return await runObservedBudgetTask(runtime, CRON_LIVENESS_KICK_JOB, (signal) => runCronLivenessKick({
       db: runtime.db,
       nowSec: Math.floor(startedMs / 1_000),
       worker,
       githubToken: runtime.env.GITHUB_PAT,
       signal,
-    }));
-    if (result.outcome === null) return result;
-    await recordBudgetSurfaceTelemetry(runtime.db, {
-      surface: CRON_LIVENESS_KICK_JOB,
-      durationMs: Date.now() - startedMs,
+    }), (result) => result.outcome === null ? null : ({
       dueCount: 1,
       processedCount: result.action === "dispatched" ? 1 : 0,
       outcome: result.outcome,
       error: result.error,
       metadata: { action: result.action, worker, hourStart: result.hourStart },
-      producer: producer(),
-    });
-    return result;
+    }), startedMs);
   } catch (error) {
     logWorkerEvent({ scope: "handler", level: "error", event: "cron_liveness_kick_failed",
       message: "Cron liveness kick failed", job: CRON_LIVENESS_KICK_JOB, metadata: { worker }, error });
     try {
-      await recordBudgetSurfaceTelemetry(runtime.db, {
-        surface: CRON_LIVENESS_KICK_JOB,
-        durationMs: Date.now() - startedMs,
+      await recordBudgetObservation(runtime, CRON_LIVENESS_KICK_JOB, startedMs, {
         dueCount: 0,
         processedCount: 0,
         outcome: "error",
         error: toErrorMessage(error),
         metadata: { worker },
-        producer: producer(),
       });
     } catch {
       // Telemetry is best-effort; the slot's own outcome must not change.

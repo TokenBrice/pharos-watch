@@ -4,7 +4,11 @@ import {
   queryBlacklistGapMetrics,
 } from "../blacklist-gaps";
 import type { BlacklistGapMetrics } from "../blacklist-gaps";
-import { hasUsableStablecoinsPayload, loadStablecoinsCache } from "../stablecoins-cache";
+import {
+  hasUsableStablecoinsPayload,
+  loadStablecoinsCache,
+  type StablecoinsCacheLoadResult,
+} from "../stablecoins-cache";
 import {
   BLACKLIST_RECENT_WINDOW_SEC,
   STATUS_ONCHAIN_DIVERGENCE_PER_COIN_THRESHOLD,
@@ -65,9 +69,13 @@ export async function getDataQuality(
     blacklistMetrics?: BlacklistGapMetrics | null;
     stablecoinPublication?: StablecoinPublicationHealth;
     activePriceCoverage?: ActivePriceCoverageHealth;
+    /** Assessment-local shared lenient stablecoins cache loader. */
+    loadStablecoinsCache?: () => Promise<StablecoinsCacheLoadResult>;
   },
 ): Promise<DataQuality> {
-  const stablecoinsCacheResult = await loadStablecoinsCache(db, { mode: "lenient" });
+  const stablecoinsCacheResult = options?.loadStablecoinsCache
+    ? await options.loadStablecoinsCache()
+    : await loadStablecoinsCache(db, { mode: "lenient" });
   const sourceFailures: DataQuality["sourceFailures"] = [];
   if (stablecoinsCacheResult.kind !== "ok") {
     logWorkerEvent({

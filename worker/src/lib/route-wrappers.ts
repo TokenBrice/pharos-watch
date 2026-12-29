@@ -1,6 +1,6 @@
 import { withAdmin } from "./auth";
-import { runIdempotentAction } from "./idempotency";
-import { errorResponse, jsonResponse, noStoreResponse, withErrorHandler } from "./api-response";
+import { runIdempotentAction, type IdempotentActionOptions } from "./idempotency";
+import { errorResponse, jsonResponse, noStoreResponse } from "./api-response";
 import { logWorkerEvent } from "./structured-log";
 import type { JsonResponseOptions } from "./api-response";
 
@@ -16,46 +16,63 @@ export interface AdminUrlRouteContext extends AdminRouteContext {
   url: URL;
 }
 
-interface RunAdminRouteOptions {
-  endpoint: string;
-  request?: Request;
-  trustedAdmin?: boolean;
-  db?: D1Database;
-  action?: string;
-  shouldUseIdempotency?: boolean;
+function enforceAdminCsrf(request: Request): Response | null {
+  const method = request.method.toUpperCase();
+  // Access proves only that the operator's session is valid, not who started
+  // the request: a cross-site link or page can drive it. Browsers set
+  // Sec-Fetch-Site and page script cannot forge it; `none` is a typed URL or
+  // bookmark, and in-process and server-to-server callers never send it.
+  const secFetchSite = request.headers.get("Sec-Fetch-Site")?.trim().toLowerCase();
+  if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none") {
+    return jsonResponse(
+      { error: "Cross-site admin request refused; use the ops UI or paste the URL." },
+      { status: 403, noStore: true },
+    );
+  }
+  if (MUTATING_METHODS.has(method) && request.headers.get(X_PHAROS_ADMIN_HEADER) !== "1") {
+    return jsonResponse(
+      { error: "Missing required X-Pharos-Admin header; refusing mutation." },
+      { status: 403, noStore: true },
+    );
+  }
+  return null;
 }
 
-export function runAdminRoute(options: RunAdminRouteOptions, handler: () => Promise<Response>): Promise<Response> {
-  return withErrorHandler(options.endpoint, async () => {
-    const method = options.request?.method?.toUpperCase() ?? "GET";
-    // Access proves only that the operator's session is valid, not who started
-    // the request: a cross-site link or page can drive it. Browsers set
-    // Sec-Fetch-Site and page script cannot forge it; `none` is a typed URL or
-    // bookmark, and in-process and server-to-server callers never send it.
-    const secFetchSite = options.request?.headers.get("Sec-Fetch-Site")?.trim().toLowerCase();
-    if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none") {
-      return jsonResponse(
-        { error: "Cross-site admin request refused; use the ops UI or paste the URL." },
-        { status: 403, noStore: true },
-      );
-    }
-    if (MUTATING_METHODS.has(method) && options.request?.headers.get(X_PHAROS_ADMIN_HEADER) !== "1") {
-      return jsonResponse(
-        { error: "Missing required X-Pharos-Admin header; refusing mutation." },
-        { status: 403, noStore: true },
-      );
-    }
-    return withAdmin(
-      options.request,
-      () => {
-        if (options.action && options.db && options.shouldUseIdempotency !== false) {
-          return runIdempotentAction(options.db, options.action, options.request, handler);
-        }
-        return handler();
-      },
-      options.trustedAdmin,
-    );
-  })().then(noStoreResponse);
+/** Called by the registry before invoking the endpoint implementation. */
+export async function runAdminRoute(
+  { request, trustedAdmin, db }: AdminRouteContext,
+  handler: () => Promise<Response>,
+  policy?: { action: string; options?: IdempotentActionOptions },
+): Promise<Response> {
+  const csrfDenied = enforceAdminCsrf(request);
+  if (csrfDenied) return csrfDenied;
+  return withAdmin(
+    request,
+    () => policy ? runIdempotentAction(db, policy.action, request, handler, policy.options) : handler(),
+    trustedAdmin,
+  ).then(noStoreResponse);
+}
+
+/**
+ * Like `runAdminRoute`, but resolves a lazy module loader after CSRF + admin
+ * auth and BEFORE reserving/starting idempotent execution so a failed dynamic
+ * import returns 500 without consuming the caller's idempotency key.
+ */
+export async function runLazyAdminRoute(
+  { request, trustedAdmin, db }: AdminRouteContext,
+  loadHandler: () => Promise<() => Promise<Response>>,
+  policy?: { action: string; options?: IdempotentActionOptions },
+): Promise<Response> {
+  const csrfDenied = enforceAdminCsrf(request);
+  if (csrfDenied) return csrfDenied;
+  return withAdmin(
+    request,
+    async () => {
+      const handler = await loadHandler();
+      return policy ? runIdempotentAction(db, policy.action, request, handler, policy.options) : handler();
+    },
+    trustedAdmin,
+  ).then(noStoreResponse);
 }
 
 type AdminResponseOptions = Omit<JsonResponseOptions, "noStore">;
@@ -70,52 +87,6 @@ export function adminErrorResponse(
   options?: Omit<AdminResponseOptions, "status">,
 ): Response {
   return errorResponse(status, message, { ...(options ?? {}), noStore: true });
-}
-
-export function makeAdminRoute<TContext extends AdminRouteContext>(
-  endpoint: string,
-  handler: (context: TContext) => Promise<Response>,
-): (context: TContext) => Promise<Response> {
-  return (context: TContext) =>
-    runAdminRoute(
-      {
-        endpoint,
-        request: context.request,
-        trustedAdmin: context.trustedAdmin,
-      },
-      () => handler(context),
-    );
-}
-
-// Note: `endpoint` is an operational identifier used in error logs;
-// `action` is the persisted idempotency key. Direct callers pass distinct values;
-// admin-routes.ts passes the same key for both as a deliberate default.
-export function makeIdempotentAdminRoute<TContext extends AdminRouteContext>(
-  endpoint: string,
-  action: string,
-  handler: (context: TContext) => Promise<Response>,
-): (context: TContext) => Promise<Response> {
-  return makeConditionalIdempotentAdminRoute(endpoint, action, () => true, handler);
-}
-
-export function makeConditionalIdempotentAdminRoute<TContext extends AdminRouteContext>(
-  endpoint: string,
-  action: string,
-  shouldUseIdempotency: (context: TContext) => boolean,
-  handler: (context: TContext) => Promise<Response>,
-): (context: TContext) => Promise<Response> {
-  return (context: TContext) =>
-    runAdminRoute(
-      {
-        endpoint,
-        request: context.request,
-        trustedAdmin: context.trustedAdmin,
-        db: context.db,
-        action,
-        shouldUseIdempotency: shouldUseIdempotency(context),
-      },
-      () => handler(context),
-    );
 }
 
 /**

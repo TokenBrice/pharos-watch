@@ -25,13 +25,13 @@ void defineStaticRoute("feedback", async (routeCtx) => {
   return new Response("ok");
 });
 
-void defineDynamicRoute(/^\/example$/, ["coingeckoApiKey"], ["GET"], async (routeCtx) => {
+void defineDynamicRoute("example", /^\/example$/, ["coingeckoApiKey"], ["GET"], async (routeCtx) => {
   expectTypeOf(routeCtx.coingeckoApiKey).toEqualTypeOf<string | null>();
   expectTypeOf(routeCtx.feedbackEnv).toEqualTypeOf<FeedbackEnv | undefined>();
   return new Response("ok");
 });
 
-void defineDynamicRoute(/^\/admin$/, [], ["GET"], async (routeCtx) => {
+void defineDynamicRoute("admin", /^\/admin$/, [], ["GET"], async (routeCtx) => {
   expectTypeOf(routeCtx.coingeckoApiKey).toEqualTypeOf<string | null | undefined>();
   return new Response("ok");
 });

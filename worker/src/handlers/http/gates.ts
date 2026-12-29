@@ -225,7 +225,11 @@ export function handleMaintenanceMode(request: Request, env: Env): Response | nu
     JSON.stringify({ error: "maintenance", message: "Pharos is undergoing a brief maintenance. Please retry in a few minutes." }),
     {
       status: 503,
-      headers: { "Content-Type": "application/json", "Retry-After": "300" },
+      headers: {
+        "Content-Type": "application/json",
+        "Retry-After": "300",
+        "Cache-Control": "no-store",
+      },
     },
   );
 }

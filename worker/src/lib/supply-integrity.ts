@@ -20,6 +20,7 @@ import {
 import {
   hasUsableStablecoinsPayload,
   loadStablecoinsCache,
+  type StablecoinsCacheLoadResult,
 } from "./stablecoins-cache";
 import { getCompletedSupplySnapshot } from "./supply-snapshot-completion";
 import { assessFreshnessTimestamp } from "./api-freshness-age";
@@ -496,8 +497,11 @@ async function loadSupplyValueIntegrity(
   nowSec: number,
   rebaselines: readonly ReviewedSupplyValueRebaseline[],
   carries: readonly ReviewedSupplyCarry[],
+  loadCachedStablecoins?: () => Promise<StablecoinsCacheLoadResult>,
 ): Promise<SupplyValueIntegrityReport> {
-  const cache = await loadStablecoinsCache(db, { mode: "lenient" });
+  const cache = loadCachedStablecoins
+    ? await loadCachedStablecoins()
+    : await loadStablecoinsCache(db, { mode: "lenient" });
   if (!hasUsableStablecoinsPayload(cache)) {
     return unknownValueIntegrity(`stablecoins-cache-${cache.reason}`);
   }
@@ -957,6 +961,8 @@ export interface SupplyIntegrityReadOptions {
   signal?: AbortSignal;
   rebaselines?: readonly ReviewedSupplyValueRebaseline[];
   carries?: readonly ReviewedSupplyCarry[];
+  /** Assessment-local shared lenient stablecoins cache loader. */
+  loadStablecoinsCache?: () => Promise<StablecoinsCacheLoadResult>;
 }
 
 async function settle<T>(
@@ -991,6 +997,7 @@ export async function loadSupplyIntegrityReport(
         nowSec,
         options.rebaselines ?? REVIEWED_SUPPLY_VALUE_REBASELINES,
         options.carries ?? REVIEWED_SUPPLY_CARRIES,
+        options.loadStablecoinsCache,
       ),
       failed("value", unknownValueIntegrity),
       options.signal,

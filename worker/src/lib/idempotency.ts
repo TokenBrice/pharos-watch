@@ -31,11 +31,12 @@ export interface IdempotentActionOptions {
   isPreExecutionRetryable?: (response: Response) => boolean;
 }
 
-const preExecutionRetryable = Symbol("preExecutionRetryable");
+const PRE_EXECUTION_RETRYABLE_RESPONSES = new WeakSet<Response>();
 
 /** Mark only responses produced before the protected action has made any changes. */
 export function markPreExecutionRetryable(response: Response): Response {
-  return Object.assign(response, { [preExecutionRetryable]: true });
+  PRE_EXECUTION_RETRYABLE_RESPONSES.add(response);
+  return response;
 }
 
 const PENDING_RESPONSE_STATUS = -1;
@@ -475,7 +476,7 @@ export async function runIdempotentAction(
     }));
   }
 
-  if (preExecutionRetryable in response || options.isPreExecutionRetryable?.(response)) {
+  if (PRE_EXECUTION_RETRYABLE_RESPONSES.has(response) || options.isPreExecutionRetryable?.(response)) {
     const released = await releasePreExecutionReservation(db, action, key, fingerprint, token);
     return withIdempotencyHeaders(released ? response : buildExecutionUnknownResponse(), key, false);
   }

@@ -508,6 +508,14 @@ export const ISOLATE_LOCAL_STATE_REGISTRY = [
     resetOrTtl: "WeakMap keyed by D1 binding holding at most one in-flight background stale-generation rebuild; the entry is removed when that rebuild settles and resets with the isolate.",
     durableTruth: "The D1 blacklist summary snapshot and its rebuild claim are authoritative; this map only coalesces duplicate background rebuilds within one isolate.",
   },
+  {
+    sourcePath: "worker/src/lib/idempotency.ts",
+    stateNames: ["PRE_EXECUTION_RETRYABLE_RESPONSES"],
+    owner: "Admin idempotency pre-execution response tagger",
+    kind: "coordination",
+    resetOrTtl: "WeakSet keyed by in-flight Response instances returned before action execution starts; entries are garbage-collected when the request ends and never span requests.",
+    durableTruth: "The admin_idempotency_keys D1 reservation row is authoritative; this WeakSet only signals runIdempotentAction to release a reservation on pre-execution rejections without adding a public HTTP header.",
+  },
 ] as const satisfies readonly IsolateLocalStateRegistryEntry[];
 
 export const ISOLATE_LOCAL_STATE_DOC_START = "<!-- ISOLATE-LOCAL-STATE:START -->";

@@ -265,7 +265,13 @@ describe("runStatusSelfCheck", () => {
     await selfCheck();
 
     // One assessment per run, reused by the raw verdict.
-    expect(computeRawStatusMock).toHaveBeenCalledWith(expect.anything(), assessedAt, undefined, expect.anything());
+    expect(computeRawStatusMock).toHaveBeenCalledWith(
+      expect.anything(),
+      assessedAt,
+      undefined,
+      expect.anything(),
+      expect.objectContaining({ loadStablecoinsCache: expect.any(Function) }),
+    );
     expect(assessPublicHealthMock).toHaveBeenCalledExactlyOnceWith(expect.anything(), assessedAt, expect.anything());
     expect(writeStatusRawSnapshotMock).toHaveBeenCalledWith(expect.anything(), assessedAt, expect.anything(), expect.anything());
     expect(reconcilePublicStatusStateMock).toHaveBeenCalledWith(

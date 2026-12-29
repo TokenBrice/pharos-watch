@@ -1,4 +1,4 @@
-import { runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
+import { d1All, d1First, runWithOverloadRetry, type OverloadRetryOptions } from "./d1-overload-retry";
 import { throwIfAborted } from "./abort";
 import { batchExecute, buildInClause } from "./d1-primitives";
 import {
@@ -8,6 +8,20 @@ import {
 } from "./freshness-sentinels";
 import { logWorkerEvent } from "./structured-log";
 import { assessFreshnessTimestamp, type FreshnessTimestampReason } from "./api-freshness-age";
+import { parseJson } from "./json-parse";
+
+export {
+  boundedJson,
+  decodeCachedJson,
+  decodeJsonString,
+  logMalformedJsonPath,
+  parseObjectMetadata,
+  shareCachedJsonParse,
+  type CachedJsonRow,
+  type JsonDecodeLogOptions,
+  type JsonDecodeParseFailure,
+  type JsonDecodeResult,
+} from "./cache-json";
 
 export type CacheStaleSemantics = "accept" | "fallback-only" | "reject";
 export type CacheInvalidationSemantics = "retain" | "delete";
@@ -42,24 +56,93 @@ export async function getCache(
   preferredVersionKey?: string,
   options?: OverloadRetryOptions,
 ): Promise<{ value: string; updatedAt: number } | null> {
-  throwIfAborted(signal);
   // SAFETY: both variants use static SQL and bind every cache key.
   const query = preferredVersionKey
     ? `SELECT value, updated_at FROM cache WHERE key = ${MATCHING_CACHE_VERSION_KEY_SQL}`
     : "SELECT value, updated_at FROM cache WHERE key = ?";
-  const row = await runWithOverloadRetry(
-    () =>
-      db
-        .prepare(query)
-        .bind(...(preferredVersionKey ? [preferredVersionKey, key] : [key]))
-        .first<{ value: string; updated_at: number }>(),
-    3,
-    signal,
-    options,
+  const row = await d1First<{ value: string; updated_at: number }>(
+    db,
+    query,
+    preferredVersionKey ? [preferredVersionKey, key] : [key],
+    { signal, retry: options },
   );
-  throwIfAborted(signal);
   if (!row) return null;
   return { value: row.value, updatedAt: row.updated_at };
+}
+
+export interface GetCacheJsonSchema<T> {
+  safeParse(input: unknown): { success: true; data: T } | { success: false };
+}
+
+interface GetCacheJsonBaseOptions {
+  signal?: AbortSignal;
+  preferredVersionKey?: string;
+  retry?: OverloadRetryOptions;
+}
+
+export type GetCacheJsonOptions<T = unknown> =
+  | (GetCacheJsonBaseOptions & {
+      /** Zod-compatible schema to validate the parsed JSON value. Mutually exclusive with `parse`. */
+      schema: GetCacheJsonSchema<T>;
+      parse?: never;
+    })
+  | (GetCacheJsonBaseOptions & {
+      /** Custom validator returning `T | null` (`null` marks invalid; thrown errors propagate). Mutually exclusive with `schema`. */
+      parse: (parsed: unknown) => T | null;
+      schema?: never;
+    })
+  | (GetCacheJsonBaseOptions & {
+      schema?: never;
+      parse?: never;
+    });
+
+export type CacheJsonRead<T> =
+  | { status: "missing"; value: null; updatedAt: null }
+  | { status: "invalid"; value: null; updatedAt: number; raw: string }
+  | { status: "ok"; value: T; updatedAt: number };
+
+/**
+ * Read and decode a JSON cache row while keeping missing and invalid states
+ * distinct (ADR-28). Without a `schema` or `parse` validator, returns
+ * `CacheJsonRead<unknown>` so callers cannot claim a typed shape without
+ * runtime admission (ADR-29). Returning `null` from `parse` yields `invalid`;
+ * throwing from `parse` propagates the error.
+ */
+export async function getCacheJson<T>(
+  db: D1Database,
+  key: string,
+  options: GetCacheJsonBaseOptions & { schema: GetCacheJsonSchema<T>; parse?: never },
+): Promise<CacheJsonRead<T>>;
+export async function getCacheJson<T>(
+  db: D1Database,
+  key: string,
+  options: GetCacheJsonBaseOptions & { parse: (parsed: unknown) => T | null; schema?: never },
+): Promise<CacheJsonRead<T>>;
+export async function getCacheJson(
+  db: D1Database,
+  key: string,
+  options?: GetCacheJsonBaseOptions & { schema?: never; parse?: never },
+): Promise<CacheJsonRead<unknown>>;
+export async function getCacheJson<T>(
+  db: D1Database,
+  key: string,
+  options: GetCacheJsonOptions<T> = {},
+): Promise<CacheJsonRead<T | unknown>> {
+  const row = await getCache(db, key, options.signal, options.preferredVersionKey, options.retry);
+  if (row == null) return { status: "missing", value: null, updatedAt: null };
+  const parsed = parseJson(row.value);
+  if (!parsed.ok) return { status: "invalid", value: null, updatedAt: row.updatedAt, raw: row.value };
+  if (options.schema) {
+    const checked = options.schema.safeParse(parsed.value);
+    if (!checked.success) return { status: "invalid", value: null, updatedAt: row.updatedAt, raw: row.value };
+    return { status: "ok", value: checked.data, updatedAt: row.updatedAt };
+  }
+  if (options.parse) {
+    const value = options.parse(parsed.value);
+    if (value == null) return { status: "invalid", value: null, updatedAt: row.updatedAt, raw: row.value };
+    return { status: "ok", value, updatedAt: row.updatedAt };
+  }
+  return { status: "ok", value: parsed.value, updatedAt: row.updatedAt };
 }
 
 /**
@@ -81,17 +164,13 @@ export async function getCaches(
   if (uniqueKeys.length === 0) return rowsByKey;
 
   const keyClause = buildInClause(uniqueKeys);
-  const rows = await runWithOverloadRetry(
-    () => db
-      .prepare(`SELECT key, value, updated_at FROM cache WHERE key IN (${keyClause.sql})`)
-      .bind(...keyClause.binds)
-      .all<{ key: string; value: string; updated_at: number }>(),
-    3,
-    signal,
-    options,
+  const rows = await d1All<{ key: string; value: string; updated_at: number }>(
+    db,
+    `SELECT key, value, updated_at FROM cache WHERE key IN (${keyClause.sql})`,
+    keyClause.binds,
+    { signal, retry: options },
   );
-  throwIfAborted(signal);
-  for (const row of rows.results ?? []) {
+  for (const row of rows) {
     rowsByKey.set(row.key, { value: row.value, updatedAt: row.updated_at });
   }
   return rowsByKey;
@@ -102,11 +181,10 @@ export async function getCaches(
  * for multi-megabyte payloads when the caller may not need the body.
  */
 export async function getCacheUpdatedAt(db: D1Database, key: string): Promise<number | null> {
-  const row = await runWithOverloadRetry(() =>
-    db
-      .prepare("SELECT updated_at FROM cache WHERE key = ?")
-      .bind(key)
-      .first<{ updated_at: number }>(),
+  const row = await d1First<{ updated_at: number }>(
+    db,
+    "SELECT updated_at FROM cache WHERE key = ?",
+    [key],
   );
   return row?.updated_at ?? null;
 }

@@ -17,16 +17,12 @@ import { createCronResult } from "../lib/cron-result";
 import { recordOperatorAlertReceipt } from "../lib/status/operator-alert-health";
 import { parseJson } from "../lib/json-parse";
 import type { TelegramCreds } from "../telegram/delivery/telegram";
-import { deliverOperatorAlert } from "./cron-sentinel-rules";
 import { incrementReason, physicalOutputKey } from "./dex-liquidity/route-telemetry";
 import {
-  enqueueOperatorQueueItem,
+  dispatchOperatorAlertPlan,
   formatCompactUsd,
   formatOperatorAlertCard,
-  isOperatorQuietHours,
   OPERATOR_ADMIN_URLS,
-  OPERATOR_DIGEST_QUEUE_KEY,
-  OPERATOR_P2_QUEUE_KEY,
 } from "./operator-alert-policy";
 
 export const DEX_EXIT_ROUTE_TURNOVER_SNAPSHOT_CACHE_KEY = "dex-exit-route-turnover-watchdog:snapshot:v3";
@@ -584,16 +580,25 @@ export async function runDexExitRouteTurnoverWatchdog(
 
     if (options.operatorTelegramCreds != null) {
       if (pendingPartialAlert) {
-        const enqueue = await enqueueOperatorQueueItem(db, OPERATOR_DIGEST_QUEUE_KEY, {
-          key: `turnover:${alertCoinIds(pendingPartialAlert).join(",")}`,
-          source: "turnover",
-          area: "DEX Liquidity",
-          headline: `${pendingPartialAlert.worstOffenders.map((o) => o.symbol ?? o.stablecoinId).slice(0, 3).join(", ")} exit-route turnover`,
-          details: buildTurnoverAlertDetails(pendingPartialAlert, currentGenerationId),
-          adminUrl: OPERATOR_ADMIN_URLS.pipeline,
-          queuedAtSec: nowSec,
-        }, signal);
-        if (enqueue.enqueued) {
+        const outcome = await dispatchOperatorAlertPlan({
+          db,
+          nowSec,
+          creds: options.operatorTelegramCreds,
+          signal,
+          item: {
+            tier: "P3",
+            queueItem: {
+              key: `turnover:${alertCoinIds(pendingPartialAlert).join(",")}`,
+              source: "turnover",
+              area: "DEX Liquidity",
+              headline: `${pendingPartialAlert.worstOffenders.map((o) => o.symbol ?? o.stablecoinId).slice(0, 3).join(", ")} exit-route turnover`,
+              details: buildTurnoverAlertDetails(pendingPartialAlert, currentGenerationId),
+              adminUrl: OPERATOR_ADMIN_URLS.pipeline,
+              queuedAtSec: nowSec,
+            },
+          },
+        });
+        if (outcome.status === "queued-digest") {
           alertState = {
             active: true,
             generationId: pendingPartialAlert.generationId,
@@ -609,55 +614,58 @@ export async function runDexExitRouteTurnoverWatchdog(
       }
 
       if (pendingWipeoutAlert) {
-        if (isOperatorQuietHours(nowSec)) {
-          const totalCount = alertCoinIds(pendingWipeoutAlert).length;
-          const enqueue = await enqueueOperatorQueueItem(db, OPERATOR_P2_QUEUE_KEY, {
-            key: `turnover-wipeout:${pendingWipeoutAlert.generationId}:${alertCoinIds(pendingWipeoutAlert).slice(0, 4).join(",")}`,
-            source: "turnover",
-            area: "DEX Liquidity",
-            headline: totalCount === 1
-              ? `${pendingWipeoutAlert.worstOffenders[0]!.symbol ?? pendingWipeoutAlert.worstOffenders[0]!.stablecoinId} lost all DEX exit routes`
-              : `${totalCount} tokens lost DEX exit routes`,
-            details: buildTurnoverAlertDetails(pendingWipeoutAlert, currentGenerationId),
-            publicImpact: "Affected token(s) currently have zero executable DEX exit routes across two published runs.",
-            owner: "Engineering / coding agent (check pool indexing or venue liquidity drop).",
-            adminUrl: OPERATOR_ADMIN_URLS.pipeline,
-            queuedAtSec: nowSec,
-          }, signal);
-          if (enqueue.enqueued) {
-            alertState = {
-              active: true,
-              generationId: pendingWipeoutAlert.generationId,
-              sentAtSec: nowSec,
-              coinSentAtSec: stampCoinCooldowns(pendingWipeoutAlert),
-            };
-            pendingWipeoutAlert = undefined;
-            await persistDeliveryState(alertState);
-            alertDeferredQuietHours = true;
-          } else if (enqueue.queueInvalid) {
-            alertQueueInvalid = true;
-          } else {
-            alertQueueFull = true;
-          }
-        } else {
-          const delivery = await deliverOperatorAlert(
-            options.operatorTelegramCreds,
-            buildTurnoverAlertMessage(pendingWipeoutAlert, currentGenerationId, true),
-            signal,
-          );
-          alertDeliveryFailed = !delivery.ok;
-          alertDeliveryErrorClass = delivery.ok ? null : delivery.errorClass ?? "unknown";
-          if (delivery.ok) {
-            alertState = {
-              active: true,
-              generationId: pendingWipeoutAlert.generationId,
-              sentAtSec: nowSec,
-              coinSentAtSec: stampCoinCooldowns(pendingWipeoutAlert),
-            };
-            pendingWipeoutAlert = undefined;
-            await persistDeliveryState(alertState);
-            alertSent = true;
-          }
+        const totalCount = alertCoinIds(pendingWipeoutAlert).length;
+        const wipeoutAlert = pendingWipeoutAlert;
+        const outcome = await dispatchOperatorAlertPlan({
+          db,
+          nowSec,
+          creds: options.operatorTelegramCreds,
+          signal,
+          item: {
+            tier: "P2",
+            renderCard: () => buildTurnoverAlertMessage(wipeoutAlert, currentGenerationId, true),
+            queueItem: {
+              key: `turnover-wipeout:${wipeoutAlert.generationId}:${alertCoinIds(wipeoutAlert).slice(0, 4).join(",")}`,
+              source: "turnover",
+              area: "DEX Liquidity",
+              headline: totalCount === 1
+                ? `${wipeoutAlert.worstOffenders[0]!.symbol ?? wipeoutAlert.worstOffenders[0]!.stablecoinId} lost all DEX exit routes`
+                : `${totalCount} tokens lost DEX exit routes`,
+              details: buildTurnoverAlertDetails(wipeoutAlert, currentGenerationId),
+              publicImpact: "Affected token(s) currently have zero executable DEX exit routes across two published runs.",
+              owner: "Engineering / coding agent (check pool indexing or venue liquidity drop).",
+              adminUrl: OPERATOR_ADMIN_URLS.pipeline,
+              queuedAtSec: nowSec,
+            },
+          },
+        });
+        if (outcome.status === "deferred-quiet-hours") {
+          alertState = {
+            active: true,
+            generationId: wipeoutAlert.generationId,
+            sentAtSec: nowSec,
+            coinSentAtSec: stampCoinCooldowns(wipeoutAlert),
+          };
+          pendingWipeoutAlert = undefined;
+          await persistDeliveryState(alertState);
+          alertDeferredQuietHours = true;
+        } else if (outcome.status === "sent") {
+          alertState = {
+            active: true,
+            generationId: wipeoutAlert.generationId,
+            sentAtSec: nowSec,
+            coinSentAtSec: stampCoinCooldowns(wipeoutAlert),
+          };
+          pendingWipeoutAlert = undefined;
+          await persistDeliveryState(alertState);
+          alertSent = true;
+        } else if (outcome.status === "queue-invalid") {
+          alertQueueInvalid = true;
+        } else if (outcome.status === "queue-full") {
+          alertQueueFull = true;
+        } else if (outcome.status === "delivery-failed") {
+          alertDeliveryFailed = true;
+          alertDeliveryErrorClass = outcome.errorClass ?? "unknown";
         }
       }
 

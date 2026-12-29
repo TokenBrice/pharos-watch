@@ -26,8 +26,12 @@ import {
 import { throwIfAborted } from "../../../lib/abort";
 import { parseJson } from "../../../lib/json-parse";
 import { recordOperatorAlertReceipt } from "../../../lib/status/operator-alert-health";
-import { deliverOperatorAlert } from "../../cron-sentinel-rules";
-import { formatOperatorAlertCard, OPERATOR_ADMIN_URLS } from "../../operator-alert-policy";
+import {
+  dispatchOperatorAlertPlan,
+  formatOperatorAlertCard,
+  OPERATOR_ADMIN_URLS,
+  readWriteWatchdogState,
+} from "../../operator-alert-policy";
 import type { TelegramCreds } from "../../../telegram/delivery/telegram";
 
 /**
@@ -153,10 +157,14 @@ function captureTransition(pending: PendingCondition[], transition: DeliveryTran
   }
 }
 
-async function readNotificationState(db: D1Database, signal?: AbortSignal): Promise<NotificationState> {
-  const cached = await getCache(db, WATCHDOG_KEYS.notifications, signal);
-  if (!cached) return { version: 2, observed: [], acknowledged: [], pending: [], lastDeliveredAt: null };
-  const parsed = parseJson(cached.value);
+function parseNotificationState(raw: string | null | undefined): { state: NotificationState; migratedFromV1: boolean } {
+  if (raw == null) {
+    return {
+      state: { version: 2, observed: [], acknowledged: [], pending: [], lastDeliveredAt: null },
+      migratedFromV1: false,
+    };
+  }
+  const parsed = parseJson(raw);
   const state = parsed.ok ? readMetadataRecord(parsed.value) : null;
   if (
     (state?.version !== 1 && state?.version !== 2) ||
@@ -176,13 +184,28 @@ async function readNotificationState(db: D1Database, signal?: AbortSignal): Prom
     ) throw new Error("telegram delivery notification state invalid");
     pending.push(...state.pending);
   }
-  const normalized: NotificationState = {
-    version: 2, observed: state.observed, acknowledged: state.acknowledged,
-    pending, lastDeliveredAt: state.lastDeliveredAt,
+  return {
+    state: {
+      version: 2,
+      observed: state.observed,
+      acknowledged: state.acknowledged,
+      pending,
+      lastDeliveredAt: state.lastDeliveredAt,
+    },
+    migratedFromV1: state.version === 1,
   };
+}
+
+async function readNotificationState(db: D1Database, signal?: AbortSignal): Promise<NotificationState> {
+  const handle = await readWriteWatchdogState(db, {
+    key: WATCHDOG_KEYS.notifications,
+    parse: parseNotificationState,
+    serialize: ({ state }) => JSON.stringify(state),
+    signal,
+  });
   // Upgrade the existing durable key before transport; older writers fail closed on v2.
-  if (state.version === 1) await setCache(db, WATCHDOG_KEYS.notifications, JSON.stringify(normalized), signal);
-  return normalized;
+  if (handle.state.migratedFromV1) await handle.write(handle.state);
+  return handle.state.state;
 }
 
 function formatTransition(condition: DeliveryCondition, observation: DeliveryObservation): string {
@@ -239,7 +262,7 @@ async function notifyDeliveryTransitions(
         + `${transition.transitionCount > 1 ? ` (${transition.transitionCount} transitions)` : ""}`,
       ...(transition.transitionCount > 1 ? [`Latest: ${formatTransition(transition.condition, transition.latest)}`] : []),
     ]);
-    const text = formatOperatorAlertCard({
+    const renderCard = () => formatOperatorAlertCard({
       tier: hasActiveRisk ? "P1" : "resolved",
       area: "Telegram Bot",
       headline: hasActiveRisk
@@ -253,7 +276,14 @@ async function notifyDeliveryTransitions(
       adminUrl: OPERATOR_ADMIN_URLS.comms,
     });
     try {
-      sent = (await deliverOperatorAlert(creds, text, signal)).ok;
+      const outcome = await dispatchOperatorAlertPlan({
+        db,
+        nowSec,
+        creds,
+        signal,
+        item: { tier: "P1", renderCard },
+      });
+      sent = outcome.status === "sent";
     } catch {
       throwIfAborted(signal);
     }

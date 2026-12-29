@@ -13,14 +13,10 @@ import { classifyTelegramLogError, logTelegramEvent } from "../../telegram/commo
 // job initialization until dispatch. Only types may be imported statically.
 import type { TelegramDispatchSharedState } from "../../cron/telegram/dispatch/dispatch-telegram-alerts";
 import type * as TelegramRegistrationModule from "../../telegram/webhook/webhook-registration";
-import { recordBudgetSurfaceTelemetry } from "../../lib/budget-surface-telemetry";
+import { recordBudgetObservation, runObservedBudgetTask } from "./observed-budget-task";
 import { createD1CostTracker } from "../../lib/d1-cost";
 import { buildTelegramOperatorCreds } from "../../lib/runtime-credentials";
-import {
-  getRuntimeProducerIdentity,
-  runRuntimeBudgetOnlyTask,
-  type ScheduledRuntimeContext,
-} from "./context";
+import type { ScheduledRuntimeContext } from "./context";
 import { logSkippedCronRun } from "./preflight-skip";
 import {
   runScheduledSlotGroups,
@@ -246,9 +242,7 @@ export async function runFiveMinuteTelegramSlot(runtime: ScheduledRuntimeContext
       reason: "missing-telegram-bot-token",
       message,
     });
-    await recordBudgetSurfaceTelemetry(runtime.db, {
-      surface: "telegram-registration-reconciliation",
-      durationMs: Date.now() - reconciliationStartedMs,
+    await recordBudgetObservation(runtime, "telegram-registration-reconciliation", reconciliationStartedMs, {
       dueCount: TELEGRAM_REGISTRATION_ACTIONS.length,
       processedCount: 0,
       outcome: "error",
@@ -269,7 +263,6 @@ export async function runFiveMinuteTelegramSlot(runtime: ScheduledRuntimeContext
           outcome: "failed",
         })),
       },
-      producer: getRuntimeProducerIdentity(runtime, "telegram-registration-reconciliation"),
     });
     const sidecarSummary = await runScheduledSlotGroups(
       runtime,
@@ -288,8 +281,7 @@ export async function runFiveMinuteTelegramSlot(runtime: ScheduledRuntimeContext
     buildTelegramSlotGroups(runtime, runtime.env.TELEGRAM_BOT_TOKEN),
   );
 
-  const reconciliationStartedMs = Date.now();
-  const reconciliationResults = await runRuntimeBudgetOnlyTask(
+  await runObservedBudgetTask(
     runtime,
     "telegram-registration-reconciliation",
     async (signal) => {
@@ -308,40 +300,39 @@ export async function runFiveMinuteTelegramSlot(runtime: ScheduledRuntimeContext
       }
       return results;
     },
-  );
-  const failedReconciliations = reconciliationResults.filter((result) => result.outcome === "failed");
-  const succeededReconciliations = reconciliationResults.filter((result) => result.outcome === "succeeded");
-  const skippedReconciliations = reconciliationResults.filter((result) => result.outcome === "skipped");
-  await recordBudgetSurfaceTelemetry(runtime.db, {
-    surface: "telegram-registration-reconciliation",
-    durationMs: Date.now() - reconciliationStartedMs,
-    dueCount: reconciliationResults.length,
-    processedCount: succeededReconciliations.length,
-    outcome: failedReconciliations.length > 0
-      ? "error"
-      : succeededReconciliations.length > 0 ? "ok" : "skipped",
-    skippedReason: skippedReconciliations[0]?.reason ?? undefined,
-    error: failedReconciliations.length > 0
-      ? failedReconciliations.map((result) => `${result.action}:${result.error ?? "failed"}`).join("; ")
-      : null,
-    metadata: {
-      botTokenConfigured: true,
-      attemptedCount: reconciliationResults.filter((result) => result.attempted).length,
-      skippedCount: skippedReconciliations.length,
-      succeededCount: succeededReconciliations.length,
-      failedCount: failedReconciliations.length,
-      lastSuccessAt: succeededReconciliations.length > 0 ? Math.floor(Date.now() / 1000) : null,
-      failedActions: failedReconciliations.map((result) => result.action),
-      actions: reconciliationResults.map((result) => ({
-        action: result.action,
-        attempted: result.attempted,
-        skipped: result.skipped,
-        reason: result.reason,
-        outcome: result.outcome,
-      })),
+    (reconciliationResults) => {
+      const failedReconciliations = reconciliationResults.filter((result) => result.outcome === "failed");
+      const succeededReconciliations = reconciliationResults.filter((result) => result.outcome === "succeeded");
+      const skippedReconciliations = reconciliationResults.filter((result) => result.outcome === "skipped");
+      return {
+        dueCount: reconciliationResults.length,
+        processedCount: succeededReconciliations.length,
+        outcome: failedReconciliations.length > 0
+          ? "error"
+          : succeededReconciliations.length > 0 ? "ok" : "skipped",
+        skippedReason: skippedReconciliations[0]?.reason ?? undefined,
+        error: failedReconciliations.length > 0
+          ? failedReconciliations.map((result) => `${result.action}:${result.error ?? "failed"}`).join("; ")
+          : null,
+        metadata: {
+          botTokenConfigured: true,
+          attemptedCount: reconciliationResults.filter((result) => result.attempted).length,
+          skippedCount: skippedReconciliations.length,
+          succeededCount: succeededReconciliations.length,
+          failedCount: failedReconciliations.length,
+          lastSuccessAt: succeededReconciliations.length > 0 ? Math.floor(Date.now() / 1000) : null,
+          failedActions: failedReconciliations.map((result) => result.action),
+          actions: reconciliationResults.map((result) => ({
+            action: result.action,
+            attempted: result.attempted,
+            skipped: result.skipped,
+            reason: result.reason,
+            outcome: result.outcome,
+          })),
+        },
+      };
     },
-    producer: getRuntimeProducerIdentity(runtime, "telegram-registration-reconciliation"),
-  });
+  );
 
   return mergeScheduledSlotSummaries([summary], { budgetOnlyJobs: 1 });
 }

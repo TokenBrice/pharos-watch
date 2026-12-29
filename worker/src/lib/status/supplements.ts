@@ -317,6 +317,10 @@ export async function loadStatusSupplements(
   coingeckoApiKey?: string | null,
   cloudflareD1StatusBindings?: CloudflareD1StatusBindings,
   workerCanaryMode: WorkerCanaryMode = "off",
+  options?: {
+    /** Assessment-local shared lenient stablecoins cache loader. */
+    loadStablecoinsCache?: () => Promise<StablecoinsCacheLoadResult>;
+  },
 ): Promise<StatusSupplements> {
   const sectionErrors: StatusSectionErrors = {};
   const telegramSummary = await loadTelegramHealthSummary(db, now);
@@ -327,7 +331,9 @@ export async function loadStatusSupplements(
   // the endpoint's partial-failure behavior.
   let stablecoinsCache: StablecoinsCacheLoadResult;
   try {
-    stablecoinsCache = await loadStablecoinsCache(db, { mode: "lenient" });
+    stablecoinsCache = options?.loadStablecoinsCache
+      ? await options.loadStablecoinsCache()
+      : await loadStablecoinsCache(db, { mode: "lenient" });
   } catch (err) {
     logStatusSupplementWarning(
       "stablecoins_cache_preload_failed",

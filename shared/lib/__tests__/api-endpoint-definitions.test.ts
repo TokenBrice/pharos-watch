@@ -1,10 +1,10 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   ENDPOINT_DEFINITIONS,
+  getEndpointDefinitionByKey,
   type EndpointDefinition,
   type EndpointDefinitionByKey,
 } from "@shared/lib/api-endpoints/definitions";
-import { getStaticEndpointDependenciesByKey } from "@shared/lib/api-endpoints/selectors";
 import { getEndpointRequiredKeyPlans, validateAllowedEndpointMethods } from "@shared/lib/api-endpoints/validation";
 
 expectTypeOf<EndpointDefinitionByKey<"stablecoins">["key"]>().toEqualTypeOf<"stablecoins">();
@@ -41,7 +41,7 @@ describe("endpoint definition factory parity", () => {
   });
 
   it("hydrates blacklist amount-gap remediation with configured chain RPCs", () => {
-    expect(getStaticEndpointDependenciesByKey("remediate-blacklist-amount-gaps")).toEqual(["chainRpcs"]);
+    expect(getEndpointDefinitionByKey("remediate-blacklist-amount-gaps")?.routeDependencies).toEqual(["chainRpcs"]);
   });
 
   // The factory input is a generic constraint, so a mistyped property name

@@ -5,6 +5,7 @@ import { runSingleScheduledJob } from "./slot-groups";
 
 export async function runYieldSupplementalSlot(runtime: ScheduledRuntimeContext) {
   return runSingleScheduledJob(runtime, "multi-hour yield slot", {
+    scheduleKey: "fourHourlyYieldSupplemental",
     job: "sync-yield-supplemental",
     errorMessage: "[cron] sync-yield-supplemental failed in multi-hour yield slot:",
     run: (signal, reportProgress) =>

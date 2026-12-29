@@ -117,7 +117,7 @@ describe("admin auth contract: every admin route fails closed without an admin s
     "answers a trusted admin request with Sec-Fetch-Site %s by %i",
     async (site, status) => {
       const request = new Request("https://ops-api.pharos.watch/api/status", { headers: { "Sec-Fetch-Site": site } });
-      const response = await runAdminRoute({ endpoint: "status", request, trustedAdmin: true }, async () => new Response("ok"));
+      const response = await runAdminRoute({ db, request, trustedAdmin: true }, async () => new Response("ok"));
       expect([response.status, response.headers.get("Cache-Control")]).toEqual([status, "no-store"]);
     },
   );

@@ -10,7 +10,17 @@ import { V9_PUBLIC_MATERIALIZATION_CACHE_KEY, V9_PUBLIC_REPRESENTATION_VERSION }
 
 const leaseMocks = vi.hoisted(() => ({ runCronWithLease: vi.fn() }));
 vi.mock("../cron-lease-primitives", () => ({ runCronWithLease: leaseMocks.runCronWithLease }));
-vi.mock("../d1-overload-retry", () => ({ runWithOverloadRetry: (run: () => Promise<unknown>) => run() }));
+vi.mock("../d1-overload-retry", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../d1-overload-retry")>();
+  return {
+    ...actual,
+    runWithOverloadRetry: (run: () => Promise<unknown>) => run(),
+    d1First: async <T>(db: D1Database, sql: string, bindings: readonly unknown[] = []) =>
+      db.prepare(sql).bind(...bindings).first<T>(),
+    d1All: async <T>(db: D1Database, sql: string, bindings: readonly unknown[] = []) =>
+      db.prepare(sql).bind(...bindings).all<T>(),
+  };
+});
 
 import {
   runV9AfterCoreWithinWindow as runAfterCore,

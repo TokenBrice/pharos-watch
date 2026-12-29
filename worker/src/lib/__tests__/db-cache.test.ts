@@ -1,10 +1,15 @@
-import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, it, vi, beforeEach } from "vitest";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import {
+  boundedJson,
   claimCacheWindow,
   getCache,
+  getCacheJson,
+  type CacheJsonRead,
+  type GetCacheJsonSchema,
   getCaches,
+  parseObjectMetadata,
   prepareCacheUpsert,
   readCacheWithPolicy,
   reportCacheRowSize,
@@ -28,6 +33,7 @@ import {
 import { getFirstSeenDates } from "../supply-history-db";
 import { normalizeBlacklistSyncStateKey } from "../blacklist-cache-keys";
 import { D1_RESOURCE_WINDOW_MS, runWithOverloadRetry } from "../d1-overload-retry";
+import { createLazyStablecoinsCacheLoader } from "../stablecoins-cache";
 
 const fixtures = setupSqliteFixtures(afterEach);
 
@@ -911,5 +917,81 @@ describe("db utility helpers", () => {
     expect(firstSeen.get("priced-only")).toBe(1700000000);
     expect(firstSeen.get("history-asset")).toBe(1690000000);
     expect(firstSeen.get("history-only")).toBe(1680000000);
+  });
+});
+
+describe("getCacheJson and merged JSON metadata helpers", () => {
+  it("distinguishes missing, invalid JSON, schema mismatch, null rows, and valid JSON rows", async () => {
+    const { db, sqlite } = fixtures.open();
+    const absent = await getCacheJson(db, "absent");
+    expectTypeOf(absent).toEqualTypeOf<CacheJsonRead<unknown>>();
+    expect(absent).toEqual({
+      status: "missing",
+      value: null,
+      updatedAt: null,
+    });
+
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("bad-json", "{broken", 100);
+    expect(await getCacheJson(db, "bad-json")).toEqual({
+      status: "invalid",
+      value: null,
+      updatedAt: 100,
+      raw: "{broken",
+    });
+
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("valid", '{"count":4}', 200);
+    const schema: GetCacheJsonSchema<{ count: number }> = {
+      safeParse: (input: unknown) => (
+        input != null && typeof input === "object" && typeof (input as { count?: unknown }).count === "number"
+          ? { success: true as const, data: input as { count: number } }
+          : { success: false as const }
+      ),
+    };
+    const valid = await getCacheJson(db, "valid", { schema });
+    expectTypeOf(valid).toEqualTypeOf<CacheJsonRead<{ count: number }>>();
+    expect(valid).toEqual({
+      status: "ok",
+      value: { count: 4 },
+      updatedAt: 200,
+    });
+
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("wrong-shape", '{"count":"no"}', 300);
+    expect(await getCacheJson(db, "wrong-shape", { schema })).toEqual({
+      status: "invalid",
+      value: null,
+      updatedAt: 300,
+      raw: '{"count":"no"}',
+    });
+
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("null-row", "null", 350);
+    expect(await getCacheJson(db, "null-row", { schema })).toEqual({
+      status: "invalid",
+      value: null,
+      updatedAt: 350,
+      raw: "null",
+    });
+    expect(await getCacheJson(db, "null-row")).toEqual({
+      status: "ok",
+      value: null,
+      updatedAt: 350,
+    });
+
+    expect(parseObjectMetadata('{"a":1}')).toEqual({ a: 1 });
+    expect(boundedJson({ ok: true }, 100)).toBe('{"ok":true}');
+  });
+
+  it("shares one lenient stablecoins cache D1 read across concurrent assessment consumers", async () => {
+    const { db, executedQueries } = makeUtilityDb({
+      cache: new Map([["stablecoins", {
+        value: JSON.stringify({ peggedAssets: [{ id: "usdc-circle", symbol: "USDC", price: 1 }] }),
+        updated_at: 1_700_000_000,
+      }]]),
+    });
+    const loadOnce = createLazyStablecoinsCacheLoader(db);
+    const [r1, r2, r3] = await Promise.all([loadOnce(), loadOnce(), loadOnce()]);
+    expect(r1).toBe(r2);
+    expect(r2).toBe(r3);
+    expect(r1.kind).toBe("ok");
+    expect(executedQueries.filter((sql) => sql.includes("FROM cache WHERE key = ?"))).toHaveLength(1);
   });
 });

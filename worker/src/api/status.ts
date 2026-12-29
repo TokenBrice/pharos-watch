@@ -31,10 +31,10 @@ import {
   type StatusRawSnapshotLoadResult,
 } from "../lib/status/raw-snapshot";
 import { loadStatusSupplements, type StatusSupplements } from "../lib/status/supplements";
+import { createLazyStablecoinsCacheLoader, type StablecoinsCacheLoadResult } from "../lib/stablecoins-cache";
 import { buildDependencyHealth } from "../lib/dependency-health";
 import type { StatusResponse, StatusSectionError } from "@shared/types/status";
 import type { CloudflareD1StatusBindings } from "../lib/env";
-import { runAdminRoute } from "../lib/route-wrappers";
 import { SCHEDULED_TASK_DESCRIPTORS } from "@shared/lib/scheduled-runner-registry";
 import type { ProducerHeadStatus } from "@shared/types/status";
 import { loadProducerHeads } from "../lib/producer-history";
@@ -170,10 +170,11 @@ async function resolveRawStatusForResponse(
   now: number,
   request?: Request,
   schedulerLiveness?: SchedulerLiveness,
+  loadStablecoinsCache?: () => Promise<StablecoinsCacheLoadResult>,
 ): Promise<ResolvedRawStatus> {
   if (shouldBypassStatusSnapshot(request)) {
     return {
-      raw: await computeRawStatus(db, now, schedulerLiveness),
+      raw: await computeRawStatus(db, now, schedulerLiveness, undefined, { loadStablecoinsCache }),
       snapshotFallbackReason: "bypassed",
     };
   }
@@ -263,7 +264,7 @@ async function resolveRawStatusForResponse(
   }
 
   return {
-    raw: await computeRawStatus(db, now, schedulerLiveness),
+    raw: await computeRawStatus(db, now, schedulerLiveness, undefined, { loadStablecoinsCache }),
     snapshotFallbackReason: snapshot.kind === "fresh" ? "bypassed" : snapshot.kind,
     snapshotError: snapshot.kind === "fresh" ? undefined : snapshot.error,
   };
@@ -278,193 +279,185 @@ export interface StatusRouteContext {
   workerCanaryMode?: WorkerCanaryMode;
 }
 
-export function handleStatus({
+export async function handleStatus({
   db,
-  trustedAdmin,
   request,
   coingeckoApiKey,
   cloudflareD1StatusBindings,
   workerCanaryMode = "off",
 }: StatusRouteContext): Promise<Response> {
-  return runAdminRoute(
-    {
-      endpoint: "status",
-      request,
-      trustedAdmin,
-    },
-    async () => {
-      const now = Math.floor(Date.now() / 1000);
-      const schedulerLiveness = await loadSchedulerLiveness(db, now);
-      const {
-        raw,
-        supplements: snapshotSupplements,
-        snapshotFallbackReason,
-        snapshotError,
-      } = await resolveRawStatusForResponse(db, now, request, schedulerLiveness);
-      const persistenceIssues: StatusPersistenceIssue[] = [];
-      const collectPersistenceIssue = (issue: StatusPersistenceIssue) => {
-        persistenceIssues.push(issue);
-      };
+  const now = Math.floor(Date.now() / 1000);
+  const loadCachedStablecoins = createLazyStablecoinsCacheLoader(db);
+  const schedulerLiveness = await loadSchedulerLiveness(db, now);
+  const {
+    raw,
+    supplements: snapshotSupplements,
+    snapshotFallbackReason,
+    snapshotError,
+  } = await resolveRawStatusForResponse(db, now, request, schedulerLiveness, loadCachedStablecoins);
+  const persistenceIssues: StatusPersistenceIssue[] = [];
+  const collectPersistenceIssue = (issue: StatusPersistenceIssue) => {
+    persistenceIssues.push(issue);
+  };
 
-      const { state, staleness } = await getStatusStateSnapshot(db, now, collectPersistenceIssue);
-      // Intentionally read-only: the cron (status-self-check, */15 min) is the
-      // sole writer. If the snapshot is stale or absent, we return it as-is
-      // with `staleness.isStale` reflecting the lag. This removes the prior
-      // race with the cron's own reconcile call. First-boot with empty table
-      // returns a fallback state but does NOT persist — the next cron seeds.
-      // A failed/rejected read is unavailable, never an evaluation at `now`.
-      // With no row, an assessment that could not read its evidence confirms nothing either (ADR-42).
-      const stateUnavailable = persistenceIssues.some((issue) => issue.operation === "read-status-snapshot")
-        || (!state && (!raw.dbHealthy || (raw.confirmedReadFailures ?? raw.evidenceReadFailures ?? []).length > 0));
-      const resolvedState = stateUnavailable
-        ? null
-        : state ?? buildFallbackStatusState(raw.rawOverallStatus, now);
-      // Distinguish three cases:
-      //  1. staleness present → use it (honest age reporting)
-      //  2. state absent on cold boot, no persistence issue → isStale: false
-      //  3. staleness query itself failed → surface isStale: true so clients
-      //     don't trust the fallback as fresh. The specific DB error is also
-      //     present in `sectionErrors.statusState`.
-      const resolvedStaleness = staleness ?? {
-        ageSeconds: stateUnavailable ? STATUS_SYSTEM_FRESHNESS_SEC + 1 : 0,
-        maxAgeSec: STATUS_SYSTEM_FRESHNESS_SEC,
-        isStale: stateUnavailable,
-      };
+  const { state, staleness } = await getStatusStateSnapshot(db, now, collectPersistenceIssue);
+  // Intentionally read-only: the cron (status-self-check, */15 min) is the
+  // sole writer. If the snapshot is stale or absent, we return it as-is
+  // with `staleness.isStale` reflecting the lag. This removes the prior
+  // race with the cron's own reconcile call. First-boot with empty table
+  // returns a fallback state but does NOT persist — the next cron seeds.
+  // A failed/rejected read is unavailable, never an evaluation at `now`.
+  // With no row, an assessment that could not read its evidence confirms nothing either (ADR-42).
+  const stateUnavailable = persistenceIssues.some((issue) => issue.operation === "read-status-snapshot")
+    || (!state && (!raw.dbHealthy || (raw.confirmedReadFailures ?? raw.evidenceReadFailures ?? []).length > 0));
+  const resolvedState = stateUnavailable
+    ? null
+    : state ?? buildFallbackStatusState(raw.rawOverallStatus, now);
+  // Distinguish three cases:
+  //  1. staleness present → use it (honest age reporting)
+  //  2. state absent on cold boot, no persistence issue → isStale: false
+  //  3. staleness query itself failed → surface isStale: true so clients
+  //     don't trust the fallback as fresh. The specific DB error is also
+  //     present in `sectionErrors.statusState`.
+  const resolvedStaleness = staleness ?? {
+    ageSeconds: stateUnavailable ? STATUS_SYSTEM_FRESHNESS_SEC + 1 : 0,
+    maxAgeSec: STATUS_SYSTEM_FRESHNESS_SEC,
+    isStale: stateUnavailable,
+  };
 
-      // A failed live slot-start read holds rather than colours (ADR-42).
-      const effectiveOverallStatus = maxStatus(resolvedState?.currentStatus ?? raw.rawOverallStatus,
-        evaluateSchedulerLiveness(schedulerLiveness).status);
-      const probeIssues: StatusPersistenceIssue[] = [];
-      const discrepancyIssues: StatusPersistenceIssue[] = [];
-      const timelineIssues: StatusPersistenceIssue[] = [];
-      const [
-        probe,
-        discrepancyStreak,
-        timeline,
-        supplements,
-        producerHistory,
-        workerVersions,
-        safetyPublicationSize,
-      ] = await Promise.all([
-        getLatestStatusProbe(db, (issue) => probeIssues.push(issue)),
-        getDiscrepancyStreak(db, (issue) => discrepancyIssues.push(issue)),
-        listRecentStatusTransitions(db, 40, undefined, (issue) => timelineIssues.push(issue)),
-        snapshotSupplements ?? loadStatusSupplements(
-          db,
-          now,
-          raw.crons,
-          coingeckoApiKey,
-          cloudflareD1StatusBindings,
-          workerCanaryMode,
-        ),
-        loadProducerHeadStatuses(db),
-        loadWorkerVersions(db),
-        loadSafetyPublicationSize(db),
-      ]);
-      persistenceIssues.push(...probeIssues, ...discrepancyIssues, ...timelineIssues);
-      // D1 billing-quota floors are ops-only: they join the admin cause lists
-      // here, after the usage supplement is known, and never change a status.
-      // Safety Score publication size headroom joins the same ops-only list.
-      const availabilityCauses = [
-        ...mergeD1QuotaCauses(
-          raw.causes.availability,
-          supplements.d1Usage?.quota ?? null,
-        ),
-        ...evaluateSafetyPublicationSizeCauses(safetyPublicationSize),
-      ];
-      const dataQualityCauses = [
-        ...raw.causes.dataQuality,
-        ...evaluateDepegBlindReviewCauses(supplements.canaries, now),
-      ];
-      const discrepancy = buildDiscrepancy(effectiveOverallStatus, probe, now, discrepancyStreak,
-        "status-missing", probeIssues.length > 0 ? "probe-unreadable" : "probe-missing");
-      const statusStateError = summarizeStatusPersistenceIssues(persistenceIssues);
-      const snapshotErrorSection = statusSnapshotSectionError(snapshotFallbackReason, snapshotError);
-      let dependencyHealth: StatusResponse["dependencyHealth"] = null;
-      let dependencyHealthError: StatusSectionError | null = null;
-      try {
-        dependencyHealth = buildDependencyHealth({
-          now,
-          caches: raw.caches,
-          crons: raw.crons,
-          publicationHealth: supplements.publicationHealth,
-        });
-      } catch {
-        dependencyHealthError = {
-          code: "dependency_health_computation_failed",
-          message: "Dependency health unavailable.",
-        };
+  // A failed live slot-start read holds rather than colours (ADR-42).
+  const effectiveOverallStatus = maxStatus(resolvedState?.currentStatus ?? raw.rawOverallStatus,
+    evaluateSchedulerLiveness(schedulerLiveness).status);
+  const probeIssues: StatusPersistenceIssue[] = [];
+  const discrepancyIssues: StatusPersistenceIssue[] = [];
+  const timelineIssues: StatusPersistenceIssue[] = [];
+  const [
+    probe,
+    discrepancyStreak,
+    timeline,
+    supplements,
+    producerHistory,
+    workerVersions,
+    safetyPublicationSize,
+  ] = await Promise.all([
+    getLatestStatusProbe(db, (issue) => probeIssues.push(issue)),
+    getDiscrepancyStreak(db, (issue) => discrepancyIssues.push(issue)),
+    listRecentStatusTransitions(db, 40, undefined, (issue) => timelineIssues.push(issue)),
+    snapshotSupplements ?? loadStatusSupplements(
+      db,
+      now,
+      raw.crons,
+      coingeckoApiKey,
+      cloudflareD1StatusBindings,
+      workerCanaryMode,
+      { loadStablecoinsCache: loadCachedStablecoins },
+    ),
+    loadProducerHeadStatuses(db),
+    loadWorkerVersions(db),
+    loadSafetyPublicationSize(db),
+  ]);
+  persistenceIssues.push(...probeIssues, ...discrepancyIssues, ...timelineIssues);
+  // D1 billing-quota floors are ops-only: they join the admin cause lists
+  // here, after the usage supplement is known, and never change a status.
+  // Safety Score publication size headroom joins the same ops-only list.
+  const availabilityCauses = [
+    ...mergeD1QuotaCauses(
+      raw.causes.availability,
+      supplements.d1Usage?.quota ?? null,
+    ),
+    ...evaluateSafetyPublicationSizeCauses(safetyPublicationSize),
+  ];
+  const dataQualityCauses = [
+    ...raw.causes.dataQuality,
+    ...evaluateDepegBlindReviewCauses(supplements.canaries, now),
+  ];
+  const discrepancy = buildDiscrepancy(effectiveOverallStatus, probe, now, discrepancyStreak,
+    "status-missing", probeIssues.length > 0 ? "probe-unreadable" : "probe-missing");
+  const statusStateError = summarizeStatusPersistenceIssues(persistenceIssues);
+  const snapshotErrorSection = statusSnapshotSectionError(snapshotFallbackReason, snapshotError);
+  let dependencyHealth: StatusResponse["dependencyHealth"] = null;
+  let dependencyHealthError: StatusSectionError | null = null;
+  try {
+    dependencyHealth = buildDependencyHealth({
+      now,
+      caches: raw.caches,
+      crons: raw.crons,
+      publicationHealth: supplements.publicationHealth,
+    });
+  } catch {
+    dependencyHealthError = {
+      code: "dependency_health_computation_failed",
+      message: "Dependency health unavailable.",
+    };
+  }
+
+  const canarySummary = supplements.canaries
+    ? {
+        canaryTotalChecks: supplements.canaries.totalChecks,
+        canaryErrorCount: supplements.canaries.errorCount,
+        canaryDegradedCount: supplements.canaries.degradedCount,
+        canarySkippedCount: supplements.canaries.skippedCount,
+        canaryStaleCount: supplements.canaries.staleCount,
       }
+    : {};
 
-      const canarySummary = supplements.canaries
-        ? {
-            canaryTotalChecks: supplements.canaries.totalChecks,
-            canaryErrorCount: supplements.canaries.errorCount,
-            canaryDegradedCount: supplements.canaries.degradedCount,
-            canarySkippedCount: supplements.canaries.skippedCount,
-            canaryStaleCount: supplements.canaries.staleCount,
-          }
-        : {};
-
-      const body: StatusResponse = {
-        timestamp: now,
-        dbHealthy: raw.dbHealthy,
-        schedulerLiveness,
-        workerVersions: workerVersions.versions,
-        availabilityStatus: raw.availabilityStatus,
-        dataQualityStatus: raw.dataQualityStatus,
-        rawOverallStatus: raw.rawOverallStatus,
-        overallStatus: effectiveOverallStatus,
-        confidence: raw.confidence,
-        causes: {
-          ...raw.causes,
-          availability: availabilityCauses,
-          dataQuality: dataQualityCauses,
-          overall: synthesizeOverallCauses(availabilityCauses, dataQualityCauses),
-        },
-        state: resolvedState,
-        staleness: resolvedStaleness,
-        probe,
-        discrepancy,
-        timeline,
-        caches: raw.caches,
-        // Default response: per-job summary only. Full run/progress metadata is
-        // served per job by /api/status-cron-detail.
-        crons: summarizeCronStatuses(raw.crons),
-        budgetOnlySurfaces: raw.budgetOnlySurfaces,
-        dataQuality: raw.dataQuality,
-        telegramBot: raw.telegramBot,
-        sectionErrors: {
-          ...raw.sectionErrors,
-          ...(statusStateError ? { statusState: statusStateError } : {}),
-          ...supplements.sectionErrors,
-          ...(snapshotErrorSection ? { statusSnapshot: snapshotErrorSection } : {}),
-          ...(dependencyHealthError ? { dependencyHealth: dependencyHealthError } : {}),
-          ...(producerHistory.error ? { producerHistory: producerHistory.error } : {}),
-          ...(workerVersions.error ? { workerVersions: workerVersions.error } : {}),
-        },
-        datasetFreshness: raw.datasetFreshness,
-        summary: {
-          ...stripCanarySummaryFields(raw.summary),
-          ...canarySummary,
-        },
-        reserveComposition: raw.reserveComposition,
-        liquidityHealth: supplements.liquidityHealth,
-        yieldHealth: supplements.yieldHealth,
-        publicationHealth: supplements.publicationHealth,
-        dependencyHealth,
-        providerCircuitHealth: supplements.providerCircuitHealth,
-        canaries: supplements.canaries,
-        telegramSummary: supplements.telegramSummary,
-        ...(producerHistory.heads ? { producerHeads: producerHistory.heads } : {}),
-        priceSourceHealth: supplements.priceSourceHealth,
-        coingeckoPriceDiff: supplements.coingeckoPriceDiff,
-        d1Usage: supplements.d1Usage,
-        mintBurnReconciliation: supplements.mintBurnReconciliation,
-        reserveDrift: supplements.reserveDrift,
-      };
-
-      return jsonResponse(body, { noStore: true });
+  const body: StatusResponse = {
+    timestamp: now,
+    dbHealthy: raw.dbHealthy,
+    schedulerLiveness,
+    workerVersions: workerVersions.versions,
+    availabilityStatus: raw.availabilityStatus,
+    dataQualityStatus: raw.dataQualityStatus,
+    rawOverallStatus: raw.rawOverallStatus,
+    overallStatus: effectiveOverallStatus,
+    confidence: raw.confidence,
+    causes: {
+      ...raw.causes,
+      availability: availabilityCauses,
+      dataQuality: dataQualityCauses,
+      overall: synthesizeOverallCauses(availabilityCauses, dataQualityCauses),
     },
-  );
+    state: resolvedState,
+    staleness: resolvedStaleness,
+    probe,
+    discrepancy,
+    timeline,
+    caches: raw.caches,
+    // Default response: per-job summary only. Full run/progress metadata is
+    // served per job by /api/status-cron-detail.
+    crons: summarizeCronStatuses(raw.crons),
+    budgetOnlySurfaces: raw.budgetOnlySurfaces,
+    dataQuality: raw.dataQuality,
+    telegramBot: raw.telegramBot,
+    sectionErrors: {
+      ...raw.sectionErrors,
+      ...(statusStateError ? { statusState: statusStateError } : {}),
+      ...supplements.sectionErrors,
+      ...(snapshotErrorSection ? { statusSnapshot: snapshotErrorSection } : {}),
+      ...(dependencyHealthError ? { dependencyHealth: dependencyHealthError } : {}),
+      ...(producerHistory.error ? { producerHistory: producerHistory.error } : {}),
+      ...(workerVersions.error ? { workerVersions: workerVersions.error } : {}),
+    },
+    datasetFreshness: raw.datasetFreshness,
+    summary: {
+      ...stripCanarySummaryFields(raw.summary),
+      ...canarySummary,
+    },
+    reserveComposition: raw.reserveComposition,
+    liquidityHealth: supplements.liquidityHealth,
+    yieldHealth: supplements.yieldHealth,
+    publicationHealth: supplements.publicationHealth,
+    dependencyHealth,
+    providerCircuitHealth: supplements.providerCircuitHealth,
+    canaries: supplements.canaries,
+    telegramSummary: supplements.telegramSummary,
+    ...(producerHistory.heads ? { producerHeads: producerHistory.heads } : {}),
+    priceSourceHealth: supplements.priceSourceHealth,
+    coingeckoPriceDiff: supplements.coingeckoPriceDiff,
+    d1Usage: supplements.d1Usage,
+    mintBurnReconciliation: supplements.mintBurnReconciliation,
+    reserveDrift: supplements.reserveDrift,
+  };
+
+  return jsonResponse(body, { noStore: true });
 }

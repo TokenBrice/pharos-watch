@@ -1,6 +1,6 @@
 import { makeJsonRequest, readJsonResponse } from "../../../test-helpers/__shared/auth";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { handleAdminTelegramBroadcast } from "../admin-telegram-broadcast";
+import { dispatchTestRoute } from "../../../test-helpers/__shared/routes";
 import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
@@ -32,7 +32,7 @@ function broadcast(db: D1Database, body: object, telegramBotToken?: string, idem
   const headers: Record<string, string> = { "X-Pharos-Admin": "1" };
   if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
   const request = makeJsonRequest("https://ops-api.pharos.watch/api/admin-telegram-broadcast", body, { headers });
-  return handleAdminTelegramBroadcast({ db, request, trustedAdmin: true, telegramBotToken });
+  return dispatchTestRoute({ db, request, trustedAdmin: true, telegramBotToken });
 }
 
 function capacityRow(active: number) {

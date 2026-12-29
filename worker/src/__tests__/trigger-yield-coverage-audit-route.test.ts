@@ -26,7 +26,7 @@ vi.mock("../cron/yield-sync/sources-dl", async (importOriginal) => {
 
 vi.mock("../lib/safety-scores", () => ({ computeSafetyScoresSnapshot: vi.fn() }));
 
-import { handleTriggerYieldCoverageAudit } from "../handlers/scheduled/yield-coverage-audit-manual";
+import { dispatchTestRoute } from "../test-helpers/__shared/routes";
 import { runYieldCoverageAudit } from "../cron/yield-coverage-audit";
 import { loadDlStablecoinPools } from "../cron/yield-sync/sources-dl";
 import { computeSafetyScoresSnapshot, type PublishedSafetyScoresResultMap } from "../lib/safety-scores";
@@ -103,7 +103,7 @@ describe("trigger-yield-coverage-audit", () => {
     { trustedAdmin: true, admin: false, status: 403 },
   ])("rejects unauthorized requests before touching the audit ($status)", async ({ trustedAdmin, admin, status }) => {
     const db = makeLeaseDb();
-    const response = await handleTriggerYieldCoverageAudit({ db, request: request(admin), trustedAdmin });
+    const response = await dispatchTestRoute({ db, request: request(admin), trustedAdmin });
     expect(response.status).toBe(status);
     expect(audit).not.toHaveBeenCalled();
     expect(db.getRuns()).toEqual([]);
@@ -112,7 +112,7 @@ describe("trigger-yield-coverage-audit", () => {
   it("completes synchronously and persists a normal cron run while releasing its lease", async () => {
     audit.mockResolvedValue({ status: "ok", itemCount: 44, metadata: JSON.stringify({ missingProtocolCount: 44 }) });
     const db = makeLeaseDb();
-    const response = await handleTriggerYieldCoverageAudit({ db, request: request(), trustedAdmin: true });
+    const response = await dispatchTestRoute({ db, request: request(), trustedAdmin: true });
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(db.getRuns()).toEqual([expect.objectContaining({ job, status: "ok" })]);
@@ -130,7 +130,7 @@ describe("trigger-yield-coverage-audit", () => {
   it("cannot run over the monthly job's active lease", async () => {
     const now = Math.floor(Date.now() / 1000);
     const db = makeLeaseDb({ leases: [{ job, lease_owner: "monthly-owner", lease_until: now + 300, heartbeat_at: now, updated_at: now }] });
-    const response = await handleTriggerYieldCoverageAudit({ db, request: request(), trustedAdmin: true });
+    const response = await dispatchTestRoute({ db, request: request(), trustedAdmin: true });
     expect(response.status).toBe(409);
     expect(audit).not.toHaveBeenCalled();
     expect(db.getLease(job)?.lease_owner).toBe("monthly-owner");
@@ -140,7 +140,7 @@ describe("trigger-yield-coverage-audit", () => {
   it("reports deferred audit inputs without claiming successful recomputation", async () => {
     audit.mockResolvedValue({ status: "degraded", metadata: JSON.stringify({ reason: "yield-rankings-cache-missing" }) });
     const db = makeLeaseDb();
-    const response = await handleTriggerYieldCoverageAudit({ db, request: request(), trustedAdmin: true });
+    const response = await dispatchTestRoute({ db, request: request(), trustedAdmin: true });
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ ok: false, status: "degraded" });
     expect(db.getRuns()).toEqual([expect.objectContaining({ job, status: "degraded" })]);
@@ -150,7 +150,7 @@ describe("trigger-yield-coverage-audit", () => {
   it("logs an audit exception and releases ownership for a later retry", async () => {
     audit.mockRejectedValue(new Error("source unavailable"));
     const db = makeLeaseDb();
-    const response = await handleTriggerYieldCoverageAudit({ db, request: request(), trustedAdmin: true });
+    const response = await dispatchTestRoute({ db, request: request(), trustedAdmin: true });
     expect(response.status).toBe(500);
     expect(db.getRuns()).toEqual([expect.objectContaining({ job, status: "error", error: "source unavailable" })]);
     expect(db.getLease(job)).toBeUndefined();
@@ -180,7 +180,7 @@ describe("trigger-yield-coverage-audit", () => {
       return successfulSafetySnapshot();
     });
 
-    const response = await handleTriggerYieldCoverageAudit({
+    const response = await dispatchTestRoute({
       db,
       request: request(true, controller.signal),
       trustedAdmin: true,

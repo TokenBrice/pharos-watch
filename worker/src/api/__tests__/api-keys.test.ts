@@ -25,12 +25,7 @@ import { resetApiKeyStateForTests } from "../../lib/api-key-core";
 import { resetRequestAttributionStateForTests } from "../../lib/request-source-attribution";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
-import {
-  handleApiKeyDeactivateRoute,
-  handleApiKeyRotateRoute,
-  handleApiKeysRoute,
-  handleApiKeyUpdateRoute,
-} from "../api-keys";
+import { dispatchTestRoute } from "../../test-helpers/__shared/routes";
 
 const fixtures = createLatestSchemaFixtureTracker();
 beforeEach(stubCryptoForAuth);
@@ -330,10 +325,10 @@ describe("API key lifecycle idempotency", () => {
   it("redacts create and rotate replay storage while replaying ordinary lifecycle mutations", async () => {
     const { sqlite, db } = fixtures.open();
 
-    expect((await handleApiKeysRoute({
+    expect((await dispatchTestRoute({
       db, trustedAdmin: true, request: mutationRequest("/api/api-keys", "create-intent", { name: "Ops Key", plan: "commercial" }),
     })).status).toBe(500);
-    const firstCreate = await handleApiKeysRoute({
+    const firstCreate = await dispatchTestRoute({
       db,
       trustedAdmin: true,
       apiKeyHashPepper: "pepper",
@@ -343,7 +338,7 @@ describe("API key lifecycle idempotency", () => {
       key: { id: number; name: string; plan: string | null };
       token: string;
     };
-    const createReplay = await handleApiKeysRoute({
+    const createReplay = await dispatchTestRoute({
       db,
       trustedAdmin: true,
       apiKeyHashPepper: "pepper",
@@ -369,15 +364,13 @@ describe("API key lifecycle idempotency", () => {
 
     const keyId = firstCreateBody.key.id;
     const updatePath = `/api/api-keys/${keyId}/update`;
-    const firstUpdate = await handleApiKeyUpdateRoute({
+    const firstUpdate = await dispatchTestRoute({
       db,
-      apiKeyId: keyId,
       trustedAdmin: true,
       request: mutationRequest(updatePath, "update-intent", { name: "Updated Ops Key" }),
     });
-    const replayUpdate = await handleApiKeyUpdateRoute({
+    const replayUpdate = await dispatchTestRoute({
       db,
-      apiKeyId: keyId,
       trustedAdmin: true,
       request: mutationRequest(updatePath, "update-intent", { name: "Updated Ops Key" }),
     });
@@ -385,15 +378,13 @@ describe("API key lifecycle idempotency", () => {
     expect(replayUpdate.headers.get("X-Idempotent-Replay")).toBe("true");
 
     const deactivatePath = `/api/api-keys/${keyId}/deactivate`;
-    const firstDeactivate = await handleApiKeyDeactivateRoute({
+    const firstDeactivate = await dispatchTestRoute({
       db,
-      apiKeyId: keyId,
       trustedAdmin: true,
       request: mutationRequest(deactivatePath, "deactivate-intent"),
     });
-    const replayDeactivate = await handleApiKeyDeactivateRoute({
+    const replayDeactivate = await dispatchTestRoute({
       db,
-      apiKeyId: keyId,
       trustedAdmin: true,
       request: mutationRequest(deactivatePath, "deactivate-intent"),
     });
@@ -401,20 +392,18 @@ describe("API key lifecycle idempotency", () => {
     expect(replayDeactivate.headers.get("X-Idempotent-Replay")).toBe("true");
 
     const rotatePath = `/api/api-keys/${keyId}/rotate`;
-    expect((await handleApiKeyRotateRoute({
-      db, trustedAdmin: true, apiKeyId: keyId, request: mutationRequest(rotatePath, "rotate-intent"),
+    expect((await dispatchTestRoute({
+      db, trustedAdmin: true, request: mutationRequest(rotatePath, "rotate-intent"),
     })).status).toBe(500);
-    const firstRotate = await handleApiKeyRotateRoute({
+    const firstRotate = await dispatchTestRoute({
       db,
-      apiKeyId: keyId,
       trustedAdmin: true,
       apiKeyHashPepper: "pepper",
       request: mutationRequest(rotatePath, "rotate-intent"),
     });
     const firstRotateBody = (await firstRotate.json()) as { key: { id: number }; token: string };
-    const replayRotate = await handleApiKeyRotateRoute({
+    const replayRotate = await dispatchTestRoute({
       db,
-      apiKeyId: keyId,
       trustedAdmin: true,
       apiKeyHashPepper: "pepper",
       request: mutationRequest(rotatePath, "rotate-intent"),
@@ -452,7 +441,7 @@ describe("API key lifecycle idempotency", () => {
       },
     });
 
-    const createResponse = await handleApiKeysRoute({
+    const createResponse = await dispatchTestRoute({
       db,
       trustedAdmin: true,
       apiKeyHashPepper: "pepper",
@@ -463,9 +452,8 @@ describe("API key lifecycle idempotency", () => {
     expect(sqlite.prepare("SELECT key_prefix FROM api_keys WHERE id = ?").get(created.key.id))
       .toEqual({ key_prefix: created.key.keyPrefix });
 
-    const rotateResponse = await handleApiKeyRotateRoute({
+    const rotateResponse = await dispatchTestRoute({
       db,
-      apiKeyId: created.key.id,
       trustedAdmin: true,
       apiKeyHashPepper: "pepper",
       request: mutationRequest(`/api/api-keys/${created.key.id}/rotate`, "audit-failure-rotate"),

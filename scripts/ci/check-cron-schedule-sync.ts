@@ -851,25 +851,27 @@ export function printCadenceFreshnessReports(
   return 0;
 }
 
+export function runCronTopologyPreflight(): boolean {
+  syncWranglerCronTriggers(ROOT, true);
+  const wranglerToml = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf-8");
+  const heavyToml = readFileSync(join(ROOT, "worker/wrangler.heavy.toml"), "utf-8");
+  const report = evaluateCronScheduleSync({
+    wranglerCronTriggers: {
+      public: parseWranglerCronTriggers(wranglerToml),
+      heavy: parseWranglerCronTriggers(heavyToml),
+    },
+  });
+  printCronScheduleSyncReport(report);
+  const authority = evaluateCadenceFreshnessAuthority({ cwd: ROOT });
+  const freshnessExit = printCadenceFreshnessReports(authority);
+  return !report.failed && freshnessExit === 0;
+}
+
 if (isMainModule()) {
   try {
-    syncWranglerCronTriggers(ROOT, true);
-    const wranglerToml = readFileSync(join(ROOT, "worker/wrangler.toml"), "utf-8");
-    const heavyToml = readFileSync(join(ROOT, "worker/wrangler.heavy.toml"), "utf-8");
-    const report = evaluateCronScheduleSync({
-      wranglerCronTriggers: {
-        public: parseWranglerCronTriggers(wranglerToml),
-        heavy: parseWranglerCronTriggers(heavyToml),
-      },
-    });
-    printCronScheduleSyncReport(report);
-    const authority = evaluateCadenceFreshnessAuthority({ cwd: ROOT });
-    const freshnessExit = printCadenceFreshnessReports(authority);
-    if (report.failed || freshnessExit !== 0) {
-      process.exit(1);
-    }
+    if (!runCronTopologyPreflight()) process.exitCode = 1;
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
-    process.exit(1);
+    process.exitCode = 1;
   }
 }

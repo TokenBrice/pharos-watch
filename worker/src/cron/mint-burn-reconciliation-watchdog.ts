@@ -4,7 +4,6 @@ import type { MintBurnSupplyReconciliationLeg } from "@shared/types/status";
 import { throwIfAborted } from "../lib/abort";
 import { decimalNumberFromBigInt } from "../lib/bigint";
 import { createCronResult } from "../lib/cron-result";
-import { getCache, setCache } from "../lib/db-cache";
 import { getMintBurnRangeProofEligibility, PROVEN_FALSE_ZERO_REVIEW_REASON } from "../lib/mint-burn-conservation";
 import { mintBurnConfigKey } from "../lib/mint-burn-contract-identity";
 import { MINT_BURN_CONFIGS, type MintBurnContractConfig } from "../lib/mint-burn-contracts";
@@ -14,15 +13,14 @@ import {
   unresolvedMintBurnReviewTotal,
 } from "../lib/mint-burn-supply-reconciliation";
 import { recordOperatorAlertReceipt } from "../lib/status/operator-alert-health";
-import { deliverOperatorAlert, type OperatorTelegramCreds as TelegramCreds } from "./cron-sentinel-rules";
+import type { OperatorTelegramCreds as TelegramCreds } from "./cron-sentinel-rules";
 import {
-  enqueueOperatorQueueItem,
+  deliverTieredFindings,
   formatCompactTokens,
   formatCompactUsd,
   formatOperatorAlertCard,
-  isOperatorQuietHours,
   OPERATOR_ADMIN_URLS,
-  OPERATOR_P2_QUEUE_KEY,
+  readWriteWatchdogState,
 } from "./operator-alert-policy";
 
 const ALERT_STATE_KEY = "mint-burn:daily-reconciliation:delivered";
@@ -148,7 +146,7 @@ interface DeliveredTierSignatures {
   legacy: string | null;
 }
 
-function parseDeliveredSignatures(raw: string | undefined): DeliveredTierSignatures {
+function parseDeliveredSignatures(raw: string | null | undefined): DeliveredTierSignatures {
   if (!raw) return { p1: null, p2: null, legacy: null };
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -164,6 +162,67 @@ function parseDeliveredSignatures(raw: string | undefined): DeliveredTierSignatu
   return { p1: null, p2: null, legacy: raw };
 }
 
+interface ReconciliationFindingSummary {
+  configKey: string;
+  day: number;
+  status: MintBurnSupplyReconciliationLeg["activeFindings"][number]["status"];
+  reason: string;
+  residualRaw?: string | null;
+  detail: string;
+  signaturePart: Record<string, unknown>;
+}
+
+/** Pure finding selection, signature computation, and alert formatting (separate from delivery). */
+function selectReconciliationFindings(legs: ReadonlyMap<string, MintBurnSupplyReconciliationLeg>) {
+  // Keep one latest finding per leg/kind; older unresolved days remain in /admin/pipeline/.
+  // Preserve pre-enrichment shape so legacy single-SHA rollout migration matches HEAD byte-for-byte.
+  const rawFindings = [...legs.values()].flatMap((leg) => {
+    const latest = new Map<string, (typeof leg.activeFindings)[number]>();
+    for (const finding of leg.activeFindings) {
+      if ((latest.get(finding.status)?.day ?? -1) < finding.day) latest.set(finding.status, finding);
+    }
+    return [...latest.values()].map((finding) => ({ configKey: leg.configKey, ...finding }));
+  }).sort((a, b) => a.configKey.localeCompare(b.configKey) || a.status.localeCompare(b.status));
+  const findings: ReconciliationFindingSummary[] = rawFindings.map((finding) => {
+    const leg = legs.get(finding.configKey)!;
+    const summary = summarizeReconciliationFinding(leg, finding);
+    return { ...finding, detail: summary.detail, signaturePart: summary.signaturePart };
+  });
+  const firedRuleIds = [...new Set(findings.map((finding) => `mint-burn-${finding.status}`))];
+  const p1Findings = findings.filter((finding) => finding.status === "unexplained-residual");
+  const p2Findings = findings.filter((finding) => finding.status === "review-suppression");
+  const legacySignature = sha256Hex(JSON.stringify(rawFindings));
+  const p1Signature = sha256Hex(JSON.stringify(p1Findings.map((finding) => finding.signaturePart)));
+  const p2Signature = sha256Hex(JSON.stringify(p2Findings.map((finding) => finding.signaturePart)));
+
+  return { findings, firedRuleIds, p1Findings, p2Findings, legacySignature, p1Signature, p2Signature };
+}
+
+function buildReconciliationP1Card(p1Findings: readonly ReconciliationFindingSummary[]): string {
+  return formatOperatorAlertCard({
+    tier: "P1",
+    area: "Mint/Burn",
+    headline: p1Findings.length === 1
+      ? `${formatConfigName(p1Findings[0]!.configKey)} supply reconciliation mismatch`
+      : `${p1Findings.length} mint/burn supply reconciliation mismatches`,
+    details: p1Findings.slice(0, 10).map((finding) => finding.detail),
+    publicImpact: "Exact on-chain supply conservation failed; inspect before 8d raw pruning.",
+    owner: "Engineering / coding agent (verify midnight blocks, logs, and event classes).",
+    adminUrl: OPERATOR_ADMIN_URLS.pipeline,
+  });
+}
+
+function buildReconciliationP2Content(p2Findings: readonly ReconciliationFindingSummary[]) {
+  return {
+    headline: p2Findings.length === 1
+      ? `${formatConfigName(p2Findings[0]!.configKey)} burn/mint classification review suppression`
+      : `${p2Findings.length} tokens with material review-required burns/mints`,
+    details: p2Findings.slice(0, 10).map((finding) => finding.detail),
+    publicImpact: "None on published supply (exact conservation holds); counted burns/mints under-reported.",
+    owner: "Engineering / coding agent (inspect proof classifier before 8d raw pruning).",
+  };
+}
+
 /** Reads durable receipts only; missing/unsupported evidence is diagnostic, never an alert. */
 export async function runMintBurnReconciliationWatchdog(db: D1Database, options: {
   nowSec: number;
@@ -175,143 +234,75 @@ export async function runMintBurnReconciliationWatchdog(db: D1Database, options:
   const context = await readMintBurnWindowContext(db, nowSec,
     MINT_BURN_CONFIGS.filter((config) => WORKER_ACTIVE_IDS.has(config.stablecoinId)));
   const legs = await readMintBurnSupplyReconciliation(db, context.diagnosticConfigs, nowSec);
-  // Keep one latest finding per leg/kind; older unresolved days remain in /admin/pipeline/.
-  // Preserve pre-enrichment shape so legacy single-SHA rollout migration matches HEAD byte-for-byte.
-  const rawFindings = [...legs.values()].flatMap((leg) => {
-    const latest = new Map<string, (typeof leg.activeFindings)[number]>();
-    for (const finding of leg.activeFindings) {
-      if ((latest.get(finding.status)?.day ?? -1) < finding.day) latest.set(finding.status, finding);
-    }
-    return [...latest.values()].map((finding) => ({ configKey: leg.configKey, ...finding }));
-  }).sort((a, b) => a.configKey.localeCompare(b.configKey) || a.status.localeCompare(b.status));
-  const findings = rawFindings.map((finding) => {
-    const leg = legs.get(finding.configKey)!;
-    const summary = summarizeReconciliationFinding(leg, finding);
-    return { ...finding, detail: summary.detail, signaturePart: summary.signaturePart };
+  const {
+    findings,
+    firedRuleIds,
+    p1Findings,
+    p2Findings,
+    legacySignature,
+    p1Signature,
+    p2Signature,
+  } = selectReconciliationFindings(legs);
+
+  const stateHandle = await readWriteWatchdogState(db, {
+    key: ALERT_STATE_KEY,
+    parse: parseDeliveredSignatures,
+    signal,
   });
-  const firedRuleIds = [...new Set(findings.map((finding) => `mint-burn-${finding.status}`))];
-
-  const p1Findings = findings.filter((finding) => finding.status === "unexplained-residual");
-  const p2Findings = findings.filter((finding) => finding.status === "review-suppression");
-  const legacySignature = sha256Hex(JSON.stringify(rawFindings));
-  const p1Signature = sha256Hex(JSON.stringify(p1Findings.map((finding) => finding.signaturePart)));
-  const p2Signature = sha256Hex(JSON.stringify(p2Findings.map((finding) => finding.signaturePart)));
-
-  const previous = parseDeliveredSignatures((await getCache(db, ALERT_STATE_KEY, signal))?.value);
+  const previous = stateHandle.state;
   const legacyMatched = previous.legacy !== null && previous.legacy === legacySignature;
-  const p1Changed = !legacyMatched && previous.p1 !== p1Signature;
-  const p2Changed = !legacyMatched && previous.p2 !== p2Signature;
-  const nextDelivered = { p1: legacyMatched ? p1Signature : previous.p1, p2: legacyMatched ? p2Signature : previous.p2 };
+  const p2Content = buildReconciliationP2Content(p2Findings);
 
-  let p1Delivered = false;
-  let p2Delivered = false;
-  let p2DeferredQuietHours = false;
-  let p1Pending = false;
-  let p2Pending = false;
-  let deliveryReason: string | null = null;
-  let p2Dirty = legacyMatched;
-
-  if (p1Changed) {
-    if (p1Findings.length === 0) {
-      nextDelivered.p1 = p1Signature;
-      await setCache(db, ALERT_STATE_KEY, JSON.stringify(nextDelivered), signal);
-    } else if (!operatorTelegramCreds) {
-      p1Pending = true;
-      deliveryReason = "operator-alert-credentials-missing";
-    } else {
-      const text = formatOperatorAlertCard({
-        tier: "P1",
+  const delivery = await deliverTieredFindings({
+    db,
+    stateKey: ALERT_STATE_KEY,
+    nowSec,
+    creds: operatorTelegramCreds ?? null,
+    signal,
+    previous: {
+      p1: legacyMatched ? p1Signature : previous.p1,
+      p2: legacyMatched ? p2Signature : previous.p2,
+    },
+    forcePersistState: legacyMatched,
+    p1: {
+      signature: p1Signature,
+      hasFindings: p1Findings.length > 0,
+      changed: !legacyMatched && previous.p1 !== p1Signature,
+      renderCard: () => buildReconciliationP1Card(p1Findings),
+    },
+    p2: {
+      signature: p2Signature,
+      hasFindings: p2Findings.length > 0,
+      changed: !legacyMatched && previous.p2 !== p2Signature,
+      renderCard: () => formatOperatorAlertCard({
+        tier: "P2",
         area: "Mint/Burn",
-        headline: p1Findings.length === 1
-          ? `${formatConfigName(p1Findings[0]!.configKey)} supply reconciliation mismatch`
-          : `${p1Findings.length} mint/burn supply reconciliation mismatches`,
-        details: p1Findings.slice(0, 10).map((finding) => finding.detail),
-        publicImpact: "Exact on-chain supply conservation failed; inspect before 8d raw pruning.",
-        owner: "Engineering / coding agent (verify midnight blocks, logs, and event classes).",
+        headline: p2Content.headline,
+        details: p2Content.details,
+        publicImpact: p2Content.publicImpact,
+        owner: p2Content.owner,
         adminUrl: OPERATOR_ADMIN_URLS.pipeline,
-      });
-      const result = await deliverOperatorAlert(operatorTelegramCreds, text, signal);
-      if (result.ok) {
-        p1Delivered = true;
-        nextDelivered.p1 = p1Signature;
-        // Persist P1 acknowledgement before P2 work so a thrown P2 queue/delivery error never re-pages P1.
-        await setCache(db, ALERT_STATE_KEY, JSON.stringify(nextDelivered), signal);
-      } else {
-        p1Pending = true;
-        deliveryReason = "operator-alert-delivery-failed";
-      }
-    }
-  }
+      }),
+      queueItem: {
+        key: `mint-burn-reconciliation:${p2Signature.slice(0, 16)}`,
+        source: "supply-reconciliation",
+        area: "Mint/Burn",
+        headline: p2Content.headline,
+        details: p2Content.details,
+        publicImpact: p2Content.publicImpact,
+        owner: p2Content.owner,
+        adminUrl: OPERATOR_ADMIN_URLS.pipeline,
+        queuedAtSec: nowSec,
+      },
+    },
+  });
 
-  if (p2Changed) {
-    if (p2Findings.length === 0) {
-      nextDelivered.p2 = p2Signature;
-      p2Dirty = true;
-    } else if (!operatorTelegramCreds) {
-      p2Pending = true;
-      deliveryReason ??= "operator-alert-credentials-missing";
-    } else {
-      const headline = p2Findings.length === 1
-        ? `${formatConfigName(p2Findings[0]!.configKey)} burn/mint classification review suppression`
-        : `${p2Findings.length} tokens with material review-required burns/mints`;
-      const details = p2Findings.slice(0, 10).map((finding) => finding.detail);
-      const publicImpact = "None on published supply (exact conservation holds); counted burns/mints under-reported.";
-      const owner = "Engineering / coding agent (inspect proof classifier before 8d raw pruning).";
-      if (isOperatorQuietHours(nowSec)) {
-        const enqueue = await enqueueOperatorQueueItem(db, OPERATOR_P2_QUEUE_KEY, {
-          key: `mint-burn-reconciliation:${p2Signature.slice(0, 16)}`,
-          source: "supply-reconciliation",
-          area: "Mint/Burn",
-          headline,
-          details,
-          publicImpact,
-          owner,
-          adminUrl: OPERATOR_ADMIN_URLS.pipeline,
-          queuedAtSec: nowSec,
-        }, signal);
-        if (enqueue.enqueued) {
-          p2DeferredQuietHours = true;
-          nextDelivered.p2 = p2Signature;
-          p2Dirty = true;
-        } else {
-          p2Pending = true;
-          deliveryReason ??= enqueue.queueInvalid ? "operator-alert-queue-invalid" : "operator-alert-queue-full";
-        }
-      } else {
-        const text = formatOperatorAlertCard({
-          tier: "P2",
-          area: "Mint/Burn",
-          headline,
-          details,
-          publicImpact,
-          owner,
-          adminUrl: OPERATOR_ADMIN_URLS.pipeline,
-        });
-        const result = await deliverOperatorAlert(operatorTelegramCreds, text, signal);
-        if (result.ok) {
-          p2Delivered = true;
-          nextDelivered.p2 = p2Signature;
-          p2Dirty = true;
-        } else {
-          p2Pending = true;
-          deliveryReason ??= "operator-alert-delivery-failed";
-        }
-      }
-    }
-  }
-
-  if (p2Dirty) {
-    await setCache(db, ALERT_STATE_KEY, JSON.stringify(nextDelivered), signal);
-  }
-
-  const delivered = p1Delivered || p2Delivered;
-  const pendingBlocked = p1Pending || p2Pending;
   await recordOperatorAlertReceipt(db, "supplyReconciliation", {
     nowSec,
     operatorConfigured: operatorTelegramCreds != null,
-    pending: pendingBlocked,
-    delivered,
-    reason: deliveryReason,
+    pending: delivery.pending,
+    delivered: delivery.delivered,
+    reason: delivery.reason,
   }, signal);
 
   const statusCounts = Object.fromEntries(["ok", "unexplained-residual", "review-suppression", "unavailable", "unsupported-law"]
@@ -324,13 +315,13 @@ export async function runMintBurnReconciliationWatchdog(db: D1Database, options:
       findingCount: findings.length, findings: findings.slice(0, 10).map(({ signaturePart: _part, ...rest }) => rest) } } : {}),
     alerts: {
       operatorConfigured: operatorTelegramCreds != null,
-      pending: pendingBlocked,
-      deferredQuietHours: p2DeferredQuietHours,
-      delivered,
-      reason: deliveryReason,
+      pending: delivery.pending,
+      deferredQuietHours: delivery.p2DeferredQuietHours,
+      delivered: delivery.delivered,
+      reason: delivery.reason,
     },
   };
-  return deliveryReason
-    ? createCronResult({ status: "degraded", itemCount: legs.size, metadata: { ...metadata, reason: deliveryReason } })
+  return delivery.reason
+    ? createCronResult({ status: "degraded", itemCount: legs.size, metadata: { ...metadata, reason: delivery.reason } })
     : createCronResult({ itemCount: legs.size, metadata });
 }

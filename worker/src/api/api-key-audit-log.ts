@@ -1,7 +1,7 @@
 import type { ApiKeyAuditEntry } from "@pharos/contracts/api-keys";
 import { jsonResponse } from "../lib/api-response";
 import { parseOptionalPositiveIntegerParam } from "../lib/api-params";
-import { makeAdminRoute, type AdminRouteContext } from "../lib/route-wrappers";
+import type { AdminRouteContext } from "../lib/route-wrappers";
 import { loadAdminAuditPage, type AdminAuditPageDescriptor } from "./admin-audit-page";
 
 interface AuditLogRow {
@@ -40,7 +40,7 @@ const API_KEY_AUDIT_PAGE = {
   }),
 } satisfies AdminAuditPageDescriptor<AuditLogRow, ApiKeyAuditEntry>;
 
-export const handleApiKeyAuditLog = makeAdminRoute<AdminRouteContext>("api-key-audit-log", async ({ db, request }) => {
+export async function handleApiKeyAuditLog({ db, request }: AdminRouteContext): Promise<Response> {
   const url = new URL(request.url);
   const limitParam = parseOptionalPositiveIntegerParam(url.searchParams.get("limit"), "limit", {
     max: AUDIT_LOG_MAX_LIMIT,
@@ -59,4 +59,4 @@ export const handleApiKeyAuditLog = makeAdminRoute<AdminRouteContext>("api-key-a
   });
 
   return jsonResponse({ entries });
-});
+}

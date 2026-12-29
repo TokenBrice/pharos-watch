@@ -29,7 +29,7 @@ export function buildRouteContext<const Deps extends readonly EndpointDependency
   };
 
   for (const dependency of config.routeDependencies) {
-    ROUTE_DEPENDENCY_HYDRATORS[dependency](routeCtx, config.env);
+    Object.assign(routeCtx, ROUTE_DEPENDENCY_HYDRATORS[dependency](config.env));
   }
 
   return routeCtx as RouteContextFor<Deps>;

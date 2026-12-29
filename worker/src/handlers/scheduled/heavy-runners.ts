@@ -1,4 +1,4 @@
-import type { CronScheduleKey } from "@shared/lib/cron-jobs";
+import type { SlotsForRole } from "./slot-groups";
 import type { SlotRunnerLoader } from "./runner-types";
 import { waitForV9MemoryLaneRelease } from "../../lib/v9-slot-window";
 
@@ -25,4 +25,4 @@ export const HEAVY_SLOT_RUNNER_LOADERS = {
       await admitCatalog(runtime, signal);
     } } satisfies Pick<SlotRunnerLoader, "admit">,
   ),
-} satisfies Partial<Record<CronScheduleKey, SlotRunnerLoader>>;
+} satisfies Record<SlotsForRole<"heavy">, SlotRunnerLoader>;
