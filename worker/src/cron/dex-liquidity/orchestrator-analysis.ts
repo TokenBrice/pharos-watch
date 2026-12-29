@@ -234,7 +234,11 @@ async function readSettledChainTvl(
 ): Promise<{ heldReason: ChainTvlBaselineHeldReason | null; snapshot?: CleanChainTvl }> {
   let heldReason: ChainTvlBaselineHeldReason | null = null;
   let detail: unknown = published.publication_generation_id ?? null;
-  let matching: ParsedPreviousCronRow | undefined;
+  // The carried baseline belongs to the validated publishing generation. Its own
+  // candidate still needs an independent, successful read of the deferred count.
+  const matching = published.publication_generation_id
+    ? history.find((row) => row.metadata.persistence?.generationId === published.publication_generation_id)
+    : undefined;
   try {
     const run = published.publication_generation_id && published.updated_at != null ? await db.prepare(
       // json_extract alone reads JSON false as 0, so the type travels with the value.
@@ -246,13 +250,9 @@ async function readSettledChainTvl(
        ORDER BY started_at DESC LIMIT 1`,
     ).bind(published.updated_at - PUBLISHING_RUN_LOOKBACK_SEC, published.publication_generation_id)
       .first<{ id: number; status: string; deferred_type: string | null; deferred: unknown }>() : null;
-    matching = run ? history.find((row) => row.id === run.id &&
-      row.metadata.persistence?.generationId === published.publication_generation_id) : undefined;
-    if (run && run.status !== "ok") {
-      heldReason = "previous-run-degraded";
-    } else if (!run || !matching) {
+    if (!run || !matching || matching.id !== run.id) {
       heldReason = "previous-run-missing";
-    } else if (!isCleanPublication(matching)) {
+    } else if (run.status !== "ok" || !isCleanPublication(matching)) {
       heldReason = "previous-run-degraded";
     } else if (run.deferred_type !== "integer" || typeof run.deferred !== "number" ||
       !Number.isInteger(run.deferred) || run.deferred < 0) {
@@ -274,7 +274,7 @@ async function readSettledChainTvl(
   // A degraded run can transport the last verified snapshot, never its own candidate.
   // This survives even when the originating run has left the history window.
   const prior = matching?.metadata.sourceCoverage.cleanChainTvl;
-  if (prior && prior.generationId !== published.publication_generation_id) {
+  if (heldReason !== "previous-run-missing" && prior && prior.generationId !== published.publication_generation_id) {
     logWorkerEventArgs("handler", "warn", `[dex-liquidity] chain TVL baseline held: ${heldReason}:`, detail);
     return { heldReason, snapshot: prior };
   }
@@ -290,6 +290,8 @@ async function readSettledChainTvl(
     ).bind(JSON.stringify(history.filter(isCleanPublication).map((row) => row.id)))
       .all<{ settled_chain_tvl: string | null; generation_id: string | null }>();
     for (const row of carried.results) {
+      // Legacy recovery may still find an earlier clean run, never the candidate whose read failed.
+      if (heldReason === "previous-run-pool-identity-read-failed" && row.generation_id === published.publication_generation_id) continue;
       const settled = parsePreviousChainTvl(row.settled_chain_tvl);
       if (settled && row.generation_id) {
         snapshot = { generationId: row.generation_id, tvl: settled };

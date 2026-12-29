@@ -8,6 +8,7 @@ import {
   clearKnownPoolIdentityIndex,
   countPoolIdentityKeys,
   createKnownPoolIdentityIndex,
+  createPrimaryPoolObservationIndex,
   getIdentityDedupReason,
   createConcentratedFeeTierIndex,
   matchConcentratedFeeTier,
@@ -34,6 +35,16 @@ describe("reviewed shadow QuoterV2 source aliases", () => {
   });
 
   const REVIEWED_ALIAS = QUOTER_V2_REVIEWED_SHADOW_POOLS[0], [ALIAS_TOKEN] = REVIEWED_ALIAS.poolTokens.map((token) => token.address as string);
+  it("invalidates the provider UUID and the physical pool independently for a rejected alias", () => {
+    const { chain, protocol: project, poolAddress, defillamaPoolId: pool } = REVIEWED_ALIAS;
+    const row = { chain, project, pool } as LlamaPool;
+    const index = createPrimaryPoolObservationIndex();
+    const provider = index.observe(row);
+    index.invalidate(row, poolAddress);
+    expect(index.conflicts(provider)).toBe(true);
+    expect(index.conflicts(index.observe({ ...row, pool: poolAddress }))).toBe(true);
+  });
+
   it.each([
     { pool: "unreviewed-provider-uuid" }, { chain: "ethereum" }, { project: "pancakeswap" }, { underlyingTokens: null },
     { underlyingTokens: ["0x0000000000000000000000000000000000000001", REVIEWED_ALIAS.poolTokens[1]!.address] }, { underlyingTokens: [ALIAS_TOKEN, ALIAS_TOKEN] },

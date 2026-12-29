@@ -81,7 +81,7 @@ import {
   type CurveNegativeCachedIdentity,
 } from "./defillama-curve-identity";
 import { recordPoolRejection } from "./process-pools";
-import { isDexPoolCandidate, requirePoolIdentity, requirePoolValues } from "./process-pool-admission-identity";
+import { hasPoolMatchInputs, isDexPoolCandidate, requirePoolIdentity, requirePoolValues } from "./process-pool-admission-identity";
 import { ExpectedPoolInputError, POOL_REJECTION_POOL_ID_LIMIT, type PoolProcessingRejection } from "./process-pool-types";
 
 import { curveApiCoinBalance, curveApiTotalBalance } from "./curve-api-balances";
@@ -273,6 +273,7 @@ export interface PrimaryPoolCompactionResult {
   distinctPoolCount: number;
   retainedPoolCount: number;
   skippedUntrackedCount: number;
+  rejectedUntrackedCount: number;
   rejectedPoolCount: number;
   rejectedPoolTvlUsd: number;
   rejectedPoolIds: string[];
@@ -287,24 +288,42 @@ function compactPrimaryPoolsForTrackedStablecoins(
   const index = createPrimaryPoolObservationIndex();
   const observations: Array<{ pool: LlamaPool; key: string; providerKey: string }> = [];
   const rejectionMap = new Map<string, PoolProcessingRejection>();
+  let rejectedUntrackedCount = 0;
+  function reject(pool: unknown, error: unknown) {
+    if (!(error instanceof ExpectedPoolInputError)) throw error;
+    // A known untracked pair affects the census, but cannot represent lost stablecoin coverage.
+    if (hasPoolMatchInputs(pool) && resolveLlamaPoolStablecoinMatches(pool, lookups).matchedIds.size === 0) {
+      rejectedUntrackedCount++;
+      return;
+    }
+    recordPoolRejection(rejectionMap, pool, error, lookups);
+  }
+
   for (const pool of pools) {
     try {
       requirePoolIdentity(pool);
-      requirePoolValues(pool);
-      const canonical = canonicalDlPoolRow(pool);
-      const resolved = withReviewedQuoterV2SourcePoolIdentity(canonical);
-      observations.push({ pool: resolved, ...index.observe(canonical, resolved.pool) });
     } catch (error) {
-      if (!(error instanceof ExpectedPoolInputError)) throw error;
-      recordPoolRejection(rejectionMap, pool, error, lookups);
+      reject(pool, error);
+      continue;
     }
+    const canonical = canonicalDlPoolRow(pool);
+    const resolved = withReviewedQuoterV2SourcePoolIdentity(canonical);
+    try {
+      requirePoolValues(canonical);
+    } catch (error) {
+      // Retract any twin, even if the valid observation arrived first or used a physical alias.
+      index.invalidate(canonical, resolved.pool);
+      reject(pool, error);
+      continue;
+    }
+    observations.push({ pool: resolved, ...index.observe(canonical, resolved.pool) });
   }
 
   const distinct = new Set<string>();
   for (const observation of observations) {
     const { key, pool } = observation;
     if (index.conflicts(observation)) {
-      recordPoolRejection(rejectionMap, pool, new ExpectedPoolInputError("conflicting-pool-observations"), lookups);
+      reject(pool, new ExpectedPoolInputError("conflicting-pool-observations"));
       continue;
     }
     if (distinct.has(key)) continue;
@@ -319,6 +338,7 @@ function compactPrimaryPoolsForTrackedStablecoins(
     distinctPoolCount: distinct.size,
     retainedPoolCount: retainedPools.length,
     skippedUntrackedCount: distinct.size - retainedPools.length,
+    rejectedUntrackedCount,
     rejectedPoolCount: rejections.reduce((total, row) => total + row.count, 0),
     rejectedPoolTvlUsd: rejections.reduce((total, row) => total + row.tvlUsd, 0),
     rejectedPoolIds: [...new Set(rejections.flatMap((row) => row.poolIds))].slice(0, POOL_REJECTION_POOL_ID_LIMIT),
@@ -885,17 +905,20 @@ export async function fetchDataSources(
             if (typeof candidate.project !== "string" || candidate.exposure === "single") continue;
             fallbackDexProjects.add(candidate.project);
           }
+          const compacted = compactPrimaryPoolsForTrackedStablecoins(rawPools, lookups);
           logWorkerEvent({
             scope: "lib",
             job: "sync-dex-liquidity",
             level: "info",
             event: "defillama-yields-loaded",
             message: "Got pools from DeFiLlama yields",
-            metadata: { rawPoolCount },
+            metadata: {
+              rawPoolCount,
+              distinctPoolCount: compacted.distinctPoolCount,
+              rejectedUntrackedCount: compacted.rejectedUntrackedCount,
+            },
           });
 
-          const compacted = compactPrimaryPoolsForTrackedStablecoins(rawPools, lookups);
-          poolRejections.push(...compacted.rejections);
           // The Yield projection omits DEX-only fields such as volume. Disagreements
           // there also invalidate the observation before it can prove availability.
           if (compacted.distinctPoolCount < MIN_DL_YIELDS_DISTINCT_POOLS) {
@@ -911,6 +934,7 @@ export async function fetchDataSources(
             dlYieldsFailureReason = "no-usable-tracked-pools";
             throw new Error("No usable tracked DEX pools in Yields payload");
           }
+          poolRejections.push(...compacted.rejections);
           await yieldsAdmission.settle(true);
           dlYieldsAvailable = true;
           // Cache minimal stablecoin pool data for yield sync (avoids redundant 13MB re-fetch).
@@ -995,6 +1019,7 @@ export async function fetchDataSources(
         dlYieldsFailureReason ??= classifyPrimaryReadError(e);
         pools = [];
         rawPoolCount = 0;
+        poolRejections.length = 0;
         fallbackDexProjects.clear();
         dlYieldsAvailable = false;
         logWorkerEvent({

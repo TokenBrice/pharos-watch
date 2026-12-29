@@ -545,8 +545,10 @@ describe("analyzeDexLiquidityPostScoring", () => {
     }
   });
 
-  it.each(["yields-absent", "quality"])("preserves the clean chain generation across 13 %s publications", async (kind) => {
-    const { run, sqlite, close } = chainTvlRuns();
+  it.each([
+    ["yields-absent", false], ["quality", false], ["yields-absent", true],
+  ] as const)("preserves the clean generation after 13 %s publications (deferred read fails %s)", async (kind, failDeferred) => {
+    const { run, failReads, sqlite, close } = chainTvlRuns();
     try {
       await run(2e7);
       for (let i = 0; i < 13; i++) {
@@ -557,10 +559,24 @@ describe("analyzeDexLiquidityPostScoring", () => {
           WHERE id = (SELECT MAX(id) FROM cron_runs)`).run(kind === "quality" ? "full" : kind, String(kind === "quality"));
       }
       const latest = sqlite.prepare(`SELECT json_extract(metadata, '$.sourceCoverage.cleanChainTvl') AS snapshot
-        FROM cron_runs ORDER BY id DESC LIMIT 1`).get();
-      expect(JSON.parse(String(latest?.snapshot))).toEqual({ generationId: "g1700003600", tvl: { base: 2e7 } });
-      expect(await run(1e7)).toMatchObject({ held: "previous-run-degraded", candidates: [[2e7, 1e7, 1]] });
+        FROM cron_runs ORDER BY id DESC LIMIT 1`);
+      const clean = { generationId: "g1700003600", tvl: { base: 2e7 } };
+      expect(JSON.parse(String(latest.get()?.snapshot))).toEqual(clean);
+      if (failDeferred) {
+        // A newer run in validated history does not own the published global row.
+        sqlite.exec(`INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata)
+          SELECT job, started_at + 1, duration_ms, status, json_set(metadata,
+            '$.persistence.generationId', 'other', '$.sourceCoverage.cleanChainTvl.generationId', 'other-clean',
+            '$.sourceCoverage.cleanChainTvl.tvl.base', 40000000)
+          FROM cron_runs ORDER BY id DESC LIMIT 1`);
+      }
+      const failure = failDeferred ? failReads("AS deferred_type") : null;
+      expect(await run(1e7)).toMatchObject({
+        held: failure ? "previous-run-pool-identity-read-failed" : "previous-run-degraded", candidates: [[2e7, 1e7, 1]],
+      });
+      expect(JSON.parse(String(latest.get()?.snapshot))).toEqual(clean);
       expect(await run(1e7)).toMatchObject({ flags: ["chain-tvl-drop:base"], candidates: [[2e7, 1e7, 2]] });
+      failure?.mockRestore();
     } finally {
       close();
     }
@@ -576,6 +592,21 @@ describe("analyzeDexLiquidityPostScoring", () => {
       const settledRead = failReads("$.sourceCoverage.settledChainTvl");
       expect(await run(3e7, "191")).toMatchObject({ held: "settled-chain-tvl-read-failed", candidates: [] });
       settledRead.mockRestore();
+      failReads("AS deferred_type");
+      expect(await run(1e7)).toMatchObject({ held: "previous-run-pool-identity-read-failed", candidates: [[2e7, 1e7, 1]] });
+    } finally {
+      close();
+    }
+  });
+
+  it("refuses a self-referencing chain snapshot and its own legacy candidate on an identity read failure", async () => {
+    const { run, failReads, sqlite, close } = chainTvlRuns();
+    try {
+      await run(2e7);
+      await run(3e7);
+      sqlite.exec(`UPDATE cron_runs SET metadata = json_set(metadata,
+        '$.sourceCoverage.cleanChainTvl.generationId', json_extract(metadata, '$.persistence.generationId'),
+        '$.sourceCoverage.cleanChainTvl.tvl.base', 30000000) WHERE id = (SELECT MAX(id) FROM cron_runs)`);
       failReads("AS deferred_type");
       expect(await run(1e7)).toMatchObject({ held: "previous-run-pool-identity-read-failed", candidates: [[2e7, 1e7, 1]] });
     } finally {

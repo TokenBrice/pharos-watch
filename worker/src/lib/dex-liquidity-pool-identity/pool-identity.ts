@@ -57,14 +57,25 @@ export function samePrimaryPoolObservation(left: LlamaPool, right: LlamaPool): b
   return JSON.stringify(observation(left)) === JSON.stringify(observation(right));
 }
 
+function primaryObservationKeys(pool: LlamaPool, physicalPoolId?: string) {
+  return {
+    key: buildPrimaryPoolKey(pool.chain, pool.pool, pool.project, physicalPoolId),
+    providerKey: `${canonicalExitRouteChain(pool.chain)}:defillama:${pool.pool.trim()}`,
+  };
+}
+
 /** Register the entire batch before consulting either identity. A later conflict retracts earlier rows. */
 export function createPrimaryPoolObservationIndex() {
   const firstByKey = new Map<string, LlamaPool>();
   const conflictingKeys = new Set<string>();
   return {
+    invalidate(pool: LlamaPool, physicalPoolId?: string) {
+      const { key, providerKey } = primaryObservationKeys(pool, physicalPoolId);
+      conflictingKeys.add(key);
+      conflictingKeys.add(providerKey);
+    },
     observe(pool: LlamaPool, physicalPoolId?: string) {
-      const key = buildPrimaryPoolKey(pool.chain, pool.pool, pool.project, physicalPoolId);
-      const providerKey = `${canonicalExitRouteChain(pool.chain)}:defillama:${pool.pool.trim()}`;
+      const { key, providerKey } = primaryObservationKeys(pool, physicalPoolId);
       for (const observationKey of key === providerKey ? [key] : [key, providerKey]) {
         const previous = firstByKey.get(observationKey);
         if (!previous) firstByKey.set(observationKey, pool);

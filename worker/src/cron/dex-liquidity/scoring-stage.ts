@@ -7,6 +7,7 @@ import {
 } from "@shared/types/measured-execution";
 import { isRecord } from "@shared/lib/type-guards";
 import { DexLiquiditySourceModeSchema } from "../../lib/schemas";
+import { MIN_DL_YIELDS_DISTINCT_POOLS } from "../../lib/dl-yields-policy";
 import { executeAtomicBatch } from "../../lib/db";
 import { D1_HEAVY_STATEMENT_IDLE_RATIO, runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../../lib/abort";
@@ -660,14 +661,18 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
           record.source.criticalSourceFailures.some((id) => typeof id !== "string" || !id.trim()) ||
           !Array.isArray(record.source.failedSources) ||
           record.source.failedSources.some((id) => typeof id !== "string" || !id.trim()) ||
+          !Array.isArray(record.source.fallbackSignals) ||
+          record.source.fallbackSignals.some((signal) => typeof signal !== "string" || !signal.trim()) ||
           typeof record.source.dlYieldsAvailable !== "boolean" || typeof record.source.dlProtocolsAvailable !== "boolean" ||
           !Number.isSafeInteger(record.source.primaryRawPoolCount) || record.source.primaryRawPoolCount < 0 ||
           (record.source.dlYieldsAvailable && (
-            record.source.primaryRawPoolCount === 0 ||
+            record.source.primaryRawPoolCount < MIN_DL_YIELDS_DISTINCT_POOLS ||
             record.source.failedSources.includes("defillama-yields") ||
             record.source.criticalSourceFailures.includes("defillama-yields") ||
+            record.source.fallbackSignals.includes("dl-yields-unavailable") ||
             ("dlYieldsDisabled" in record.source && record.source.dlYieldsDisabled !== false) ||
-            record.source.sourceModeReason === "disabled"
+            // The producer sets this field only from dlYieldsFailureReason.
+            record.source.sourceModeReason !== undefined
           )) ||
           (record.source.dlProtocolsAvailable !== true && !record.source.criticalSourceFailures.includes("defillama-protocols"))) {
         throw new Error("DEX liquidity scoring stage contains invalid source evidence");

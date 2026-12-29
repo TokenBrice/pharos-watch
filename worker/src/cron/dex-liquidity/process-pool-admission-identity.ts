@@ -1,5 +1,6 @@
 import { CURVE_LITE_DEPLOYMENTS } from "@shared/lib/dex-deployment-coverage";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { isRecord } from "@shared/lib/type-guards";
 import {
   canonicalExitRouteAssetKey,
   canonicalExitRouteChain,
@@ -17,21 +18,21 @@ import {
   type ResolvedPoolIdentity,
 } from "./process-pool-types";
 
+/** A missing provider ID or project can still leave enough evidence to rule out tracked coins. */
+export function hasPoolMatchInputs(pool: unknown): pool is Pick<LlamaPool, "chain" | "symbol" | "underlyingTokens"> {
+  return isRecord(pool) &&
+    typeof pool.chain === "string" && pool.chain.trim().length > 0 &&
+    typeof pool.symbol === "string" && pool.symbol.trim().length > 0 &&
+    (pool.underlyingTokens == null || (Array.isArray(pool.underlyingTokens) &&
+      pool.underlyingTokens.every((token) => typeof token === "string")));
+}
+
 export function requirePoolIdentity(pool: unknown): asserts pool is LlamaPool {
   if (
-    pool == null ||
-    typeof pool !== "object" ||
-    typeof (pool as Partial<LlamaPool>).pool !== "string" ||
-    (pool as Partial<LlamaPool>).pool!.trim().length === 0 ||
-    typeof (pool as Partial<LlamaPool>).chain !== "string" ||
-    (pool as Partial<LlamaPool>).chain!.trim().length === 0 ||
-    typeof (pool as Partial<LlamaPool>).project !== "string" ||
-    (pool as Partial<LlamaPool>).project!.trim().length === 0 ||
-    typeof (pool as Partial<LlamaPool>).symbol !== "string" ||
-    (pool as Partial<LlamaPool>).symbol!.trim().length === 0 ||
-    ((pool as Partial<LlamaPool>).underlyingTokens != null &&
-      (!Array.isArray((pool as Partial<LlamaPool>).underlyingTokens) ||
-        (pool as Partial<LlamaPool>).underlyingTokens!.some((token) => typeof token !== "string")))
+    !isRecord(pool) ||
+    typeof pool.pool !== "string" || !pool.pool.trim() ||
+    typeof pool.project !== "string" || !pool.project.trim() ||
+    !hasPoolMatchInputs(pool)
   ) {
     throw new ExpectedPoolInputError("invalid-pool-identity");
   }

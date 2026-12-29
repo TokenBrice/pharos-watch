@@ -9,6 +9,7 @@ import {MissingDexLiquidityScoringStageError as MissingStageError, DEX_LIQUIDITY
 } from "../scoring-stage";
 import type { SourcePoolGraph, PoolEntry } from "../types";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
+import { MIN_DL_YIELDS_DISTINCT_POOLS } from "../../../lib/dl-yields-policy";
 import archivedSolidly from "./fixtures/solidly-v2-2026-10-05-archive.json";
 import * as measuredExecutionJoin from "../../measured-execution/join";
 import { computeStablecoinScores } from "../scoring";
@@ -192,6 +193,11 @@ describe("DEX liquidity scoring stage", () => {it("passes the scoring assessment
       { primaryRawPoolCount: 0 }, { primaryRawPoolCount: -1 }, { primaryRawPoolCount: "1000" },
       { failedSources: ["defillama-yields"] }, { criticalSourceFailures: ["defillama-yields"] },
       { dlYieldsDisabled: true }, { sourceModeReason: "disabled" },
+      { primaryRawPoolCount: MIN_DL_YIELDS_DISTINCT_POOLS - 1 },
+      { sourceModeReason: "http-410" }, { sourceModeReason: "short-payload" },
+      { sourceModeReason: "no-usable-tracked-pools" }, { sourceModeReason: "error:TypeError" },
+      { fallbackSignals: ["fixture-fallback", "dl-yields-unavailable"] },
+      { fallbackSignals: "dl-yields-unavailable" }, { fallbackSignals: [null] },
       { primaryRawPoolCount: 0, failedSources: ["defillama-yields"], dlYieldsAvailable: true },
     ]) {
       const header = JSON.parse(line!);
@@ -211,7 +217,12 @@ describe("DEX liquidity scoring stage", () => {it("passes the scoring assessment
   });
 
   it.each(["full", "yields-absent", "direct-only"] as const)("round trips v20 %s and derives legacy v19 mode", (sourceMode) => {
-    const source = { ...sourceState(), sourceMode, dlYieldsAvailable: sourceMode === "full" };
+    const full = sourceMode === "full";
+    const source = { ...sourceState(), sourceMode, dlYieldsAvailable: full,
+      primaryRawPoolCount: full ? MIN_DL_YIELDS_DISTINCT_POOLS : 0,
+      sourceModeReason: full ? undefined : sourceMode === "direct-only" ? "disabled" : "http-410",
+      fallbackSignals: full ? ["fixture-fallback"] : ["dl-yields-unavailable"],
+    };
     const chunks = encode(source, poolState(0));
     expect(decode(chunks).sourceState.sourceMode).toBe(sourceMode);
     const [line, ...rest] = chunks[0]!.payload.split("\n");

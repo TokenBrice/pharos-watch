@@ -209,7 +209,7 @@ describe("dex liquidity scoring stage cycle", () => {
   it("scopes Yearn vaults", async () => {
     const orig = priceRef.refreshPoolPrices; vi.spyOn(priceRef, "refreshPoolPrices").mockImplementationOnce(async (...a) => { const s = await orig(...a); s.demand.networks = Array(100).fill({ network: "ethereum", pools: 1, requests: 1 }); return s; }); const real = await vi.importActual<typeof import("../dex-liquidity/process-pools")>("../dex-liquidity/process-pools");
     const pools = Array.from({ length: 67 }, (_, i) => llamaPool({ pool: `7d89af7a-24c9-4292-aa38-0000000000${i + 10}`, project: "yearn-finance", chain: "Ethereum", symbol: "", poolMeta: null, underlyingTokens: ["0x0000000000000000000000000000000000000000"], exposure: "single", tvlUsd: i ? 2e6 : 11_399_064 })); vm(procMetrics).mockImplementationOnce(real.processPoolMetrics);
-    Object.assign(fx.current.primary, { pools, rawPoolCount: 67, dexProjects: new Set(["uniswap-v3"]), nonDexProjects: new Set(["yearn-finance"]) });
+    Object.assign(fx.current.primary, { pools, dexProjects: new Set(["uniswap-v3"]), nonDexProjects: new Set(["yearn-finance"]) });
     for (const [job, res] of [[STG_JOB, await stageSrc()], ["sync-dex-liquidity", await consumeStageFn(db)]] as const) {
       expect(Buffer.byteLength(res.metadata!)).toBeLessThanOrEqual(metaBudget(job)); expect(res.status).toBe("ok"); const m = readMeta(res); expect(m.reason).toBeUndefined();
       expect(m.poolRejections[0]).toMatchObject({ scope: "non-dex-project", protocol: "yearn-finance" }); expect(m.poolRejectionMateriality).toMatchObject({ rejectedPoolCount: 67, rejectedPoolTvlUsd: 143_399_064, outOfScopeRejectedPoolCount: 67, candidateRejectedPoolCount: 0, candidateRejectedPoolTvlUsd: 0, detailsOmitted: 63, material: false });
@@ -323,7 +323,7 @@ describe("dex liquidity scoring stage cycle", () => {
 
   it("releases graphs before loading staged pools", async () => {
     marks(nowS(), mkCoin(USDT, "USDT"), mkCoin(USDC, "USDC")); const ents = [...buildSymbolLookups().chainAddressToId], te = ents.find(([k, id]) => k.startsWith("ethereum:") && id === USDT), qe = ents.find(([k, id]) => k.startsWith("ethereum:") && id === USDC); expect(te).toBeDefined(); expect(qe).toBeDefined(); const chain = "ethereum", addr = te![0].slice(9), qAddr = qe![0].slice(9);
-    const srcData = fx.primary({ pools: [llamaPool({ pool: "primary-pool", chain, project: "memory-dex", symbol: "TRACKED-QUOTE", tvlUsd: 1e6, volumeUsd1d: 5e4, volumeUsd7d: 3e5, stablecoin: false, underlyingTokens: [addr, qAddr] })], rawPoolCount: 1, dexProjects: new Set(["memory-dex"]) });
+    const srcData = fx.primary({ pools: [llamaPool({ pool: "primary-pool", chain, project: "memory-dex", symbol: "TRACKED-QUOTE", tvlUsd: 1e6, volumeUsd1d: 5e4, volumeUsd7d: 3e5, stablecoin: false, underlyingTokens: [addr, qAddr] })], dexProjects: new Set(["memory-dex"]) });
     const dPool = apiPool({ chain, poolType: "fluid-dex", tokens: [{ address: addr, symbol: "TRACKED", decimals: 18 }, { address: qAddr, symbol: "QUOTE", decimals: 18 }], tvlUsd: 1e6, volume24hUsd: 5e4, feeRate: 0.0005, balances: [1e6, 1e6] }); const dRes = apiRes([dPool], { pagination: { state: "partial", headRefreshed: true, pagesFetched: 5, cursor: "next-page", cycleCompleted: false } });
     const cRes = apiRes([{ ...dPool, source: "pancakeswap", poolAddress: "0x3333333333333333333333333333333333333333", poolType: "pancakeswap-v3" }]); const curvePoolMap = new Map([["curve-key", {} as never]]), uniV3PoolFees = new Map([["fee-key", 500]]), uniV3ExecutionCandidates = new Map([["candidate-key", []]]);
     vm(fetchFluid).mockResolvedValueOnce(dRes); vm(fetchCake).mockResolvedValueOnce(cRes); vm(fetchRay).mockResolvedValueOnce(apiRes([], { warnings: ["release-warning"] }));
@@ -361,7 +361,7 @@ describe("dex liquidity scoring stage cycle", () => {
   it.each([false, true])("checks the retained Fluid pool before capturing a live quote (paused %s)", async (paused) => {
     const now = nowS(); vi.spyOn(Date, "now").mockReturnValue(now * 1000); const address = "0x97f32e5091d0e6aee24beb398e6592ae111dee9c"; const tokens = [ETH_USDC, "0xd0580192e98ea6ceb9c7b6191ed2e27560911697"]; const pool = llamaPool({ pool: address, chain: "Ethereum", project: "fluid-dex", symbol: "USDC-TRUSD", tvlUsd: 2_593_517, underlyingTokens: tokens }); const index: FluidSwapStatusIndex = new Map();
     indexFluidSwapStatuses(index, "ethereum", [{ address, token0Address: tokens[0], token1Address: tokens[1], state: { isSwapAndArbitragePaused: paused } }], now); vm(fetchFluid).mockResolvedValueOnce(apiRes([], { fluidSwapStatuses: index }));
-    vm(fetchSrcs).mockResolvedValueOnce(fx.primary({ pools: [pool], rawPoolCount: 1, dexProjects: new Set([pool.project]) })); const real = await vi.importActual<typeof import("../dex-liquidity/process-pools")>("../dex-liquidity/process-pools");
+    vm(fetchSrcs).mockResolvedValueOnce(fx.primary({ pools: [pool], dexProjects: new Set([pool.project]) })); const real = await vi.importActual<typeof import("../dex-liquidity/process-pools")>("../dex-liquidity/process-pools");
     vm(procMetrics).mockImplementationOnce((inputs) => {
       const result = real.processPoolMetrics(inputs); Object.assign(result.metrics.get(USDC)!.pools[0]!, { price: 1, priceObservedAt: now }); return result;
     });
