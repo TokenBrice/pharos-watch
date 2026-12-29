@@ -29,7 +29,7 @@ Files under `shared/data/safety-score-v9/`; the directory listing wins over this
 | --- | --- |
 | `mechanism-review-overlays-v1.json` | `docs/process/mechanism-overlay-evidence-standard.md` |
 | `reserve-bound-facts-v1.json` | [Bounded reserve facts](../../../../docs/process/mechanism-overlay-evidence-standard.md#bounded-reserve-maturity-and-liquidity-facts); renew with the reserve composition it bounds |
-| `incident-reviews-v1.json`, `lane-screening-emitter-inventory-v1.json` | [Incident reviews and lane closure](../../../../docs/process/mechanism-overlay-evidence-standard.md#incident-reviews-and-lane-closure-v1038); regenerate the incident runtime, then `npm run check:incident-review-keys` |
+| `incident-reviews/<asset>.json` (`global.json` for providers; edit via `scripts/maintenance/v9-evidence-upsert.ts`), `lane-screening-emitter-inventory-v1.json` | [Incident reviews and lane closure](../../../../docs/process/mechanism-overlay-evidence-standard.md#incident-reviews-and-lane-closure-v1038); regenerate the incident runtime, then `npm run check:incident-review-keys` |
 | `evidence-gap-classifications-v1.json` | One active row per scope key: replace a same-scope review, never append a second |
 | `exit-execution-model-reviews-v1.json` | `docs/redemption-backstops.md` |
 | `supply-attribution-reviews-v1.json`, `wrapper-allocation-reviews-v1.json`, `lender-collateral-classes-v1.json` | `docs/report-cards.md` and `docs/process/lender-collateral-books.md` |

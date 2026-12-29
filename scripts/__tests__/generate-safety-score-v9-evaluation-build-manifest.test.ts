@@ -226,6 +226,64 @@ describe("Safety Score v9 evaluation-build manifest", () => {
     expect(build("moved", row.replace("feeBps: 0", "feeBps: 1")).digest).not.toBe(before.digest);
     expect(build("moved", row.replace('"a", "b"', '"b", "a"')).digest).not.toBe(before.digest);
     expect(build("moved", row.replace("feeBps: 0", "")).digest).not.toBe(before.digest);
+    expect(() => build("moved", '{ costModel: { feeBps: 10 }, v9RouteCostTerms: { feeBpsMax: undefined }, outputAssets: ["a", "b"] }'))
+      .toThrow(/explicit undefined value.*v9RouteCostTerms\.feeBpsMax/);
+    expect(build("moved", '{ costModel: { feeBps: 10 }, v9RouteCostTerms: { feeBpsMax: 15 }, outputAssets: ["a", "b"] }').digest)
+      .not.toBe(build("moved", '{ costModel: { feeBps: 10 }, v9RouteCostTerms: {}, outputAssets: ["a", "b"] }').digest);
+  });
+
+  it("keeps Brotli runtime bytes and manifest digest invariant to key-order-only shard edits", async () => {
+    const { buildRegistries } = await import("../build-data/build-safety-score-v9-sharded-registries");
+    const root = fixtureRoot();
+    const v9Root = resolve(root, "shared/data/safety-score-v9");
+    for (const family of ["mechanism-review-overlays", "evidence-gap-classifications"] as const) {
+      const srcDir = resolve(REPO_ROOT, "shared/data/safety-score-v9", family);
+      const dstDir = resolve(v9Root, family);
+      mkdirSync(dstDir, { recursive: true });
+      for (const file of ["global.json", "usdt-tether.json"]) {
+        copyFileSync(resolve(srcDir, file), resolve(dstDir, file));
+      }
+      if (family === "evidence-gap-classifications") {
+        // Keep only observations referenced by global + usdt-tether so minimal fixture passes ref check.
+        const globalPath = resolve(dstDir, "global.json");
+        const usdt = JSON.parse(readFileSync(resolve(dstDir, "usdt-tether.json"), "utf8")) as {
+          entries: { sourcesRefs?: string[]; searchedSurfacesRefs?: string[] }[];
+        };
+        const globalShard = JSON.parse(readFileSync(globalPath, "utf8")) as {
+          entries: unknown[]; sourceObservations: { id: string }[]; searchedSurfaceObservations: { id: string }[];
+        };
+        const usedSources = new Set(usdt.entries.flatMap((e) => e.sourcesRefs ?? []));
+        const usedSurfaces = new Set(usdt.entries.flatMap((e) => e.searchedSurfacesRefs ?? []));
+        globalShard.sourceObservations = globalShard.sourceObservations.filter((o) => usedSources.has(o.id));
+        globalShard.searchedSurfaceObservations = globalShard.searchedSurfaceObservations.filter((o) => usedSurfaces.has(o.id));
+        writeFileSync(globalPath, JSON.stringify(globalShard, null, 2) + "\n");
+      }
+    }
+    const writeAndBuild = () => {
+      const artifacts = buildRegistries(v9Root);
+      for (const item of artifacts) writeFileSync(item.path, item.contents);
+      return {
+        artifacts,
+        digest: buildV9EvaluationBuildManifest(root).digest,
+      };
+    };
+    const before = writeAndBuild();
+    const flipKeys = (obj: Record<string, unknown>) => Object.fromEntries(Object.entries(obj).reverse());
+    const mechFile = resolve(v9Root, "mechanism-review-overlays/usdt-tether.json");
+    const mech = JSON.parse(readFileSync(mechFile, "utf8")) as { overlays: Record<string, unknown>[] };
+    mech.overlays = mech.overlays.map(flipKeys);
+    writeFileSync(mechFile, JSON.stringify(mech, null, 2) + "\n");
+    const gapFile = resolve(v9Root, "evidence-gap-classifications/usdt-tether.json");
+    const gap = JSON.parse(readFileSync(gapFile, "utf8")) as { entries: Record<string, unknown>[]; sourceObservations: unknown[]; searchedSurfaceObservations: unknown[] };
+    gap.entries = gap.entries.map(flipKeys);
+    writeFileSync(gapFile, JSON.stringify(gap, null, 2) + "\n");
+    const after = writeAndBuild();
+    for (const suffix of ["mechanism-review-overlays-runtime.generated.json", "evidence-gap-classifications-runtime.generated.json"]) {
+      const b = before.artifacts.find((a) => a.path.endsWith(suffix))?.contents;
+      const a = after.artifacts.find((x) => x.path.endsWith(suffix))?.contents;
+      expect(a).toBe(b);
+    }
+    expect(after.digest).toBe(before.digest);
   });
 
   it("binds custody scope and eligibility while ignoring other alias surfaces", () => {

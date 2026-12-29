@@ -1,5 +1,17 @@
+import { Buffer } from "node:buffer";
 import { createHash } from "node:crypto";
+import { brotliDecompressSync } from "node:zlib";
 import { throwIfAborted } from "./abort";
+
+// Workers' ambient Buffer declaration is untyped; retain the native byte decoder.
+const nativeBuffer = Buffer as {
+  from(value: string, encoding: "base64"): Uint8Array;
+};
+
+/** Decode a base64-encoded Brotli JSON payload into an untrusted value for schema admission. */
+export function decodeBrotliBase64Json(base64: string): unknown {
+  return JSON.parse(brotliDecompressSync(nativeBuffer.from(base64, "base64")).toString("utf8")) as unknown;
+}
 
 const UTF8_CHUNK_CODE_UNITS = 64 * 1_024;
 

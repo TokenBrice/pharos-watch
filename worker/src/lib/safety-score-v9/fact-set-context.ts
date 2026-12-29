@@ -33,16 +33,11 @@ import type {
   AssetExtension,
   SafetyScoreV9FactSetExtensionV2,
 } from "./fact-set-schema";
-import { Buffer } from "node:buffer";
-import { brotliDecompressSync } from "node:zlib";
 import { z } from "zod";
-
-// Workers' ambient Buffer declaration is untyped; retain the native byte decoder.
-const nativeBuffer = Buffer as {
-  from(value: string, encoding: "base64"): Uint8Array;
-};
+import { decodeBrotliBase64Json } from "../canonical-json-gzip";
 import classificationsAsset from "@shared/data/safety-score-v9/evidence-gap-classifications-runtime.generated.json";
 import {
+  V9AuthoredEvidenceGapClassificationsEnvelopeSchema,
   V9EvidenceGapClassificationSchema, V9TypedReviewGapClassificationSchema, v9EvidenceCauseScopeKey,
   type V9EvidenceCauseScope, type V9EvidenceGapClassification, type V9RuntimeProducerVerdict,
   type V9CauseResolutionDiagnostic,
@@ -54,18 +49,16 @@ import { allocationReviewClockSec as reviewAdmissionClockSec } from "@shared/typ
 /** Re-exported from shared/types/safety-score-v9-facts.ts (single authority). */
 export { PHYSICAL_DELIVERY_CAPACITY_POLICY_RULE_ID };
 
-const ClassificationsEnvelopeSchema = z.object({
-  entries: z.array(z.looseObject({ assetId: z.string() })),
-  sourceObservations: z.array(z.object({ id: z.string(), value: z.unknown() })),
-  searchedSurfaceObservations: z.array(z.object({ id: z.string(), value: z.unknown() })),
-});
+const PackedClassificationsEnvelopeSchema = z.object({
+  brotli: z.string().min(1),
+}).strict();
 
 // Immutable imported evaluation input; validation failures stay asset-local.
 function loadClassifications() {
-  const rawEnvelope: unknown = "brotli" in classificationsAsset && typeof classificationsAsset.brotli === "string"
-    ? JSON.parse(brotliDecompressSync(nativeBuffer.from(classificationsAsset.brotli, "base64")).toString("utf8"))
-    : classificationsAsset;
-  const envelope = ClassificationsEnvelopeSchema.parse(rawEnvelope);
+  const packed = PackedClassificationsEnvelopeSchema.parse(classificationsAsset);
+  const envelope = V9AuthoredEvidenceGapClassificationsEnvelopeSchema.parse(
+    decodeBrotliBase64Json(packed.brotli),
+  );
   return createReviewedAssetRegistry({
     rows: envelope.entries,
     schema: V9EvidenceGapClassificationSchema,

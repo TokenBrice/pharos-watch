@@ -98,7 +98,9 @@ describe("V9 contagion input decision", () => {
     expect(V9_CONTAGION_BUNDLED_PREFIXES.filter((p) => !inputs.some((i) => i.startsWith(p)))).toEqual([]);
     expect(V9_CONTAGION_HARNESS_PREFIXES.filter((p) => !/[/-]$/u.test(p) && !existsSync(resolve(root, p)))).toEqual([]);
     for (const f of ["worker/src/lib/__tests__/safety-score-v9-resource-budget.test.ts", "worker/scripts/lib/v9-resource-policy.ts",
-      "worker/scripts/measure-v9-resource.ts", "shared/lib/peg-score.ts", "shared/lib/report-card-evidence-journal.ts",
+      "worker/scripts/measure-v9-resource.ts", "scripts/build-data/build-safety-score-v9-sharded-registries.ts",
+      "scripts/build-data/generate-safety-score-v9-incident-runtime.ts", "scripts/lib/safety-score-v9-incident-runtime.ts",
+      "shared/lib/peg-score.ts", "shared/lib/report-card-evidence-journal.ts",
       "shared/data/stablecoins/coins.generated.json", "worker/src/test-helpers/v9-fixed-input.ts", "shared/lib/methodology-versions/safety-score.ts",
       "shared/data/business-calendars/physical.ts", "package.json", "package-lock.json", "worker/package-lock.json",
       "worker/wrangler.heavy.toml", "tsconfig.base.json", ".nvmrc"]) expect(hasV9ContagionInput([f]), f).toBe(true);

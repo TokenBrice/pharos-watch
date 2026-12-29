@@ -598,6 +598,16 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     ],
   }),
   generatedArtifact({
+    id: "v9-policy-contract",
+    importLeaf: true,
+    buildLifecycle: "maintenance-only",
+    command: "node --import tsx scripts/build-data/generate-v9-policy-contract.ts",
+    dependsOn: [],
+    outputPaths: ["shared/types/v9-policy-contract.ts"],
+    script: "scripts/build-data/generate-v9-policy-contract.ts",
+    sourcePaths: ["shared/data/safety-score-v9/methodology-policy-candidate-v1.json"],
+  }),
+  generatedArtifact({
     id: "curated-annotations",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
@@ -860,16 +870,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "shared/lib/entities/resolve.ts",
       "shared/types/entities.ts",
     ],
-  }),
-  generatedArtifact({
-    id: "v9-policy-contract",
-    importLeaf: true,
-    buildLifecycle: "maintenance-only",
-    command: "node --import tsx scripts/build-data/generate-v9-policy-contract.ts",
-    dependsOn: [],
-    outputPaths: ["shared/types/v9-policy-contract.ts"],
-    script: "scripts/build-data/generate-v9-policy-contract.ts",
-    sourcePaths: ["shared/data/safety-score-v9/methodology-policy-candidate-v1.json"],
   }),
   generatedArtifact({
     id: "curated-multichain-supply-ids",

@@ -1,11 +1,7 @@
-import { Buffer } from "node:buffer";
-import { brotliDecompressSync } from "node:zlib";
-
-// Workers' ambient Buffer declaration is untyped; retain the native byte decoder.
-const nativeBuffer = Buffer as {
-  from(value: string, encoding: "base64"): Uint8Array;
-};
 import mechanismReviewOverlaysAsset from "@shared/data/safety-score-v9/mechanism-review-overlays-runtime.generated.json";
+import { z } from "zod";
+import { Sha256Schema } from "@shared/types/safety-schema-primitives";
+import { decodeBrotliBase64Json } from "../canonical-json-gzip";
 import {
   projectV9MechanismProfile,
   type V9MechanismProfileComponentProjection,
@@ -34,7 +30,7 @@ import { isoDateStartSec, requiredStatus, notApplicableStatus } from "./extensio
 import { admitLatestReserveReportScope } from "./extension-reserves";
 import { V9_MECHANISM_FIELDS, type V9SimpleReview } from "@shared/lib/safety-score-v9/mechanism-fields";
 import type { SafetyScoreV9CompilerInput } from "./native-input";
-import { canonicalizeReviewedRegistryDigest, createReviewedAssetRegistry, reviewedRegistryEnvelopeDigest } from "@shared/lib/safety-score-v9/reviewed-registry";
+import { createReviewedAssetRegistry } from "@shared/lib/safety-score-v9/reviewed-registry";
 
 type MechanismMeta = Pick<
   StablecoinMeta,
@@ -350,25 +346,20 @@ export function expandOverlayReview(
   return V9MechanismRiskReviewSchema.parse(review);
 }
 
+const PackedMechanismOverlaysEnvelopeSchema = z.object({
+  digest: Sha256Schema,
+  brotli: z.string().min(1),
+}).strict();
+
+const packedMechanismOverlaysAsset = PackedMechanismOverlaysEnvelopeSchema.parse(mechanismReviewOverlaysAsset);
+
 function decodeMechanismAsset() {
-  const raw: unknown = "brotli" in mechanismReviewOverlaysAsset && typeof mechanismReviewOverlaysAsset.brotli === "string"
-    ? JSON.parse(brotliDecompressSync(nativeBuffer.from(mechanismReviewOverlaysAsset.brotli, "base64")).toString("utf8"))
-    : mechanismReviewOverlaysAsset;
-  return SafetyScoreV9MechanismReviewOverlayEnvelopeSchema.parse(raw);
+  return SafetyScoreV9MechanismReviewOverlayEnvelopeSchema.parse(
+    decodeBrotliBase64Json(packedMechanismOverlaysAsset.brotli),
+  );
 }
 
-export const SAFETY_SCORE_V9_MECHANISM_REVIEW_OVERLAYS_DIGEST =
-  "digest" in mechanismReviewOverlaysAsset && typeof mechanismReviewOverlaysAsset.digest === "string"
-    ? mechanismReviewOverlaysAsset.digest
-    : reviewedRegistryEnvelopeDigest(
-        "safety-score-v9.mechanism-review-overlays.v1", "overlays",
-        canonicalizeReviewedRegistryDigest(decodeMechanismAsset(), {}, {
-          "overlays.*.venueShares.*.failureDomains": [],
-        }, [
-          "overlays.*.collateralizationMeasurement.measurementId",
-          "overlays.*.collateralizationMeasurement.rationale",
-        ]),
-      );
+export const SAFETY_SCORE_V9_MECHANISM_REVIEW_OVERLAYS_DIGEST = packedMechanismOverlaysAsset.digest;
 
 /** Reviewed overlays by coin. Production always reads the reviewed registry; replays and guards may inject another reader. */
 export interface V9MechanismOverlayReader {

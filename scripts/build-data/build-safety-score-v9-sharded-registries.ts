@@ -185,7 +185,9 @@ export function compileRegistry(name: Registry, shards: Shards): Row {
 }
 
 function renderBrotliRuntime(name: (typeof COMPILED_REGISTRIES)[number], compiled: Row): string {
-  const brotli = brotliCompressSync(JSON.stringify(compiled)).toString("base64");
+  // Compress canonical key-sorted JSON so key-order-only edits inside shards
+  // keep byte-identical Brotli outputs and never rotate the V9 manifest.
+  const brotli = brotliCompressSync(stableJsonStringifyV1(compiled)).toString("base64");
   if (name === "mechanism-review-overlays") {
     const digest = reviewedRegistryEnvelopeDigest(
       "safety-score-v9.mechanism-review-overlays.v1",

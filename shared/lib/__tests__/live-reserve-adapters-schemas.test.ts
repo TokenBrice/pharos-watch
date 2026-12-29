@@ -426,4 +426,34 @@ describe("identity-bound reserve reader configuration", () => {
     expect(ConfigSchema.safeParse({ ...config, params: { ...forestParams, [field]: "http://rpc.example.com" } }).success).toBe(false);
     expect(ConfigSchema.safeParse({ ...config, params: { ...forestParams, [field]: "https://rpc.example.com" } }).success).toBe(true);
   });
+
+  it("emits field-level discriminatedUnion diagnostics for null/missing params and unknown adapters", () => {
+    const nullParams = ConfigSchema.safeParse({
+      adapter: "ethena", version: 1, semantics: "collateral-mix",
+      inputs: { primary: { kind: "http-json", url: "https://example.com/reserves" } },
+      params: null,
+    });
+    expect(nullParams.success).toBe(false);
+    if (!nullParams.success) {
+      expect(nullParams.error.issues.some((issue) => issue.path[0] === "params")).toBe(true);
+    }
+
+    const missingRequiredParams = ConfigSchema.safeParse({
+      adapter: "forest-road-reserve-manager", version: 2, semantics: "collateral-mix",
+      inputs: input,
+    });
+    expect(missingRequiredParams.success).toBe(false);
+    if (!missingRequiredParams.success) {
+      expect(missingRequiredParams.error.issues.some((issue) => issue.path[0] === "params")).toBe(true);
+    }
+
+    const unknownAdapter = ConfigSchema.safeParse({
+      adapter: "nonexistent-adapter", version: 1, semantics: "collateral-mix",
+      inputs: { primary: { kind: "http-json", url: "https://example.com/reserves" } },
+    });
+    expect(unknownAdapter.success).toBe(false);
+    if (!unknownAdapter.success) {
+      expect(unknownAdapter.error.issues.some((issue) => issue.path[0] === "adapter")).toBe(true);
+    }
+  });
 });

@@ -24,6 +24,24 @@ const CANONICAL_JSON_PATHS: ReadonlySet<string> = new Set(V9_SCORE_INPUT_DATA_PA
 const REDEMPTION_DIR = "shared/lib/redemption-backstop-configs/";
 const REDEMPTION_REGISTRY = `${REDEMPTION_DIR}index.ts`;
 
+function assertNoUndefinedValues(value: unknown, path: string): void {
+  if (value === undefined) {
+    throw new Error(`Redemption config contains explicit undefined value at ${path}`);
+  }
+  if (Array.isArray(value)) {
+    for (let index = 0; index < value.length; index += 1) {
+      assertNoUndefinedValues(value[index], `${path}[${index}]`);
+    }
+    return;
+  }
+  if (value !== null && typeof value === "object") {
+    const record = value as Record<string, unknown>;
+    for (const key of Object.keys(record)) {
+      assertNoUndefinedValues(record[key], `${path}.${key}`);
+    }
+  }
+}
+
 // Every physical shard remains a regeneration trigger. Only the assembled registry
 // contributes data to the digest, so moving a row cannot change its identity.
 function redemptionRegistryInput(root: string) {
@@ -57,6 +75,11 @@ function redemptionRegistryInput(root: string) {
   }
   const configs = Object.entries(registry.REDEMPTION_BACKSTOP_CONFIGS).map(([id, config]) => {
     const { notes: _displayOnly, ...terms } = config as typeof config & { notes?: string[] };
+    // Reject explicit `undefined` properties before stable JSON drops them:
+    // spreads over defaults (e.g. `costModel` -> `v9RouteCostTerms`) treat
+    // explicit `undefined` differently from key absence and would change
+    // scoring without rotating the canonical digest.
+    assertNoUndefinedValues(terms, `REDEMPTION_BACKSTOP_CONFIGS.${id}`);
     return [id, terms];
   });
   return { dataPaths, bytes: stableJsonStringifyV1(Object.fromEntries(configs)) };

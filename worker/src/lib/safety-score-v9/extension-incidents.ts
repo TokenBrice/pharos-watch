@@ -1,14 +1,7 @@
-import { Buffer } from "node:buffer";
-import { brotliDecompressSync } from "node:zlib";
-
-// Workers' ambient Buffer declaration is untyped; retain the native byte decoder.
-const nativeBuffer = Buffer as {
-  from(value: string, encoding: "base64"): Uint8Array;
-};
 import incidentRuntimeAsset from "@shared/data/safety-score-v9/incident-runtime-v1.generated.json";
 import { z } from "zod";
-import { isRecord } from "@shared/lib/type-guards";
-import { Sha256Schema } from "@shared/types/safety-schema-primitives";
+import { CanonicalTextSchema, Sha256Schema } from "@shared/types/safety-schema-primitives";
+import { decodeBrotliBase64Json } from "../canonical-json-gzip";
 import type { ResearchEvidence } from "@shared/types/safety-score-v9-research-evidence";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
 import { compareText } from "@shared/lib/safety-score-v9/primitives";
@@ -16,7 +9,6 @@ import type { V9EconomicControlReviewV2, V9LaneIncidentClosureFailure } from "@s
 import type { BridgeRouteControl } from "@shared/types/stablecoin-meta-control-schemas";
 import { normalizeDeploymentId } from "@shared/types/deployment-id";
 import {
-  V9ReviewedIncidentRegistryEnvelopeSchema,
   V9ReviewedIncidentSchema,
   V9NegativeIncidentReviewSchema,
   V9NegativeIncidentReviewScopeSchema,
@@ -119,18 +111,25 @@ export interface NegativeIncidentReviewRead {
   /** Failed foreign asset admission blocks closure only for these provider keys. */
   unreadableProviders: ReadonlyMap<string, readonly string[]>;
 }
-export const SAFETY_SCORE_V9_INCIDENT_REVIEWS_DIGEST = Sha256Schema.parse(incidentRuntimeAsset.digest);
+const PackedIncidentRuntimeEnvelopeSchema = z.object({
+  schemaVersion: z.literal(1),
+  digest: Sha256Schema,
+  brotli: z.string().min(1),
+}).strict();
+
+const DecodedIncidentRuntimeBodySchema = z.object({
+  schemaVersion: z.literal(1),
+  incidents: z.array(z.object({ assetId: CanonicalTextSchema }).passthrough()),
+  negativeReviews: z.array(z.object({ assetId: CanonicalTextSchema }).passthrough()),
+}).strict();
+
+const packedIncidentRuntimeAsset = PackedIncidentRuntimeEnvelopeSchema.parse(incidentRuntimeAsset);
+export const SAFETY_SCORE_V9_INCIDENT_REVIEWS_DIGEST = packedIncidentRuntimeAsset.digest;
 
 function loadIncidentRegistries() {
-  const asset: Record<string, unknown> = isRecord(incidentRuntimeAsset) ? incidentRuntimeAsset : {};
-  let decoded: Record<string, unknown> = {};
-  if (typeof asset.brotli === "string") {
-    const parsed: unknown = JSON.parse(brotliDecompressSync(nativeBuffer.from(asset.brotli, "base64")).toString("utf8"));
-    if (!isRecord(parsed)) throw new Error("Invalid packed incident runtime asset");
-    decoded = parsed;
-  }
-  const { digest: _digest, brotli: _brotli, ...overrides } = asset;
-  const incidentEnvelope = V9ReviewedIncidentRegistryEnvelopeSchema.parse({ ...decoded, ...overrides });
+  const incidentEnvelope = DecodedIncidentRuntimeBodySchema.parse(
+    decodeBrotliBase64Json(packedIncidentRuntimeAsset.brotli),
+  );
   const incidentsByAssetId = createReviewedAssetRegistry({
     rows: incidentEnvelope.incidents,
     schema: V9ReviewedIncidentSchema,
@@ -139,7 +138,7 @@ function loadIncidentRegistries() {
     keyPath: "incidentId",
   });
   const negativeReviewsByAssetId = createReviewedAssetRegistry({
-    rows: incidentEnvelope.negativeReviews ?? [],
+    rows: incidentEnvelope.negativeReviews,
     schema: NegativeIncidentRuntimeSchema,
     path: "incidentReviews.negativeReviews",
     // A provider-wide review fans out to one row per covered asset with the same

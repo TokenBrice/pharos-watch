@@ -38,23 +38,28 @@ import {
 } from "./safety-score-v9-fact-set.test-support";
 import { immutableMintReview, reviewSource, reviewedUnboundedMint } from "./safety-score-v9-fact-builders.test-support";
 
-vi.mock("@shared/data/safety-score-v9/evidence-gap-classifications-runtime.generated.json", () => ({
-  default: { schemaVersion: 1, entries: [{
-    id: "fixture-mint-reconciliation-nondisclosure", assetId: "reviewed-issuer",
-    cause: "C", assertion: "researched-nondisclosure",
-    scope: { pillar: "control", componentKey: "economic-control:mint", factorKey: "reconciliation",
-      routeKey: null, exposureId: null, requiredDatum: "reconciliation" },
-    reviewedAt: "1970-01-01T01:00:00Z", reviewer: "fixture-curator",
-    sourcesRefs: ["issuer-report"],
-    searchedSurfacesRefs: ["issuer-report"],
-    rationale: "Reviewed issuance and reserve disclosures do not establish the whole-supply reconciliation cadence.",
-  }], sourceObservations: [{ id: "issuer-report", value: {
-    url: "https://example.com/issuer-report", observedAt: "1970-01-01T01:00:00Z",
-    datumAsOf: null, location: "issuance and reserve disclosures",
-    excerpt: "The report describes issuance but does not disclose whole-supply reconciliation.",
-    assertion: "The required whole-supply reconciliation cadence is not published in the reviewed report.",
-  } }], searchedSurfaceObservations: [{ id: "issuer-report", value: "https://example.com/issuer-report" }] },
-}));
+vi.mock("@shared/data/safety-score-v9/evidence-gap-classifications-runtime.generated.json", async () => {
+  const { brotliCompressSync } = await import("node:zlib");
+  return {
+    default: {
+      brotli: brotliCompressSync(JSON.stringify({ schemaVersion: 1, entries: [{
+        id: "fixture-mint-reconciliation-nondisclosure", assetId: "reviewed-issuer",
+        cause: "C", assertion: "researched-nondisclosure",
+        scope: { pillar: "control", componentKey: "economic-control:mint", factorKey: "reconciliation",
+          routeKey: null, exposureId: null, requiredDatum: "reconciliation" },
+        reviewedAt: "1970-01-01T01:00:00Z", reviewer: "fixture-curator",
+        sourcesRefs: ["issuer-report"],
+        searchedSurfacesRefs: ["issuer-report"],
+        rationale: "Reviewed issuance and reserve disclosures do not establish the whole-supply reconciliation cadence.",
+      }], sourceObservations: [{ id: "issuer-report", value: {
+        url: "https://example.com/issuer-report", observedAt: "1970-01-01T01:00:00Z",
+        datumAsOf: null, location: "issuance and reserve disclosures",
+        excerpt: "The report describes issuance but does not disclose whole-supply reconciliation.",
+        assertion: "The required whole-supply reconciliation cadence is not published in the reviewed report.",
+      } }], searchedSurfaceObservations: [{ id: "issuer-report", value: "https://example.com/issuer-report" }] })).toString("base64"),
+    },
+  };
+});
 
 /** Scope reviewed and observed on the day before the scoring clock. */
 function previousDayScope(clockSec: number, overrides: Parameters<typeof reviewedScope>[0] = {}) {

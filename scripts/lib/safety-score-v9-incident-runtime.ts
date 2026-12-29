@@ -14,6 +14,8 @@ import {
   type V9ProviderIncidentDisclosure,
   type V9ProviderIncidentReviewScope,
 } from "../../shared/types/safety-score-v9-incidents";
+import { CanonicalTextSchema, Sha256Schema } from "../../shared/types/safety-schema-primitives";
+import { stableJsonStringifyV1 } from "../../shared/lib/stable-json";
 import { isRecord } from "../../shared/lib/type-guards";
 import { compareText } from "../../shared/lib/safety-score-v9/primitives";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "../../shared/lib/safety-score-v9/evidence";
@@ -222,22 +224,32 @@ export function buildIncidentRuntime(value: unknown) {
       isProviderReview(row) ? projectProviderIncidentRow(row) : projectNegativeIncidentReview(row)) };
 }
 
+const PackedIncidentRuntimeEnvelopeSchema = z.object({
+  schemaVersion: z.literal(1),
+  digest: Sha256Schema,
+  brotli: z.string().min(1),
+}).strict();
+
+const DecodedIncidentRuntimeBodySchema = z.object({
+  schemaVersion: z.literal(1),
+  incidents: z.array(z.object({ assetId: CanonicalTextSchema }).passthrough()),
+  negativeReviews: z.array(z.object({ assetId: CanonicalTextSchema }).passthrough()),
+}).strict();
+
 export function renderIncidentRuntime(runtime: ReturnType<typeof buildIncidentRuntime>): string {
   const { schemaVersion, digest, incidents, negativeReviews } = runtime;
-  const brotli = brotliCompressSync(JSON.stringify({ schemaVersion, incidents, negativeReviews })).toString("base64");
+  const brotli = brotliCompressSync(stableJsonStringifyV1({ schemaVersion, incidents, negativeReviews })).toString("base64");
   return `${JSON.stringify({ schemaVersion, digest, brotli })}\n`;
 }
 
 export function decodeIncidentRuntime(raw: unknown): ReturnType<typeof buildIncidentRuntime> {
-  const envelope = z.object({
-    schemaVersion: z.literal(1),
-    digest: z.string().min(1),
-    brotli: z.string().min(1),
-  }).strict().parse(raw);
-  const body = JSON.parse(brotliDecompressSync(Buffer.from(envelope.brotli, "base64")).toString("utf8")) as {
-    schemaVersion: 1;
-    incidents: ReturnType<typeof buildIncidentRuntime>["incidents"];
-    negativeReviews: ReturnType<typeof buildIncidentRuntime>["negativeReviews"];
+  const envelope = PackedIncidentRuntimeEnvelopeSchema.parse(raw);
+  const decoded: unknown = JSON.parse(brotliDecompressSync(Buffer.from(envelope.brotli, "base64")).toString("utf8"));
+  const body = DecodedIncidentRuntimeBodySchema.parse(decoded);
+  return {
+    schemaVersion: body.schemaVersion,
+    digest: envelope.digest,
+    incidents: body.incidents as ReturnType<typeof buildIncidentRuntime>["incidents"],
+    negativeReviews: body.negativeReviews as ReturnType<typeof buildIncidentRuntime>["negativeReviews"],
   };
-  return { schemaVersion: envelope.schemaVersion, digest: envelope.digest, incidents: body.incidents, negativeReviews: body.negativeReviews };
 }

@@ -348,17 +348,17 @@ describe("G5 Safety Score V9 runtime guard (#2305)", () => {
     vi.resetModules();
     vi.doMock("@shared/data/safety-score-v9/incident-runtime-v1.generated.json", async (original) => {
       const mod = await original<{ default: { schemaVersion: 1; digest: string; brotli: string } }>();
-      const { decodeIncidentRuntime } = await import("../../../../scripts/lib/safety-score-v9-incident-runtime");
+      const { decodeIncidentRuntime, renderIncidentRuntime } = await import("../../../../scripts/lib/safety-score-v9-incident-runtime");
       const decoded = decodeIncidentRuntime(mod.default);
       return {
-        default: {
+        default: JSON.parse(renderIncidentRuntime({
           ...decoded,
           negativeReviews: [...decoded.negativeReviews, {
             reviewId: "g5-foreign-unreadable-ccip", assetId: "zz-foreign-ccip",
             scope: { kind: "provider", providerKey: "chainlink-ccip", surface: "dvn-set", coveredRoutes: [{ assetId: "zz-foreign-ccip", routeId: "ethereum:0x0" }] },
             reviewedAt: "2026-10-01", windowStartSec: 1_700_000_000, windowEndSec: 1_790_000_000, sources: [["a".repeat(64), "https://example.com/foreign"]],
           }],
-        },
+        })),
       };
     });
     const { runG5PipelineHarness: runG5 } = await import("./safety-score-v9-publication-input.test-support");

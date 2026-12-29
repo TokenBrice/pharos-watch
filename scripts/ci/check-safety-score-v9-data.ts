@@ -13,6 +13,7 @@ import {
   type SafetyScoreV9MechanismReviewOverlay,
 } from "@shared/types/safety-score-v9-mechanism-overlays";
 import { buildRegistries, compileRegistry, loadShards, V9_ROOT } from "../build-data/build-safety-score-v9-sharded-registries";
+import { buildIncidentRuntime, renderIncidentRuntime } from "../lib/safety-score-v9-incident-runtime";
 import {
   DEFAULT_CDP_DRIFT_RELATIVE_THRESHOLD,
   DEFAULT_CDP_STALE_AGE_DAYS,
@@ -99,8 +100,12 @@ export function mintAssuranceViolationMessages(
 export function checkSafetyScoreData(root = V9_ROOT) {
   const artifacts = buildRegistries(root);
   const incidentShards = loadShards("incident-reviews", root);
-  compileRegistry("incident-reviews", incidentShards);
-  const stale = driftedArtifactPaths(artifacts);
+  const compiledIncidents = compileRegistry("incident-reviews", incidentShards);
+  const incidentRuntimeArtifact = {
+    path: join(root, "incident-runtime-v1.generated.json"),
+    contents: renderIncidentRuntime(buildIncidentRuntime(compiledIncidents)),
+  };
+  const stale = driftedArtifactPaths([...artifacts, incidentRuntimeArtifact]);
   if (stale.length) throw new Error(`Rebuild stale Safety Score registries: ${stale.join(", ")}`);
 
   // Keep the offline research corpus replayable without enforcing historical grades or gaps.

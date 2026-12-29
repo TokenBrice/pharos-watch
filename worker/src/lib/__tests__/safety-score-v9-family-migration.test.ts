@@ -48,25 +48,31 @@ const timestampOverlay = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@shared/data/safety-score-v9/mechanism-review-overlays-runtime.generated.json", () => ({
-  default: {
-    schemaVersion: 1,
-    note: "Synthetic native-family admission fixture; no catalog evidence is authored.",
-    overlays: [{
-      assetId: "fixture-position",
-      archetype: "protocol-position",
-      reviewedAt: "2026-10-01",
-      sources: [{ label: "Exact deployed module and liability disclosures", url: "https://example.com/module" }],
-      notes: "Current exact module claim; endogenous residuals and full liability denominator unresolved.",
-      metrics: {},
-      components: {
-        holderClaim: { quality: "limited" },
-        liabilityConservation: { applicability: "unavailable", rationale: "Searched exact module inventory; complete external assets and matching liabilities are not disclosed.", sourceUrl: "https://example.com/module" },
-        encumbranceAndAllocation: { applicability: "unavailable", rationale: "Historical modules and own-token claims remain unreconciled; no exclusive allocation is established.", sourceUrl: "https://example.com/module" },
-      },
-    }, profileOverlay, timestampOverlay],
-  },
-}));
+vi.mock("@shared/data/safety-score-v9/mechanism-review-overlays-runtime.generated.json", async () => {
+  const { brotliCompressSync } = await import("node:zlib");
+  return {
+    default: {
+      digest: "2".repeat(64),
+      brotli: brotliCompressSync(JSON.stringify({
+        schemaVersion: 1,
+        note: "Synthetic native-family admission fixture; no catalog evidence is authored.",
+        overlays: [{
+          assetId: "fixture-position",
+          archetype: "protocol-position",
+          reviewedAt: "2026-10-01",
+          sources: [{ label: "Exact deployed module and liability disclosures", url: "https://example.com/module" }],
+          notes: "Current exact module claim; endogenous residuals and full liability denominator unresolved.",
+          metrics: {},
+          components: {
+            holderClaim: { quality: "limited" },
+            liabilityConservation: { applicability: "unavailable", rationale: "Searched exact module inventory; complete external assets and matching liabilities are not disclosed.", sourceUrl: "https://example.com/module" },
+            encumbranceAndAllocation: { applicability: "unavailable", rationale: "Historical modules and own-token claims remain unreconciled; no exclusive allocation is established.", sourceUrl: "https://example.com/module" },
+          },
+        }, profileOverlay, timestampOverlay],
+      })).toString("base64"),
+    },
+  };
+});
 
 import {
   buildSafetyScoreV9MechanismReview,

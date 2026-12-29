@@ -38,7 +38,8 @@ import type { ReserveCompositionRecord, ReserveSyncStateRecord } from "../live-r
 import { LiveReserveSnapshotMetadataSchema as MetaSchema } from "@shared/types/live-reserves";
 import { compileSafetyScoreV9FactSet as compileFacts } from "./safety-score-v9-fact-set.test-support";
 
-vi.mock("@shared/data/safety-score-v9/evidence-gap-classifications-runtime.generated.json", () => {
+vi.mock("@shared/data/safety-score-v9/evidence-gap-classifications-runtime.generated.json", async () => {
+  const { brotliCompressSync } = await import("node:zlib");
   const t = "1970-01-01T01:00:00Z";
   const compScope = { pillar: "backing", componentKey: "reserve-composition", factorKey: null, routeKey: null, exposureId: null, requiredDatum: "reserve-composition" };
   const cEntry = (id: string, assetId: string, reviewedAt: string) => ({
@@ -47,41 +48,47 @@ vi.mock("@shared/data/safety-score-v9/evidence-gap-classifications-runtime.gener
   });
   return {
     default: {
-      schemaVersion: 1,
-      entries: [
-        { id: "fixture-public-composition", assetId: "usdc-circle", cause: "B", assertion: "required-data-public", scope: compScope, reviewedAt: t, reviewer: "fixture-curator", sourcesRefs: ["usdc-holdings"] },
-        cEntry("fixture-researched-composition", "usdt-tether", t),
-        cEntry("fixture-researched-composition-bravo", "bravo", "2026-07-01T00:00:00Z"),
-        ...[["reserve:d9ea3402f80c2eba4fa0b228", "fixture-uncurated-maturity"], ["reserve:f56e5d5418b2b742f60e9dd0", "fixture-uncurated-mixed-maturity"]].map(([exposureId, id]) => ({
-          id, assetId: "alpha", cause: "B", assertion: "required-data-public",
-          scope: { pillar: "backing", componentKey: "reserve-exposure", factorKey: "maturity", routeKey: null, exposureId, requiredDatum: "maturityDaysMax" },
-          reviewedAt: t, reviewer: "fixture-curator", sourcesRefs: ["alpha-maturity"],
-        })),
-      ],
-      sourceObservations: [
-        { id: "usdc-holdings", value: { url: "https://example.com/usdc-holdings", observedAt: t, datumAsOf: t, location: "current holdings", excerpt: "The current whole-token holdings are itemized.", assertion: "The exact required current composition is public." } },
-        { id: "usdt-report", value: { url: "https://example.com/usdt-report", observedAt: t, datumAsOf: null, location: "reserve report", excerpt: "Only a portfolio total is reported.", assertion: "The required itemized composition is not published in the reviewed report." } },
-        { id: "alpha-maturity", value: { url: "https://example.com/alpha-maturity", observedAt: t, datumAsOf: t, location: "holdings maturity table", excerpt: "Every deposit's maximum term is listed.", assertion: "The exact required maturity datum is public." } },
-      ],
-      searchedSurfaceObservations: [{ id: "usdt-report", value: "https://example.com/usdt-report" }],
+      brotli: brotliCompressSync(JSON.stringify({
+        schemaVersion: 1,
+        entries: [
+          { id: "fixture-public-composition", assetId: "usdc-circle", cause: "B", assertion: "required-data-public", scope: compScope, reviewedAt: t, reviewer: "fixture-curator", sourcesRefs: ["usdc-holdings"] },
+          cEntry("fixture-researched-composition", "usdt-tether", t),
+          cEntry("fixture-researched-composition-bravo", "bravo", "2026-07-01T00:00:00Z"),
+          ...[["reserve:d9ea3402f80c2eba4fa0b228", "fixture-uncurated-maturity"], ["reserve:f56e5d5418b2b742f60e9dd0", "fixture-uncurated-mixed-maturity"]].map(([exposureId, id]) => ({
+            id, assetId: "alpha", cause: "B", assertion: "required-data-public",
+            scope: { pillar: "backing", componentKey: "reserve-exposure", factorKey: "maturity", routeKey: null, exposureId, requiredDatum: "maturityDaysMax" },
+            reviewedAt: t, reviewer: "fixture-curator", sourcesRefs: ["alpha-maturity"],
+          })),
+        ],
+        sourceObservations: [
+          { id: "usdc-holdings", value: { url: "https://example.com/usdc-holdings", observedAt: t, datumAsOf: t, location: "current holdings", excerpt: "The current whole-token holdings are itemized.", assertion: "The exact required current composition is public." } },
+          { id: "usdt-report", value: { url: "https://example.com/usdt-report", observedAt: t, datumAsOf: null, location: "reserve report", excerpt: "Only a portfolio total is reported.", assertion: "The required itemized composition is not published in the reviewed report." } },
+          { id: "alpha-maturity", value: { url: "https://example.com/alpha-maturity", observedAt: t, datumAsOf: t, location: "holdings maturity table", excerpt: "Every deposit's maximum term is listed.", assertion: "The exact required maturity datum is public." } },
+        ],
+        searchedSurfaceObservations: [{ id: "usdt-report", value: "https://example.com/usdt-report" }],
+      })).toString("base64"),
     },
   };
 });
 
 vi.mock("@shared/data/safety-score-v9/mechanism-review-overlays-runtime.generated.json", async () => {
+  const { brotliCompressSync } = await import("node:zlib");
   const { default: o } = await vi.importActual<{ default: typeof mechanismReviewOverlaysAsset }>("@shared/data/safety-score-v9/mechanism-review-overlays-v1.json");
   const source = { label: "Pinned recovery terms", url: "https://example.com/recovery-terms" };
   return {
     default: {
-      ...o,
-      overlays: [
-        ...o.overlays,
-        ...[["fixture-instant-recovery", "2026-10-20T22:23:27Z"], ["fixture-date-recovery", "2026-10-20"], ["fixture-expired-recovery", "2026-10-18T00:00:00Z"]].map(([assetId, reviewedAt]) => ({
-          assetId, archetype: "tbill", reviewedAt: "2026-10-19", sources: [source],
-          notes: "A separately timed recovery review does not refresh historical financial assurance.", metrics: {},
-          components: { lossRecoveryDesign: { quality: "adequate", review: { reviewedAt, reviewer: "Fixture reviewer", rationale: "Dated regulatory filing establishes a component-scoped recovery commitment.", sources: [source] } } },
-        })),
-      ],
+      digest: "3".repeat(64),
+      brotli: brotliCompressSync(JSON.stringify({
+        ...o,
+        overlays: [
+          ...o.overlays,
+          ...[["fixture-instant-recovery", "2026-10-20T22:23:27Z"], ["fixture-date-recovery", "2026-10-20"], ["fixture-expired-recovery", "2026-10-18T00:00:00Z"]].map(([assetId, reviewedAt]) => ({
+            assetId, archetype: "tbill", reviewedAt: "2026-10-19", sources: [source],
+            notes: "A separately timed recovery review does not refresh historical financial assurance.", metrics: {},
+            components: { lossRecoveryDesign: { quality: "adequate", review: { reviewedAt, reviewer: "Fixture reviewer", rationale: "Dated regulatory filing establishes a component-scoped recovery commitment.", sources: [source] } } },
+          })),
+        ],
+      })).toString("base64"),
     },
   };
 });

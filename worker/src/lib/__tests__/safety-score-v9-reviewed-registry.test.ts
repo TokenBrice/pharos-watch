@@ -235,9 +235,15 @@ const transferReview = {
 
 async function runCandidate(path: string, rows: unknown[], exclusions: unknown[] = []) {
   vi.resetModules();
+  const { brotliCompressSync } = await import("node:zlib");
   vi.doMock(path, () => ({ default: path === supplyPath
     ? { ...supplyRegistry, reviews: rows, providerRowExclusionReviews: exclusions }
-    : { schemaVersion: 1, note: "Fixture registry", [path === mechanismPath ? "overlays" : "reviews"]: rows } }));
+    : path === mechanismPath
+      ? {
+          digest: "1".repeat(64),
+          brotli: brotliCompressSync(JSON.stringify({ schemaVersion: 1, note: "Fixture registry", overlays: rows })).toString("base64"),
+        }
+      : { schemaVersion: 1, note: "Fixture registry", reviews: rows } }));
   // Re-import after each JSON replacement to exercise the module-load envelope boundary.
   const { buildSafetyScoreV9Candidate } = await import("../safety-score-v9/candidate");
   return buildSafetyScoreV9Candidate({
@@ -570,5 +576,47 @@ describe("Safety Score v9 durable custody lapse (documentation class)", { timeou
       vi.doUnmock("../../../../shared/data/safety-score-v9/methodology-policy-candidate-v1.json");
       vi.resetModules();
     }
+  });
+
+  it("rejects malformed packed mechanism and evidence-gap runtime envelopes", async () => {
+    const { brotliCompressSync } = await import("node:zlib");
+    const validMechBrotli = brotliCompressSync(JSON.stringify({ schemaVersion: 1, note: "x", overlays: [] })).toString("base64");
+    const classificationsPath = "@shared/data/safety-score-v9/evidence-gap-classifications-runtime.generated.json";
+
+    for (const badMech of [
+      { digest: "", brotli: validMechBrotli },
+      { digest: "not-a-sha", brotli: validMechBrotli },
+      { digest: "1".repeat(64), brotli: validMechBrotli, overlays: [] },
+      { schemaVersion: 1, note: "unpacked", overlays: [] },
+    ]) {
+      vi.resetModules();
+      vi.doMock(mechanismPath, () => ({ default: badMech }));
+      await expect(import("../safety-score-v9/extension-mechanism")).rejects.toThrow();
+      vi.doUnmock(mechanismPath);
+    }
+
+    const badVersionGap = brotliCompressSync(JSON.stringify({
+      schemaVersion: 999, entries: [], sourceObservations: [], searchedSurfaceObservations: [],
+    })).toString("base64");
+    const badAttrGap = brotliCompressSync(JSON.stringify({
+      schemaVersion: 1, entries: [{ assetId: "INVALID ASSET ID" }], sourceObservations: [], searchedSurfaceObservations: [],
+    })).toString("base64");
+    const validGap = brotliCompressSync(JSON.stringify({
+      schemaVersion: 1, entries: [], sourceObservations: [], searchedSurfaceObservations: [],
+    })).toString("base64");
+
+    for (const badGapEnvelope of [
+      { brotli: badVersionGap },
+      { brotli: badAttrGap },
+      { brotli: validGap, entries: [] },
+      { schemaVersion: 1, entries: [], sourceObservations: [], searchedSurfaceObservations: [] },
+    ]) {
+      vi.resetModules();
+      vi.doMock(classificationsPath, () => ({ default: badGapEnvelope }));
+      const mod = await import("../safety-score-v9/fact-set-context");
+      expect(() => mod.evidenceGapClassificationsFor("usdt-tether")).toThrow();
+      vi.doUnmock(classificationsPath);
+    }
+    vi.resetModules();
   });
 });
