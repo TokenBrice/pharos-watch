@@ -569,4 +569,181 @@ describe("Twitter digest delivery ledger", () => {
     expect(post).not.toHaveBeenCalled();
     expect(loadRecord(sqlite)).toMatchObject({ state: "sending", claimToken: "foreign-claim-token" });
   });
+
+  it("never recreates a disappeared conflicting sent marker", async () => {
+    const { sqlite, db } = fixtures.open();
+    const post = vi.fn();
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
+      KEY,
+      JSON.stringify({
+        schemaVersion: 1,
+        state: "sent",
+        editionNumber: 17,
+        attempts: 1,
+        createdAt: NOW_SEC,
+        updatedAt: NOW_SEC,
+        completedAt: NOW_SEC,
+        tweetId: "1900000000000000099",
+      }),
+      NOW_SEC,
+    );
+
+    let deletedAfterConflict = false;
+    const vanishingDb: D1Database = {
+      ...db,
+      prepare(sql: string) {
+        const stmt = db.prepare(sql);
+        if (!sql.includes("INSERT OR IGNORE INTO cache")) return stmt;
+        const bind = stmt.bind.bind(stmt);
+        return {
+          ...stmt,
+          bind(...args: unknown[]) {
+            const bound = bind(...args);
+            const run = bound.run.bind(bound);
+            return {
+              ...bound,
+              async run() {
+                const res = await run();
+                if (!deletedAfterConflict && Number(res.meta?.changes ?? 0) === 0) {
+                  deletedAfterConflict = true;
+                  sqlite.prepare("DELETE FROM cache WHERE key = ?").run(KEY);
+                }
+                return res;
+              },
+            };
+          },
+        } as D1PreparedStatement;
+      },
+    } as D1Database;
+
+    const err = await deliverTwitterDigestWithLedger(vanishingDb, KEY, 17, NOW_SEC, post).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(TwitterDigestLedgerPersistenceError);
+    expect((err as TwitterDigestLedgerPersistenceError).phase).toBe("post-send");
+    expect(post).not.toHaveBeenCalled();
+    expect(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(KEY)).toBeUndefined();
+    expect(await readRetryableTwitterKeys(db, [KEY])).toEqual([]);
+  });
+
+  it("settles exact-token rollback under an independent cleanup budget when the caller aborts during lost claim confirmation", async () => {
+    const { sqlite, db } = fixtures.open();
+    const post = vi.fn(async () => ({ tweetId: "1900000000000000012", mediaAttached: false }));
+    await queueTwitterDigestDelivery(db, KEY, 17, NOW_SEC);
+
+    const controller = new AbortController();
+    let abortedOnClaim = false;
+    const abortingClaimDb: D1Database = {
+      ...db,
+      prepare(sql: string) {
+        const stmt = db.prepare(sql);
+        if (!sql.includes("UPDATE cache SET value = ?, updated_at = ? WHERE key = ? AND value = ?")) return stmt;
+        const bind = stmt.bind.bind(stmt);
+        return {
+          ...stmt,
+          bind(...args: unknown[]) {
+            const bound = bind(...args);
+            const run = bound.run.bind(bound);
+            return {
+              ...bound,
+              async run() {
+                const res = await run();
+                if (!abortedOnClaim && Number(res.meta?.changes ?? 0) === 1 && String(args[0]).includes('"state":"sending"')) {
+                  abortedOnClaim = true;
+                  controller.abort(new Error("slot deadline elapsed"));
+                  throw new Error("lost claim confirmation on abort");
+                }
+                return res;
+              },
+            };
+          },
+        } as D1PreparedStatement;
+      },
+    } as D1Database;
+
+    const err = await deliverTwitterDigestWithLedger(abortingClaimDb, KEY, 17, NOW_SEC, post, controller.signal)
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(TwitterDigestLedgerPersistenceError);
+    expect((err as TwitterDigestLedgerPersistenceError).phase).toBe("pre-send");
+    expect(post).not.toHaveBeenCalled();
+    expect(loadRecord(sqlite)).toMatchObject({ state: "queued", attempts: 0 });
+    expect(await readRetryableTwitterKeys(db, [KEY])).toEqual([KEY]);
+
+    await expect(deliverTwitterDigestWithLedger(db, KEY, 17, NOW_SEC + 30, post)).resolves.toMatchObject({
+      status: "sent",
+      post: { tweetId: "1900000000000000012" },
+    });
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it("confirms a readable queued row after a lost rollback acknowledgement and during persistent insert errors", async () => {
+    // 1. Committed rollback with lost acknowledgement still confirms the queued row via readback.
+    {
+      const { sqlite, db } = fixtures.open();
+      const post = vi.fn(async () => ({ tweetId: "1900000000000000013", mediaAttached: false }));
+      await queueTwitterDigestDelivery(db, KEY, 17, NOW_SEC);
+
+      let lostClaim = false;
+      let lostRollback = false;
+      const doubleLostDb: D1Database = {
+        ...db,
+        prepare(sql: string) {
+          const stmt = db.prepare(sql);
+          if (!sql.includes("UPDATE cache SET value = ?, updated_at = ? WHERE key = ? AND value = ?")) return stmt;
+          const bind = stmt.bind.bind(stmt);
+          return {
+            ...stmt,
+            bind(...args: unknown[]) {
+              const bound = bind(...args);
+              const run = bound.run.bind(bound);
+              return {
+                ...bound,
+                async run() {
+                  const res = await run();
+                  if (!lostClaim && String(args[0]).includes('"state":"sending"')) {
+                    lostClaim = true;
+                    throw new Error("lost claim ack");
+                  }
+                  if (!lostRollback && String(args[0]).includes('"state":"queued"')) {
+                    lostRollback = true;
+                    throw new Error("lost rollback ack");
+                  }
+                  return res;
+                },
+              };
+            },
+          } as D1PreparedStatement;
+        },
+      } as D1Database;
+
+      const err = await deliverTwitterDigestWithLedger(doubleLostDb, KEY, 17, NOW_SEC, post).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(TwitterDigestLedgerPersistenceError);
+      expect((err as TwitterDigestLedgerPersistenceError).phase).toBe("pre-send");
+      expect(loadRecord(sqlite)).toMatchObject({ state: "queued", attempts: 0 });
+      await expect(deliverTwitterDigestWithLedger(db, KEY, 17, NOW_SEC + 30, post)).resolves.toMatchObject({
+        status: "sent",
+        post: { tweetId: "1900000000000000013" },
+      });
+      expect(post).toHaveBeenCalledTimes(1);
+    }
+
+    // 2. Persistent INSERT OR IGNORE errors with an already-readable queued row still report retryable pre-send.
+    {
+      const { db } = fixtures.open();
+      const post = vi.fn();
+      await queueTwitterDigestDelivery(db, KEY, 17, NOW_SEC);
+      const insertBrokenDb: D1Database = {
+        ...db,
+        prepare(sql: string) {
+          if (sql.includes("INSERT OR IGNORE INTO cache")) {
+            throw new Error("persistent insert failure");
+          }
+          return db.prepare(sql);
+        },
+      } as D1Database;
+
+      const err = await deliverTwitterDigestWithLedger(insertBrokenDb, KEY, 17, NOW_SEC, post).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(TwitterDigestLedgerPersistenceError);
+      expect((err as TwitterDigestLedgerPersistenceError).phase).toBe("pre-send");
+      expect(post).not.toHaveBeenCalled();
+    }
+  });
 });

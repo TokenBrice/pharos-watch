@@ -1,6 +1,7 @@
 import { getCache, getCaches } from "./db-cache";
 import { z } from "zod";
 import { throwIfAborted } from "./abort";
+import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { runWithOverloadRetry } from "./d1-overload-retry";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { parseJsonObjectWithSchema } from "./json-parse";
@@ -8,6 +9,7 @@ import { logWorkerEvent } from "./structured-log";
 
 const TWITTER_DIGEST_MAX_ATTEMPTS = 3;
 const TWITTER_DIGEST_SENDING_TTL_SEC = 120;
+const TWITTER_LEDGER_CLEANUP_TIMEOUT_MS = 5_000;
 
 export type TwitterDigestLedgerPersistencePhase = "pre-send" | "post-send";
 
@@ -239,6 +241,18 @@ export async function reconcileAbandonedTwitterClaims(db: D1Database, nowSec: nu
   }
 }
 
+async function withCleanupTimeout<T>(fn: (cleanupSignal: AbortSignal) => Promise<T>): Promise<T> {
+  const timeout = createTimeoutSignal({
+    timeoutMs: TWITTER_LEDGER_CLEANUP_TIMEOUT_MS,
+    timeoutReason: "twitter-ledger-cleanup-timeout",
+  });
+  try {
+    return await fn(timeout.signal);
+  } finally {
+    timeout.dispose();
+  }
+}
+
 function isRetryablePreSendRecord(record: TwitterDigestDeliveryRecord | null): boolean {
   return record != null
     && (record.state === "queued" || record.state === "failed")
@@ -248,10 +262,9 @@ function isRetryablePreSendRecord(record: TwitterDigestDeliveryRecord | null): b
 async function confirmRetryablePreSendRow(
   db: D1Database,
   key: string,
-  signal?: AbortSignal,
 ): Promise<boolean> {
   try {
-    const row = await readLedgerRow(db, key, signal);
+    const row = await withCleanupTimeout((cleanupSignal) => readLedgerRow(db, key, cleanupSignal));
     return row != null && isRetryablePreSendRecord(parseRecord(row.value));
   } catch {
     return false;
@@ -263,22 +276,26 @@ async function confirmOrQueuePreSendRetry(
   key: string,
   editionNumber: number | null,
   nowSec: number,
-  signal?: AbortSignal,
 ): Promise<boolean> {
   try {
-    const queued = await queueTwitterDigestDelivery(db, key, editionNumber, nowSec, signal);
+    const queued = await withCleanupTimeout((cleanupSignal) =>
+      queueTwitterDigestDelivery(db, key, editionNumber, nowSec, cleanupSignal),
+    );
     if (queued.inserted) return true;
-    return await confirmRetryablePreSendRow(db, key, signal);
   } catch {
-    return false;
+    // Fall through to readback: a retryable queued/failed row may already exist
+    // or the insert may have committed before a lost acknowledgement.
   }
+  return await confirmRetryablePreSendRow(db, key);
 }
 
 /**
  * Recover a failed pre-send claim transition (`candidateValue` -> `sendingValue`)
- * before `post()` is ever called. Only reverts when the row still matches OUR
- * exact unsent `sendingValue` (including our unique `claimToken`), never a
- * foreign claim; otherwise confirms a retryable queued/failed row exists.
+ * before `post()` is ever called. Uses an independent bounded cleanup timeout
+ * so caller cancellation cannot strand an unsent claim. Only reverts when the
+ * row still matches OUR exact unsent `sendingValue` (including our unique
+ * `claimToken`), never a foreign claim; otherwise confirms a retryable
+ * queued/failed row exists (including after a lost rollback acknowledgement).
  */
 async function recoverUnsentClaim(
   db: D1Database,
@@ -286,22 +303,24 @@ async function recoverUnsentClaim(
   candidateValue: string,
   sendingValue: string,
   nowSec: number,
-  signal?: AbortSignal,
 ): Promise<boolean> {
   try {
-    const reverted = await runWithOverloadRetry(
-      () => db
-        .prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ? AND value = ?")
-        .bind(candidateValue, nowSec, key, sendingValue)
-        .run(),
-      3,
-      signal,
+    const reverted = await withCleanupTimeout((cleanupSignal) =>
+      runWithOverloadRetry(
+        () => db
+          .prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ? AND value = ?")
+          .bind(candidateValue, nowSec, key, sendingValue)
+          .run(),
+        3,
+        cleanupSignal,
+      ),
     );
     if (Number(reverted.meta?.changes ?? 0) === 1) return true;
-    return await confirmRetryablePreSendRow(db, key, signal);
   } catch {
-    return false;
+    // Fall through to readback: the rollback may have committed before a lost
+    // acknowledgement, or the original queued/failed row may still be intact.
   }
+  return await confirmRetryablePreSendRow(db, key);
 }
 
 async function claimDelivery(
@@ -315,7 +334,7 @@ async function claimDelivery(
   try {
     queuedResult = await queueTwitterDigestDelivery(db, key, editionNumber, nowSec, signal);
   } catch (error) {
-    const retryable = await confirmOrQueuePreSendRetry(db, key, editionNumber, nowSec, signal);
+    const retryable = await confirmOrQueuePreSendRetry(db, key, editionNumber, nowSec);
     throw new TwitterDigestLedgerPersistenceError(
       `Twitter digest delivery ledger write failed (${key}): ${toErrorMessage(error)}`,
       retryable ? "pre-send" : "post-send",
@@ -329,17 +348,18 @@ async function claimDelivery(
     try {
       row = await readLedgerRow(db, key, signal);
     } catch (error) {
-      const retryable = await confirmRetryablePreSendRow(db, key, signal);
+      const retryable = await confirmRetryablePreSendRow(db, key);
       throw new TwitterDigestLedgerPersistenceError(
         `Twitter digest delivery ledger read failed (${key}): ${toErrorMessage(error)}`,
         retryable ? "pre-send" : "post-send",
       );
     }
     if (!row) {
-      const retryable = await confirmOrQueuePreSendRetry(db, key, editionNumber, nowSec, signal);
+      // A conflicting row existed during INSERT OR IGNORE and then vanished;
+      // never recreate a queue marker that could duplicate an earlier send.
       throw new TwitterDigestLedgerPersistenceError(
         `Twitter digest delivery ledger disappeared (${key})`,
-        retryable ? "pre-send" : "post-send",
+        "post-send",
       );
     }
     candidateValue = row.value;
@@ -393,7 +413,7 @@ async function claimDelivery(
   try {
     claimed = await replaceRecord(db, key, candidateValue, sending);
   } catch (error) {
-    const retryable = await recoverUnsentClaim(db, key, candidateValue, sendingValue, nowSec, signal);
+    const retryable = await recoverUnsentClaim(db, key, candidateValue, sendingValue, nowSec);
     throw new TwitterDigestLedgerPersistenceError(
       `Twitter digest delivery ledger claim failed (${key}): ${toErrorMessage(error)}`,
       retryable ? "pre-send" : "post-send",
