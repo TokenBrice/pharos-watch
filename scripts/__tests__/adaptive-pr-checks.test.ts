@@ -88,6 +88,7 @@ describe("adaptive PR checks", () => {
     const reg = [{ id: "catalog", sourcePaths: ["data/**"] }, { id: "index", sourcePaths: ["scripts/index.ts"], dependsOn: ["catalog"] }, { id: "other", sourcePaths: ["other/**"] }] as never;
     expect(selectChangedGeneratedArtifactIds(["data/coin.json"], reg)).toEqual(["catalog", "index"]);
     expect(selectChangedGeneratedArtifactIds(["generated/catalog.json"], [{ id: "catalog", sourcePaths: ["data/**"], outputPaths: ["generated/*.json"] }, { id: "index", sourcePaths: ["scripts/index.ts"], dependsOn: ["catalog"] }])).toEqual(["catalog", "index"]);
+    expect(selectChangedGeneratedArtifactIds(["shared/data/stablecoins/coins.client.detail/usdc-circle.json"])).toContain("stablecoin-client-registry");
 
     const execFile = vi.fn((_f: string, args: readonly string[]) => args.includes("--cached") ? "shared/lib/safety-score-v9/formula.ts\0" : "");
     expect(selectChangedGeneratedArtifactIds(collectStagedFiles({ cwd: "/repo", execFile: execFile as never }))).toContain("safety-score-v9-evaluation-build");

@@ -1,7 +1,8 @@
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
+import { isBuiltin } from "node:module";
+import { dirname, join, relative, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 
@@ -9,11 +10,30 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { appendGateSummary, compactResults, laneLeaf } from "../lib/gate-lanes.mts";
 import { withEnv, withTempRepo } from "./helpers/test-state";
 import { summarize } from "../ci/summarize-pr-failures.ts";
-import { GIT_IGNORED_TRACKED_COMMAND, PR_DOC_COMMANDS, PR_LANES, PR_PREPARE_BUDGET_SECONDS, buildPrLaneCommandArgs, getPrLane, selectInlineDocCommands } from "../lib/pr-lanes.mts";
+import {
+  GIT_IGNORED_TRACKED_COMMAND,
+  PR_DOC_COMMANDS,
+  PR_LANES,
+  PR_PREPARE_BUDGET_SECONDS,
+  buildPrLaneCommandArgs,
+  getPrLane,
+  requiresIncidentReviewKeysCheck,
+  requiresNewAssetEvidencePacketCheck,
+  selectInlineDocCommands,
+} from "../lib/pr-lanes.mts";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
 import { buildWorkerStablecoinCatalog } from "../build-data/generate-worker-stablecoin-catalog";
-import { buildPrWorkflowMatrix, computePrepareWorkspaceFlags, formatPrWorkflowOutputs } from "../maintenance/generate-pr-workflow-matrix.ts";
+import {
+  buildPrWorkflowMatrix,
+  computePrepareWorkspaceFlags,
+  formatPrWorkflowOutputs,
+  planPrTests,
+  runClassify,
+  runPrecheck,
+} from "../maintenance/generate-pr-workflow-matrix.ts";
 import { classifyChangedFiles } from "../ci/classify-deploy-changes.ts";
+import { collectModuleSpecifiers, type PrImportGraph } from "../lib/pr-import-graph.mts";
+import { readPrTestPlan } from "../lib/pr-test-plan.mts";
 
 const stepSchema = z.object({
   name: z.string().optional(), id: z.string().optional(), uses: z.string().optional(), run: z.string().optional(),
@@ -309,6 +329,208 @@ describe("PR lane manifest", () => {
     for (const manifest of ["package.json", "package-lock.json", "worker/package.json", "shared/contracts/package.json", ".npmrc"]) {
       expect(computePrepareWorkspaceFlags([manifest], { pagesChanged: false, pagesArtifactRequired: false }).lockfileChanged, manifest).toBe(true);
     }
+  });
+
+  it("path-gates incident-review-keys and new-asset-evidence-packet fail-closed", () => {
+    for (const path of [
+      "shared/data/safety-score-v9/incident-reviews/usdc-circle.json",
+      "shared/data/stablecoins/coins/usdc-circle.json",
+      "shared/data/stablecoins/domains/risk-review/usdc-circle.json",
+      "shared/data/stablecoins/domains/mint-authority/usdc-circle.json",
+      "scripts/ci/check-incident-review-keys.ts",
+      "worker/scripts/lib/bridge-control-keys.mjs",
+    ]) {
+      expect(requiresIncidentReviewKeysCheck([path]), path).toBe(true);
+    }
+    for (const path of ["docs/testing.md", "src/components/header.tsx", "worker/src/api/health.ts"]) {
+      expect(requiresIncidentReviewKeysCheck([path]), path).toBe(false);
+      expect(requiresNewAssetEvidencePacketCheck([path]), path).toBe(false);
+    }
+    for (const path of [
+      "shared/data/stablecoins/coins/new-coin.json",
+      ".github/artifacts/new-asset-evidence-packet/new-coin.json",
+      "scripts/ci/check-new-asset-evidence-packet.ts",
+      "worker/scripts/build-safety-score-v9-admission-receipt.ts",
+    ]) {
+      expect(requiresNewAssetEvidencePacketCheck([path]), path).toBe(true);
+    }
+    for (const malformed of [[], [""], ["../outside.json"]]) {
+      expect(requiresIncidentReviewKeysCheck(malformed)).toBe(true);
+      expect(requiresNewAssetEvidencePacketCheck(malformed)).toBe(true);
+    }
+    expect(requiresIncidentReviewKeysCheck(["worker/src/lib/safety-score-v9/extension-bridge.ts"])).toBe(true);
+    expect(requiresIncidentReviewKeysCheck(["shared/types/exit-route-identity.ts"])).toBe(true);
+
+    // Unbootstrapped checkout (missing gitignored generated leaves): docs-only and unrelated edits stay false.
+    const untrackedLeaves = new Set(
+      (GENERATED_ARTIFACT_REGISTRY as ReadonlyArray<{ bootstrap?: boolean; ciDriftCheck?: boolean; outputPaths?: readonly string[] }>)
+        .filter((artifact) => artifact.bootstrap === true && artifact.ciDriftCheck === false)
+        .flatMap((artifact) => artifact.outputPaths ?? []),
+    );
+    const unbootstrappedFs = {
+      existsSync: (target: string) =>
+        ![...untrackedLeaves].some((rel) => target.replaceAll("\\", "/").endsWith(`/${rel}`)) && existsSync(target),
+      readFileSync,
+      realpathSync: (target: string) => target,
+      statSync,
+    } as unknown as NonNullable<Parameters<typeof requiresIncidentReviewKeysCheck>[1]>["fs"];
+    expect(requiresIncidentReviewKeysCheck(["docs/testing.md"], { fs: unbootstrappedFs })).toBe(false);
+    expect(requiresIncidentReviewKeysCheck(["src/components/header.tsx"], { fs: unbootstrappedFs })).toBe(false);
+    expect(requiresIncidentReviewKeysCheck(["worker/src/lib/safety-score-v9/extension-bridge.ts"], { fs: unbootstrappedFs })).toBe(true);
+  });
+
+  it("prechecks docs_only before setup-workspace and classifies after setup-workspace in pull-request-checks.yml", () => {
+    const workflow = parseYaml(readFileSync(resolve(REPO_ROOT, ".github/workflows/pull-request-checks.yml"), "utf8"));
+    const steps = workflow.jobs.prepare.steps as Array<{ id?: string; name?: string; uses?: string; run?: string }>;
+    const precheckIdx = steps.findIndex((s) => s.id === "precheck");
+    const setupIdx = steps.findIndex((s) => s.id === "setup-workspace");
+    const classifyIdx = steps.findIndex((s) => s.id === "classify");
+    const fallbackBootstrapIdx = steps.findIndex((s) => s.name === "Ensure full bootstrap on precheck/classify divergence");
+    const planChecksIdx = steps.findIndex((s) => s.id === "test-corpus-budget");
+    expect(precheckIdx).toBeGreaterThan(-1);
+    expect(setupIdx).toBeGreaterThan(precheckIdx);
+    expect(classifyIdx).toBeGreaterThan(setupIdx);
+    expect(fallbackBootstrapIdx).toBeGreaterThan(classifyIdx);
+    expect(fallbackBootstrapIdx).toBeLessThan(planChecksIdx);
+
+    withTempRepo("pr-precheck-docs", {}, (dir) => {
+      const ghOut = join(dir, "github-output");
+      writeFileSync(ghOut, "");
+      const status = runPrecheck({ ...process.env, DEPLOY_BASE_SHA: undefined, PR_BASE_SHA: undefined, GITHUB_BASE_SHA: undefined, GITHUB_OUTPUT: ghOut }, dir);
+      expect(status).toBe(0);
+      expect(readFileSync(ghOut, "utf8")).toBe("docs_only=false\n");
+    });
+  });
+
+  it("keeps generate-pr-workflow-matrix.ts top-level imports dependency-free for pre-setup --classify", () => {
+    const lazyPackageImports = new Set(["scripts/lib/smoke-runtime.mjs -> playwright"]);
+    const seen = new Set<string>();
+    const problems: string[] = [];
+    const visit = (file: string) => {
+      if (seen.has(file)) return;
+      seen.add(file);
+      const source = readFileSync(resolve(REPO_ROOT, file), "utf8");
+      // Strip dynamic `import(...)` calls inside async handlers (--matrix / --plan run post-setup).
+      const staticOnly = source.replace(/\bimport\s*\([^)]*\)/g, "void 0");
+      const { specifiers, patterns } = collectModuleSpecifiers(staticOnly);
+      if (patterns.length) problems.push(`${file}: computed static import`);
+      for (const specifier of specifiers) {
+        if (isBuiltin(specifier)) continue;
+        if (!specifier.startsWith(".")) {
+          if (!lazyPackageImports.has(`${file} -> ${specifier}`)) problems.push(`${file} -> ${specifier} (package)`);
+          continue;
+        }
+        const target = relative(REPO_ROOT, resolve(dirname(resolve(REPO_ROOT, file)), specifier)).replaceAll("\\", "/");
+        if (!existsSync(resolve(REPO_ROOT, target))) { problems.push(`${file} -> ${specifier} (not loadable by node)`); continue; }
+        visit(target);
+      }
+    };
+    visit("scripts/maintenance/generate-pr-workflow-matrix.ts");
+    expect(problems).toEqual([]);
+  });
+
+  it("runs --classify in-process and persists requiresHistoryBootstrap with one shared PrImportGraph in --plan", async () => {
+    await withTempRepo("pr-plan-shared-graph", {}, async (dir) => {
+      const ghOut = join(dir, "github-output");
+      writeFileSync(ghOut, "");
+      const status = runClassify({
+        ...process.env,
+        DEPLOY_EVENT_NAME: "workflow_dispatch",
+        GITHUB_OUTPUT: ghOut,
+      });
+      expect(status).toBe(0);
+      const outputs = readFileSync(ghOut, "utf8");
+      expect(outputs).toContain("incident_review_keys_required=true");
+      expect(outputs).toContain("new_asset_evidence_packet_required=true");
+
+      const makeGraph = (withHistory: boolean): PrImportGraph => {
+        const testA = "worker/src/api/__tests__/health.test.ts";
+        const deps = new Map<string, readonly string[]>([
+          [testA, withHistory ? ["src/generated/sitemap-dates.json"] : ["worker/src/api/health.ts"]],
+          ["worker/src/api/health.ts", []],
+        ]);
+        const importers = new Map<string, readonly string[]>([
+          ["worker/src/api/health.ts", [testA]],
+        ]);
+        return {
+          cwd: REPO_ROOT,
+          testFiles: [testA],
+          testFileSet: new Set([testA]),
+          dependencies: deps,
+          importers,
+          forceRerunFiles: new Set(),
+          workerSharedInputs: new Set(),
+          unresolved: [],
+        };
+      };
+
+      const planOutA = join(dir, "plan-no-history.json");
+      const buildA = vi.fn(() => makeGraph(false));
+      const planA = await planPrTests({
+        base: "base-sha",
+        planOut: planOutA,
+        changedFiles: ["worker/src/api/health.ts"],
+        buildGraph: buildA,
+      });
+      expect(buildA).toHaveBeenCalledTimes(1);
+      expect(planA.requiresHistoryBootstrap).toBe(false);
+      expect(JSON.parse(readFileSync(planOutA, "utf8")).requiresHistoryBootstrap).toBe(false);
+      expect(readPrTestPlan(planOutA, "base-sha").fileCount).toBe(planA.fileCount);
+
+      const planOutB = join(dir, "plan-with-history.json");
+      const buildB = vi.fn(() => makeGraph(true));
+      const planB = await planPrTests({
+        base: "base-sha",
+        planOut: planOutB,
+        changedFiles: ["worker/src/api/health.ts"],
+        buildGraph: buildB,
+      });
+      expect(buildB).toHaveBeenCalledTimes(1);
+      expect(planB.requiresHistoryBootstrap).toBe(true);
+      expect(JSON.parse(readFileSync(planOutB, "utf8")).requiresHistoryBootstrap).toBe(true);
+
+      // Verify planPrTests forwards baseSha/headSha so scripts-only package.json edits narrow cleanly.
+      const gitEnv = {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Test",
+        GIT_AUTHOR_EMAIL: "test@example.com",
+        GIT_COMMITTER_NAME: "Test",
+        GIT_COMMITTER_EMAIL: "test@example.com",
+      };
+      const git = (args: string[]) => execFileSync("git", args, { cwd: dir, env: gitEnv, encoding: "utf8" }).trim();
+      writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "p", scripts: { a: "echo 1" } }, null, 2) + "\n");
+      git(["init", "-q"]);
+      git(["add", "package.json"]);
+      git(["commit", "-q", "-m", "base"]);
+      const baseSha = git(["rev-parse", "HEAD"]);
+      writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "p", scripts: { a: "echo 2" } }, null, 2) + "\n");
+      git(["add", "package.json"]);
+      git(["commit", "-q", "-m", "scripts-only"]);
+      const headSha = git(["rev-parse", "HEAD"]);
+      const narrowedPlanOut = join(dir, "plan-narrowed.json");
+      const narrowedGraph: PrImportGraph = {
+        cwd: dir,
+        testFiles: ["scripts/__tests__/script-catalog.test.ts", "worker/src/api/__tests__/health.test.ts"],
+        testFileSet: new Set(["scripts/__tests__/script-catalog.test.ts", "worker/src/api/__tests__/health.test.ts"]),
+        dependencies: new Map([
+          ["scripts/__tests__/script-catalog.test.ts", ["package.json"]],
+          ["worker/src/api/__tests__/health.test.ts", []],
+        ]),
+        importers: new Map([["package.json", ["scripts/__tests__/script-catalog.test.ts"]]]),
+        forceRerunFiles: new Set(),
+        workerSharedInputs: new Set(),
+        unresolved: [],
+      };
+      const narrowed = await planPrTests({
+        base: baseSha,
+        head: headSha,
+        planOut: narrowedPlanOut,
+        cwd: dir,
+        changedFiles: ["package.json"],
+        graph: narrowedGraph,
+      });
+      expect(narrowed.shards.flat()).not.toContain("worker/src/api/__tests__/health.test.ts");
+    });
   });
 
   it("derives required archive paths dynamically from GENERATED_ARTIFACT_REGISTRY", () => {

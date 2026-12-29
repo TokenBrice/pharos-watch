@@ -1,3 +1,4 @@
+import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -10,15 +11,15 @@ import {
   buildClientRegistryOutput, buildComplianceRegistryOutput, buildTelegramMiniAppCatalogOutput,
   buildWorkerRuntimeRegistryOutput, projectAlerts, projectBlacklistStatus, projectCoin,
   projectDetailCoin, projectGeniusProfile, projectListCoin, projectMintAuthorityStatus,
-  projectWorkerRuntimeCoin, validateClientList, validateGeniusComplianceProjection, validateListProjection,
-} from "../build-data/build-client-registry.mjs";
+  projectWorkerRuntimeCoin, projectChainIds, projectLiveReserveAdapter, projectMintAuthoritySummary, syncClientRegistryFiles,
+} from "../build-data/build-client-registry.ts";
 import { decodeClientList } from "@shared/lib/stablecoins/client-list";
 import { TRACKED_SOURCE_COINS } from "@shared/lib/stablecoins/registry";
 import { resolveMintAuthorityStatusKind } from "@shared/lib/classification/mint-authority";
 import { resolveMechanismArchetype } from "@shared/lib/classification/resolve-mechanism-archetype";
 import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import { GENERATED_ARTIFACT_REGISTRY } from "../lib/automation-registry.mjs";
-import { GENIUS_COMPLIANCE_PROFILE_FIELDS, STABLECOIN_CLIENT_DETAIL_FIELDS, STABLECOIN_CLIENT_LIST_FIELDS } from "@shared/types/stablecoin-client-meta";
+import { GENIUS_COMPLIANCE_SUMMARY_FIELDS, GENIUS_COMPLIANCE_PROFILE_FIELDS, STABLECOIN_CLIENT_DETAIL_FIELDS, STABLECOIN_CLIENT_LIST_FIELDS } from "@shared/types/stablecoin-client-meta";
 import type { MintAuthorityCoverageSummary, StablecoinClientDetailMeta, StablecoinClientListMeta } from "@shared/types/stablecoin-client-meta";
 import { buildStablecoinClientProjections, PRE_LAUNCH_HUB_MIN_COINS } from "../build-data/generate-stablecoin-client-projections";
 import { buildWorkerCatalogArtifacts, buildWorkerStablecoinCatalog, renderWorkerStablecoinCatalog } from "../build-data/generate-worker-stablecoin-catalog";
@@ -32,10 +33,102 @@ function canonicalOrder(onTestFinished: TestContext["onTestFinished"], prefix: s
   return file;
 }
 
+// These projection fixtures deliberately omit unrelated catalog-required fields.
+function fixtureCoin(fields: Record<string, unknown>): StablecoinMeta {
+  return fields as StablecoinMeta;
+}
+
 const fiatFlags = { pegCurrency: "USD", backing: "fiat", governance: "centralized" } as const;
 const LIST_F = STABLECOIN_CLIENT_LIST_FIELDS, DETAIL_F = STABLECOIN_CLIENT_DETAIL_FIELDS;
 
+function validateClientList({ fields, rows }: Parameters<typeof decodeClientList>[0], listCoins: readonly { id: string }[], canonicalOrder: readonly string[]) {
+  for (const keys of fields) {
+    if (
+      !Array.isArray(keys) || new Set(keys).size !== keys.length ||
+      keys.some((key) => typeof key !== "string" || key === "__proto__")
+    ) {
+      throw new Error("[client-registry] duplicate or invalid list field");
+    }
+  }
+  for (const [i, row] of rows.entries()) {
+    const index = row?.[0];
+    if (
+      !Array.isArray(row) || typeof index !== "number" || !Number.isInteger(index) || index < 0 || index >= fields.length ||
+      row.length !== fields[index].length + 1
+    ) {
+      throw new Error(`[client-registry] invalid field index or value count at list row ${i}`);
+    }
+  }
+  const decoded = decodeClientList({ fields, rows });
+  if (
+    decoded.length !== canonicalOrder.length || decoded.length !== listCoins.length ||
+    decoded.some((coin, i) => coin.id !== canonicalOrder[i])
+  ) {
+    throw new Error("[client-registry] decoded list diverges from canonical order");
+  }
+  for (const [i, coin] of decoded.entries()) {
+    if (JSON.stringify(coin) !== JSON.stringify(listCoins[i])) {
+      throw new Error(`[client-registry] decoded list row ${i} (${coin.id}) diverges from projection`);
+    }
+  }
+}
+
+function validateGeniusComplianceProjection(entry: { id: string; genius?: unknown }, source: { id: string; genius?: unknown }) {
+  expect(entry.id).toBe(source.id);
+  expect(entry.genius, "genius profile diverges from source").toEqual(projectGeniusProfile(source.genius, GENIUS_COMPLIANCE_SUMMARY_FIELDS));
+}
+
 describe("client registry field contract", () => {
+  it("preserves every projected list field and compliance summary in canonical order", () => {
+    const { output, listCoins } = buildClientRegistryOutput({ sourceCoins: TRACKED_SOURCE_COINS });
+    const ids: string[] = JSON.parse(readFileSync("shared/data/stablecoins/canonical-order.json", "utf8"));
+    const decisions = JSON.parse(readFileSync("shared/data/stablecoins/listing-decisions.json", "utf8")).listingClassById;
+    validateClientList(JSON.parse(output), listCoins, ids);
+    const byId = new Map(TRACKED_SOURCE_COINS.map((coin) => [coin.id, coin]));
+    for (const slim of listCoins) {
+      const coin = byId.get(slim.id)!;
+      expect(slim.id).toBeTruthy();
+      expect(slim.name).toBeTruthy();
+      expect(slim.symbol).toBeTruthy();
+      expect(slim.flags).toMatchObject({ pegCurrency: expect.any(String), backing: expect.any(String), governance: expect.any(String) });
+      for (const key of LIST_F) {
+        if (key !== "mechanismArchetype") expect(slim[key], coin.id + "." + key).toEqual(coin[key] ?? undefined);
+      }
+      const summary = projectMintAuthoritySummary(coin);
+      expect(slim.mintAuthoritySummary).toEqual(summary && {
+        mintPath: summary.mintPath, authorityPosture: summary.authorityPosture, confidence: summary.confidence,
+        ...(summary.inheritedFrom ? { inheritedFrom: summary.inheritedFrom } : {}),
+      });
+      expect(slim.listingClass).toBe(decisions[coin.id]);
+      expect(slim.chainIds).toEqual(projectChainIds(coin));
+      expect(slim.custodyModel).toBe(coin.custodyModel);
+      expect(slim.blacklistStatus).toBe(projectBlacklistStatus(coin));
+      expect(slim.liveReserveAdapter).toBe(projectLiveReserveAdapter(coin));
+      expect(!!slim.hasCuratedReserves).toBe(!!coin.reserves?.length);
+      expect(slim.alerts).toEqual(projectAlerts(coin));
+    }
+    const { complianceEntries } = buildComplianceRegistryOutput({ sourceCoins: TRACKED_SOURCE_COINS });
+    for (const row of complianceEntries) {
+      if (row.genius) validateGeniusComplianceProjection(row, byId.get(row.id)!);
+    }
+  });
+
+  it("writes only changed files and prunes only orphaned generated details outside check mode", ({ onTestFinished }) => {
+    const dir = mkdtempSync(join(tmpdir(), "client-details-"));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+    const file = join(dir, "coin.generated.json");
+    const files = new Map([[file, "expected"]]);
+    expect(syncClientRegistryFiles(files, dir, false)).toBe(1);
+    expect(syncClientRegistryFiles(files, dir, false)).toBe(0);
+    writeFileSync(join(dir, "orphan.generated.json"), "orphan");
+    writeFileSync(join(dir, "other.json"), "keep");
+    expect(() => syncClientRegistryFiles(files, dir, true)).toThrow(/orphan/);
+    writeFileSync(file, "tampered");
+    expect(syncClientRegistryFiles(files, dir, false)).toBe(2);
+    expect(syncClientRegistryFiles(files, dir, true)).toBe(0);
+    expect(readFileSync(join(dir, "other.json"), "utf8")).toBe("keep");
+  });
+
   it("round-trips the list and preserves yield taxonomy and reader suspensions across both projections", () => {
     const { output, listCoins, detailOutputs } = buildClientRegistryOutput();
     const list = decodeClientList(JSON.parse(output));
@@ -65,23 +158,23 @@ describe("client registry field contract", () => {
       { type: "info", title: "Abstract note", message: "M", chains: ["abstract"], asOf: "2026-11-20" },
       { type: "warning", title: "Old Noble exploit", message: "M", kind: "history", chains: ["noble"] },
     ];
-    expect(projectListCoin({ id: "alerts-test", notices }, LIST_F, "core-stablecoin")).toHaveProperty("alerts", [
+    expect(projectListCoin(fixtureCoin({ id: "alerts-test", notices }), LIST_F, "core-stablecoin")).toHaveProperty("alerts", [
       { type: "danger", title: "Halted", kind: "paused", asOf: "2026-10-30" },
       { type: "info", title: "Wind-down", kind: "deadline", deadline: "2027-01-31" },
       { type: "warning", title: "Noble route closes", kind: "deadline", deadline: "2027-01-12", chains: ["noble"], chainPagesOnly: true, message: "M", sources: [{ label: "Noble docs", url: "https://example.com/noble" }] },
       { type: "warning", title: "Noble bridge caveat", chains: ["noble"] },
       { type: "info", title: "Abstract note", asOf: "2026-11-20", chains: ["abstract"] },
     ]);
-    expect(projectAlerts({ notices: notices.slice(0, 1) })).toBeUndefined();
+    expect(projectAlerts(fixtureCoin({ notices: notices.slice(0, 1) }))).toBeUndefined();
     const y = { id: "unknown-yield", flags: { yieldBearing: true } };
-    expect(projectListCoin(y, LIST_F, "core-stablecoin")).not.toHaveProperty("yieldType");
-    expect(projectDetailCoin(y, DETAIL_F)).not.toHaveProperty("yieldConfig");
+    expect(projectListCoin(fixtureCoin(y), LIST_F, "core-stablecoin")).not.toHaveProperty("yieldType");
+    expect(projectDetailCoin(fixtureCoin(y), DETAIL_F)).not.toHaveProperty("yieldConfig");
   });
 
   it("retains native rails, live reserve inputs, and compact curated reserveReview in worker projections", () => {
     const native = { kind: "native-denom", chain: "kava", address: "usdx", decimals: 6 };
     const receipt = { chain: "osmosis", address: "ibc/C78F65E1648A3DFE0BAEB6C4CDA69CC2A75437F1793C0E6386DFDA26393790AE", decimals: 6 };
-    const pNative = projectWorkerRuntimeCoin({ id: "usdx-kava", symbol: "USDX", name: "USDX", flags: { pegCurrency: "USD", governance: "centralized-dependent" }, contracts: [native, receipt], tradedContracts: [native] }, 0);
+    const pNative = projectWorkerRuntimeCoin(fixtureCoin({ id: "usdx-kava", symbol: "USDX", name: "USDX", flags: { pegCurrency: "USD", governance: "centralized-dependent" }, contracts: [native, receipt], tradedContracts: [native] }), 0);
     expect([pNative.contracts, pNative.tradedContracts]).toEqual([[native, receipt], [native]]);
 
     const disps = [{ reserveIndex: 0, reserveName: "Treasuries", pct: 100, disposition: "non-stablecoin-asset", rationale: "T-bills" }];
@@ -92,13 +185,13 @@ describe("client registry field contract", () => {
       reserveReview: { reviewedAt: "2026-10-06", compositionAsOf: "2026-09-30", scope: "full-composition", nonLinkDispositions: disps, notes: "Reviewed" },
       liveReservesConfig: { adapter: "curated-validated", version: 1 },
     };
-    const p = projectWorkerRuntimeCoin(c, 0);
+    const p = projectWorkerRuntimeCoin(fixtureCoin(c), 0);
     for (const f of ["flags", "reserves", "reserveReview", "liveReservesConfig"] as const) expect(p[f]).toEqual(c[f]);
-    const susp = projectWorkerRuntimeCoin({ ...c, liveReservesConfig: { ...c.liveReservesConfig, suspended: true } }, 0);
+    const susp = projectWorkerRuntimeCoin(fixtureCoin({ ...c, liveReservesConfig: { ...c.liveReservesConfig, suspended: true } }), 0);
     expect([susp.liveReservesConfig, susp.reserveReview]).toEqual([undefined, c.reserveReview]);
-    expect(projectWorkerRuntimeCoin({ ...c, liveReservesConfig: undefined }, 0).reserveReview).toEqual({ reviewedAt: "2026-10-06", compositionAsOf: "2026-09-30", scope: "full-composition", nonLinkDispositions: disps });
-    expect(projectWorkerRuntimeCoin({ ...c, status: "pre-launch", liveReservesConfig: undefined }, 0).reserveReview).toBeUndefined();
-    expect(buildComplianceRegistryOutput({ sourceCoins: [{ id: "m", mica: { reviewedAt: "2026-12-18", status: "out-of-scope" } }] }).complianceEntries[0]?.mica).toEqual({ reviewedAt: "2026-12-18", status: "out-of-scope" });
+    expect(projectWorkerRuntimeCoin(fixtureCoin({ ...c, liveReservesConfig: undefined }), 0).reserveReview).toEqual({ reviewedAt: "2026-10-06", compositionAsOf: "2026-09-30", scope: "full-composition", nonLinkDispositions: disps });
+    expect(projectWorkerRuntimeCoin(fixtureCoin({ ...c, status: "pre-launch", liveReservesConfig: undefined }), 0).reserveReview).toBeUndefined();
+    expect(buildComplianceRegistryOutput({ sourceCoins: [fixtureCoin({ id: "m", mica: { reviewedAt: "2026-12-18", status: "out-of-scope" } })] }).complianceEntries[0]?.mica).toEqual({ reviewedAt: "2026-12-18", status: "out-of-scope" });
     const readJson = (rel: string) => JSON.parse(readFileSync(new URL(rel, import.meta.url), "utf8")) as Array<Record<string, unknown>>;
     expect((readJson("../../shared/data/stablecoins/coins.compliance.generated.json").find((e) => e.id === "eurw-newrails")?.mica as { reviewedAt?: string } | undefined)?.reviewedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     const cActive = readJson("../../shared/data/stablecoins/coins.worker-runtime.generated.json").find((e) => e.id === "a7a5-old-vector");
@@ -110,12 +203,12 @@ describe("client registry field contract", () => {
   it.each(["sodax-sonic", "single-asset", "evm-branch-balances"])("omits suspended %s reader provenance from list and detail projections", (adapter) => {
     const liveReservesConfig = { adapter, version: 1 };
     const c = { id: "bnusd-balanced", liveReservesConfig: { ...liveReservesConfig, suspended: { reason: "Mismatch.", since: "2026-10-08" } }, reserves: [{ name: "Reviewed collateral", pct: 100, risk: "high" }] };
-    for (const p of [projectListCoin(c, LIST_F, "core-stablecoin"), projectDetailCoin(c, DETAIL_F)]) {
+    for (const p of [projectListCoin(fixtureCoin(c), LIST_F, "core-stablecoin"), projectDetailCoin(fixtureCoin(c), DETAIL_F)]) {
       expect(p).not.toHaveProperty("liveReserveAdapter"); expect(p).not.toHaveProperty("liveReservesConfig");
     }
-    expect(projectDetailCoin(c, DETAIL_F).reserves).toEqual(c.reserves);
+    expect(projectDetailCoin(fixtureCoin(c), DETAIL_F).reserves).toEqual(c.reserves);
     const enabled = { ...c, liveReservesConfig };
-    for (const p of [projectListCoin(enabled, LIST_F, "core-stablecoin") as StablecoinClientListMeta, projectDetailCoin(enabled, DETAIL_F) as StablecoinClientDetailMeta]) expect(p.liveReserveAdapter).toBe(adapter);
+    for (const p of [projectListCoin(fixtureCoin(enabled), LIST_F, "core-stablecoin") as StablecoinClientListMeta, projectDetailCoin(fixtureCoin(enabled), DETAIL_F) as StablecoinClientDetailMeta]) expect(p.liveReserveAdapter).toBe(adapter);
     expect(c.liveReservesConfig.suspended).toBeDefined();
   });
 
@@ -131,21 +224,21 @@ describe("client registry field contract", () => {
     let reads = 0;
     const dupOrder = canonicalOrder(onTestFinished, "pharos-order-", ["kept", "kept"]);
     const sourceCoins = ["kept", "replaced"].map((id) => ({ id, get symbol() { reads += 1; return id.toUpperCase(); } }));
-    for (const build of [buildClientRegistryOutput, buildWorkerRuntimeRegistryOutput]) expect(() => build({ sourceCoins, canonicalOrderJsonPath: dupOrder })).toThrow("canonical-order.json contains duplicate stablecoin ID");
+    for (const build of [buildClientRegistryOutput, buildWorkerRuntimeRegistryOutput]) expect(() => build({ sourceCoins: sourceCoins.map(fixtureCoin), canonicalOrderJsonPath: dupOrder })).toThrow("canonical-order.json contains duplicate stablecoin ID");
     expect(reads).toBe(0);
 
     const mk = (id: string, status?: string) => ({ id, symbol: id.toUpperCase(), name: id, status, flags: { pegCurrency: "USD" } });
     expect(buildTelegramMiniAppCatalogOutput({
-      sourceCoins: [mk("small"), mk("gone", "frozen"), mk("big")],
+      sourceCoins: [fixtureCoin(mk("small")), fixtureCoin(mk("gone", "frozen")), fixtureCoin(mk("big"))],
       canonicalOrderJsonPath: canonicalOrder(onTestFinished, "pharos-mini-", ["big", "gone", "small"]),
     }).searchableCoins.map((e: { stablecoinId: string; rank: number }) => [e.stablecoinId, e.rank])).toEqual([["big", 1], ["small", 2]]);
 
     expect(buildTelegramMiniAppCatalogOutput({
       sourceCoins: [
-        { id: "usdc-circle", symbol: "USDC", name: "USD Coin", flags: { pegCurrency: "USD", yieldBearing: false }, liveReservesConfig: { adapter: "circle-transparency", version: 1 } },
-        { id: "wrapper", symbol: "WRAP", name: "wrapper", variantOf: "usdc-circle", flags: { pegCurrency: "USD" } },
-        { id: "yield", symbol: "YLD", name: "yield", flags: { pegCurrency: "USD", yieldBearing: true } },
-        { id: "suspended", symbol: "SUS", name: "suspended", flags: { pegCurrency: "USD" }, liveReservesConfig: { adapter: "single-asset", version: 1, suspended: { reason: "r", since: "2026-10-08" } } },
+        fixtureCoin({ id: "usdc-circle", symbol: "USDC", name: "USD Coin", flags: { pegCurrency: "USD", yieldBearing: false }, liveReservesConfig: { adapter: "circle-transparency", version: 1 } }),
+        fixtureCoin({ id: "wrapper", symbol: "WRAP", name: "wrapper", variantOf: "usdc-circle", flags: { pegCurrency: "USD" } }),
+        fixtureCoin({ id: "yield", symbol: "YLD", name: "yield", flags: { pegCurrency: "USD", yieldBearing: true } }),
+        fixtureCoin({ id: "suspended", symbol: "SUS", name: "suspended", flags: { pegCurrency: "USD" }, liveReservesConfig: { adapter: "single-asset", version: 1, suspended: { reason: "r", since: "2026-10-08" } } }),
       ],
       canonicalOrderJsonPath: canonicalOrder(onTestFinished, "pharos-mini-v-", ["usdc-circle", "wrapper", "yield", "suspended"]),
     }).searchableCoins.map((e: { stablecoinId: string; variant: boolean; yieldBearing: boolean; liveReserves: boolean; freezeTracked: boolean }) => [e.stablecoinId, e.variant, e.yieldBearing, e.liveReserves, e.freezeTracked]))
@@ -153,10 +246,10 @@ describe("client registry field contract", () => {
 
     const navCoins = buildTelegramMiniAppCatalogOutput({
       sourceCoins: [
-        { id: "usde", symbol: "USDe", name: "Ethena USDe", flags: { pegCurrency: "USD", navToken: true } },
-        { id: "susde", symbol: "sUSDe", name: "Staked USDe", pegReferenceId: "usde", flags: { pegCurrency: "USD", navToken: true } },
-        { id: "fpi", symbol: "FPI", name: "Frax Price Index", flags: { pegCurrency: "VAR", navToken: true } },
-        { id: "usdc", symbol: "USDC", name: "USD Coin", flags: { pegCurrency: "USD", navToken: false } },
+        fixtureCoin({ id: "usde", symbol: "USDe", name: "Ethena USDe", flags: { pegCurrency: "USD", navToken: true } }),
+        fixtureCoin({ id: "susde", symbol: "sUSDe", name: "Staked USDe", pegReferenceId: "usde", flags: { pegCurrency: "USD", navToken: true } }),
+        fixtureCoin({ id: "fpi", symbol: "FPI", name: "Frax Price Index", flags: { pegCurrency: "VAR", navToken: true } }),
+        fixtureCoin({ id: "usdc", symbol: "USDC", name: "USD Coin", flags: { pegCurrency: "USD", navToken: false } }),
       ],
       canonicalOrderJsonPath: canonicalOrder(onTestFinished, "pharos-mini-n-", ["usde", "susde", "fpi", "usdc"]),
     }).searchableCoins;
@@ -173,22 +266,22 @@ describe("client registry field contract", () => {
         controls: [{ chain: "ethereum", address: "0x0000000000000000000000000000000000000001", label: "Issuer minter", role: "direct-minter", authorityType: "safe", directMintAbility: "direct", threshold: 2, signerCount: 3, timelockDelaySec: 86_400, canRaiseCap: "unknown", capDescription: "Daily cap", modulesOrGuardsStatus: "none-detected", safe: { owners: ["0x0000000000000000000000000000000000000002"], source: "safe-api" }, evidence: "Control-level evidence.", sources: [{ label: "Role", url: "https://example.com/role" }] }],
       },
     };
-    const p = projectCoin(mintCoin, LIST_F);
+    const p = projectCoin(fixtureCoin(mintCoin), LIST_F);
     expect(p.mintAuthoritySummary).toEqual({ mintPath: "issuer-direct-mint", authorityPosture: "concentrated-admin", confidence: "verified", controls: [{ authorityType: "safe", directMintAbility: "direct", threshold: 2, signerCount: 3, timelockDelaySec: 86_400, canRaiseCap: "unknown", modulesOrGuardsStatus: "none-detected" }] });
     const raw = JSON.stringify(p);
     for (const s of ["Issuer minter", "Long reviewer evidence", "Control-level evidence", "Should not ship", "Daily cap", "0x0000000000000000000000000000000000000001", "0x0000000000000000000000000000000000000002"]) expect(raw).not.toContain(s);
 
     for (const confidence of ["unknown", "manual-review"] as const) {
       const ma = { mintPath: "unknown", authorityPosture: "unknown", confidence };
-      const pr = projectListCoin({ id: "unresolved", mintAuthority: ma }, LIST_F, "core-stablecoin") as Partial<StablecoinClientListMeta>;
+      const pr = projectListCoin(fixtureCoin({ id: "unresolved", mintAuthority: ma }), LIST_F, "core-stablecoin") as Partial<StablecoinClientListMeta>;
       expect([pr.mintAuthorityStatus, pr.mintAuthoritySummary]).toEqual(["unknown", ma]);
     }
-    const unrev = JSON.parse(JSON.stringify(projectListCoin({ id: "unreviewed" }, LIST_F, "core-stablecoin")));
+    const unrev = JSON.parse(JSON.stringify(projectListCoin(fixtureCoin({ id: "unreviewed" }), LIST_F, "core-stablecoin")));
     expect(unrev).not.toHaveProperty("mintAuthoritySummary"); expect(unrev).not.toHaveProperty("mintAuthorityStatus");
 
     const blCoin = { id: "freezable-usd", name: "Freezable USD", symbol: "FUSD", flags: { ...fiatFlags }, blacklistabilityReview: { reviewedStatus: "inherited", sources: [{ label: "Docs", url: "https://example.com/blacklist" }], evidence: "Long blacklist review evidence.", reviewer: "pharos", reviewedAt: "2026-05-24" } };
-    const pBl = projectCoin(blCoin, LIST_F);
-    expect([projectBlacklistStatus(blCoin), pBl.blacklistStatus]).toEqual(["inherited", "inherited"]);
+    const pBl = projectCoin(fixtureCoin(blCoin), LIST_F);
+    expect([projectBlacklistStatus(fixtureCoin(blCoin)), pBl.blacklistStatus]).toEqual(["inherited", "inherited"]);
     for (const s of ["Long blacklist review evidence", "https://example.com/blacklist", "2026-05-24"]) expect(JSON.stringify(pBl)).not.toContain(s);
   });
 
@@ -196,7 +289,7 @@ describe("client registry field contract", () => {
     const { listCoins } = buildClientRegistryOutput();
     const byId = new Map(TRACKED_SOURCE_COINS.map((c) => [c.id, c]));
     for (const s of TRACKED_SOURCE_COINS) {
-      const pr = listCoins.find((c: StablecoinClientListMeta) => c.id === s.id);
+      const pr = listCoins.find((c) => c.id === s.id)!;
       expect(pr.mintAuthorityStatus, s.id).toBe(s.mintAuthority ? resolveMintAuthorityStatusKind(s.mintAuthority) : undefined);
       expect(pr.mechanismArchetype, s.id).toBe(resolveMechanismArchetype(s, byId) ?? undefined);
     }
@@ -226,7 +319,7 @@ describe("client registry field contract", () => {
       { mintPath: "bridge-or-oft-synthetic", status: "bridge-mint", inheritedFrom: undefined },
       { mintPath: "issuer-direct-mint", status: "multisig-mint", inheritedFrom: undefined },
     ]) {
-      const pr = projectListCoin({ id: "compact-mint", mintAuthority: { mintPath, authorityPosture: "bounded-admin", confidence: "verified", inheritedFrom, review: { evidence: "Private" }, controls: [{ authorityType: "safe", directMintAbility: "direct", threshold: 2, signerCount: 3 }] } }, LIST_F, "stablecoin") as StablecoinClientListMeta;
+      const pr = projectListCoin(fixtureCoin({ id: "compact-mint", mintAuthority: { mintPath, authorityPosture: "bounded-admin", confidence: "verified", inheritedFrom, review: { evidence: "Private" }, controls: [{ authorityType: "safe", directMintAbility: "direct", threshold: 2, signerCount: 3 }] } }), LIST_F, "core-stablecoin") as StablecoinClientListMeta;
       expect([pr.mintAuthorityStatus, pr.mintAuthoritySummary]).toEqual([status, { mintPath, authorityPosture: "bounded-admin", confidence: "verified", ...(inheritedFrom ? { inheritedFrom } : {}) }]);
       expect(pr).not.toHaveProperty("mintAuthority");
     }
@@ -245,7 +338,6 @@ describe("client registry field contract", () => {
       const pr: Partial<StablecoinClientListMeta> = projectListCoin(child, LIST_F, "stablecoin-variant", reg);
       expect([pr.mechanismArchetype, resolveMechanismArchetype(child, reg) ?? undefined, pr.variantOf]).toEqual([expected, expected, "parent"]);
       if (expected === undefined) expect(JSON.parse(JSON.stringify(pr))).not.toHaveProperty("mechanismArchetype");
-      expect(() => validateListProjection(pr, child, 0, LIST_F, "stablecoin-variant", reg)).not.toThrow();
     }
   });
 
@@ -263,13 +355,13 @@ describe("client registry field contract", () => {
       negativeEvidenceReview: { sourcesChecked: ["OCC"], summary: "Long negative review.", reviewer: "pharos", reviewedAt: "2026-05-27" },
     };
     const c = { id: "genius-usd", name: "GENIUS USD", symbol: "GUSD", flags: { ...fiatFlags }, genius: structuredClone({ ...expectedSummary, ...detailEvidence }) };
-    const projected = projectDetailCoin(c, DETAIL_F), complianceProfile = projectGeniusProfile(c.genius, GENIUS_COMPLIANCE_PROFILE_FIELDS);
-    const { complianceEntries } = buildComplianceRegistryOutput({ sourceCoins: [c] });
+    const projected = projectDetailCoin(fixtureCoin(c), DETAIL_F), complianceProfile = projectGeniusProfile(c.genius, GENIUS_COMPLIANCE_PROFILE_FIELDS);
+    const { complianceEntries } = buildComplianceRegistryOutput({ sourceCoins: [fixtureCoin(c)] });
     const summary = complianceEntries[0].genius;
     expect(summary).toEqual(expectedSummary);
     for (const f of ["references", "negativeEvidenceReview", "applicabilityBasis", "notes"]) { expect(summary).not.toHaveProperty(f); expect(projected.genius).toHaveProperty(f); }
-    expect(() => validateGeniusComplianceProjection(complianceEntries[0], c, 0)).not.toThrow();
-    expect(() => validateGeniusComplianceProjection({ ...complianceEntries[0], genius: { ...summary, notes: c.genius.notes } }, c, 0)).toThrow("genius profile diverges from source");
+    expect(() => validateGeniusComplianceProjection(complianceEntries[0], c)).not.toThrow();
+    expect(() => validateGeniusComplianceProjection({ ...complianceEntries[0], genius: { ...summary, notes: c.genius.notes } }, c)).toThrow("genius profile diverges from source");
     expect([projectGeniusProfile(null), projected.genius, complianceProfile]).toEqual([null, complianceProfile, { ...expectedSummary, ...detailEvidence }]);
   });
 });

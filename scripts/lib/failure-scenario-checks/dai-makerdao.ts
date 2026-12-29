@@ -1,20 +1,18 @@
-import { encodeFunctionData, formatUnits, hexToString, keccak256, parseAbi, parseAbiItem } from "viem";
+import { encodeFunctionData, parseAbi, parseAbiItem } from "viem";
 import {
+  ERC20_BALANCE_SIGNATURES,
   ERC1967_SLOTS,
   compareEvidence,
-  createSkyGovernanceHelpers,
-  readScenarioCodeHash,
   requireScenarioChain,
   scenarioDecimalPlaces,
   scenarioFalsifierBlock,
   scenarioRecordedExposure,
-  scenarioRecordedFigure,
   scenarioSourceAddress,
   simulateScenarioCall,
   type ScenarioCheck,
-  type ScenarioCheckContext,
   type ScenarioCheckVerdict,
 } from "./context";
+import { createSkyGovernanceHelpers, readSkyCode as code } from "./sky-helpers";
 
 const ABI = parseAbi([
   "function owner() view returns (address)",
@@ -23,9 +21,7 @@ const ABI = parseAbi([
   "function gem() view returns (address)",
   "function live() view returns (uint256)",
   "function wards(address account) view returns (uint256)",
-  "function deposits(address account) view returns (uint256)",
-  "function totalSupply() view returns (uint256)",
-  "function balanceOf(address account) view returns (uint256)",
+  ...ERC20_BALANCE_SIGNATURES,
   "function pocket() view returns (address)",
   "function vat() view returns (address)",
   "function dai() view returns (address)",
@@ -46,41 +42,35 @@ const PSM_WARD_EVENTS = [
   parseAbiItem("event Deny(address indexed usr)"),
 ] as const;
 
-const code = (context: ScenarioCheckContext, sourceId: string, blockNumber: bigint) =>
-  readScenarioCodeHash(context, 1, scenarioSourceAddress(context.record, sourceId), blockNumber, keccak256);
-
-const sky = createSkyGovernanceHelpers(
-  {
-    memoPrefix: "dai",
-    code,
-    haltAuthorityReason: "The Mom must delegate authorization to the live Chief and retain its LitePSM ward. Routine hat rotations preserve this route.",
-    governanceRuntimeLabel: "Chief, DSPause and PauseProxy retain their reviewed runtimes",
-    governanceRuntimeReason: "Code drift requires source review of the Chief election and the DSPause scheduling, cancellation and execution gates.",
-    spellVetoReason: "An owner could cancel a spell independently of the hat. Review that defence if an owner is named.",
-    allocatorIdentitiesReason: "New, removed or replaced Chainlog vault/buffer entries require renewed look-through. Ilk roster movement is reported with the shared-book figure.",
-    hatApprovalWeightReason: "Exact approval-weight movement is informational, even if the rounded published figure is unchanged. Chief.lift requires strictly more than this live weight, not a frozen snapshot or a majority of supply.",
-    cashAtParReason: "Rounded to the precision of the record's key figure; availability restrictions are reported separately.",
-    lowercaseCashPocket: true,
-    vowLabel: "Vow credit against its recognized debt",
-    vowDebtField: "recognizedDebtRad",
-    vowReason: "Net DAI credit is informational. Vat.sin already includes queued Vow.Sin debt.",
-    bookDebtGroups: {
-      "LitePSM USDC": "LITE-PSM-USDC-A",
-      Spark: "ALLOCATOR-SPARK-A",
-      Bloom: "ALLOCATOR-BLOOM-A",
-      Obex: "ALLOCATOR-OBEX-A",
-      Grove: "ALLOCATOR-GROVE-A",
-    },
-    bookDebtGroupCountWord: "five",
-    bookReason: "Vat Art * rate is rad (10^45 units/USD); weights divide by summed registered ilk debt, not DAI supply. Exact allocator-position and share drift is informational, never a verdict of full economic look-through.",
-    esmReasons: {
-      unreachable: "Even staking every remaining MKR cannot reach min; the supply-based upper bound is deliberately generous.",
-      ready: "The live ESM already has enough staked MKR and is an End ward.",
-      review: "Threshold is no longer ruled out by supply alone; human review must establish accessible MKR and shutdown wiring.",
-    },
+const sky = createSkyGovernanceHelpers({
+  memoPrefix: "dai",
+  code,
+  haltAuthorityReason: "The Mom must delegate authorization to the live Chief and retain its LitePSM ward. Routine hat rotations preserve this route.",
+  governanceRuntimeLabel: "Chief, DSPause and PauseProxy retain their reviewed runtimes",
+  governanceRuntimeReason: "Code drift requires source review of the Chief election and the DSPause scheduling, cancellation and execution gates.",
+  spellVetoReason: "An owner could cancel a spell independently of the hat. Review that defence if an owner is named.",
+  allocatorIdentitiesReason: "New, removed or replaced Chainlog vault/buffer entries require renewed look-through. Ilk roster movement is reported with the shared-book figure.",
+  hatApprovalWeightReason: "Exact approval-weight movement is informational, even if the rounded published figure is unchanged. Chief.lift requires strictly more than this live weight, not a frozen snapshot or a majority of supply.",
+  cashAtParReason: "Rounded to the precision of the record's key figure; availability restrictions are reported separately.",
+  lowercaseCashPocket: true,
+  vowLabel: "Vow credit against its recognized debt",
+  vowDebtField: "recognizedDebtRad",
+  vowReason: "Net DAI credit is informational. Vat.sin already includes queued Vow.Sin debt.",
+  bookDebtGroups: {
+    "LitePSM USDC": "LITE-PSM-USDC-A",
+    Spark: "ALLOCATOR-SPARK-A",
+    Bloom: "ALLOCATOR-BLOOM-A",
+    Obex: "ALLOCATOR-OBEX-A",
+    Grove: "ALLOCATOR-GROVE-A",
   },
-  { parseAbi: (s) => parseAbi(s), hexToString, keccak256, formatUnits },
-);
+  bookDebtGroupCountWord: "five",
+  bookReason: "Vat Art * rate is rad (10^45 units/USD); weights divide by summed registered ilk debt, not DAI supply. Exact allocator-position and share drift is informational, never a verdict of full economic look-through.",
+  esmReasons: {
+    unreachable: "Even staking every remaining MKR cannot reach min; the supply-based upper bound is deliberately generous.",
+    ready: "The live ESM already has enough staked MKR and is an End ward.",
+    review: "Threshold is no longer ruled out by supply alone; human review must establish accessible MKR and shutdown wiring.",
+  },
+});
 
 const checks: readonly ScenarioCheck[] = [
   {
@@ -240,36 +230,7 @@ const checks: readonly ScenarioCheck[] = [
   },
   sky.checks.allocatorIdentities,
   sky.checks.hatApprovalWeight,
-  {
-    id: "chief-top-delegate-share",
-    kind: "figure",
-    recordField: { collection: "keyFigures", label: "Largest Chief VoteDelegate share" },
-    label: "Top VoteDelegate deposit share of SKY locked in Chief",
-    async run(context) {
-      const { client, blockNumber } = requireScenarioChain(context);
-      const published = scenarioRecordedFigure(context, "Largest Chief VoteDelegate share");
-      const chief = scenarioSourceAddress(context.record, "chief");
-      const skyToken = scenarioSourceAddress(context.record, "sky");
-      const delegate = scenarioSourceAddress(context.record, "chief-top-delegate");
-      const [deposit, locked] = await Promise.all([
-        client.readContract({ address: chief, abi: ABI, functionName: "deposits", args: [delegate], blockNumber }),
-        client.readContract({ address: skyToken, abi: ABI, functionName: "balanceOf", args: [chief], blockNumber }),
-      ]);
-      if (locked === 0n) return { verdict: "unavailable", reason: "Chief SKY balance returned zero" };
-      const pctStr = `${(Number((deposit * 1_000n + locked / 2n) / locked) / 10).toFixed(1)}%`;
-      return {
-        verdict: pctStr === published ? "holds" : "changed",
-        recorded: published,
-        observed: {
-          delegate: delegate.toLowerCase(),
-          sharePct: pctStr,
-          depositSky: formatUnits(deposit, 18),
-          chiefLockedSky: formatUnits(locked, 18),
-        },
-        reason: "Tracks the recorded top VoteDelegate share of Chief deposits; underlying owners can redelegate.",
-      };
-    },
-  },
+  sky.checks.chiefTopDelegateShare,
   sky.checks.litepsmCashAtPar,
   sky.checks.vowSurplus,
   {

@@ -16,20 +16,28 @@ const ROUTE_FAMILY_MATCHERS = [
     match: (path: string) => /^yield\/(coin)\//.exec(path),
   },
   {
-    family: "stablecoin-yield",
-    match: (path: string) => /^stablecoin\/([^/]+)\/yield\//.exec(path),
+    family: "stablecoin-detail",
+    match: (path: string) => /^stablecoin\/(?!__next\.)([^/]+)\//.exec(path),
   },
   {
-    family: "stablecoin-detail",
-    match: (path: string) => /^stablecoin\/([^/]+)\/[^/]+$/.exec(path),
+    family: "entity-profile",
+    match: (path: string) => /^entities\/(?!__next\.)([^/]+)\//.exec(path),
+  },
+  {
+    family: "chain-profile",
+    match: (path: string) => /^chains\/(?!__next\.)([^/]+)\//.exec(path),
+  },
+  {
+    family: "compare-detail",
+    match: (path: string) => /^compare\/(?!__next\.)([^/]+)\//.exec(path),
   },
   {
     family: "depeg-event",
-    match: (path: string) => /^depeg\/([^/]+)\//.exec(path),
+    match: (path: string) => /^depeg\/(?!archive\/|__next\.)([^/]+)\//.exec(path),
   },
   {
     family: "failure-scenario",
-    match: (path: string) => /^learn\/scenarios\/([^/]+)\//.exec(path),
+    match: (path: string) => /^learn\/scenarios\/(?!__next\.)([^/]+)\//.exec(path),
   },
   {
     family: "digest-detail",
@@ -37,7 +45,7 @@ const ROUTE_FAMILY_MATCHERS = [
   },
   {
     family: "freezewatch-subhub",
-    match: (path: string) => /^freezewatch\/([^/]+)\//.exec(path),
+    match: (path: string) => /^freezewatch\/(?!__next\.)([^/]+)\//.exec(path),
   },
 ] as const;
 

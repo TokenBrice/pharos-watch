@@ -1,11 +1,11 @@
+import { fetchFalconReserves } from "../falcon";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { installAdapterNetwork } from "./reserve-adapter.test-support";
+import { adapterDefinition, installAdapterNetwork } from "./adapter-network.test-support";
 import { createAdapterIoLimiter } from "../../../lib/reserve-observation/concurrency";
 import { getChainObservationRequests } from "../../../lib/chain-observation-context";
 import { createReserveAdapterRunner } from "../../reserve-adapter-runner";
 import { createAdapterLatencyCollector } from "../../sync-live-reserves-core";
 import { CONFIGURED_COINS, classifyFailure } from "../../sync-live-reserves-shared";
-import { getReserveAdapter } from "../index";
 import {
   ADAPTER_USER_AGENT,
   buildBrowserHeaders,
@@ -214,7 +214,7 @@ describe("adapter request cache", () => {
 
   it("keeps the published primary fallback warning redacted", async () => {
     const coin = CONFIGURED_COINS.find((candidate) => candidate.liveReservesConfig.adapter === "falcon")!;
-    const adapter = getReserveAdapter("falcon")!;
+    const adapter = adapterDefinition("falcon", fetchFalconReserves);
     const primaryUrl = "https://issuer.example/current?token=PRIVATE-EXAMPLE";
     const fallbackUrl = "https://issuer.example/fallback";
     const network = installAdapterNetwork({ json: {
@@ -252,7 +252,7 @@ describe("adapter request cache", () => {
     vi.spyOn(Date, "now").mockReturnValue(start);
     const coin = CONFIGURED_COINS.find(row => row.liveReservesConfig.adapter === "falcon")!;
     const config = coin.liveReservesConfig;
-    const definition = getReserveAdapter("falcon")!;
+    const definition = adapterDefinition("falcon", fetchFalconReserves);
     const fetch = vi.fn<typeof definition.fetch>().mockResolvedValue({
       slices: [{ name: "Observed reserve", pct: 100, risk: "low" }],
     });
@@ -276,7 +276,7 @@ describe("adapter request cache", () => {
     let drained = false;
     const config = coin.liveReservesConfig;
     const result = run(coin, { ...config, inputs: { primary: config.inputs.primary } }, {
-      ...getReserveAdapter("falcon")!,
+      ...adapterDefinition("falcon", fetchFalconReserves),
       async fetch(_coin, _config, attempt, ctx) {
         const sibling = ctx!.ioLimiter!.run("read", () => new Promise<never>((_, reject) => {
           attempt.addEventListener("abort", () => setTimeout(() => { drained = true; reject(Error("late")); }, 1));

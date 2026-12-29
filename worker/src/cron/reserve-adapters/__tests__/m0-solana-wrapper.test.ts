@@ -6,10 +6,9 @@ import { programAddress, publicKeyBytes } from "../../../lib/solana-whirlpool/pr
 import { decodeM0SolanaGlobal, fetchM0SolanaWrapperReserves } from "../m0-solana-wrapper";
 import { readSolanaMint, scaledSolanaRawAmount, SOLANA_TOKEN_PROGRAM, SOLANA_TOKEN_2022_PROGRAM } from "../../../lib/solana-observation";
 import { validateAdapterOutput } from "../validate";
-import { getReserveAdapter } from "../index";
 import currentCapture from "./fixtures/m0-solana-local-2026-10-21.json";
 import usdx from "@shared/data/stablecoins/coins/usdx-kava.json";
-import { adaptKavaCdpState, type KavaCdpState } from "../kava-cdp";
+import { fetchKavaCdpReserves, adaptKavaCdpState, type KavaCdpState } from "../kava-cdp";
 import {
   ARCHIVE_KAVA_LCD_FIXTURES,
   ARCHIVE_LCD_ORIGIN,
@@ -28,12 +27,13 @@ import {
   kavaNetwork,
 } from "./fixtures/numeric-corpus-fixtures";
 import {
-  adapterFixture,
+  adapterDefinition,
+  adapterFnFixture,
   expectAdapterWarning,
   makeAdapterCoin,
   installAdapterNetwork,
   runAdapterWithFakeTimers,
-} from "./reserve-adapter.test-support";
+} from "./adapter-network.test-support";
 
 const NOW = 1792543000;
 const SLOT = 459400000;
@@ -112,7 +112,7 @@ describe("M0 Solana local wrapper", () => {
     expect(f.vault).toBe(profile.vault);
     if ("global" in profile) expect(f.global).toBe(profile.global);
     const result = await fetchM0SolanaWrapperReserves(f.coin, f.config, new AbortController().signal, { nowSec: NOW });
-    const report = validateAdapterOutput(result, { adapter: getReserveAdapter("m0-solana-wrapper") ?? undefined });
+    const report = validateAdapterOutput(result, { adapter: adapterDefinition("m0-solana-wrapper") });
     expect(report.valid).toBe(true);
     expect(result.slices).toEqual([expect.objectContaining({ pct: 100, coinId: "m-m0", depType: "wrapper", sourceKey: "m0-solana-wrapper:m-vault" })]);
     expect(result.metadata).toMatchObject({ observedBlock: { chain: "solana", number: SLOT, timestamp: NOW }, underlyingBalanceRaw: "100000000", indexedUnderlyingBalanceRaw: "110000000", totalSupplyRaw: "110000000", collateralizationRatio: 1 });
@@ -164,7 +164,7 @@ describe("M0 Solana local wrapper", () => {
       return Response.json({ jsonrpc: "2.0", id: 1, result: { context: currentCapture.response.result.context, value: (rpc.params[0] as string[]).map((address) => captured.get(address) ?? null) } });
     }));
     const result = await fetchM0SolanaWrapperReserves(f.coin, f.config, new AbortController().signal, { nowSec: currentCapture.block.timestamp });
-    const report = validateAdapterOutput(result, { adapter: getReserveAdapter("m0-solana-wrapper") ?? undefined });
+    const report = validateAdapterOutput(result, { adapter: adapterDefinition("m0-solana-wrapper") });
     expect(report.valid).toBe(true);
     expect(result.metadata?.observedBlock).toEqual({ chain: "solana", number: currentCapture.block.slot, timestamp: currentCapture.block.timestamp });
     expect(result.metadata?.totalSupplyRaw).toBe(profile.id === "usdk-kast" ? "23939622844939" : "14008669633239");
@@ -359,7 +359,7 @@ describe("adaptKavaCdpState", () => {
 });
 
 describe("fetchKavaCdpReserves", () => {
-  const runKava = adapterFixture("kava-cdp", kavaCoin, BLOCK_TIME_SEC);
+  const runKava = adapterFnFixture(fetchKavaCdpReserves, "kava-cdp", kavaCoin, BLOCK_TIME_SEC);
 
   it("reads from the primary pruning LCD origin first without touching the archive fallback", async () => {
     const { result, network } = await runKava(kavaNetwork());

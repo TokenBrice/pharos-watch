@@ -47,8 +47,11 @@ export function buildLoanCollateralExposureIndex(
 ): LoanCollateralExposureIndex {
   const entitiesFile = CanonicalEntitiesFileSchema.parse(readJson(root, "shared/data/entities/entities.json"));
   const entityIds = new Set(entitiesFile.entities.map((entity) => entity.id));
-  const sourceCoins = readJson(root, "shared/data/stablecoins/coins.generated.json") as { id: string }[];
-  const coinIds = new Set(sourceCoins.map((coin) => coin.id));
+  const canonicalOrder = readJson(root, "shared/data/stablecoins/canonical-order.json");
+  if (!Array.isArray(canonicalOrder) || canonicalOrder.some((id) => typeof id !== "string")) {
+    throw new Error("[loan-collateral] expected a canonical order of coin IDs");
+  }
+  const coinIds = new Set<string>(canonicalOrder);
 
   const byCoin = new Map<string, LoanCollateralSummaryRecord[]>();
   const coinIdsByProtocol = new Map<string, Set<string>>();

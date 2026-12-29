@@ -1,13 +1,13 @@
+import { adapterCoins } from "./reserve-adapter.test-support";
 import { hasAccountableBookEvidence } from "../../../lib/live-reserves/accountable-evidence";
 import { URL } from "node:url";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadFreshIndependentLiveReserveMap, loadReserveSyncStateMap } from "../../../lib/live-reserves/store";
 import { resolveReserveResult } from "../../../lib/live-reserves/store-views";
-import { adaptAccountableDashboard as adaptDashboard } from "../accountable";
+import { fetchAccountableReserves, adaptAccountableDashboard as adaptDashboard } from "../accountable";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
-import { getReserveAdapter } from "../index";
 import { validateAdapterOutput } from "../validate";
 import itry from "@shared/data/stablecoins/coins/itry-brix.json";
 import apxusd from "@shared/data/stablecoins/coins/apxusd-apyx.json";
@@ -41,7 +41,7 @@ import {
   USN_DEPLOYMENT_CAPTURE,
   YUZU_SIGNED_EXPOSURE_CAPTURE,
 } from "./accountable.test-support";
-import { expectedSlice, adapterCoins, installAdapterNetwork, runAdapter } from "./reserve-adapter.test-support";
+import { adapterDefinition, expectedSlice, installAdapterNetwork, runAdapterFn } from "./adapter-network.test-support";
 import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 
 const octoberCapture = readGzipJsonFixture<{ yuzu: Parameters<typeof adaptDashboard>[0] }>(new URL("./fixtures/accountable-oct7-2026.json.gz", import.meta.url));
@@ -66,7 +66,7 @@ const yuzuKey = (name: string) => `accountable:yuzu:deployment:${name}`;
 const xgldUrl = xgld.liveReservesConfig.inputs.primary.url;
 
 const validateAccountable = (result: Result, now?: number) =>
-  validateAdapterOutput(result, { adapter: getReserveAdapter("accountable") ?? undefined, ...(now === undefined ? {} : { now }) });
+  validateAdapterOutput(result, { adapter: adapterDefinition("accountable"), ...(now === undefined ? {} : { now }) });
 const expectValidAt = (result: Result, month: number, day: number, hour = 0) =>
   expect(validateAccountable(result, Date.UTC(2026, month, day, hour) / 1000).valid).toBe(true);
 const location = (book: string, key: string, name: string, pct: number) =>
@@ -137,7 +137,7 @@ describe("adaptAccountableDashboard", () => {
     expect(JSON.stringify(result.metadata)).not.toMatch(/usd/i);
     expect(hasAccountableBookEvidence(result.metadata!, false, 1797616223)).toBe(true);
     const validate = (now: number) => validateAdapterOutput(result, {
-      adapter: getReserveAdapter("accountable")!, maxSourceAgeSec: cfg.scoring?.maxSourceAgeSec, now,
+      adapter: adapterDefinition("accountable"), maxSourceAgeSec: cfg.scoring?.maxSourceAgeSec, now,
     });
     const limit = 1797579000 + DASHBOARD_SOURCE_MAX_AGE_SEC;
     expect(validate(limit).warnings).toEqual([]);
@@ -224,7 +224,7 @@ describe("adaptAccountableDashboard", () => {
   });
 
   it("replays Yuzu's October signed book with conservative LP/PT classification but no certified identities", async () => {
-    const { result } = await runAdapter("accountable", "yzusd-yuzu", {
+    const { result } = await runAdapterFn(fetchAccountableReserves, "accountable", "yzusd-yuzu", {
       network: { json: { "https://cache.accountable.capital/dashboard/yuzu": octoberCapture.yuzu } },
       nowSec: Date.parse("2026-10-07T20:47:43Z") / 1000,
     });
@@ -444,7 +444,7 @@ describe("adaptAccountableDashboard", () => {
         }),
       },
     });
-    const { result } = await runAdapter("accountable", "apxusd-apyx", { network, nowSec: 1_784_376_608 });
+    const { result } = await runAdapterFn(fetchAccountableReserves, "accountable", "apxusd-apyx", { network, nowSec: 1_784_376_608 });
 
     expect(network.requests.map((request) => request.url)).toEqual([primary.url]);
     expect(result.slices).toEqual([apyxCash(100)]);
@@ -479,21 +479,21 @@ describe("adaptAccountableDashboard", () => {
     [{ res: "err" }, "non-ok res status (err)"],
     [{ res: "ok", data: {} }, "missing or non-object data.reserves field"],
   ])("reports XGLD's invalid envelope without emitting upstream values", async (payload, reason) => {
-    await expect(runAdapter("accountable", "xgld-unitas", {
+    await expect(runAdapterFn(fetchAccountableReserves, "accountable", "xgld-unitas", {
       network: { json: { [xgldUrl]: payload } },
     })).rejects.toThrow(new Error(`Accountable dashboard returned an invalid response: ${reason} (HTTP 200, JSON)`));
   });
 
   it("requests XGLD with the Unitas dashboard browser origin", async () => {
     const network = installAdapterNetwork({ json: { [xgldUrl]: { res: "err" } } });
-    await expect(runAdapter("accountable", "xgld-unitas", { network })).rejects.toThrow("non-ok res status (err)");
+    await expect(runAdapterFn(fetchAccountableReserves, "accountable", "xgld-unitas", { network })).rejects.toThrow("non-ok res status (err)");
     expect(network.fetchSpy.getHistory()[0]?.headers).toMatchObject({
       origin: "https://accountable.unitas.so", referer: "https://accountable.unitas.so/",
     });
   });
 
   it("distinguishes an XGLD HTML response from a JSON envelope mismatch", async () => {
-    await expect(runAdapter("accountable", "xgld-unitas", {
+    await expect(runAdapterFn(fetchAccountableReserves, "accountable", "xgld-unitas", {
       network: { html: { [xgldUrl]: "<html>Sign in</html>" } },
     })).rejects.toThrow("JSON parse failed (HTTP 200, HTML)");
   });
@@ -731,7 +731,7 @@ describe("adaptAccountableDashboard", () => {
   });
 
   it("keeps every live-dashboard Accountable feed on the 3-day budget below the adapter ceiling", () => {
-    const adapterCap = getReserveAdapter("accountable")?.validation?.maxSourceAgeSec ?? Infinity;
+    const adapterCap = adapterDefinition("accountable")?.validation?.maxSourceAgeSec ?? Infinity;
     const widened = adapterCoins("accountable")
       .filter((coin) => (coin.liveReservesConfig?.params as { bucket?: string } | undefined)?.bucket !== "exposure_split")
       .filter((coin) => Math.min(coin.liveReservesConfig?.scoring?.maxSourceAgeSec ?? Infinity, adapterCap)

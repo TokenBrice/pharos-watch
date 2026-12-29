@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { Worker } from "node:worker_threads";
 import sharp, { type Sharp } from "sharp";
 import { SOCIAL_PREVIEW_HEIGHT, SOCIAL_PREVIEW_WIDTH, type SocialPreviewImage } from "../../shared/lib/social-preview";
-import { assertSocialPreviewPng, socialPreviewAssetIdentity } from "../../shared/lib/social-preview-asset";
+import { socialPreviewAssetIdentity } from "../../shared/lib/social-preview-asset";
 import type { SocialCardAssets, SocialCardLogo } from "../../shared/lib/social-card/parts";
 import type { SocialCardSpec, SocialScorecardCard } from "../../shared/lib/social-card/spec";
 import { createSocialCardMeasurer, type HarfBuzzApi } from "../../shared/lib/social-card/text";
@@ -31,13 +31,26 @@ import {
   validateSocialCardSpec,
   type SocialCardRenderAssets,
 } from "./social-card-render";
+import {
+  admitSocialPreviewPng,
+  outputPathForPreviewUrl,
+  renderSocialPreviewWorkerBatch,
+  type SocialPreviewCardTask,
+  type SocialPreviewWorkerPayload,
+  type SocialPreviewWorkerResult,
+} from "./social-preview-worker-runtime";
+
+export {
+  renderSocialPreviewWorkerBatch,
+  type SocialPreviewCardTask,
+  type SocialPreviewWorkerPayload,
+  type SocialPreviewWorkerResult,
+};
 
 export const SOCIAL_PREVIEW_MAP_PATH = "src/generated/social-preview-images.json";
 export const DEFAULT_SOCIAL_PREVIEW_OUT_DIR = "public/og/v2";
 /** The rasterizer joins every drawn identity, as do the satori and resvg package versions. */
 const RASTER_SOURCE = "scripts/lib/og-resvg-render.mts";
-const WARN_BYTES = 300_000;
-const MAX_BYTES = 500_000;
 const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
 const VALIDATION_LOGO_PLACEHOLDER = "validation-only:logo";
 const FONT_FACES = Object.keys(SOCIAL_CARD_FONTS) as SocialCardFace[];
@@ -68,28 +81,6 @@ export interface SocialPreviewEntries {
   /** resvg rasterization inputs shared by every drawn card. */
   fonts: readonly string[];
   background: string;
-}
-
-export interface SocialPreviewCardTask {
-  url: string;
-  spec: SocialCardSpec;
-}
-
-export interface SocialPreviewWorkerPayload {
-  repoRoot: string;
-  /** Resolved target directory for PNG writes; omitted when returning PNG buffers in memory. */
-  outputDir?: string;
-  background: string;
-  fontBuffersByFace: readonly Uint8Array[];
-  resvgFontBuffers: readonly Uint8Array[];
-  logos: readonly (readonly [string, SocialCardLogo])[];
-  tasks: readonly SocialPreviewCardTask[];
-}
-
-export interface SocialPreviewWorkerResult {
-  rendered: number;
-  warnings: { url: string; message: string }[];
-  buffers?: [string, Uint8Array][];
 }
 
 /** Static leaves are discovered, not copied into another hand-maintained route inventory. */
@@ -309,14 +300,6 @@ function sha256(contents: string | Uint8Array): string {
   return createHash("sha256").update(contents).digest("hex");
 }
 
-/** Every preview PNG: exactly 1200×630, well formed, and inside the WhatsApp-safe size budget. */
-function admitPng(bytes: Uint8Array, label: string, onWarn: (message: string) => void = console.warn): void {
-  assertSocialPreviewPng(bytes);
-  const kilobytes = Math.round(bytes.byteLength / 1000);
-  if (bytes.byteLength > MAX_BYTES) throw new Error(`Social preview exceeds ${MAX_BYTES / 1000} KB: ${label} (${kilobytes} KB)`);
-  if (bytes.byteLength > WARN_BYTES) onWarn(`Social preview exceeds ${WARN_BYTES / 1000} KB: ${label} (${kilobytes} KB)`);
-}
-
 /** Authored covers are palette re-encoded on admission; their URL hashes the admitted bytes. */
 async function admitAuthoredPng(
   repoRoot: string,
@@ -325,66 +308,8 @@ async function admitAuthoredPng(
 ): Promise<Buffer> {
   if (!/^public\/[\w/-]+\.png$/.test(file)) throw new Error(`Invalid authored social preview path: ${file}`);
   const bytes = await sharp(readFileSync(resolve(repoRoot, file))).png({ palette: true, quality: 90, effort: 10 }).toBuffer();
-  admitPng(bytes, file, onWarn);
+  admitSocialPreviewPng(bytes, file, onWarn);
   return bytes;
-}
-
-function buildWorkerRenderAssets(
-  hb: HarfBuzzApi,
-  fontBuffersByFace: readonly Uint8Array[],
-  logos: readonly (readonly [string, SocialCardLogo])[],
-): SocialCardRenderAssets {
-  if (fontBuffersByFace.length !== FONT_FACES.length) {
-    throw new Error(`Expected ${FONT_FACES.length} social card font buffers, received ${fontBuffersByFace.length}`);
-  }
-  const bytesByFace = Object.fromEntries(
-    FONT_FACES.map((face, index) => {
-      const raw = fontBuffersByFace[index]!;
-      return [face, Buffer.from(raw.buffer, raw.byteOffset, raw.byteLength)];
-    }),
-  ) as Record<SocialCardFace, Buffer>;
-  return {
-    measure: createSocialCardMeasurer(hb, bytesByFace),
-    logos: new Map(logos),
-    fonts: FONT_FACES.map((face) => ({
-      name: SOCIAL_CARD_FONTS[face].family,
-      data: bytesByFace[face],
-      weight: SOCIAL_CARD_FONTS[face].weight,
-      style: SOCIAL_CARD_FONTS[face].style,
-    })),
-    fontBuffers: FONT_FACES.map((face) => new Uint8Array(bytesByFace[face])),
-  };
-}
-
-function outputPathForPreviewUrl(outputDir: string, url: string): string {
-  if (!url.startsWith("/og/v2/")) throw new Error(`Unexpected social preview URL: ${url}`);
-  const filename = url.slice("/og/v2/".length);
-  if (!filename || filename.includes("/") || filename.includes("\\") || filename === "." || filename === "..") {
-    throw new Error(`Unsafe social preview filename in URL: ${url}`);
-  }
-  return resolve(outputDir, filename);
-}
-
-/** Worker-thread entrypoint: renders one partition of missing drawn cards with preloaded fonts and logos. */
-export async function renderSocialPreviewWorkerBatch(payload: SocialPreviewWorkerPayload): Promise<SocialPreviewWorkerResult> {
-  const hb = await (createRequire(import.meta.url)("harfbuzzjs") as Promise<HarfBuzzApi>);
-  const assets = buildWorkerRenderAssets(hb, payload.fontBuffersByFace, payload.logos);
-  const resvgFontBuffers = payload.resvgFontBuffers.map((raw) => new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength));
-  const warnings: { url: string; message: string }[] = [];
-  const buffers: [string, Uint8Array][] | undefined = payload.outputDir === undefined ? [] : undefined;
-  for (const { url, spec } of payload.tasks) {
-    const svg = await renderSocialCardSvg(spec, assets);
-    const bytes = await renderSvgPngWithResvg({
-      svg,
-      fontBuffers: resvgFontBuffers,
-      background: payload.background,
-      width: SOCIAL_PREVIEW_WIDTH,
-    });
-    admitPng(bytes, url, (message) => warnings.push({ url, message }));
-    if (payload.outputDir !== undefined) atomicWriteFileSync(outputPathForPreviewUrl(payload.outputDir, url), bytes);
-    else buffers!.push([url, bytes]);
-  }
-  return buffers ? { rendered: payload.tasks.length, warnings, buffers } : { rendered: payload.tasks.length, warnings };
 }
 
 function partitionTasksRoundRobin<T>(tasks: readonly T[], poolSize: number): T[][] {
@@ -427,7 +352,7 @@ async function runSocialPreviewCardTasks({
         background,
         width: SOCIAL_PREVIEW_WIDTH,
       });
-      admitPng(bytes, url);
+      admitSocialPreviewPng(bytes, url);
       if (outputDir !== undefined) atomicWriteFileSync(outputPathForPreviewUrl(outputDir, url), bytes);
       else buffers.set(url, Buffer.from(bytes));
     }
@@ -456,7 +381,7 @@ async function runSocialPreviewCardTasks({
         tasks: partition,
       };
       // scripts/lib/social-preview-worker.mjs registers tsx in the worker
-      // before importing this module, matching critical-css-worker.mjs.
+      // before importing social-preview-worker-runtime.ts, matching critical-css-worker.mjs.
       const worker = new Worker(new URL("./social-preview-worker.mjs", import.meta.url), { workerData });
       workers.push(worker);
       return new Promise<SocialPreviewWorkerResult>((resolveWorker, rejectWorker) => {
@@ -674,7 +599,7 @@ export async function buildSocialPreviewImages({ repoRoot, mode, load = loadSoci
       for (const [url, bytes] of authoredByUrl) {
         const destination = outputPathForPreviewUrl(outputDir, url);
         if (existsSync(destination) || !matchesShard(url, shard)) continue;
-        admitPng(bytes, url);
+        admitSocialPreviewPng(bytes, url);
         atomicWriteFileSync(destination, bytes);
         rendered++;
       }
@@ -734,7 +659,7 @@ export async function buildSocialPreviewImages({ repoRoot, mode, load = loadSoci
         const bytes = "bytes" in image
           ? image.bytes
           : await renderSvgPngWithResvg({ svg: await image.svg(), fontBuffers, background, width: SOCIAL_PREVIEW_WIDTH });
-        admitPng(bytes, url);
+        admitSocialPreviewPng(bytes, url);
         atomicWriteFileSync(outputPathForPreviewUrl(outputDir, url), bytes);
         rendered++;
       }

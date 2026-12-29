@@ -2,6 +2,7 @@ import { encodeFunctionData, keccak256, parseAbi } from "viem";
 import type { Address, Hex } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
 import {
+  ERC20_BALANCE_SIGNATURES,
   ERC1967_SLOTS,
   SAFE_SLOTS,
   readSafeFirstPage,
@@ -175,8 +176,7 @@ const ABI = parseAbi([
   "function owner() view returns (address)",
   "function pendingOwner() view returns (address)",
   "function timelock() view returns (address)",
-  "function totalSupply() view returns (uint256)",
-  "function balanceOf(address) view returns (uint256)",
+  ...ERC20_BALANCE_SIGNATURES,
   "function minters(address) view returns (bool)",
   "function minters_array(uint256) view returns (address)",
   "function isFreezer(address) view returns (bool)",

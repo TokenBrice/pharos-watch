@@ -25,10 +25,21 @@ import * as shock from "../maintenance/generate-safety-score-v9-shock-coverage-r
 import * as automationRegistry from "../lib/automation-registry.mjs";
 import { createRequire } from "node:module";
 import { cachedGlobMatcher } from "../lib/glob-matcher.mts";
-import { collectModuleSpecifiers, GENERATED_LEAF_OUTPUTS, resolveModuleSpecifier } from "../lib/pr-import-graph.mts";
+import {
+  collectModuleSpecifiers,
+  GENERATED_LEAF_OUTPUTS,
+  resolveModulePattern,
+  resolveModuleSpecifier,
+} from "../lib/pr-import-graph.mts";
 import { resolveDetailSnapshotCliMode } from "../build-data/build-stablecoin-detail-snapshots";
 import { V9_EVALUATION_BUILD_SOURCE_PATHS, V9_SCORE_INPUT_DATA_PATHS } from "../lib/safety-score-v9-evaluation-inputs.mts";
-import { buildGeneratedArtifactPhases as phases, GENERATED_ARTIFACT_REGISTRY, selectCheckableArtifactIds } from "../lib/automation-registry.mjs";
+import {
+  buildGeneratedArtifactPhases as phases,
+  GENERATED_ARTIFACT_REGISTRY,
+  resolveArtifactDynamicSourcePaths,
+  resolveScriptImportClosure,
+  selectCheckableArtifactIds,
+} from "../lib/automation-registry.mjs";
 import type { LaneEmitterDescriptorsArtifact } from "../build-data/generate-safety-score-v9-lane-emitter-descriptors";
 import { tmpdir } from "node:os";
 import ensureFresh, { refreshArtifactsIfChanged, stablecoinWorkspaceDigest as digest } from "../test/ensure-fresh-stablecoin-artifacts";
@@ -46,7 +57,7 @@ describe("PR dataset integrity runner", () => {
   it.each([false, true])("threads CLI and execution units: integrityOnly=%s", async (integrityOnly) => {
     const units = buildGeneratedArtifactExecutionUnits({ check: true, integrityOnly, only: ["public-datasets"] });
     const runCommandImpl = vi.fn(async (_command: string) => 0);
-    await runGeneratedArtifacts({ argv: ["--check", "--only=public-datasets", ...(integrityOnly ? ["--integrity-only"] : [])], log: () => {}, runCommandImpl });
+    await runGeneratedArtifacts({ argv: ["--check", "--only=public-datasets", ...(integrityOnly ? ["--integrity-only"] : [])], env: { NODE_ENV: "test" }, log: () => {}, runCommandImpl });
     expect(runCommandImpl.mock.calls.map(([command]) => command)).toEqual(units.flatMap(({ commands }) => commands));
     expect(units.find(({ id }) => id === "public-datasets")?.commands)
       .toEqual([`node --import tsx scripts/maintenance/generate-public-datasets.ts --check${integrityOnly ? " --integrity-only" : ""}`]);
@@ -57,7 +68,7 @@ describe("PR dataset integrity runner", () => {
     expect(units.find(({ id }) => id === "public-datasets")?.commands)
       .toEqual(["node --import tsx scripts/maintenance/generate-public-datasets.ts --check --require-fresh"]);
     const runCommandImpl = vi.fn(async (_command: string) => 0);
-    await runGeneratedArtifacts({ argv: ["--check", "--require-fresh", "--only=public-datasets"], log: () => {}, runCommandImpl });
+    await runGeneratedArtifacts({ argv: ["--check", "--require-fresh", "--only=public-datasets"], env: { NODE_ENV: "test" }, log: () => {}, runCommandImpl });
     expect(runCommandImpl.mock.calls.map(([command]) => command))
       .toEqual(units.flatMap(({ commands }) => commands));
     const log = vi.fn();
@@ -65,7 +76,7 @@ describe("PR dataset integrity runner", () => {
       command.includes("generate-public-datasets.ts")
         ? { status: 1, aborted: false, output: "Public dataset mirrors failed validation\n" }
         : 0);
-    await runGeneratedArtifacts({ argv: ["--check", "--require-fresh", "--only=public-datasets", "--json"], log, runCommandImpl: failRun });
+    await runGeneratedArtifacts({ argv: ["--check", "--require-fresh", "--only=public-datasets", "--json"], env: { NODE_ENV: "test" }, log, runCommandImpl: failRun });
     expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({
       status: 1,
       failures: [{ id: "public-datasets", checkCommand: "npm run check:generated-artifacts -- --only=public-datasets --require-fresh" }],
@@ -125,6 +136,115 @@ describe("contracts workspace generated-artifact inputs", () => {
     for (const path of ["shared/contracts/request-source.ts", "shared/types/core.ts"]) {
       expect(selectChangedGeneratedArtifactIds([path])).toContain("stablecoin-catalog");
     }
+  });
+});
+
+describe("dynamic schema closures, O(1) directory selectors, and dead-entry hygiene", () => {
+  function prImportGraphClosure(root: string): { files: string[]; unresolved: string[] } {
+    const cwd = process.cwd();
+    const parseExts = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"]);
+    const files = new Set<string>();
+    const unresolved: string[] = [];
+    const pending = [root];
+    while (pending.length > 0) {
+      const file = pending.pop()!;
+      if (files.has(file)) continue;
+      files.add(file);
+      const ext = file.slice(file.lastIndexOf("."));
+      if (!parseExts.has(ext)) continue;
+      const collected = collectModuleSpecifiers(readFileSync(resolve(cwd, file), "utf8"));
+      if (collected.unterminated) unresolved.push(`${file}: ${collected.unterminated}`);
+      for (const spec of collected.specifiers) {
+        const res = resolveModuleSpecifier(spec, file, { cwd });
+        if (res.kind === "unresolved") unresolved.push(res.reason);
+        else if (res.kind === "file") pending.push(res.file);
+      }
+      for (const pattern of collected.patterns) {
+        const exp = resolveModulePattern(pattern, file, { cwd });
+        if (exp.unresolved) unresolved.push(exp.unresolved);
+        else pending.push(...exp.files);
+      }
+    }
+    return { files: [...files].sort(), unresolved };
+  }
+
+  it.each([
+    ["stablecoin-catalog", "scripts/maintenance/generate-stablecoin-per-coin-asset.ts"],
+    ["openapi", "scripts/maintenance/generate-openapi-spec.ts"],
+  ] as const)("matches pr-import-graph forward import closure for %s", (artifactId, root) => {
+    const reference = prImportGraphClosure(root);
+    const dynamic = resolveScriptImportClosure([root]);
+    expect(reference.unresolved).toEqual([]);
+    expect(dynamic.unresolved).toEqual([]);
+    expect(dynamic.files).toEqual(reference.files);
+
+    const artifact = registry.find((entry) => entry.id === artifactId)!;
+    const sources = artifact.sourcePaths as string[];
+    for (const file of reference.files) {
+      expect(sources, `${artifactId} missing closure file ${file}`).toContain(file);
+    }
+  });
+
+  it("narrows stablecoin-catalog out of coarse shared/types/** while covering openapi shared/types/", () => {
+    const catalogSources = registry.find((entry) => entry.id === "stablecoin-catalog")!.sourcePaths as string[];
+    expect(catalogSources).not.toContain("shared/types/**");
+    // Unrelated shared/types/ files no longer invalidate stablecoin-catalog or V9 full-catalog.
+    expect(selectChangedGeneratedArtifactIds(["shared/types/pharosville.ts"])).not.toContain("stablecoin-catalog");
+    expect(selectChangedGeneratedArtifactIds(["shared/types/pharosville.ts"])).not.toContain("stablecoin-worker-full-catalog");
+    // Real catalog schema inputs still invalidate stablecoin-catalog.
+    expect(selectChangedGeneratedArtifactIds(["shared/types/stablecoin-meta-schemas.ts"])).toContain("stablecoin-catalog");
+
+    // OpenAPI now picks up imported shared/types/ response schemas and all 21 dictionary files.
+    for (const file of [
+      "shared/types/supply.ts",
+      "shared/types/blacklist.ts",
+      "shared/types/chains.ts",
+      "scripts/lib/openapi-field-dictionary/common.ts",
+      "scripts/lib/openapi-field-dictionary/types.ts",
+      "scripts/lib/openapi-field-dictionary/schemas/01-stablecoins.ts",
+    ]) {
+      expect(selectChangedGeneratedArtifactIds([file]), file).toEqual(expect.arrayContaining(["openapi", "api-reference"]));
+    }
+  });
+
+  it("fails closed to fallbackPaths when dynamic closure hits missing, unresolved, or dynamic imports", () => {
+    withTempRepo("dynamic-closure-fallback", {
+      "package.json": JSON.stringify({ name: "fixture", dependencies: { zod: "1.0.0" } }),
+      "scripts/ok.ts": 'import { z } from "zod";\nimport { a } from "./dep";\nexport const x = [z, a];\n',
+      "scripts/dep.ts": "export const a = 1;\n",
+      "scripts/broken-missing.ts": 'import { nope } from "./does-not-exist";\nexport const x = nope;\n',
+      "scripts/broken-dynamic.ts": "export const load = (p: string) => import(p);\n",
+      "scripts/broken-pkg.ts": 'import { x } from "undeclared-pkg";\nexport const y = x;\n',
+    }, (cwd) => {
+      const ok = resolveArtifactDynamicSourcePaths({
+        roots: ["scripts/ok.ts"],
+        explicitPaths: ["data/**"],
+        fallbackPaths: ["shared/types/**"],
+        cwd,
+      });
+      expect(ok).toEqual(["data/**", "scripts/dep.ts", "scripts/ok.ts"]);
+
+      for (const badRoot of ["scripts/absent.ts", "scripts/broken-missing.ts", "scripts/broken-dynamic.ts", "scripts/broken-pkg.ts"]) {
+        const failedClosed = resolveArtifactDynamicSourcePaths({
+          roots: [badRoot],
+          explicitPaths: ["data/**"],
+          fallbackPaths: ["shared/types/**"],
+          cwd,
+        });
+        expect(failedClosed, badRoot).toContain("shared/types/**");
+        expect(failedClosed, badRoot).toContain("data/**");
+      }
+    });
+  });
+
+  it("drops dead ts-ast.mts from stablecoin-client-registry and matches directory outputs via prefix", () => {
+    const clientSources = registry.find((entry) => entry.id === "stablecoin-client-registry")!.sourcePaths as string[];
+    expect(clientSources).not.toContain("scripts/lib/ts-ast.mts");
+    expect(selectChangedGeneratedArtifactIds(["scripts/lib/ts-ast.mts"])).not.toContain("stablecoin-client-registry");
+    expect(selectChangedGeneratedArtifactIds(["shared/data/stablecoins/coins.client.detail/usdc-circle.json"]))
+      .toEqual(expect.arrayContaining(["stablecoin-client-registry", "cemetery-dataset", "safety-score-v9-evaluation-build"]));
+    expect(selectChangedGeneratedArtifactIds(["data/generated/stablecoin-detail-snapshots/usdc-circle.json"]))
+      .toContain("stablecoin-detail-snapshots");
   });
 });
 
@@ -260,9 +380,135 @@ describe("generated-artifact runner lifecycle selection", () => {
   });
 });
 
+describe("content-keyed bootstrap", () => {
+  it("requires matching imports, source glob membership, command, and output bytes", async () => {
+    const script = "scripts/maintenance/generate-stablecoin-per-coin-asset.ts";
+    const source = "shared/data/stablecoins/coins/a.json";
+    const output = "shared/data/stablecoins/coins.generated.json";
+    await withTempRepo("bootstrap-content", {
+      [script]: 'import "./helper";',
+      "scripts/maintenance/helper.ts": "export const n = 1",
+      [source]: "A",
+    }, async (cwd) => {
+      const child = vi.fn(async () => {
+        writeFileSync(join(cwd, output), "built");
+        return 0;
+      });
+      const invoke = async (env: Record<string, string | undefined> = {}, mode = "--bootstrap") => {
+        child.mockClear();
+        await runGeneratedArtifacts({ cwd, env: { NODE_ENV: "test", ...env }, argv: [mode, "--only=stablecoin-catalog", "--json"], log: vi.fn(), runCommandImpl: child });
+        return child.mock.calls.length;
+      };
+      const stamp = join(cwd, ".cache/generated-artifacts/stablecoin-catalog.stamp");
+      expect(await invoke()).toBe(1);
+      expect(await invoke()).toBe(0);
+      utimesSync(join(cwd, source), 42, 42);
+      expect(await invoke()).toBe(0);
+      for (const [path, value] of [[source, "B"], [source + ".json", "C"], ["scripts/maintenance/helper.ts", "export const n = 2"], [output, "stale"]]) {
+        writeFileSync(join(cwd, path), value);
+        expect(await invoke()).toBe(1);
+        expect(await invoke()).toBe(0);
+      }
+      rmSync(join(cwd, output));
+      expect(await invoke()).toBe(1);
+      const catalog = GENERATED_ARTIFACT_REGISTRY.find((entry) => entry.id === "stablecoin-catalog")!;
+      const command = catalog.command;
+      try {
+        catalog.command += " --fixture";
+        expect(await invoke()).toBe(1);
+      } finally {
+        catalog.command = command;
+      }
+      expect(await invoke()).toBe(1);
+      for (const env of [{ CI: "true" }, { GITHUB_WORKFLOW_REF: "org/repo/.github/workflows/deploy-cloudflare.yml@refs/heads/main" }]) {
+        expect(await invoke(env)).toBe(1);
+      }
+      expect(await invoke({}, "--check")).toBe(1);
+      rmSync(stamp);
+      await invoke({ CI: "true" });
+      await invoke({}, "--check");
+      await invoke({ GITHUB_WORKFLOW: "Deploy to Cloudflare" });
+      expect(existsSync(stamp)).toBe(false);
+    });
+  });
+
+  it("tracks member require() and ambiguous sibling extensions, and declines caching on dynamic or missing-leaf edges", async () => {
+    const script = "scripts/maintenance/generate-stablecoin-per-coin-asset.ts";
+    const source = "shared/data/stablecoins/coins/a.json";
+    const output = "shared/data/stablecoins/coins.generated.json";
+    const stampRel = ".cache/generated-artifacts/stablecoin-catalog.stamp";
+    await withTempRepo("bootstrap-require-edges", {
+      [script]: 'module.require("./dep.cjs"); require("./ambig");',
+      "scripts/maintenance/dep.cjs": "module.exports = 1;",
+      "scripts/maintenance/ambig.js": "module.exports = 1;",
+      "scripts/maintenance/ambig.mjs": "export default 1;",
+      [source]: "A",
+    }, async (cwd) => {
+      const child = vi.fn(async () => {
+        writeFileSync(join(cwd, output), "built");
+        return 0;
+      });
+      const invoke = async () => {
+        child.mockClear();
+        await runGeneratedArtifacts({ cwd, env: { NODE_ENV: "test" }, argv: ["--bootstrap", "--only=stablecoin-catalog", "--json"], log: vi.fn(), runCommandImpl: child });
+        return child.mock.calls.length;
+      };
+      expect(await invoke()).toBe(1);
+      expect(await invoke()).toBe(0);
+      writeFileSync(join(cwd, "scripts/maintenance/dep.cjs"), "module.exports = 2;");
+      expect(await invoke()).toBe(1);
+      expect(await invoke()).toBe(0);
+      writeFileSync(join(cwd, "scripts/maintenance/ambig.js"), "module.exports = 2;");
+      expect(await invoke()).toBe(1);
+      expect(await invoke()).toBe(0);
+      writeFileSync(join(cwd, "scripts/maintenance/ambig.mjs"), "export default 2;");
+      expect(await invoke()).toBe(1);
+      expect(await invoke()).toBe(0);
+    });
+    for (const [label, scriptSource] of [
+      ["dynamic-require", 'const name = "./dep"; require(name);'],
+      ["missing-leaf", 'import "../../shared/data/stablecoins/coins.worker-runtime.generated.json";'],
+    ] as const) {
+      await withTempRepo(`bootstrap-decline-${label}`, {
+        [script]: scriptSource,
+        [source]: "A",
+      }, async (cwd) => {
+        const child = vi.fn(async () => {
+          writeFileSync(join(cwd, output), "built");
+          return 0;
+        });
+        const invoke = async () => {
+          child.mockClear();
+          await runGeneratedArtifacts({ cwd, env: { NODE_ENV: "test" }, argv: ["--bootstrap", "--only=stablecoin-catalog", "--json"], log: vi.fn(), runCommandImpl: child });
+          return child.mock.calls.length;
+        };
+        expect(await invoke()).toBe(1);
+        expect(await invoke()).toBe(1);
+        expect(existsSync(join(cwd, stampRel))).toBe(false);
+      });
+    }
+  });
+
+  it("reuses only digest-verified PR dependencies while preserving direct checks", async () => {
+    const run = async (digest: string, target: string) => {
+      const child = vi.fn(async (_command: string) => 0);
+      await runGeneratedArtifacts({
+        argv: ["--check", "--only=" + target, "--json"], log: vi.fn(), runCommandImpl: child,
+        env: { NODE_ENV: "test", CI: "true", GITHUB_EVENT_NAME: "pull_request", PHAROS_STABLECOIN_WORKSPACE_DIGEST: digest },
+      });
+      return child.mock.calls.map(([command]) => command);
+    };
+    const prepared = digest();
+    const direct = await run(prepared, "stablecoin-client-registry");
+    expect(direct).toEqual([expect.stringContaining("build-client-registry")]);
+    expect(await run("mismatch", "stablecoin-client-registry")).toHaveLength(2);
+    expect(await run(prepared, "safety-score-v9-evaluation-build")).not.toContain(direct[0]);
+  });
+});
+
 describe("evaluation manifest scheduling", () => {
   const id = "safety-score-v9-evaluation-build", only = `--only=${id}`;
-  it.each([["", 0, 10], ["--check", 0, 10], ["--dry-run", 0, 0], ["--check", 1, 9]] as const)(
+  it.each([["", 0, 9], ["--check", 0, 9], ["--dry-run", 0, 0], ["--check", 1, 8]] as const)(
     "forwards mode %s with prerequisite status %s", async (mode, failure, count) => {
       expect(pkg.scripts[`generate:${id}`]).toBe(`node --import tsx scripts/maintenance/run-generated-artifacts.ts ${only}`);
       const child = vi.fn(async (cmd: string) => {
@@ -271,6 +517,11 @@ describe("evaluation manifest scheduling", () => {
       });
       expect((await run([only, ...(mode ? [mode] : [])], child)).status).toBe(failure);
       expect(child).toHaveBeenCalledTimes(count);
+      if (count) {
+        const shockCommands = child.mock.calls.filter(([cmd]) => cmd.includes("shock-coverage-registry"));
+        expect(shockCommands).toHaveLength(1);
+        expect(shockCommands[0][0]).not.toMatch(/--(?:measurements|runtime)-only/);
+      }
       if (!failure && count) expect(child.mock.lastCall?.[0]).toBe(["node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --manifest-only", mode].filter(Boolean).join(" "));
       if (failure) expect(child.mock.calls.some(([cmd]) => cmd.includes("evaluation-build-manifest"))).toBe(false);
     },
@@ -448,7 +699,7 @@ describe("check-mode artifact selection", () => {
       projection, "depeg-event-search-data", "cemetery-dataset",
       "case-study-client-index", "llms-txt", "changelog-registry", "editorial-style",
       "social-preview-images", "compact-logos",
-      "safety-score-v9-shock-coverage-runtime", "safety-score-v9-custody-entities",
+      "curated-annotations", "safety-score-v9-custody-entities",
       "safety-score-v9-incident-runtime", "safety-score-v9-lane-emitter-descriptors",
       manifest,
     ];
@@ -683,7 +934,6 @@ it("keeps every bootstrap and compile-input generated output untracked and gitig
     "shared/data/safety-score-v9/mechanism-measurements/nested/fixture.summary.json",
   ])).toEqual(expect.arrayContaining([
     "safety-score-v9-shock-coverage-measurements",
-    "safety-score-v9-shock-coverage-runtime",
     "safety-score-v9-evaluation-build",
   ]));
   expect(selectChangedGeneratedArtifactIds(["shared/lib/math.ts"])).toEqual(expect.arrayContaining([
@@ -731,14 +981,14 @@ it("reports exact drift, repairs and rechecks, preserving runtime failures", asy
   const argv = ["--check", "--only=runbook-index", "--fix", "--json"];
   const child = vi.fn().mockResolvedValueOnce({ status: 1, aborted: false, output: 'PHAROS_ARTIFACT_DRIFT=["docs/README.md"]' })
     .mockResolvedValue(0);
-  expect((await runGeneratedArtifacts({ argv, log, runCommandImpl: child })).status).toBe(0);
+  expect((await runGeneratedArtifacts({ argv, env: { NODE_ENV: "test" }, log, runCommandImpl: child })).status).toBe(0);
   expect(child.mock.calls.map(([cmd]) => cmd.includes("--check"))).toEqual([true, false, true]);
   expect(JSON.parse(log.mock.calls[0][0])).toMatchObject({ repaired: true, drifted: [{
     id: "runbook-index", paths: ["docs/README.md"], checkCommand: "npm run check:generated-artifacts -- --only=runbook-index",
     repairCommand: "npm run generated:write -- --only=runbook-index",
   }] });
   child.mockReset().mockResolvedValue(1);
-  expect((await runGeneratedArtifacts({ argv, log, runCommandImpl: child })).status).toBe(1);
+  expect((await runGeneratedArtifacts({ argv, env: { NODE_ENV: "test" }, log, runCommandImpl: child })).status).toBe(1);
   expect(child).toHaveBeenCalledTimes(1);
 });
 
@@ -757,4 +1007,64 @@ it("keeps empty automatic plans empty and rejects ambiguous selections", async (
     await runGeneratedArtifacts({ argv: ["--staged", "--check"], cwd, runCommandImpl: child });
     expect(child).toHaveBeenCalledWith(expect.stringContaining("generate-runbook-index"), expect.anything(), expect.anything());
   });
+});
+
+it("resolves literal require(), flags dynamic require/template imports, and disables uncacheable bootstrap stamps", () => {
+  const virtualFs = (files: Record<string, string>) => ({
+    existsSync: (target: string) => Object.keys(files).some((rel) => target.endsWith(`/${rel}`)),
+    readFileSync: (target: string) => {
+      const hit = Object.entries(files).find(([rel]) => target.endsWith(`/${rel}`));
+      if (!hit) throw new Error(`missing ${target}`);
+      return hit[1];
+    },
+    realpathSync: (target: string) => target,
+    statSync: () => ({ isFile: () => true }) as ReturnType<typeof import("node:fs").statSync>,
+  }) as unknown as NonNullable<Parameters<typeof resolveScriptImportClosure>[1]>["fs"];
+  const literalReq = resolveScriptImportClosure(["a.ts"], {
+    cwd: "/repo",
+    fs: virtualFs({ "a.ts": 'const d = require("./dep.ts"); export { d };', "dep.ts": "export const x = 1;" }),
+  });
+  expect(literalReq.unresolved).toEqual([]);
+  expect(literalReq.files).toEqual(["a.ts", "dep.ts"]);
+
+  const dynamicReq = resolveScriptImportClosure(["a.ts"], {
+    cwd: "/repo",
+    fs: virtualFs({ "a.ts": "export const load = (p: string) => require(p);" }),
+  });
+  expect(dynamicReq.unresolved.length).toBeGreaterThan(0);
+
+  const interpolatedImport = resolveScriptImportClosure(["a.ts"], {
+    cwd: "/repo",
+    fs: virtualFs({
+      "a.ts": 'export const s = `prefix ${await import("./dep.ts")}`;',
+      "dep.ts": "export const x = 1;",
+    }),
+  });
+  expect(interpolatedImport.unresolved).toEqual([]);
+  expect(interpolatedImport.files).toEqual(["a.ts", "dep.ts"]);
+
+  const fromBinding = resolveScriptImportClosure(["a.ts"], {
+    cwd: "/repo",
+    fs: virtualFs({
+      "a.ts": 'import { from } from "./dep.ts"; export { from };',
+      "dep.ts": "export const from = 1;",
+    }),
+  });
+  expect(fromBinding.unresolved).toEqual([]);
+  expect(fromBinding.files).toEqual(["a.ts", "dep.ts"]);
+
+  const commentedReq = resolveScriptImportClosure(["a.ts"], {
+    cwd: "/repo",
+    fs: virtualFs({
+      "a.ts": 'const d = require /* local */ ("./dep.ts"); export { d };',
+      "dep.ts": "export const x = 1;",
+    }),
+  });
+  expect(commentedReq.unresolved).toEqual([]);
+  expect(commentedReq.files).toEqual(["a.ts", "dep.ts"]);
+
+  for (const id of ["safety-score-v9-evaluation-build", "editorial-style"]) {
+    const entry = GENERATED_ARTIFACT_REGISTRY.find((artifact) => artifact.id === id) as { stampCacheable?: boolean } | undefined;
+    expect(entry?.stampCacheable, id).toBe(false);
+  }
 });

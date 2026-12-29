@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 
 import { createHash } from "node:crypto";
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
+import { isMainThread, Worker } from "node:worker_threads";
 import { parse, type DefaultTreeAdapterTypes } from "parse5";
 import {
   CSP_INVENTORY_FILE,
@@ -11,7 +13,7 @@ import {
   normalizeScriptType,
   parseReleaseSaltManifest,
 } from "@shared/lib/site-csp";
-import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
+import { parseCliInteger, parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 
 const INLINE_SCRIPT_PREFIX = "/_next/static/inline/";
 const INLINE_SCRIPT_DIR = "_next/static/inline";
@@ -227,9 +229,107 @@ async function collectFunctionsSourceDigests(repoRoot: string): Promise<string[]
   );
 }
 
+export interface HtmlBatchResult {
+  digestEntries: [string, string][];
+  assets: [string, string][];
+  savedBytes: number;
+}
+
+export async function processHtmlFilesBatch(root: string, files: readonly string[]): Promise<HtmlBatchResult> {
+  const assets = new Map<string, string>();
+  const decoder = new TextDecoder("utf-8", { fatal: true });
+  const digestEntries: [string, string][] = [];
+  let savedBytes = 0;
+
+  for (const file of files) {
+    try {
+      const fullPath = join(root, file);
+      const html = decoder.decode(await readFile(fullPath));
+      // externalizeHtmlInlineScripts runs the strict double-parse5
+      // assertNoExecutableInlineScripts re-parse inside every worker.
+      const { html: rewritten } = externalizeHtmlInlineScripts(html, assets);
+      if (rewritten !== html) {
+        savedBytes += Buffer.byteLength(html, "utf8") - Buffer.byteLength(rewritten, "utf8");
+        await writeFile(fullPath, rewritten, "utf8");
+      }
+      digestEntries.push([file, `html:${file.replaceAll("\\", "/")}:${sha256Hex(rewritten)}`]);
+    } catch (error) {
+      throw new Error(`${file}: ${error}`, { cause: error });
+    }
+  }
+
+  return { digestEntries, assets: Array.from(assets.entries()), savedBytes };
+}
+
+export function markExportScriptsWorkerCount(fileCount: number, requestedWorkers?: number): number {
+  if (fileCount <= 0) return 1;
+  if (requestedWorkers !== undefined) {
+    if (!Number.isSafeInteger(requestedWorkers) || requestedWorkers < 1) {
+      throw new Error(`Invalid mark-export-scripts worker count: ${requestedWorkers}`);
+    }
+    return Math.min(requestedWorkers, fileCount);
+  }
+  const envRaw = process.env.PHAROS_MARK_EXPORT_SCRIPTS_WORKERS;
+  if (envRaw !== undefined && envRaw.trim() !== "") {
+    const parsed = Number(envRaw);
+    if (!Number.isSafeInteger(parsed) || parsed < 1) {
+      throw new Error("PHAROS_MARK_EXPORT_SCRIPTS_WORKERS must be a positive integer.");
+    }
+    return Math.min(parsed, fileCount);
+  }
+  if (fileCount < 8) return 1;
+  return Math.max(1, Math.min(4, availableParallelism(), fileCount));
+}
+
+function partitionHtmlFilesBySize(root: string, files: readonly string[], poolSize: number): string[][] {
+  const weighted = files
+    .map((file) => ({ file, size: statSync(join(root, file)).size }))
+    .sort((left, right) => right.size - left.size || (left.file < right.file ? -1 : left.file > right.file ? 1 : 0));
+  const partitions = Array.from({ length: poolSize }, () => ({ bytes: 0, files: [] as string[] }));
+  for (const entry of weighted) {
+    let lightest = partitions[0]!;
+    for (let index = 1; index < partitions.length; index += 1) {
+      if (partitions[index]!.bytes < lightest.bytes) lightest = partitions[index]!;
+    }
+    lightest.files.push(entry.file);
+    lightest.bytes += entry.size;
+  }
+  return partitions.map((partition) => partition.files).filter((partition) => partition.length > 0);
+}
+
+async function runHtmlFilesInWorkers(root: string, files: readonly string[], poolSize: number): Promise<HtmlBatchResult[]> {
+  const partitions = partitionHtmlFilesBySize(root, files, poolSize);
+  const workers: Worker[] = [];
+  try {
+    const pending = partitions.map((partition) => {
+      // scripts/maintenance/mark-export-scripts-worker.mjs registers tsx in
+      // the worker before importing this module, matching critical-css-worker.mjs.
+      const worker = new Worker(new URL("./mark-export-scripts-worker.mjs", import.meta.url), {
+        workerData: { root, files: partition },
+      });
+      workers.push(worker);
+      return new Promise<HtmlBatchResult>((resolve, reject) => {
+        let received = false;
+        worker.once("message", (result: HtmlBatchResult) => {
+          received = true;
+          resolve(result);
+        });
+        worker.once("error", reject);
+        worker.once("messageerror", reject);
+        worker.once("exit", (code) => {
+          if (!received) reject(new Error(`mark-export-scripts worker exited without results (code ${code}).`));
+        });
+      });
+    });
+    return await Promise.all(pending);
+  } finally {
+    await Promise.all(workers.map((worker) => worker.terminate()));
+  }
+}
+
 export async function markExportScripts(
   root: string,
-  { repoRoot = process.cwd() }: { repoRoot?: string } = {},
+  { repoRoot = process.cwd(), workers }: { repoRoot?: string; workers?: number } = {},
 ): Promise<{
   htmlCount: number;
   externalizedFiles: number;
@@ -242,29 +342,40 @@ export async function markExportScripts(
   const markdownFiles = exported.filter((file) => /\.md$/i.test(file));
   if (!files.length) throw new Error("No exported HTML");
 
-  const assets = new Map<string, string>();
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  const digestLines: string[] = [];
-  let savedBytes = 0;
+  const poolSize = markExportScriptsWorkerCount(files.length, workers);
+  const batchResults = poolSize === 1
+    ? [await processHtmlFilesBatch(root, files)]
+    : await runHtmlFilesInWorkers(root, files, poolSize);
 
-  for (const file of files) {
-    try {
-      const fullPath = join(root, file);
-      const html = decoder.decode(await readFile(fullPath));
-      const { html: rewritten } = externalizeHtmlInlineScripts(html, assets);
-      if (rewritten !== html) {
-        savedBytes += Buffer.byteLength(html, "utf8") - Buffer.byteLength(rewritten, "utf8");
-        await writeFile(fullPath, rewritten, "utf8");
+  const assets = new Map<string, string>();
+  const htmlDigestByFile = new Map<string, string>();
+  let savedBytes = 0;
+  for (const batch of batchResults) {
+    savedBytes += batch.savedBytes;
+    for (const [file, digestLine] of batch.digestEntries) {
+      htmlDigestByFile.set(file, digestLine);
+    }
+    for (const [filename, content] of batch.assets) {
+      const existing = assets.get(filename);
+      if (existing === undefined) {
+        assets.set(filename, content);
+      } else if (existing !== content) {
+        throw new Error(`Hash collision for externalized inline script ${filename}`);
       }
-      digestLines.push(`html:${file.replaceAll("\\", "/")}:${sha256Hex(rewritten)}`);
-    } catch (error) {
-      throw new Error(`${file}: ${error}`, { cause: error });
     }
   }
 
-  for (const file of markdownFiles) {
-    digestLines.push(`md:${file.replaceAll("\\", "/")}:${sha256Hex(await readFile(join(root, file)))}`);
+  const digestLines: string[] = [];
+  for (const file of files) {
+    const line = htmlDigestByFile.get(file);
+    if (!line) throw new Error(`Missing HTML digest result for ${file}`);
+    digestLines.push(line);
   }
+
+  const mdDigests = await Promise.all(
+    markdownFiles.map(async (file) => `md:${file.replaceAll("\\", "/")}:${sha256Hex(await readFile(join(root, file)))}`),
+  );
+  digestLines.push(...mdDigests);
 
   const headersPath = existsSync(join(root, "_headers"))
     ? join(root, "_headers")
@@ -294,13 +405,21 @@ export async function markExportScripts(
 
   console.log(
     `[mark-export-scripts] ${files.length} HTML, ${markdownFiles.length} MD, ${assets.size} externalized script(s), `
-    + `${savedBytes} HTML bytes saved, salt=${releaseSalt}, ${(performance.now() - start).toFixed(0)} ms`,
+    + `${savedBytes} HTML bytes saved, ${poolSize} worker(s), salt=${releaseSalt}, ${(performance.now() - start).toFixed(0)} ms`,
   );
   return { htmlCount: files.length, externalizedFiles: assets.size, savedBytes, releaseSalt };
 }
 
-runDirectCli(import.meta.url, async () => {
-  const { values } = parseStrictCliArgs(process.argv.slice(2), { options: {} });
-  if (values.help) return console.log("Usage: node --import tsx scripts/maintenance/mark-export-scripts.ts");
-  await markExportScripts("out");
-}, { label: "mark-export-scripts" });
+const USAGE = "Usage: node --import tsx scripts/maintenance/mark-export-scripts.ts [--workers N]";
+if (isMainThread) {
+  runDirectCli(import.meta.url, async () => {
+    const { values } = parseStrictCliArgs(process.argv.slice(2), {
+      options: { workers: { type: "string" } },
+    });
+    if (writeCliHelpIfRequested(values, USAGE)) return;
+    const workers = values.workers !== undefined
+      ? parseCliInteger(values.workers, { name: "--workers", min: 1 })
+      : undefined;
+    await markExportScripts("out", { workers });
+  }, { label: "mark-export-scripts", usage: USAGE });
+}

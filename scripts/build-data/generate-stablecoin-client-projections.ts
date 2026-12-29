@@ -5,15 +5,15 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEAD_STABLECOINS } from "@shared/lib/dead-stablecoins";
 import {
-  ACTIVE_TOKENIZED_FUNDS,
-  ACTIVE_VARIANT_STABLECOINS,
-  CORE_AGGREGATE_ACTIVE_STABLECOINS,
-} from "@shared/lib/stablecoins/aggregate-registry";
+  filterCoreAggregateStablecoins,
+  filterStablecoinsByListingClass,
+  filterTokenizedFunds,
+} from "@shared/lib/stablecoins/aggregate-universe";
 import {
-  ACTIVE_STABLECOINS,
-  PRE_LAUNCH_STABLECOINS,
-  TRACKED_STABLECOINS,
-} from "@shared/lib/stablecoins/registry";
+  CLIENT_ACTIVE_STABLECOINS as ACTIVE_STABLECOINS,
+  CLIENT_TRACKED_STABLECOINS as TRACKED_STABLECOINS,
+} from "@shared/lib/stablecoins/client-registry";
+import { isPreLaunchStablecoinMeta } from "@shared/lib/stablecoins/status";
 import {
   getPegRouteOrder,
   PRE_LAUNCH_HUB_MIN_COINS,
@@ -267,10 +267,10 @@ export function runCli({ check = process.argv.includes("--check") } = {}): void 
   const projection = buildStablecoinClientProjections({
     tracked: TRACKED_STABLECOINS,
     active: ACTIVE_STABLECOINS,
-    coreAggregateActive: CORE_AGGREGATE_ACTIVE_STABLECOINS,
-    activeVariants: ACTIVE_VARIANT_STABLECOINS,
-    activeTokenizedFunds: ACTIVE_TOKENIZED_FUNDS,
-    preLaunch: PRE_LAUNCH_STABLECOINS,
+    coreAggregateActive: filterCoreAggregateStablecoins(ACTIVE_STABLECOINS),
+    activeVariants: filterStablecoinsByListingClass(ACTIVE_STABLECOINS, "stablecoin-variant"),
+    activeTokenizedFunds: filterTokenizedFunds(ACTIVE_STABLECOINS),
+    preLaunch: TRACKED_STABLECOINS.filter(isPreLaunchStablecoinMeta),
     dead: DEAD_STABLECOINS,
     entities: readEntitiesForCommandPalette(),
     entityDirectCoinIdsByEntityId: readEntityDirectCoinIdsByEntityId(),

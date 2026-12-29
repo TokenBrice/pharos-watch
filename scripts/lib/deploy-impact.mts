@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { isRecord } from "../../shared/lib/type-guards.ts";
-import { DEPLOY_IMPACT_REGISTRY, SOCIAL_CARD_FONT_PREFIX } from "./automation-registry.mjs";
+import { DEPLOY_IMPACT_REGISTRY, OG_RENDER_EXACT_PATHS, SOCIAL_CARD_FONT_PREFIX } from "./automation-registry.mjs";
+import { cachedGlobMatcher } from "./glob-matcher.mts";
 
 export function normalizeRepoPath(path: string): string {
   return path.replaceAll("\\", "/");
@@ -10,9 +11,8 @@ const FULL_DEPLOY_INFRA_PATHS = new Set<string>(DEPLOY_IMPACT_REGISTRY.fullDeplo
 const FULL_DEPLOY_SCRIPTS_ONLY_EXEMPT_PATHS = new Set<string>(
   DEPLOY_IMPACT_REGISTRY.fullDeployInfra.scriptsOnlyExemptPaths ?? [],
 );
-const FULL_DEPLOY_GUARDRAIL_EXACT_PATHS = new Set<string>(DEPLOY_IMPACT_REGISTRY.fullDeployGuardrails.exactPaths);
-const PAGES_ONLY_INFRA_PATHS = new Set<string>(DEPLOY_IMPACT_REGISTRY.pages.workflowOnlyExactPaths);
 const PAGES_CHANGE_EXACT_PATHS = new Set<string>(DEPLOY_IMPACT_REGISTRY.pages.exactPaths);
+const PAGES_CHANGE_GLOB_MATCHERS = DEPLOY_IMPACT_REGISTRY.pages.globPatterns.map(cachedGlobMatcher);
 const WORKER_CHANGE_EXACT_PATHS = new Set<string>(DEPLOY_IMPACT_REGISTRY.worker.exactPaths);
 const WORKER_RELEASE_EXCLUDED_PATHS = new Set<string>(DEPLOY_IMPACT_REGISTRY.workerRelease.excludedPaths ?? []);
 const WORKER_RELEASE_EXACT_PATHS = new Set<string>(DEPLOY_IMPACT_REGISTRY.workerRelease.exactPaths);
@@ -20,19 +20,16 @@ const WORKER_RELEASE_SCRIPTS_ONLY_EXEMPT_PATHS = new Set<string>(
   DEPLOY_IMPACT_REGISTRY.workerRelease.scriptsOnlyExemptPaths ?? [],
 );
 const WORKER_SHARED_EXCLUDED_PATHS = new Set<string>(DEPLOY_IMPACT_REGISTRY.worker.sharedExcludedPaths ?? []);
-const WORKER_RELEASE_SHARED_EXCLUDED_PATHS = new Set<string>(DEPLOY_IMPACT_REGISTRY.workerRelease.sharedExcludedPaths);
+const WORKER_SHARED_EXCLUDED_PREFIXES = DEPLOY_IMPACT_REGISTRY.worker.sharedExcludedPrefixes ?? [];
 const DOCS_ONLY_EXCLUDED_PATHS = new Set<string>(["docs/editorial-style.md"]);
-const FULL_DEPLOY_INFRA_PREFIXES = DEPLOY_IMPACT_REGISTRY.fullDeployInfra.prefixes;
 const PAGES_CHANGE_PREFIXES = DEPLOY_IMPACT_REGISTRY.pages.prefixes;
 const WORKER_CHANGE_PREFIXES = DEPLOY_IMPACT_REGISTRY.worker.prefixes;
 const WORKER_RELEASE_PREFIXES = DEPLOY_IMPACT_REGISTRY.workerRelease.prefixes;
-const WORKER_SHARED_EXCLUDED_PREFIXES = DEPLOY_IMPACT_REGISTRY.worker.sharedExcludedPrefixes ?? [];
-const WORKER_RELEASE_SHARED_EXCLUDED_PREFIXES = DEPLOY_IMPACT_REGISTRY.workerRelease.sharedExcludedPrefixes ?? [];
 
 type GitShowExec = (file: string, args: readonly string[], options: { encoding: "utf8" }) => string;
 
-const ZERO_SHA_RE = /^0+$/;
-const SAFE_GIT_REF_RE = /^[A-Za-z0-9._/~^@{}][A-Za-z0-9._/~^@{}-]*$/;
+export const ZERO_SHA_RE = /^0+$/;
+export const SAFE_GIT_REF_RE = /^[A-Za-z0-9._/~^@{}][A-Za-z0-9._/~^@{}-]*$/;
 
 export interface RootPackageJsonDiffInput {
   baseContent?: string | null;
@@ -54,8 +51,8 @@ export interface DeployImpactOptions {
 
 const ORDER_SENSITIVE_PACKAGE_JSON_KEYS = new Set(["imports", "exports"]);
 
-function deepJsonEqual(left: unknown, right: unknown, orderSensitive = false): boolean {
-  if (left === right) return true;
+export function deepJsonEqual(left: unknown, right: unknown, orderSensitive = false): boolean {
+  if (Object.is(left, right)) return true;
   if (typeof left !== typeof right || left === null || right === null) return false;
   if (Array.isArray(left) || Array.isArray(right)) {
     if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
@@ -207,26 +204,7 @@ export function hasCriticalCssPipelineImpact(files: readonly string[], options?:
 // fonts, logos, authored covers, and lockfile dependency versions (`satori`,
 // `@cf-wasm/resvg`, `sharp`, `harfbuzzjs`). Ordinary page/component edits keep
 // map-only validation without rasterizing all PNGs in PR CI.
-const OG_RENDER_EXACT_PATHS = new Set<string>([
-  "data/logos.json",
-  "package.json",
-  "package-lock.json",
-  "public/og-cemetery.png",
-  "public/pharos-mark-on-dark.svg",
-  "public/pharos-mark-on-light.svg",
-  "scripts/lib/og-resvg-render.mts",
-  "scripts/lib/social-card-catalog.ts",
-  "scripts/lib/social-card-render.ts",
-  "scripts/lib/social-preview-build.ts",
-  "scripts/lib/social-preview-worker.mjs",
-  "scripts/maintenance/build-og-cemetery.ts",
-  "scripts/maintenance/build-og-evergreen.ts",
-  "shared/lib/classification.ts",
-  "shared/lib/classification/domain.ts",
-  "shared/lib/classification/grades.ts",
-  "shared/lib/format.ts",
-  "shared/lib/report-card-core.ts",
-]);
+const OG_RENDER_EXACT_PATH_SET = new Set<string>(OG_RENDER_EXACT_PATHS);
 const OG_RENDER_PREFIXES = [
   "public/chains/",
   "public/dexes/",
@@ -243,7 +221,7 @@ export function hasOgRenderImpact(files: readonly string[], options?: DeployImpa
     const file = normalizeRepoPath(rawFile);
     if (isMalformedRepoPath(file)) return true;
     if (ignoreRootPackageJson && FULL_DEPLOY_SCRIPTS_ONLY_EXEMPT_PATHS.has(file)) return false;
-    return OG_RENDER_EXACT_PATHS.has(file)
+    return OG_RENDER_EXACT_PATH_SET.has(file)
       || OG_RENDER_PREFIXES.some((prefix) => file.startsWith(prefix))
       || /^shared\/lib\/social-preview[^/]*\.ts$/.test(file)
       || /^public\/blog\/[^/]+-cover\.png$/.test(file);
@@ -255,24 +233,13 @@ function isPagesImpactPath(file: string, ignoreRootPackageJson = false): boolean
   if (ignoreRootPackageJson && FULL_DEPLOY_SCRIPTS_ONLY_EXEMPT_PATHS.has(file)) return false;
   return (
     FULL_DEPLOY_INFRA_PATHS.has(file) ||
-    FULL_DEPLOY_GUARDRAIL_EXACT_PATHS.has(file) ||
-    PAGES_ONLY_INFRA_PATHS.has(file) ||
     PAGES_CHANGE_EXACT_PATHS.has(file) ||
-    FULL_DEPLOY_INFRA_PREFIXES.some((prefix) => file.startsWith(prefix)) ||
-    PAGES_CHANGE_PREFIXES.some((prefix) => file.startsWith(prefix))
+    PAGES_CHANGE_PREFIXES.some((prefix) => file.startsWith(prefix)) ||
+    PAGES_CHANGE_GLOB_MATCHERS.some((matcher) => matcher(file))
   );
 }
 
-function isWorkerReleaseSharedPath(file: string): boolean {
-  return (
-    file.startsWith("shared/") &&
-    !WORKER_RELEASE_SHARED_EXCLUDED_PATHS.has(file) &&
-    !WORKER_RELEASE_SHARED_EXCLUDED_PREFIXES.some((prefix) => file.startsWith(prefix)) &&
-    !isTestPath(file)
-  );
-}
-
-function isWorkerSharedDeployPath(file: string): boolean {
+function isWorkerSharedPath(file: string): boolean {
   return (
     file.startsWith("shared/") &&
     !WORKER_SHARED_EXCLUDED_PATHS.has(file) &&
@@ -291,7 +258,7 @@ function isWorkerReleasePath(file: string, ignoreRootPackageJson = false): boole
   return (
     WORKER_RELEASE_EXACT_PATHS.has(file) ||
     WORKER_RELEASE_PREFIXES.some((prefix) => file.startsWith(prefix)) ||
-    isWorkerReleaseSharedPath(file)
+    isWorkerSharedPath(file)
   );
 }
 
@@ -300,11 +267,9 @@ export function hasWorkerDeployImpact(files: readonly string[], options?: Deploy
   return files.some(
     (file) => !isAgentGuide(file) && !(ignoreRootPackageJson && FULL_DEPLOY_SCRIPTS_ONLY_EXEMPT_PATHS.has(file)) && (
       FULL_DEPLOY_INFRA_PATHS.has(file) ||
-      FULL_DEPLOY_GUARDRAIL_EXACT_PATHS.has(file) ||
       WORKER_CHANGE_EXACT_PATHS.has(file) ||
-      FULL_DEPLOY_INFRA_PREFIXES.some((prefix) => file.startsWith(prefix)) ||
       WORKER_CHANGE_PREFIXES.some((prefix) => file.startsWith(prefix)) ||
-      isWorkerSharedDeployPath(file)
+      isWorkerSharedPath(file)
     ),
   );
 }

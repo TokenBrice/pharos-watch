@@ -182,7 +182,8 @@ function ignoredResolutionInputs(cwd: string): string[] {
     .split("\0")
     .filter(Boolean)
     .map((path) => path.replaceAll("\\", "/"))
-    .filter((path) => !/^(?:node_modules|\.next|out|coverage|\.tmp|agents|\.cache)\//.test(path))
+    .filter((path) => !/^(?:node_modules|\.next|out|coverage|\.tmp|agents|\.cache|\.worktrees)\//.test(path))
+    .filter((path) => !path.endsWith("/"))
     .filter((path) => path !== "node_modules" && !path.includes("node_modules/"))
     .sort();
 }

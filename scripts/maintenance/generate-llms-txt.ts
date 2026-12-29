@@ -27,7 +27,12 @@ import {
   INSTITUTIONAL_API_KEY_USD_PER_MONTH,
   INSTITUTIONAL_API_KEY_USD_PER_YEAR,
 } from "@shared/lib/public-api-contract";
-import { ACTIVE_STABLECOINS, TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import {
+  WORKER_ACTIVE_STABLECOINS as ACTIVE_STABLECOINS,
+  WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID,
+  WORKER_TRACKED_STABLECOINS as TRACKED_STABLECOINS,
+  type WorkerRuntimeStablecoinMeta,
+} from "@shared/lib/stablecoins/worker-runtime-registry";
 import { FREEZEWATCH_SUBHUBS, getFreezeFreeStablecoins } from "../../src/lib/freezewatch-subhubs";
 import { failureScenarioDossierPath, failureScenarioDossierTitle, partitionFailureScenarioDossiers } from "@shared/lib/failure-scenarios";
 import type { FailureScenariosById } from "@shared/types/failure-scenarios";
@@ -53,7 +58,6 @@ import { STABLECOIN_TAXONOMY_HUB_ROUTES } from "../../src/lib/stablecoin-taxonom
 import { DEFINITIONS_PATH, getListedDefinitions } from "../../src/lib/definitions";
 import { ARCHETYPE_CONTENT } from "../../src/lib/mechanism-explainers";
 import { formatSafetyQualifierSuffix, formatSnapshotSafetyScoreLabel, getSnapshotSafetyAssessment } from "../../src/lib/safety-grade-snapshot";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -73,7 +77,7 @@ function escapeMarkdown(text: string): string {
 const ACTIVE_STABLECOIN_LIST = ACTIVE_STABLECOINS.filter((coin) => !isTokenizedFundId(coin.id));
 const ACTIVE_TOKENIZED_FUND_LIST = ACTIVE_STABLECOINS.filter((coin) => isTokenizedFundId(coin.id));
 
-function stablecoinDescription(coin: StablecoinMeta): string {
+function stablecoinDescription(coin: WorkerRuntimeStablecoinMeta): string {
   const governance = GOVERNANCE_PROSE_LABELS[coin.flags.governance] ?? coin.flags.governance;
   const backing = BACKING_PROSE_LABELS[coin.flags.backing] ?? coin.flags.backing;
   const peg = PEG_LABELS_SHORT[coin.flags.pegCurrency] ?? coin.flags.pegCurrency;
@@ -88,7 +92,7 @@ function stablecoinDescription(coin: StablecoinMeta): string {
   return `${governance} stablecoin ${backing} ${reference}.${scoreLabel ? ` ${scoreLabel}.` : ""}`;
 }
 
-function tokenizedFundDescription(coin: StablecoinMeta): string {
+function tokenizedFundDescription(coin: WorkerRuntimeStablecoinMeta): string {
   const governance = GOVERNANCE_PROSE_LABELS[coin.flags.governance] ?? coin.flags.governance;
   const backing = BACKING_PROSE_LABELS[coin.flags.backing] ?? coin.flags.backing;
   const peg = PEG_LABELS_SHORT[coin.flags.pegCurrency] ?? coin.flags.pegCurrency;

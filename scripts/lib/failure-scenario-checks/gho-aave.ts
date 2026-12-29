@@ -1,5 +1,6 @@
 import { encodeFunctionData, keccak256, parseAbi, type Hex } from "viem";
 import {
+  ERC20_BALANCE_SIGNATURES,
   SAFE_SLOTS,
   readSafeFirstPage,
   memoizeRead,
@@ -33,8 +34,7 @@ const tokenAbi = parseAbi([
   "function getFacilitatorsList() view returns (address[])",
   "function getFacilitatorBucket(address) view returns (uint256,uint256)",
   "function getFacilitator(address) view returns ((uint128,uint128,string))",
-  "function totalSupply() view returns (uint256)",
-  "function balanceOf(address) view returns (uint256)",
+  ...ERC20_BALANCE_SIGNATURES,
   "function decimals() view returns (uint8)",
   "function symbol() view returns (string)",
 ]);

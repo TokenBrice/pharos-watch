@@ -515,7 +515,7 @@ describe("entity registry & non-scoring loan-collateral exposure", () => {
 
   it("sums explicit custody shares, reads custodyProfile.knownUnknownExposurePct, and rejects MiCA NCA or OCC URL violations", () => {
     const D = "2026-12-25", U = "https://example.com", ACME = "Acme Bank N.A.", CP = ["custody-provider"], V = { exposureLayer: "direct", confidence: "verified" }, NSI = "non-scoring-informational";
-    const mkRoot = (coins: unknown[], entitiesOverride?: unknown[], aliasesOverride?: unknown[]) => {
+    const mkRoot = (coins: { id: string; [field: string]: unknown }[], entitiesOverride?: unknown[], aliasesOverride?: unknown[]) => {
       const r = mkdtempSync(join(tmpdir(), "pharos-ent-"));
       const w = (rel: string, v: unknown) => writeFileSync(join(r, rel), JSON.stringify(v));
       const wE = (n: string, v: unknown) => w(`shared/data/entities/${n}.json`, v);
@@ -525,6 +525,7 @@ describe("entity registry & non-scoring loan-collateral exposure", () => {
       wE("aliases", { schemaVersion: 1, aliases: aliasesOverride ?? [{ raw: ACME, surfaces: CP, entityId: "acme-bank", ...V }, { raw: "Acme Cash Desk", surfaces: CP, entityId: "acme-bank", scopeCoinIds: ["usd-acme"], ...V }] });
       wE("non-entity-dispositions", { schemaVersion: 1, dispositions: [{ raw: "Undisclosed", surfaces: CP, disposition: "undisclosed", rationale: "t" }] });
       w("shared/data/stablecoins/coins.generated.json", coins);
+      w("shared/data/stablecoins/canonical-order.json", coins.map(({ id }) => id));
       return r;
     };
     const pAcme = [{ name: ACME }];

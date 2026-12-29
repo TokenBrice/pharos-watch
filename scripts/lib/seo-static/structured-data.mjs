@@ -133,7 +133,7 @@ export const STRUCTURED_DATA_ROUTE_MATRIX = [
   },
   {
     label: "depeg event detail",
-    pattern: /^\/depeg\/[^/]+\/$/,
+    pattern: /^\/depeg\/(?!archive\/)[^/]+\/$/,
     nodes: [
       { type: "BreadcrumbList", requiredPaths: ["itemListElement.0.name", "itemListElement.0.item"] },
       { type: "NewsArticle", requiredPaths: ["@id", "headline", "dateModified", "mainEntityOfPage"] },
@@ -227,6 +227,58 @@ export const STRUCTURED_DATA_ROUTE_MATRIX = [
     ],
   },
   {
+    label: "blog post",
+    pattern: /^\/blog\/[^/]+\/$/,
+    nodes: [
+      { type: "BreadcrumbList", requiredPaths: ["itemListElement.0.name", "itemListElement.0.item"] },
+      {
+        type: "BlogPosting",
+        requiredPaths: ["headline", "description", "datePublished", "dateModified", "image", "mainEntityOfPage"],
+      },
+    ],
+  },
+  {
+    label: "static comparison",
+    pattern: /^\/compare\/[^/]+\/$/,
+    nodes: [
+      { type: "BreadcrumbList", requiredPaths: ["itemListElement.0.name", "itemListElement.0.item"] },
+      { type: "WebPage", requiredPaths: ["name", "description", "url", "about.0.name", "mainEntity"] },
+      { type: "ItemList", requiredPaths: ["name", "numberOfItems", "itemListElement.0.item.name"] },
+      { type: "FAQPage", requiredPaths: ["mainEntity.0.name", "mainEntity.0.acceptedAnswer.text"] },
+    ],
+  },
+  {
+    label: "mechanism explainer",
+    pattern: /^\/learn\/mechanisms\/[^/]+\/$/,
+    nodes: [
+      { type: "BreadcrumbList", requiredPaths: ["itemListElement.0.name", "itemListElement.0.item"] },
+      {
+        type: "Article",
+        requiredPaths: ["@id", "headline", "description", "image", "datePublished", "dateModified", "mainEntityOfPage", "about.@id"],
+      },
+      { type: "DefinedTerm", requiredPaths: ["@id", "name", "termCode"] },
+    ],
+  },
+  {
+    label: "case study",
+    pattern: /^\/learn\/case-studies\/[^/]+\/$/,
+    nodes: [
+      { type: "BreadcrumbList", requiredPaths: ["itemListElement.0.name", "itemListElement.0.item"] },
+      {
+        type: "Article",
+        requiredPaths: ["@id", "headline", "description", "image", "datePublished", "dateModified", "mainEntityOfPage"],
+      },
+    ],
+  },
+  {
+    label: "FreezeWatch coin sub-hub",
+    pattern: /^\/freezewatch\/[^/]+\/$/,
+    nodes: [
+      { type: "BreadcrumbList", requiredPaths: ["itemListElement.0.name", "itemListElement.0.item"] },
+      { type: "FAQPage", requiredPaths: ["mainEntity.0.name", "mainEntity.0.acceptedAnswer.text"] },
+    ],
+  },
+  {
     label: "PharosWatchBot",
     route: "/pharoswatchbot/",
     nodes: [
@@ -288,7 +340,7 @@ function pageHasSchemaType(record, type) {
   return record.structuredDataNodes.some((node) => nodeHasSchemaType(node, type));
 }
 
-function selectStructuredDataRouteRecord(pageRecords, expectation) {
+function selectStructuredDataRouteRecords(pageRecords, expectation) {
   const candidates = pageRecords
     .filter((record) => {
       if (!isIndexable(record.robotsTags)) return false;
@@ -297,20 +349,20 @@ function selectStructuredDataRouteRecord(pageRecords, expectation) {
     })
     .sort((a, b) => a.route.localeCompare(b.route));
 
-  if (!expectation.selectTypes?.length) {
-    return candidates[0] ?? null;
+  if (!expectation.selectTypes?.length && !expectation.excludeTypes?.length) {
+    return candidates;
   }
 
-  return candidates.find((record) =>
-    expectation.selectTypes.every((type) => pageHasSchemaType(record, type))
-    && !(expectation.excludeTypes ?? []).some((type) => pageHasSchemaType(record, type))) ?? null;
+  return candidates.filter((record) =>
+    (expectation.selectTypes ?? []).every((type) => pageHasSchemaType(record, type))
+    && !(expectation.excludeTypes ?? []).some((type) => pageHasSchemaType(record, type)));
 }
 
 function validateStructuredDataRouteMatrix(pageRecords, errors, matrix) {
   for (const expectation of matrix) {
-    const record = selectStructuredDataRouteRecord(pageRecords, expectation);
+    const records = selectStructuredDataRouteRecords(pageRecords, expectation);
     const selector = expectation.route ?? String(expectation.pattern);
-    if (!record) {
+    if (records.length === 0) {
       const typeHint = expectation.selectTypes?.length
         ? ` with ${expectation.selectTypes.join(" + ")} structured data`
         : "";
@@ -318,31 +370,33 @@ function validateStructuredDataRouteMatrix(pageRecords, errors, matrix) {
       continue;
     }
 
-    for (const nodeExpectation of expectation.nodes) {
-      const matchingNodes = record.structuredDataNodes.filter((node) => nodeHasSchemaType(node, nodeExpectation.type));
-      if (matchingNodes.length === 0) {
-        errors.push(`${record.route}: ${expectation.label} missing ${nodeExpectation.type} structured data`);
-        continue;
-      }
-
-      const missingPaths = matchingNodes.map((node) =>
-        nodeExpectation.requiredPaths.filter((pathExpression) => !hasMeaningfulPathValue(node, pathExpression)),
-      ).sort((left, right) => left.length - right.length)[0];
-      for (const pathExpression of missingPaths) {
-        errors.push(`${record.route}: ${expectation.label} ${nodeExpectation.type} structured data missing ${pathExpression}`);
-      }
-    }
-
-    if (expectation.requireVisibleFaq) {
-      const visibleText = record.normalizedVisibleText ?? "";
-      for (const entry of getFaqEntries(record)) {
-        const question = normalizeTextForSearch(entry.question);
-        const answer = normalizeTextForSearch(entry.answer);
-        if (question && !visibleText.includes(question)) {
-          errors.push(`${record.route}: FAQPage question is not visible in page content: ${entry.question}`);
+    for (const record of records) {
+      for (const nodeExpectation of expectation.nodes) {
+        const matchingNodes = record.structuredDataNodes.filter((node) => nodeHasSchemaType(node, nodeExpectation.type));
+        if (matchingNodes.length === 0) {
+          errors.push(`${record.route}: ${expectation.label} missing ${nodeExpectation.type} structured data`);
+          continue;
         }
-        if (answer && !visibleText.includes(answer)) {
-          errors.push(`${record.route}: FAQPage answer is not visible in page content for: ${entry.question}`);
+
+        const missingPaths = matchingNodes.map((node) =>
+          nodeExpectation.requiredPaths.filter((pathExpression) => !hasMeaningfulPathValue(node, pathExpression)),
+        ).sort((left, right) => left.length - right.length)[0];
+        for (const pathExpression of missingPaths) {
+          errors.push(`${record.route}: ${expectation.label} ${nodeExpectation.type} structured data missing ${pathExpression}`);
+        }
+      }
+
+      if (expectation.requireVisibleFaq) {
+        const visibleText = record.normalizedVisibleText ?? "";
+        for (const entry of getFaqEntries(record)) {
+          const question = normalizeTextForSearch(entry.question);
+          const answer = normalizeTextForSearch(entry.answer);
+          if (question && !visibleText.includes(question)) {
+            errors.push(`${record.route}: FAQPage question is not visible in page content: ${entry.question}`);
+          }
+          if (answer && !visibleText.includes(answer)) {
+            errors.push(`${record.route}: FAQPage answer is not visible in page content for: ${entry.question}`);
+          }
         }
       }
     }

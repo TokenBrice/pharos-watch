@@ -10,28 +10,30 @@ import {
 import usdt from "@shared/data/stablecoins/coins/usdt-tether.json";
 import mxnt from "@shared/data/stablecoins/coins/mxnt-tether.json";
 import {
+  fetchTetherTransparencyReserves,
   adaptTetherTransparency,
   type TetherTransparencyParams,
   type TetherTransparencyResponse,
 } from "../tether-transparency";
 import {
+  adapterDefinition,
   expectAdapterWarning,
   expectValidAdapterOutput,
-  runAdapter,
+  runAdapterFn,
   expectWarnings,
   installAdapterNetwork,
-} from "./reserve-adapter.test-support";
+} from "./adapter-network.test-support";
 import { ReserveSliceSchema } from "@shared/types/reserves";
 import { buildReviewedReserveClassifications } from "../../../lib/safety-score-v9/extension-reserves";
 import {
+  fetchBridgeTransparencyReserves,
   adaptBridgeTransparency,
   type BridgeTransparencyPayload,
 } from "../bridge-transparency";
 import usx from "@shared/data/stablecoins/coins/usx-solstice.json";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { evaluateLiveReserveAdmission } from "../../../lib/live-reserves/store-snapshot-state";
-import { adaptSolsticeAttestation } from "../solstice-attestation";
-import { getReserveAdapter } from "../index";
+import { fetchSolsticeAttestationReserves, adaptSolsticeAttestation } from "../solstice-attestation";
 import { validateAdapterOutput } from "../validate";
 
 // Captured 2026-07-09 from GET https://app.tether.to/transparency.json
@@ -202,7 +204,7 @@ describe("adaptTetherTransparency", () => {
     // Slices and chain details stay stored: empty slices fail validation and decoding.
     expect(result.slices).toHaveLength(11);
     expect(result.metadata?.details).toHaveProperty("chains");
-    expect(validateAdapterOutput(result, { adapter: getReserveAdapter("tether-transparency")!, now }).valid).toBe(true);
+    expect(validateAdapterOutput(result, { adapter: adapterDefinition("tether-transparency"), now }).valid).toBe(true);
     // XAUT's undated reviewed-config mix is not gated.
     expect(adaptCapture(XAUT_PARAMS, now).warnings ?? [])
       .not.toContainEqual(expect.objectContaining({ code: "stale-source-data" }));
@@ -374,7 +376,7 @@ describe("adaptTetherTransparency", () => {
 
 describe("fetchTetherTransparencyReserves", () => {
   it("selects the configured currency per coin on the shared endpoint", async () => {
-    const { result } = await runAdapter("tether-transparency", "xaut-tether", {
+    const { result } = await runAdapterFn(fetchTetherTransparencyReserves, "tether-transparency", "xaut-tether", {
       network: { json: { [TETHER_ENDPOINT]: TETHER_TRANSPARENCY_FIXTURE } },
       nowSec: FIXTURE_NOW_SEC,
     });
@@ -385,7 +387,7 @@ describe("fetchTetherTransparencyReserves", () => {
 
   it("fails the attempt when the endpoint errors instead of publishing a partial mix", async () => {
     await expect(
-      runAdapter("tether-transparency", "usdt-tether", {
+      runAdapterFn(fetchTetherTransparencyReserves, "tether-transparency", "usdt-tether", {
         network: { json: { [TETHER_ENDPOINT]: { status: 500, body: "upstream down" } } },
         nowSec: FIXTURE_NOW_SEC,
       }),
@@ -654,13 +656,13 @@ describe("adaptBridgeTransparency", () => {
 
 describe("fetchBridgeTransparencyReserves", () => {
   function runBridge(coin: string, url: string, body: unknown, nowSec: number) {
-    return runAdapter("bridge-transparency", coin, {
+    return runAdapterFn(fetchBridgeTransparencyReserves, "bridge-transparency", coin, {
       network: { json: { [url]: structuredClone(body) } }, nowSec,
     });
   }
 
   function runCash(patch: BridgeTransparencyPayload = {}, options: { validate?: false; params?: { slug: string } } = {}) {
-    return runAdapter("bridge-transparency", "cash-phantom", {
+    return runAdapterFn(fetchBridgeTransparencyReserves, "bridge-transparency", "cash-phantom", {
       network: { json: { [CASH_ENDPOINT]: structuredClone({ ...CASH_PAYLOAD, ...patch }) } },
       nowSec: CASH_NOW_SEC,
       ...options,
@@ -1032,7 +1034,7 @@ describe("adaptSolsticeAttestation", () => {
   it("is rejected by validateAdapterOutput when the source timestamp is in the future", () => {
     const futureMs = (Math.floor(Date.now() / 1000) + 7 * 24 * 60 * 60) * 1000;
     const result = attest([{ ts: String(futureMs), reserves: 1000, supply: 900 }], { ts: String(futureMs) });
-    const adapter = getReserveAdapter("solstice-attestation") ?? undefined;
+    const adapter = adapterDefinition("solstice-attestation");
     const report = validateAdapterOutput(result, { adapter });
     expect(report.valid).toBe(false);
   });
@@ -1040,7 +1042,7 @@ describe("adaptSolsticeAttestation", () => {
   it("accepts within the 14-day cap but degrades a proof past it", () => {
     const sourceTimestamp = 1_788_341_462;
     const result = attest([{ ts: sourceTimestamp, reserves: 1000, supply: 900 }], { ts: String(sourceTimestamp * 1000) });
-    const adapter = getReserveAdapter("solstice-attestation")!;
+    const adapter = adapterDefinition("solstice-attestation");
     expect(adapter.evidenceClass).toBe("weak-live-probe");
     const fresh = validateAdapterOutput(result, { adapter, now: sourceTimestamp + 1_209_600 });
     const stale = validateAdapterOutput(result, { adapter, now: sourceTimestamp + 1_209_601 });
@@ -1098,7 +1100,7 @@ describe("adaptSolsticeAttestation", () => {
       effect: "info",
     }));
     expect(result.metadata?.details).not.toHaveProperty("evidenceBasis");
-    const adapter = getReserveAdapter("solstice-attestation")!;
+    const adapter = adapterDefinition("solstice-attestation");
     expect(validateAdapterOutput(result, { adapter }).valid).toBe(true);
   });
 
@@ -1134,7 +1136,7 @@ describe("fetchSolsticeAttestationReserves", () => {
       res: "ok",
       data: { collateralization: 1.2, reserves: { timeline: [point()] }, ...data },
     };
-    return runAdapter("solstice-attestation", "usx-solstice", {
+    return runAdapterFn(fetchSolsticeAttestationReserves, "solstice-attestation", "usx-solstice", {
       network: installAdapterNetwork({ json: { [url]: fixture } }),
       nowSec: 1_778_000_100,
       ...(validate === false ? { validate } : {}),

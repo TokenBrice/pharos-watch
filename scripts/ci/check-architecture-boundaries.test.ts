@@ -348,28 +348,42 @@ describe("Telegram public surface", () => {
 
   it("keeps failure-scenario leaves registry-free below the context", () => {
     const root = fixture();
-    const dir = "shared/lib/failure-scenario-checks";
+    const dir = "scripts/lib/failure-scenario-checks";
     writeText(root, `${dir}/context.ts`,
-      'import type { PublicClient } from "viem";\nimport type { FailureScenario } from "../../types/failure-scenarios";\nexport type Context = PublicClient;');
+      'import type { PublicClient } from "viem";\nimport type { FailureScenario } from "@shared/types/failure-scenarios";\nexport type Context = PublicClient;');
     writeText(root, `${dir}/leaf.ts`,
-      'import type { Context } from "./context";\nimport data from "../../data/failure-scenarios/leaf.json";\nexport default [data, {} as Context];');
+      'import type { Context } from "./context";\nimport data from "@shared/data/failure-scenarios/leaf.json";\nexport default [data, {} as Context];');
     writeText(root, `${dir}/index.ts`,
       'import leaf from "./leaf";\nexport const FAILURE_SCENARIO_CHECKS = { leaf };');
     expectNoViolations(root, "failure-scenario-checks");
 
+    const helper = 'import type { Context } from "./context"; export const check = (_: Context) => true;';
+    const sky = 'import type { Context } from "./context"; export { check } from "./sky-helpers";';
+    writeText(root, `${dir}/sky-helpers.ts`, helper);
+    writeText(root, `${dir}/dai-makerdao.ts`, sky);
+    expectNoViolations(root, "failure-scenario-checks");
+
+    writeText(root, `${dir}/sky-helpers.ts`, helper + ' void import("./index");');
+    writeText(root, `${dir}/leaf.ts`, sky);
+    expect(checkArchitectureBoundaries(root, ["failure-scenario-checks"])).toEqual([
+      expect.stringContaining("leaf.ts: imports ./context, ./sky-helpers"),
+      expect.stringContaining("sky-helpers.ts: imports ./context, ./index"),
+    ]);
+
+    writeText(root, `${dir}/sky-helpers.ts`, helper);
     writeText(root, `${dir}/leaf.ts`, 'import type { Context } from "./context"; void import("./helper");');
     expect(checkArchitectureBoundaries(root, ["failure-scenario-checks"])).toEqual([
       expect.stringContaining("imports ./context, ./helper"),
     ]);
 
     writeText(root, `${dir}/leaf.ts`, 'import { helper } from "./helper";\nexport default helper;');
-    expectViolation(root, "failure-scenario-checks", "failure-scenario-checks: shared/lib/failure-scenario-checks/leaf.ts: imports ./helper; expected only ./context");
+    expectViolation(root, "failure-scenario-checks", "failure-scenario-checks: scripts/lib/failure-scenario-checks/leaf.ts: imports ./helper; expected only ./context");
 
     writeText(root, `${dir}/leaf.ts`, 'import type { Context } from "./context";\nexport default {} as Context;');
     writeText(root, `${dir}/context.ts`, 'import { PublicClient } from "viem";\nexport type Context = PublicClient;');
     expect(checkArchitectureBoundaries(root, ["failure-scenario-checks"])).toEqual([
-      "failure-scenario-checks: shared/lib/failure-scenario-checks/context.ts: imports must be type-only",
-      "failure-scenario-checks: shared/lib/failure-scenario-checks/context.ts: imports viem, expected viem, ../../types/failure-scenarios",
+      "failure-scenario-checks: scripts/lib/failure-scenario-checks/context.ts: imports must be type-only",
+      "failure-scenario-checks: scripts/lib/failure-scenario-checks/context.ts: imports viem, expected viem, @shared/types/failure-scenarios",
     ]);
   });
 

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { parseFragment } from "parse5";
 import {
   collectStructuredDataNodes,
   countVisibleMainTags,
@@ -21,7 +22,6 @@ import {
 } from "./profiles.mjs";
 import { isIndexable } from "./robots.mjs";
 import { PHAROS_ORIGIN, STATIC_PREVIEW_ROUTES, isRetiredInternalRoute } from "./routes.mjs";
-import { JSDOM } from "./runtime.mjs";
 import { STRUCTURED_DATA_ROUTE_MATRIX, findStructuredDataSiteDataUrls } from "./structured-data.mjs";
 
 // These families dropped their route-level loading.tsx (2026-10-25 SEO plan,
@@ -137,13 +137,47 @@ function selectRichnessRecords(pageRecords, check) {
     .sort((a, b) => a.route.localeCompare(b.route));
 }
 
+function collectParse5Text(node, parts) {
+  if (!node) return;
+  if (node.nodeName === "#text" && typeof node.value === "string") {
+    parts.push(node.value);
+    return;
+  }
+  if (Array.isArray(node.childNodes)) {
+    for (const child of node.childNodes) collectParse5Text(child, parts);
+  }
+}
+
+function findFirstHeadingNode(node) {
+  if (!node) return null;
+  if (node.tagName === "h1") return node;
+  if (Array.isArray(node.childNodes)) {
+    for (const child of node.childNodes) {
+      const found = findFirstHeadingNode(child);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+function extractFirstHeadingText(h1Html) {
+  if (!h1Html) return "";
+  const fragment = parseFragment(h1Html);
+  const heading = findFirstHeadingNode(fragment);
+  if (!heading) return "";
+  const parts = [];
+  collectParse5Text(heading, parts);
+  return parts.join("");
+}
+
 /**
- * Parse only the heading fragment, keeping jsdom out of the page-record workers.
+ * Pure heading-text extraction via `parse5` (no jsdom) with full WHATWG HTML5
+ * character-reference decoding matching browser DOM `textContent`.
  * @param {ReturnType<typeof readSeoPageRecord>} page
  */
 export function withHeadingKey({ h1Html, ...record }) {
-  const text = JSDOM.fragment(h1Html).querySelector("h1")?.textContent ?? "";
-  // textContent already decoded character references. Do not decode them a second time.
+  const text = extractFirstHeadingText(h1Html);
+  // Character references were decoded once above; do not decode them a second time.
   return { ...record, h1Key: text.toLowerCase().replace(/[^a-z0-9]+/g, "") };
 }
 

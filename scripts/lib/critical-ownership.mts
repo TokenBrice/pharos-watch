@@ -54,13 +54,19 @@ export const THREADED_WORKER_TESTS = [
   "worker/src/lib/__tests__/safety-score-v9-native-input-pipeline.test.ts",
 ];
 
-// Phased non-isolated worker project: `worker/src/{cron,lib}` suites that own
-// no per-file module state run in the shared `worker-shared` project (the
-// reserve-adapter pilot directory was the first tranche). Everything else stays
-// in the isolated `worker` project, so the classifier is deliberately
-// fail-closed: an unknown input (unreadable file, new mock or global-stub
-// pattern) runs isolated.
-const WORKER_SHARED_TEST_ROOTS = ["worker/src/cron", "worker/src/lib"] as const;
+// Phased non-isolated worker project: `worker/src/{api,cron,handlers,lib,telegram}`
+// suites that own no per-file module state run in the shared `worker-shared`
+// project. Everything else stays in the isolated `worker` project, so the
+// classifier is deliberately fail-closed: an unknown input (unreadable file,
+// new mock or global-stub pattern, or unreset mutable support module) runs
+// isolated.
+const WORKER_SHARED_TEST_ROOTS = [
+  "worker/src/api",
+  "worker/src/cron",
+  "worker/src/handlers",
+  "worker/src/lib",
+  "worker/src/telegram",
+] as const;
 // Every `process.env` write form: plain/compound assignment on the object or a
 // key, increment/decrement, `delete`, and an in-place `Object.assign`.
 const PROCESS_ENV_WRITE_PATTERNS = [
@@ -121,9 +127,15 @@ function isSupportModulePath(filePath: string): boolean {
 const WORKER_SHARED_RESET_HOOKS: Readonly<Record<string, string>> = {
   "worker/src/cron/reserve-adapters/__tests__/erc4626-network.test-support.ts": "resetErc4626NetworkForTests",
 };
+// Support modules whose only module-scope Map/Set is a read-only cache of
+// immutable repo assets (never mutated by tests; every fixture deserializes
+// its own independent copy). Audited manually; keep this list minimal.
+const IMMUTABLE_CACHE_SUPPORT_MODULES = new Set<string>([
+  "shared/test-utils/latest-schema-sqlite.ts",
+]);
 const WORKER_SHARED_ISOLATION_SETUP_PATH = "worker/src/test-helpers/setup-shared-isolation.ts";
 
-/** True when a `worker/src/{cron,lib}` test source can share one module cache. */
+/** True when a worker test source can share one module cache. */
 export function isWorkerSharedTestEligible(source: string): boolean {
   if (WORKER_SHARED_INELIGIBLE_PATTERNS.some((pattern) => pattern.test(source))) return false;
   if (/vi\.stubGlobal\s*\(/.test(source) && !/vi\.unstubAllGlobals\s*\(/.test(source)) return false;
@@ -136,6 +148,8 @@ export function isWorkerSharedTestEligible(source: string): boolean {
 // the entry only after the cause is fixed and the stability protocol passes
 // again.
 export const WORKER_SHARED_ISOLATED_OVERRIDES: Readonly<Record<string, string>> = {
+  "worker/src/api/__tests__/stablecoin-reserves.test.ts":
+    "Calls installYuzuReview() at module scope to register a suite-wide spy across cases; setup-shared-isolation's afterEach(vi.restoreAllMocks) clears that spy after the first test.",
   "worker/src/cron/reserve-adapters/__tests__/frax.test.ts":
     "Asserts the complete request URL set immediately after a rejection; a stray in-flight retry from an earlier shared file can append a URL.",
   "worker/src/cron/reserve-adapters/__tests__/request.test.ts":
@@ -193,11 +207,11 @@ export function lazyFileList<T>(collect: () => T[]): T[] {
 
 export const WORKER_SHARED_TEST_FILES = lazyFileList(collectWorkerSharedTestFiles);
 
-const SRC_NODE_TS_TEST_PATTERN = /\.(?:test|spec)\.[cm]?ts$/;
+const SRC_NODE_TEST_PATTERN = /\.(?:test|spec)\.[cm]?tsx?$/;
 const SRC_NODE_INELIGIBLE_DOM_PATTERNS = [
   /@vitest-environment\s+(?:jsdom|happy-dom)/,
   /@testing-library\//,
-  /["']react-dom(?:\/|["'])/,
+  /["']react-dom(?:\/(?!server["'])|["'])/,
   /["']@\/test-utils\/frontend["']/,
   /(?<!\.)\b(?:document|window|navigator)\s*(?:\.|\[|\?\.)/,
   /\btypeof\s+(?:window|document|navigator|localStorage|sessionStorage|Storage)\b/,
@@ -205,16 +219,16 @@ const SRC_NODE_INELIGIBLE_DOM_PATTERNS = [
 ] as const;
 
 /**
- * Pure `.ts` `src/` suites that fail shuffled shared-process execution stay in
+ * Pure-Node `src/` suites that fail shuffled shared-process execution stay in
  * the isolated `src` project here (value names the observed failure).
  */
 export const SRC_NODE_ISOLATED_OVERRIDES: Readonly<Record<string, string>> = {};
 
 /**
- * True when a `.ts` `src/` test source uses no jsdom/DOM/Testing-Library APIs,
- * no hoisted module mocks, no `process.env` writes, and restores any global/
- * env/timer stubs so it can run safely in the non-isolated `src-node` project
- * without loading `src/test/setup.ts`.
+ * True when a `.ts` or `.tsx` `src/` test source uses no jsdom/DOM/Testing-Library
+ * APIs (pure `react-dom/server` rendering is allowed), no hoisted module mocks,
+ * no `process.env` writes, and restores any global/env/timer stubs so it can run
+ * safely in the non-isolated `src-node` project without loading `src/test/setup.ts`.
  */
 export function isSrcNodeTestEligible(source: string): boolean {
   if (SRC_NODE_INELIGIBLE_DOM_PATTERNS.some((pattern) => pattern.test(source))) return false;
@@ -224,22 +238,22 @@ export function isSrcNodeTestEligible(source: string): boolean {
   return true;
 }
 
-/** Classify pure `.ts` `src/` suites eligible for the non-isolated `src-node` project. */
+/** Classify pure-Node `.ts`/`.tsx` `src/` suites eligible for the non-isolated `src-node` project. */
 export function collectSrcNodeTestFiles(cwd = process.cwd()): string[] {
   const helperImports = new Map<string, string[]>();
   return collectSourceFilesUnderRoots(["src"], cwd, {
-    extensions: new Set([".ts", ".mts", ".cts"]),
+    extensions: new Set([".ts", ".tsx", ".mts", ".cts"]),
     excludedDirs: ["node_modules", "dist"],
     skipDotEntries: true,
   })
-    .filter((file) => SRC_NODE_TS_TEST_PATTERN.test(file))
+    .filter((file) => SRC_NODE_TEST_PATTERN.test(file))
     .filter((file) => !isNightlyTestFile(file))
     .filter((file) => !Object.hasOwn(SRC_NODE_ISOLATED_OVERRIDES, file))
     .filter((file) => {
       try {
         const source = readFileSync(resolve(cwd, file), "utf8");
         return isSrcNodeTestEligible(source)
-          && findUnresetMutableSupportImports(file, source, cwd, ownershipFs, helperImports).length === 0;
+          && findUnresetMutableSupportImports(file, source, cwd, ownershipFs, helperImports, { allowWorkerResetHooks: false }).length === 0;
       } catch {
         return false;
       }
@@ -534,8 +548,25 @@ function collectMockOnlySources(
   return replaced;
 }
 
-/** Support modules reachable through local helper imports that keep module-scope state no
- * reset hook restores. An unreadable or unresolvable local import is treated as
+function isRelativeSpecifier(specifier: string): boolean {
+  return specifier.startsWith("./") || specifier.startsWith("../");
+}
+
+function isRepoAliasedSpecifier(specifier: string): boolean {
+  return (
+    specifier.startsWith("@shared/") ||
+    specifier.startsWith("@/") ||
+    specifier.startsWith("@data/") ||
+    specifier.startsWith("worker/") ||
+    specifier.startsWith("shared/") ||
+    specifier.startsWith("functions/") ||
+    specifier.startsWith("src/")
+  );
+}
+
+/** Support modules reachable through local or aliased (`@shared/test-utils/*`,
+ * `@/test-utils/*`) helper imports that keep module-scope state no reset hook
+ * restores. An unreadable or unresolvable local/support import is treated as
  * stateful so the caller keeps per-file isolation. */
 export function findUnresetMutableSupportImports(
   testFile: string,
@@ -543,7 +574,9 @@ export function findUnresetMutableSupportImports(
   cwd = process.cwd(),
   fsImpl: CriticalOwnershipFs = ownershipFs,
   helperImports = new Map<string, string[]>(),
+  options: { allowWorkerResetHooks?: boolean } = {},
 ): string[] {
+  const allowWorkerResetHooks = options.allowWorkerResetHooks ?? true;
   const unreset = new Set<string>();
   const seen = new Set<string>();
   let isolationSetup: string | null | undefined;
@@ -551,10 +584,13 @@ export function findUnresetMutableSupportImports(
   const pending = [{ file: testFile, imports: collectImportSpecifiers(source) }];
   for (const current of pending) {
     for (const specifier of current.imports) {
-      if (!specifier.startsWith("./") && !specifier.startsWith("../")) continue;
+      const isRelative = isRelativeSpecifier(specifier);
+      if (!isRelative && !isRepoAliasedSpecifier(specifier)) continue;
       const resolved = resolveCriticalImport(specifier, current.file, cwd, fsImpl);
       if (!resolved) {
-        unreset.add(specifier);
+        if (isRelative || isSupportModulePath(specifier)) {
+          unreset.add(specifier);
+        }
         continue;
       }
       if (!isSupportModulePath(resolved) || seen.has(resolved)) continue;
@@ -576,8 +612,9 @@ export function findUnresetMutableSupportImports(
       const imports = helperImports.get(resolved) ?? collectImportSpecifiers(moduleSource);
       helperImports.set(resolved, imports);
       pending.push({ file: resolved, imports });
+      if (IMMUTABLE_CACHE_SUPPORT_MODULES.has(resolved)) continue;
       if (!hasModuleScopeMutableState(moduleSource)) continue;
-      const hook = WORKER_SHARED_RESET_HOOKS[resolved];
+      const hook = allowWorkerResetHooks ? WORKER_SHARED_RESET_HOOKS[resolved] : undefined;
       if (!hook || !RESET_HOOK_EXPORT(hook).test(moduleSource)) {
         unreset.add(resolved);
         continue;
@@ -619,7 +656,7 @@ export function deriveCriticalOwnership({
       // vi.importActual / vi.importMock / vi.unmock on a mocked critical source,
       // the suite still exercises the real module.
       for (const specifier of specifiers) {
-        if (!specifier.startsWith("./") && !specifier.startsWith("../")) continue;
+        if (!isRelativeSpecifier(specifier) && !isRepoAliasedSpecifier(specifier)) continue;
         const supportFile = resolveImport(specifier);
         if (!supportFile || !isSupportModulePath(supportFile)) continue;
         let supportSource: string;

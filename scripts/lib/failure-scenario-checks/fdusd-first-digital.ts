@@ -2,14 +2,14 @@ import { encodeFunctionData, formatUnits, keccak256, parseAbi, zeroAddress, zero
 import type { Address } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckVerdict } from "./context";
 import {
-  ERC1967_SLOTS,
-  readSafeCodeState,
+  ERC20_BALANCE_SIGNATURES,
+  readSafeWithOwnerCodeBytes,
   compareEvidence,
   comparePublishedFigure,
   memoizeRead,
   readScenarioCodeBytes,
   readScenarioCodeHash,
-  readScenarioStoredAddress,
+  readErc1967Proxy,
   requireScenarioChain,
   scenarioDocumentWatch,
   scenarioRecordedExposureMatch,
@@ -31,8 +31,7 @@ const tokenAbi = parseAbi([
   "function pendingOwner() view returns (address)",
   "function paused() view returns (bool)",
   "function decimals() view returns (uint8)",
-  "function totalSupply() view returns (uint256)",
-  "function balanceOf(address) view returns (uint256)",
+  ...ERC20_BALANCE_SIGNATURES,
   "function mint(address,uint256)",
   "function pause()",
   "function freeze(address)",
@@ -61,20 +60,12 @@ const evmChains = [
 ] as const;
 type EvmChain = (typeof evmChains)[number];
 
-function safeState(context: ScenarioCheckContext, chainId: number, safe: Address, blockNumber: bigint) {
-  return readSafeCodeState(context, chainId, safe, blockNumber, {
-    hashHex: keccak256, requireOwners: true,
-    readOwner: async (address) => ({ address, codeBytes: await readScenarioCodeBytes(context, chainId, address, blockNumber) }),
-  });
-}
-
 function readControlPlane(context: ScenarioCheckContext, chain: EvmChain, blockNumber: bigint) {
   return memoizeRead(context, `fdusd:${chain.chainId}:${blockNumber}:control-plane`, async () => {
     const { client } = requireScenarioChain(context, chain.chainId);
     const token = scenarioSourceAddress(context.record, chain.tokenSourceId).toLowerCase() as Address;
     const expectedSafe = scenarioSourceAddress(context.record, "owner-safe").toLowerCase() as Address;
-    const implementation = await readScenarioStoredAddress(context, chain.chainId, token, ERC1967_SLOTS.implementation, blockNumber);
-    const proxyAdmin = await readScenarioStoredAddress(context, chain.chainId, token, ERC1967_SLOTS.admin, blockNumber);
+    const { implementation, proxyAdmin } = await readErc1967Proxy(context, chain.chainId, token, blockNumber);
     const [tokenOwnerRaw, pendingOwnerRaw, paused, proxyAdminOwnerRaw] = await Promise.all([
       client.readContract({ address: token, abi: tokenAbi, functionName: "owner", blockNumber }),
       client.readContract({ address: token, abi: tokenAbi, functionName: "pendingOwner", blockNumber }),
@@ -85,7 +76,7 @@ function readControlPlane(context: ScenarioCheckContext, chain: EvmChain, blockN
     const pendingOwner = pendingOwnerRaw.toLowerCase() as Address;
     const proxyAdminOwner = proxyAdminOwnerRaw.toLowerCase() as Address;
     const safe = tokenOwner === expectedSafe
-      ? await safeState(context, chain.chainId, tokenOwner, blockNumber)
+      ? await readSafeWithOwnerCodeBytes(context, chain.chainId, tokenOwner, blockNumber, keccak256, { requireOwners: true })
       : null;
     return {
       token,
@@ -107,8 +98,7 @@ function readBscSafeMint(context: ScenarioCheckContext, blockNumber: bigint) {
   return memoizeRead(context, `fdusd:56:${blockNumber}:safemint`, async () => {
     const { client } = requireScenarioChain(context, 56);
     const moduleAddress = scenarioSourceAddress(context.record, "bsc-safemint").toLowerCase() as Address;
-    const implementation = await readScenarioStoredAddress(context, 56, moduleAddress, ERC1967_SLOTS.implementation, blockNumber);
-    const proxyAdmin = await readScenarioStoredAddress(context, 56, moduleAddress, ERC1967_SLOTS.admin, blockNumber);
+    const { implementation, proxyAdmin } = await readErc1967Proxy(context, 56, moduleAddress, blockNumber);
     const [ownerRaw, pendingOwnerRaw, operatorRaw, safeAddrRaw, stableTokenRaw, mintLimit, paused, proxyAdminOwnerRaw] = await Promise.all([
       client.readContract({ address: moduleAddress, abi: safeMintAbi, functionName: "owner", blockNumber }),
       client.readContract({ address: moduleAddress, abi: safeMintAbi, functionName: "pendingOwner", blockNumber }),

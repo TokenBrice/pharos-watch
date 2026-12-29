@@ -61,6 +61,21 @@ describe("PR test runner prepared plans", () => {
     expect(vitestArgs(spawn)).toContain("worker/src/telegram/webhook/__tests__/telegram-webhook-auth.test.ts");
   });
 
+  it("keeps scripts-only manifest readers, declarations and the always-run floor in the final plan", async () => {
+    const spawn = selectingSpawn("package.json\0");
+    const planSelection = vi.fn(selection([]));
+    await runPrTests({ argv: ["--base=base", "--head=head"], env, spawn: spawn as never, planSelection });
+    expect(planSelection).toHaveBeenCalledWith(["package.json"], { baseSha: "base", headSha: "head" });
+    const args = vitestArgs(spawn)!;
+    expect(args).toEqual(expect.arrayContaining([
+      ...prTestSelection.ALWAYS_RUN_TEST_FILES, docOwnership,
+      "scripts/__tests__/dev-api-proxy.test.ts", "scripts/__tests__/eslint-config-ratchet.test.ts",
+      "scripts/__tests__/classify-deploy-changes.test.ts",
+      "scripts/__tests__/generate-safety-score-v9-evaluation-build-manifest.test.ts",
+    ]));
+    expect(args.length).toBeLessThan(35);
+  });
+
   it("executes only the requested prepared files without rerunning selection or native Vitest sharding", async () => {
     const path = planPath();
     const plan = createPrTestPlan("base", files);

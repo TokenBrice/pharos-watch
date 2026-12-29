@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PUBLIC_ROUTE_PATHS } from "../../../src/lib/public-route-inventory";
-import { gatedHtmlRoutes, runReportBuildSize } from "../report-build-size.mjs";
+import { gatedHtmlRoutes, loadProseRoutePaths, runReportBuildSize } from "../report-build-size.mjs";
 import { createTempRepoTracker } from "../../__tests__/helpers/test-state";
 
 const SCRIPT = resolve(process.cwd(), "scripts/maintenance/report-build-size.mjs");
@@ -269,6 +269,27 @@ describe("report-build-size", () => {
     rmSync(join(build, "out", route, file));
     const r = runReport(build);
     expect([r.status, r.stderr]).toEqual([1, expect.stringContaining(`/${route}/ expected ${file === "index.html" ? "budgeted HTML" : file === "index.txt" ? "RSC flight payload" : "__PAGE__.txt payload"} is missing`)]);
+  });
+
+  it("derives the prose route list directly without tsx subprocess drift vs PUBLIC_ROUTE_PATHS", () => {
+    const expected = PUBLIC_ROUTE_PATHS
+      .filter((href) => /^\/(?:privacy|about|methodology|stablecoins|status)\/$|^\/api\/(?:reference\/)?$|^\/docs\//.test(href))
+      .sort();
+    expect([...loadProseRoutePaths()].sort()).toEqual(expected);
+  });
+
+  it("computes largestHtmlBytes including externalized inline JS and detects missing inline JS on non-gated routes", () => {
+    const withInline = syntheticBuild({ extraFiles: {
+      "out/blog/sample/index.html": '<!doctype html><html><body><script src="/_next/static/inline/big.js"></script></body></html>',
+      "out/_next/static/inline/big.js": "z".repeat(4_000),
+    } });
+    const over = runReport(withInline, { budgets: { PHAROS_SIZE_BUDGET_LARGEST_HTML_BYTES: "3000" } });
+    fails(over, "largest HTML file exceeds its byte ceiling", "responsible: out/blog/sample/index.html");
+
+    const missingInline = syntheticBuild({ extraFiles: {
+      "out/blog/sample/index.html": '<!doctype html><html><body><script src="/_next/static/inline/missing.js"></script></body></html>',
+    } });
+    fails(runReport(missingInline), "/blog/sample/ references missing eager JS chunk: /_next/static/inline/missing.js");
   });
 
   it("blocks --check on missing build or eager chunk; advisory without --check", () => {

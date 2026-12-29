@@ -1,4 +1,4 @@
-import { expectAdapterWarning } from "./reserve-adapter.test-support";
+import { adapterDefinition, expectAdapterWarning } from "./adapter-network.test-support";
 import { describe, expect, it } from "vitest";
 import { LIVE_RESERVE_ADAPTER_DEFINITIONS, LATE_MONTHLY_DISCLOSURE_SOURCE_MAX_AGE_SEC } from "@shared/lib/live-reserve-adapters";
 import {
@@ -6,7 +6,6 @@ import {
   DISCLOSURE_SOURCE_MAX_AGE_SEC,
 } from "@shared/types/live-reserve-adapter-policy";
 import type { ReserveAdapterDefinition } from "../types";
-import { getReserveAdapter } from "../index";
 import { validateAdapterOutput as validateOutput } from "../validate";
 
 const slices = [{ name: "USDC", pct: 100, risk: "low" as const }];
@@ -73,7 +72,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
     [3600, 3600, 3600],
   ] as const)("takes the same tighter scoring %s / adapter %s budget for producer and nested evidence", (scoring, adapterCap, budget) => {
     const now = 1_790_467_200;
-    const adapter = { ...getReserveAdapter("infinifi")!, validation: { maxSourceAgeSec: adapterCap } };
+    const adapter = { ...adapterDefinition("infinifi"), validation: { maxSourceAgeSec: adapterCap } };
     const validate = (age: number, nested: boolean) => validateOutput({ slices, metadata: {
       freshnessMode: "verified", sourceTimestamp: now - (nested ? 0 : age),
       ...(nested ? { redemption: { sourceTimestamp: now - age, freshnessKind: "verified-source-timestamp" } } : {}),
@@ -89,30 +88,30 @@ describe("validateAdapterOutput redemption telemetry", () => {
 
   it.each([["verified", 0], ["verified", -1], ["verified", NaN], ["not-applicable", null]])("rejects %s source clock %s", (freshnessMode, sourceTimestamp) => {
     const result = validateOutput({ slices, metadata: { freshnessMode, sourceTimestamp } as never },
-      { now: 1_790_467_200, adapter: getReserveAdapter("infinifi")! });
+      { now: 1_790_467_200, adapter: adapterDefinition("infinifi") });
     expect(result).toMatchObject({ valid: false, warnings: [{ code: "invalid-source-timestamp", effect: "fatal" }] });
   });
 
   it("rejects upstream source clocks beyond the skew allowance", () => {
     expect(validateOutput({ slices, metadata: { freshnessMode: "verified", sourceTimestamp: 1_790_467_801 } },
-      { now: 1_790_467_200, adapter: getReserveAdapter("infinifi")!, maxSourceAgeSec: 3600 }).valid).toBe(false);
+      { now: 1_790_467_200, adapter: adapterDefinition("infinifi"), maxSourceAgeSec: 3600 }).valid).toBe(false);
   });
 
   it("allows the upstream source-skew boundary without extending the source-age cap", () => {
     const result = validateOutput({ slices, metadata: { freshnessMode: "verified", sourceTimestamp: 1_790_467_800, unknownExposurePct: 0 } },
-      { now: 1_790_467_200, adapter: getReserveAdapter("infinifi")!, maxSourceAgeSec: 3600 });
+      { now: 1_790_467_200, adapter: adapterDefinition("infinifi"), maxSourceAgeSec: 3600 });
     expect(result.valid).toBe(true);
     expect(result.warnings.some((warning) => warning.effect === "degraded")).toBe(false);
   });
 
   it.each([[undefined, true], [0, false], [Number.NaN, true]])("marks a declared exposure cap with unknownExposurePct=%s undeterminable (%s)", (unknownExposurePct, flagged) => {
     const result = validateOutput({ slices, metadata: { freshnessMode: "not-applicable", unknownExposurePct } as never },
-      { now: 1_790_467_200, adapter: getReserveAdapter("infinifi")! });
+      { now: 1_790_467_200, adapter: adapterDefinition("infinifi") });
     expect(result.valid).toBe(true);
     expect(result.warnings.filter((warning) => warning.code === "unknown-exposure-undeterminable"))
       .toEqual(flagged ? [expect.objectContaining({ effect: "degraded" })] : []);
     expect(validateOutput({ slices, metadata: { freshnessMode: "not-applicable" } },
-      { now: 1_790_467_200, adapter: getReserveAdapter("tether-transparency")! }).warnings)
+      { now: 1_790_467_200, adapter: adapterDefinition("tether-transparency") }).warnings)
       .not.toContainEqual(expect.objectContaining({ code: "unknown-exposure-undeterminable" }));
   });
 
@@ -167,7 +166,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
     [{ capacityUsd: 1_000_000, outputValuation: { sourceId: "test", observedAt: 0, unitValueUsd: 1,
       basketWeights: [{ assetId: "a", weight: 0.9 }, { assetId: "b", weight: 0.2 }] } }, "invalid-redemption-output-valuation"],
   ])("rejects structurally malformed telemetry %j with a stable issue code", (redemption, code) => {
-    const result = validateOutput({ slices, metadata: { redemption } }, { adapter: getReserveAdapter("gho")! });
+    const result = validateOutput({ slices, metadata: { redemption } }, { adapter: adapterDefinition("gho") });
     expect(result.valid).toBe(false);
     expect(result.warnings).toContainEqual(expect.objectContaining({ code, effect: "fatal" }));
   });
@@ -249,7 +248,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
   ];
 
   it.each(nestedCases.map(([name, adapter, metadata, codes]) => ({ name, adapter, metadata, codes })))("rejects $name", ({ adapter, metadata, codes }) => {
-    const result = validateOutput({ slices, metadata }, { adapter: getReserveAdapter(adapter)! });
+    const result = validateOutput({ slices, metadata }, { adapter: adapterDefinition(adapter) });
     expect(result.valid).toBe(false);
     for (const code of codes) {
       expect(result.warnings).toContainEqual(expect.objectContaining({ code, effect: "fatal" }));
@@ -261,7 +260,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
     [{ sourceTimestamp: "1700000000" }, "invalid-redemption-source-timestamp"],
   ] as const)("rejects verified redemption freshness with clock %j", (clock, code) => {
     const redemption = { capacityUsd: 1_000_000, capacityKind: "live-direct-bounded", freshnessKind: "verified-source-timestamp", ...clock };
-    const result = validateOutput({ slices, metadata: { redemption } }, { adapter: getReserveAdapter("gho")! });
+    const result = validateOutput({ slices, metadata: { redemption } }, { adapter: adapterDefinition("gho") });
     expect(result.valid).toBe(false);
     expect(result.warnings).toContainEqual(expect.objectContaining({ code, effect: "fatal" }));
   });
@@ -287,8 +286,8 @@ describe("validateAdapterOutput redemption telemetry", () => {
       redemption: { capacityUsd: 1_000_000, capacityKind: "live-direct-bounded" },
       codes: ["redemption-capacity-kind-mismatch"],
     },
-  ])("rejects $name", ({ adapter, redemption, codes }) => {
-    const result = validateOutput({ slices, metadata: { redemption } }, { adapter: getReserveAdapter(adapter)! });
+  ] as const)("rejects $name", ({ adapter, redemption, codes }) => {
+    const result = validateOutput({ slices, metadata: { redemption } }, { adapter: adapterDefinition(adapter) });
     expect(result.valid).toBe(false);
     for (const code of codes) {
       expect(result.warnings).toContainEqual(expect.objectContaining({ code, effect: "fatal" }));
@@ -296,7 +295,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
   });
 
   it("degrades queue capacity that omits queue or delay semantics", () => {
-    const adapter = getReserveAdapter("falcon");
+    const adapter = adapterDefinition("falcon");
     const result = validateOutput(
       {
         slices,
@@ -320,7 +319,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
     // suppresses the capacity-freshness duplicate: the adapter's real capacity
     // telemetry is a same-run PSM read that withholds the whole block when the
     // read fails, so the suppressed duplicate carries no signal here.
-    const adapter = getReserveAdapter("reservoir");
+    const adapter = adapterDefinition("reservoir");
     const result = validateOutput(
       {
         slices,
@@ -342,7 +341,7 @@ describe("validateAdapterOutput redemption telemetry", () => {
   });
 
   it("still emits redemption-capacity-unverified when the adapter allows verified freshness (ethena)", () => {
-    const baseAdapter = getReserveAdapter("ethena");
+    const baseAdapter = adapterDefinition("ethena");
     expect(baseAdapter).not.toBeNull();
     const adapter: ReserveAdapterDefinition = baseAdapter!;
     const result = validateOutput(
@@ -552,7 +551,7 @@ describe("validateAdapterOutput", () => {
   it.each(["ethena", "sky-makercore"] as const)("requires a valid newest %s component clock", (key) => {
     const validate = (newestSourceTimestamp?: unknown) => validateOutput({
       slices, metadata: { sourceTimestamp: 1_000, newestSourceTimestamp, freshnessMode: "verified" },
-    }, { adapter: getReserveAdapter(key)!, now: 1_000 });
+    }, { adapter: adapterDefinition(key), now: 1_000 });
     expect(validate(1_600).valid).toBe(true);
     expect(validate(1_601)).toMatchObject({ valid: false, warnings: [{ code: "future-source-timestamp" }] });
     for (const clock of [undefined, null, "1000", NaN, 999]) {
@@ -565,7 +564,7 @@ describe("validateAdapterOutput", () => {
       const result = validateOutput({ slices, metadata: {
         sourceTimestamp: 1_000, newestSourceTimestamp: 1_000, freshnessMode: "verified",
         details: { backingTotalReconciliation: "reconciled", issuerStatusTimestamp },
-      } }, { adapter: getReserveAdapter("ethena")!, now: 1_000, maxSourceAgeSec: 360 });
+      } }, { adapter: adapterDefinition("ethena"), now: 1_000, maxSourceAgeSec: 360 });
       expect(result).toMatchObject({ valid: false, warnings: [{ code: "invalid-source-timestamp" }] });
     },
   );

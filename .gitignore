@@ -39,6 +39,7 @@
 /public/openapi.json
 /public/postman/pharos-api.postman_collection.json
 /public/postman/pharos-api.postman_environment.json
+/shared/data/annotations/curated-annotations.generated.json
 /shared/data/entities/entities.client.generated.json
 /shared/data/loan-collateral-exposure/index.generated.json
 /shared/data/stablecoins/coins.compliance.generated.json

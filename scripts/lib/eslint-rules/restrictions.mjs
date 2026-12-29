@@ -230,7 +230,7 @@ export const restrictions = [
     // crashed/parallel build cannot expose a half-written projection. The
     // lifecycle registry records the helper in the artifact's sourcePaths
     // (run-generated-artifacts.test.ts); this owns the call site.
-    files: ["scripts/build-data/build-client-registry.mjs"],
+    files: ["scripts/build-data/build-client-registry.ts"],
     rules: {
       "no-restricted-syntax": [
         "error",

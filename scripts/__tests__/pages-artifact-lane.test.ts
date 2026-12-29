@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import type * as ChildProcess from "node:child_process";
+import { EventEmitter } from "node:events";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,14 +26,35 @@ import { PAGES_RELEASE_DATA_ARCHIVE, createPagesReleaseDataArchive, isPagesRelea
 import { createTempRepoTracker } from "./helpers/test-state";
 
 const { makeRoot, cleanup } = createTempRepoTracker("pages-artifact-lane");
-beforeEach(() => { spawn.mockReset().mockReturnValue({ status: 0, signal: null }); });
+beforeEach(() => {
+  spawn.mockReset().mockReturnValue({ status: 0, signal: null });
+  asyncSpawnBehavior = null;
+});
 afterEach(() => { vi.unstubAllEnvs(); cleanup(); });
 
+let asyncSpawnBehavior: ((program: string, args: string[], options: ChildProcess.SpawnOptions) => ChildProcess.ChildProcess) | null = null;
 const spawn = vi.hoisted(() => vi.fn());
 vi.mock("node:child_process", async (importOriginal) => ({
   ...(await importOriginal<typeof ChildProcess>()),
   execFileSync: vi.fn((await importOriginal<typeof ChildProcess>()).execFileSync),
   spawnSync: spawn,
+  spawn: (program: string, args: string[], options: ChildProcess.SpawnOptions) => {
+    if (asyncSpawnBehavior) {
+      spawn(program, args, options);
+      return asyncSpawnBehavior(program, args, options);
+    }
+    const result = spawn(program, args, options) as { status: number | null; signal: NodeJS.Signals | null; error?: Error; stdout?: string; stderr?: string } | undefined;
+    const child = new EventEmitter() as ChildProcess.ChildProcess;
+    child.stdout = new EventEmitter() as ChildProcess.ChildProcess["stdout"];
+    child.stderr = new EventEmitter() as ChildProcess.ChildProcess["stderr"];
+    queueMicrotask(() => {
+      if (result?.stdout) child.stdout?.emit("data", result.stdout);
+      if (result?.stderr) child.stderr?.emit("data", result.stderr);
+      if (result?.error) child.emit("error", result.error);
+      else child.emit("close", result?.status ?? 0, result?.signal ?? null);
+    });
+    return child;
+  },
 }));
 
 const aliases = (t: string) => `# BEGIN GENERATED PUBLIC DATASET ALIASES\n/datasets/topic/latest.json /datasets/topic/${t}.json 200\n# END GENERATED PUBLIC DATASET ALIASES`;
@@ -371,6 +393,53 @@ describe("Pages artifact input profile", () => {
     }
   });
 
+  it("runs check:pages-release and smoke:static-export-ui concurrently, forwards summaries, and fails closed if either fails", async () => {
+    const r = fixtureRoot();
+    const summaryPath = join(r, "summary.md");
+    stub("GITHUB_STEP_SUMMARY", summaryPath);
+    const active = new Set<string>();
+    const startedTogether: string[] = [];
+    const finishers: Array<() => void> = [];
+
+    asyncSpawnBehavior = (_program, args, options) => {
+      const stage = args.includes("check:pages-release") ? "gates" : "smoke";
+      active.add(stage);
+      if (active.size === 2) startedTogether.push(...[...active].sort());
+      const child = new EventEmitter() as ChildProcess.ChildProcess;
+      child.stdout = new EventEmitter() as ChildProcess.ChildProcess["stdout"];
+      child.stderr = new EventEmitter() as ChildProcess.ChildProcess["stderr"];
+      const stageSummary = options.env?.GITHUB_STEP_SUMMARY;
+      finishers.push(() => {
+        if (stageSummary) writeFileSync(stageSummary, `- summary from ${stage}\n`);
+        active.delete(stage);
+        child.emit("close", 0, null);
+      });
+      if (finishers.length === 2) {
+        // Complete smoke before gates to prove deterministic summary ordering.
+        queueMicrotask(() => { finishers[1]!(); finishers[0]!(); });
+      }
+      return child;
+    };
+
+    await expect(runDeg(r)).resolves.toMatchObject({ dataStatus: "degraded-data" });
+    expect(startedTogether).toEqual(["gates", "smoke"]);
+    const summary = read(r, "summary.md");
+    expect(summary.indexOf("- summary from gates")).toBeGreaterThan(-1);
+    expect(summary.indexOf("- summary from smoke")).toBeGreaterThan(summary.indexOf("- summary from gates"));
+
+    // Both failing reports both stage failures and skips Lighthouse.
+    asyncSpawnBehavior = null;
+    stub("PHAROS_LIGHTHOUSE_ENFORCE", "0");
+    spawn.mockImplementation((_p: string, args: string[]) => ({
+      status: args.includes("check:pages-release") || args.includes(SMOKE) ? 1 : 0,
+      signal: null,
+    }));
+    await expect(runDeg(fixtureRoot())).rejects.toThrow(
+      /pages-artifact-stage-failed: pages-release-artifact-gates.*pages-artifact-stage-failed: offline-static-export-ui/,
+    );
+    expect(callsWith("lighthouse:static")).toEqual([]);
+  });
+
   it("restores post-refresh outputs it regenerated from release data, even when a gate fails", async () => {
     const r = fixtureRoot(); write(r, "public/llms.txt", "candidate llms\n");
     spawn.mockImplementation((_p: string, a: string[]) => {
@@ -378,7 +447,8 @@ describe("Pages artifact input profile", () => {
       return { status: a.includes("check:pages-release") ? 1 : 0, signal: null };
     });
     await expect(runDeg(r)).rejects.toThrow(/pages-release-artifact-gates/);
-    expect(findCall(SMOKE)).toBeUndefined();
+    expect(findCall(SMOKE)).toBeDefined();
+    expect(callsWith("lighthouse:static")).toEqual([]);
     expect(read(r, "public/llms.txt")).toBe("candidate llms\n");
   });
 

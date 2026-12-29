@@ -3,8 +3,6 @@
 import { appendFileSync, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
-import { fileURLToPath } from "node:url";
-import { execFileSync } from "node:child_process";
 
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
 import { parseAttributes } from "../lib/seo-html-parse.mjs";
@@ -253,13 +251,27 @@ export function gatedHtmlRoutes() {
   ].sort();
 }
 
-// Load in the source checkout: the inventory's TS aliases resolve relative to
-// its tsconfig, not to a separately supplied artifact working directory.
-function loadPublicRoutePaths() {
-  return JSON.parse(execFileSync(process.execPath, [
-    "--import", "tsx", "--input-type=module", "-e",
-    'import { PUBLIC_ROUTE_PATHS } from "./src/lib/public-route-inventory.ts"; process.stdout.write(JSON.stringify(PUBLIC_ROUTE_PATHS));',
-  ], { cwd: fileURLToPath(new URL("../../", import.meta.url)), encoding: "utf8", timeout: 30_000 }));
+const STATIC_PROSE_ROUTE_PATHS = [
+  "/status/",
+  "/methodology/",
+  "/about/",
+  "/api/",
+  "/api/reference/",
+  "/stablecoins/",
+  "/privacy/",
+  "/docs/",
+];
+
+const PUBLIC_DOC_MANIFEST_URL = new URL("../../shared/lib/public-doc-manifest.json", import.meta.url);
+
+// Derive the prose route inventory directly from the checked-in doc manifest
+// without spawning a `tsx` subprocess to load `src/lib/public-route-inventory.ts`.
+export function loadProseRoutePaths() {
+  const docSources = JSON.parse(readFileSync(PUBLIC_DOC_MANIFEST_URL, "utf8"));
+  return [
+    ...STATIC_PROSE_ROUTE_PATHS,
+    ...docSources.map((source) => `/docs/${source.replace(/\.md$/, "")}/`),
+  ];
 }
 
 function proseRoutesFrom(publicRoutePaths) {
@@ -411,13 +423,20 @@ function writeStepSummary(rows, env) {
  * In-process entry point shared by the CLI and its tests. Reads the build under
  * `cwd`, writes the same report as a direct run, and returns the CLI exit code
  * (1 only for a blocking `--check` failure). `publicRoutePaths` lets callers
- * that already loaded the checked-in inventory skip the tsx child process.
+ * that already loaded the checked-in inventory pass it directly.
+ *
+ * @param {{
+ *   cwd?: string,
+ *   argv?: readonly string[],
+ *   env?: NodeJS.ProcessEnv,
+ *   publicRoutePaths?: readonly string[],
+ * }} [options]
  */
 export function runReportBuildSize({
   cwd = process.cwd(),
   argv = process.argv.slice(2),
   env = process.env,
-  publicRoutePaths = loadPublicRoutePaths(),
+  publicRoutePaths = loadProseRoutePaths(),
 } = {}) {
   // The report reads the build under the current working directory, matching the
   // sibling artifact gates (`check:phishing-signatures`, `check:seo-static`) that
@@ -452,13 +471,105 @@ export function runReportBuildSize({
   const classicZodChunkNames = jsFiles
     .filter((file) => readFileSync(file.path, "utf8").includes(CLASSIC_ZOD_CHUNK_MARKER))
     .map((file) => path.basename(file.path));
+  // Eager first-load JS includes script preloads emitted by Next's dynamic
+  // imports during SSR and first-party static loaders (e.g. /data-bootstrap.js).
+  // Externalized /_next/static/inline/*.js assets are verified on disk, reported
+  // explicitly in gzip bytes on gated routes, and folded into their owning
+  // route's document-byte ceilings so externalizing RSC flight payloads never
+  // hides document growth.
+  const gzipSizeCache = new Map();
+  const rawSizeCache = new Map(allOutFiles.map((file) => [file.path, file.size]));
+  function gzipSizeOf(filePath) {
+    if (!gzipSizeCache.has(filePath)) {
+      gzipSizeCache.set(filePath, gzipSync(readFileSync(filePath)).byteLength);
+    }
+    return gzipSizeCache.get(filePath);
+  }
+  function rawSizeOf(filePath) {
+    if (!rawSizeCache.has(filePath)) {
+      rawSizeCache.set(filePath, statSync(filePath).size);
+    }
+    return rawSizeCache.get(filePath);
+  }
+
+  const missingEagerChunks = new Set();
+  const htmlScriptAccountingCache = new Map();
+  function inspectRouteScripts(route, htmlPath, { verifyMissing = true, includeGzip = true, html } = {}) {
+    const cacheKey = `${verifyMissing ? "v" : "n"}:${includeGzip ? "g" : "r"}:${htmlPath}`;
+    if (html === undefined && htmlScriptAccountingCache.has(cacheKey)) {
+      return htmlScriptAccountingCache.get(cacheKey);
+    }
+    const sourceHtml = html ?? readFileSync(htmlPath, "utf8");
+    const inlineOnly = !verifyMissing && !includeGzip;
+    let eagerGzipBytes = 0;
+    let scriptCount = 0;
+    let inlineRawBytes = 0;
+    let inlineGzipBytes = 0;
+    let inlineCount = 0;
+
+    if (!inlineOnly || sourceHtml.includes("/_next/static/inline/")) {
+      const scriptSrcs = new Set();
+      for (const [tag, name] of sourceHtml.matchAll(/<(script|link)\b[^>]*>/gi)) {
+        const attrs = parseAttributes(tag);
+        const rel = attrs.get("rel")?.toLowerCase();
+        const src = name.toLowerCase() === "script" ? attrs.get("src")
+          : rel === "modulepreload" || (rel === "preload" && attrs.get("as")?.toLowerCase() === "script")
+            ? attrs.get("href") : undefined;
+        const pathname = src?.split(/[?#]/, 1)[0];
+        if (!pathname?.startsWith("/") || pathname.startsWith("//") || !pathname.endsWith(".js")) continue;
+        if (inlineOnly && !pathname.startsWith("/_next/static/inline/")) continue;
+        scriptSrcs.add(pathname);
+      }
+      for (const src of scriptSrcs) {
+        const isInline = src.startsWith("/_next/static/inline/");
+        const chunkPath = path.join(outDir, decodeURIComponent(src).replace(/^\//, ""));
+        const chunkExists = rawSizeCache.has(chunkPath) || existsSync(chunkPath);
+        if (!chunkExists) {
+          if (verifyMissing || isInline) {
+            missingEagerChunks.add(`${route ? `/${route}/` : "/"} references missing eager JS chunk: ${src}`);
+          }
+          continue;
+        }
+        if (isInline) {
+          inlineRawBytes += rawSizeOf(chunkPath);
+          if (includeGzip) inlineGzipBytes += gzipSizeOf(chunkPath);
+          inlineCount += 1;
+        } else if (includeGzip) {
+          eagerGzipBytes += gzipSizeOf(chunkPath);
+          scriptCount += 1;
+        }
+      }
+    }
+    const result = { eagerGzipBytes, scriptCount, inlineRawBytes, inlineGzipBytes, inlineCount };
+    if (html === undefined) htmlScriptAccountingCache.set(cacheKey, result);
+    return result;
+  }
+
+  function combinedHtmlRawSize(route, htmlPath, options = {}) {
+    return rawSizeOf(htmlPath) + inspectRouteScripts(route, htmlPath, { ...options, includeGzip: false }).inlineRawBytes;
+  }
+
+  // Single pass over all exported HTML files: count classic-Zod references and
+  // compute combined (HTML + externalized inline JS) sizes for largestHtmlBytes
+  // without a second 370 MiB walk or unused gzipSync calls on inline JS files.
+  const hasClassicZodChunks = classicZodChunkNames.length > 0;
   let classicZodHtmlReferenceCount = 0;
-  if (classicZodChunkNames.length > 0) {
-    for (const file of htmlFiles) {
-      classicZodHtmlReferenceCount += countDocumentsReferencingChunks(
-        [readFileSync(file.path, "utf8")],
-        classicZodChunkNames,
-      );
+  let largestHtmlCombined = null;
+  for (const file of htmlFiles) {
+    const html = readFileSync(file.path, "utf8");
+    if (hasClassicZodChunks) {
+      classicZodHtmlReferenceCount += countDocumentsReferencingChunks([html], classicZodChunkNames);
+    }
+    const relFromOut = path.relative(outDir, file.path).replaceAll(path.sep, "/");
+    const route = relFromOut.replace(/(?:^|\/)index\.html$/, "");
+    const { inlineRawBytes } = inspectRouteScripts(route, file.path, { verifyMissing: false, includeGzip: false, html });
+    const combinedSize = file.size + inlineRawBytes;
+    if (
+      !largestHtmlCombined
+      || combinedSize > largestHtmlCombined.size
+      || (combinedSize === largestHtmlCombined.size && file.rel.localeCompare(largestHtmlCombined.rel) < 0)
+    ) {
+      largestHtmlCombined = { rel: file.rel, size: combinedSize };
     }
   }
   const classicZodHtmlReferenceRatio = htmlFiles.length > 0 ? classicZodHtmlReferenceCount / htmlFiles.length : 0;
@@ -515,75 +626,6 @@ export function runReportBuildSize({
     for (const entry of fontSummary.slice(0, 30)) {
       console.log(`  ${entry.route}: ${entry.fonts.join(", ") || "(none)"}`);
     }
-  }
-
-  // Eager first-load JS includes script preloads emitted by Next's dynamic
-  // imports during SSR and first-party static loaders (e.g. /data-bootstrap.js).
-  // Externalized /_next/static/inline/*.js assets are verified on disk, reported
-  // explicitly in gzip bytes, and folded into their owning route's document-byte
-  // ceilings so externalizing RSC flight payloads never hides document growth.
-  const gzipSizeCache = new Map();
-  const rawSizeCache = new Map();
-  function gzipSizeOf(filePath) {
-    if (!gzipSizeCache.has(filePath)) {
-      gzipSizeCache.set(filePath, gzipSync(readFileSync(filePath)).byteLength);
-    }
-    return gzipSizeCache.get(filePath);
-  }
-  function rawSizeOf(filePath) {
-    if (!rawSizeCache.has(filePath)) {
-      rawSizeCache.set(filePath, statSync(filePath).size);
-    }
-    return rawSizeCache.get(filePath);
-  }
-
-  const missingEagerChunks = new Set();
-  const htmlScriptAccountingCache = new Map();
-  function inspectRouteScripts(route, htmlPath, { verifyMissing = true } = {}) {
-    const cacheKey = `${verifyMissing ? "v" : "n"}:${htmlPath}`;
-    if (htmlScriptAccountingCache.has(cacheKey)) return htmlScriptAccountingCache.get(cacheKey);
-    const html = readFileSync(htmlPath, "utf8");
-    const scriptSrcs = new Set();
-    for (const [tag, name] of html.matchAll(/<(script|link)\b[^>]*>/gi)) {
-      const attrs = parseAttributes(tag);
-      const rel = attrs.get("rel")?.toLowerCase();
-      const src = name.toLowerCase() === "script" ? attrs.get("src")
-        : rel === "modulepreload" || (rel === "preload" && attrs.get("as")?.toLowerCase() === "script")
-          ? attrs.get("href") : undefined;
-      const pathname = src?.split(/[?#]/, 1)[0];
-      if (pathname?.startsWith("/") && !pathname.startsWith("//") && pathname.endsWith(".js")) {
-        scriptSrcs.add(pathname);
-      }
-    }
-    let eagerGzipBytes = 0;
-    let scriptCount = 0;
-    let inlineRawBytes = 0;
-    let inlineGzipBytes = 0;
-    let inlineCount = 0;
-    for (const src of scriptSrcs) {
-      const chunkPath = path.join(outDir, decodeURIComponent(src).replace(/^\//, ""));
-      if (!existsSync(chunkPath)) {
-        if (verifyMissing || src.startsWith("/_next/static/inline/")) {
-          missingEagerChunks.add(`${route ? `/${route}/` : "/"} references missing eager JS chunk: ${src}`);
-        }
-        continue;
-      }
-      if (src.startsWith("/_next/static/inline/")) {
-        inlineRawBytes += rawSizeOf(chunkPath);
-        inlineGzipBytes += gzipSizeOf(chunkPath);
-        inlineCount += 1;
-      } else {
-        eagerGzipBytes += gzipSizeOf(chunkPath);
-        scriptCount += 1;
-      }
-    }
-    const result = { eagerGzipBytes, scriptCount, inlineRawBytes, inlineGzipBytes, inlineCount };
-    htmlScriptAccountingCache.set(cacheKey, result);
-    return result;
-  }
-
-  function combinedHtmlRawSize(route, htmlPath, options) {
-    return rawSizeOf(htmlPath) + inspectRouteScripts(route, htmlPath, options).inlineRawBytes;
   }
 
   const heavyDetailRoutes = new Set(HEAVY_DETAIL_ROUTES);
@@ -668,14 +710,6 @@ export function runReportBuildSize({
       : [];
   });
   printTop("Heavy route HTML", heavyRoutePayloads, 10);
-
-  const largestHtmlCombined = htmlFiles
-    .map((file) => {
-      const relFromOut = path.relative(outDir, file.path).replaceAll(path.sep, "/");
-      const route = relFromOut.replace(/(?:^|\/)index\.html$/, "");
-      return { rel: file.rel, size: combinedHtmlRawSize(route, file.path, { verifyMissing: false }) };
-    })
-    .sort((a, b) => b.size - a.size || a.rel.localeCompare(b.rel))[0];
 
   if (check) {
     const failures = [];

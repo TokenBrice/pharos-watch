@@ -1,6 +1,7 @@
 import { decodeFunctionResult, encodeFunctionData, formatUnits, keccak256, parseAbi, sha256, stringToBytes, toHex, zeroAddress } from "viem";
 import type { Address } from "viem";
 import {
+  ERC20_BALANCE_SIGNATURES,
   comparePublishedFigure,
   memoizeRead,
   readScenarioCodeBytes,
@@ -19,8 +20,7 @@ import {
 } from "./context";
 
 const eurcAbi = parseAbi([
-  "function totalSupply() view returns (uint256)",
-  "function balanceOf(address) view returns (uint256)",
+  ...ERC20_BALANCE_SIGNATURES,
   "function owner() view returns (address)",
   "function masterMinter() view returns (address)",
   "function blacklister() view returns (address)",

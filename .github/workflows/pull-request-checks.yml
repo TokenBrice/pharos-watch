@@ -100,26 +100,39 @@ jobs:
           timings=".tmp/test-timings.json"
           rm -f "${timings}"
           mkdir -p .tmp
-          new_asset_gate_override="false"
+          work="$(mktemp -d "${RUNNER_TEMP}/test-timings.XXXXXX")"
+          trap 'rm -rf "${work}"' EXIT
+          labels_file="${work}/pr-labels.txt"
+          runs_file="${work}/nightly-runs.json"
+          labels_pid=""
           if [[ "${GITHUB_EVENT_NAME}" == "pull_request" && -n "${PR_NUMBER}" ]]; then
-            if labels="$(gh pr view "${PR_NUMBER}" --repo "${GH_REPO}" --json labels --jq '.labels[].name' 2>/dev/null)"; then
-              if printf '%s\n' "${labels}" | grep -qxF 'new-asset-gate-override'; then
-                new_asset_gate_override="true"
-              fi
+            (
+              gh pr view "${PR_NUMBER}" --repo "${GH_REPO}" --json labels --jq '.labels[].name' > "${labels_file}" 2>/dev/null
+            ) &
+            labels_pid=$!
+          fi
+          (
+            gh run list --workflow=nightly-validation.yml --branch=main --status=completed --limit=5 --json databaseId,createdAt > "${runs_file}" 2>/dev/null
+          ) &
+          runs_pid=$!
+          new_asset_gate_override="false"
+          if [[ -n "${labels_pid}" ]]; then
+            if wait "${labels_pid}" && grep -qxF 'new-asset-gate-override' "${labels_file}" 2>/dev/null; then
+              new_asset_gate_override="true"
             fi
           fi
           echo "new_asset_gate_override=${new_asset_gate_override}" >> "$GITHUB_OUTPUT"
-          work="$(mktemp -d "${RUNNER_TEMP}/test-timings.XXXXXX")"
-          trap 'rm -rf "${work}"' EXIT
           cutoff="$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)"
           run_id=""
           # The timings job publishes even when other nightly leaves fail, so
           # take the newest completed main run that actually has the artifact.
-          if runs="$(gh run list --workflow=nightly-validation.yml --branch=main --status=completed --limit=14 --json databaseId,createdAt 2>/dev/null)"; then
-            for candidate in $(printf '%s' "${runs}" | jq -r --arg cutoff "${cutoff}" '[.[] | select(.createdAt >= $cutoff)] | sort_by(.createdAt) | reverse | .[].databaseId'); do
-              rm -rf "${work:?}"/*
-              if gh run download "${candidate}" --name test-timings --dir "${work}" >/dev/null 2>&1; then
-                source_file="$(find "${work}" -type f -name '*.json' -print -quit)"
+          if wait "${runs_pid}" && [[ -s "${runs_file}" ]]; then
+            download_dir="${work}/download"
+            mkdir -p "${download_dir}"
+            for candidate in $(jq -r --arg cutoff "${cutoff}" '[.[] | select(.createdAt >= $cutoff)] | sort_by(.createdAt) | reverse | .[].databaseId' "${runs_file}" 2>/dev/null); do
+              rm -rf "${download_dir:?}"/*
+              if gh run download "${candidate}" --name test-timings --dir "${download_dir}" >/dev/null 2>&1; then
+                source_file="$(find "${download_dir}" -type f -name '*.json' -print -quit)"
                 if [[ -n "${source_file}" ]] && jq -e 'type == "object" and .version == 1' "${source_file}" >/dev/null 2>&1; then
                   cp "${source_file}" "${timings}"
                   run_id="${candidate}"
@@ -134,19 +147,35 @@ jobs:
             rm -f "${timings}"
             echo "No nightly test timings from the last 7 days; planning with round-robin shards."
           fi
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Precheck internal docs-only PR diff
+        # Pure path-based precheck runs before setup-workspace so internal
+        # docs-only PRs skip the 28-generator bootstrap; GH_TOKEN is confined above.
+        id: precheck
+        env:
+          DEPLOY_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          DEPLOY_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts --precheck
       - uses: ./.github/actions/setup-workspace # zizmor: ignore[self-repository] see the note above `jobs:`
         id: setup-workspace
         with:
-          bootstrap-generated: "true"
-          cache-npm: "true"
+          setup-node: "false"
+          bootstrap-generated: ${{ steps.precheck.outputs.docs_only == 'true' && 'false' || 'true' }}
           node-modules-cache: "true"
       - name: Classify PR changes
+        # Runs after setup-workspace so node_modules and non-docs generated
+        # outputs exist when import closures resolve external and local edges.
         id: classify
         env:
           DEPLOY_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           DEPLOY_EVENT_NAME: push
           DEPLOY_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts --classify
+      - name: Ensure full bootstrap on precheck/classify divergence
+        if: ${{ steps.precheck.outputs.docs_only == 'true' && (steps.classify.outputs.docs_only != 'true' || steps.classify.outputs.pages_artifact_required == 'true') }}
+        run: npm run bootstrap:generated
       - name: Plan PR tests and run prepare checks
         # Run the planner and prepare checks concurrently. Live PR labels fetched
         # pre-setup let reruns pick up post-open `new-asset-gate-override`.
@@ -155,16 +184,19 @@ jobs:
         env:
           DOCS_ONLY: ${{ steps.classify.outputs.docs_only }}
           GIT_OPTIONAL_LOCKS: "0"
+          INCIDENT_REVIEW_KEYS_REQUIRED: ${{ steps.classify.outputs.incident_review_keys_required }}
+          NEW_ASSET_EVIDENCE_PACKET_REQUIRED: ${{ steps.classify.outputs.new_asset_evidence_packet_required }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           NEW_ASSET_GATE_OVERRIDE: ${{ steps.test-timings.outputs.new_asset_gate_override == 'true' }}
         run: |
           mkdir -p .tmp
           start=$(date +%s%3N)
           plan_pid=""
           if [[ "${DOCS_ONLY}" != "true" ]]; then
-            plan_args=(--base="${PR_BASE_SHA}" --plan-out=.tmp/pr-test-plan.json)
+            plan_args=(--plan --base="${PR_BASE_SHA}" --head="${PR_HEAD_SHA}" --plan-out=.tmp/pr-test-plan.json)
             if [[ -s .tmp/test-timings.json ]]; then plan_args+=(--timings=.tmp/test-timings.json); fi
-            npm run test:pr -- "${plan_args[@]}" > .tmp/plan.log 2>&1 &
+            node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts "${plan_args[@]}" > .tmp/plan.log 2>&1 &
             plan_pid=$!
           fi
 
@@ -175,16 +207,22 @@ jobs:
           ) > .tmp/donor.log 2>&1 &
           donor_pid=$!
 
-          npm run check:incident-review-keys > .tmp/incident-review-keys.log 2>&1 &
-          incident_pid=$!
+          incident_pid=""
+          if [[ "${INCIDENT_REVIEW_KEYS_REQUIRED}" != "false" ]]; then
+            npm run check:incident-review-keys > .tmp/incident-review-keys.log 2>&1 &
+            incident_pid=$!
+          fi
 
           npm run check:test-corpus-budget -- --timings=.tmp/test-timings.json > .tmp/test-corpus-budget.log 2>&1 &
           budget_pid=$!
 
-          new_asset_args=()
-          if [[ "${NEW_ASSET_GATE_OVERRIDE}" == "true" ]]; then new_asset_args+=(--override); fi
-          npm run check:new-asset-evidence-packet -- "${new_asset_args[@]}" > .tmp/new-asset-evidence-packet.log 2>&1 &
-          new_asset_pid=$!
+          new_asset_pid=""
+          if [[ "${NEW_ASSET_EVIDENCE_PACKET_REQUIRED}" != "false" ]]; then
+            new_asset_args=()
+            if [[ "${NEW_ASSET_GATE_OVERRIDE}" == "true" ]]; then new_asset_args+=(--override); fi
+            npm run check:new-asset-evidence-packet -- "${new_asset_args[@]}" > .tmp/new-asset-evidence-packet.log 2>&1 &
+            new_asset_pid=$!
+          fi
 
           plan_status=0
           if [[ -n "${plan_pid}" ]]; then
@@ -203,10 +241,14 @@ jobs:
           fi
 
           incident_status=0
-          wait "${incident_pid}" || incident_status=$?
-          echo "::group::Incident review keys (exit ${incident_status})"
-          cat .tmp/incident-review-keys.log
-          echo "::endgroup::"
+          if [[ -n "${incident_pid}" ]]; then
+            wait "${incident_pid}" || incident_status=$?
+            echo "::group::Incident review keys (exit ${incident_status})"
+            cat .tmp/incident-review-keys.log
+            echo "::endgroup::"
+          else
+            echo "Incident review keys: skipped (no relevant paths changed)."
+          fi
 
           budget_status=0
           wait "${budget_pid}" || budget_status=$?
@@ -215,17 +257,21 @@ jobs:
           echo "::endgroup::"
 
           new_asset_status=0
-          wait "${new_asset_pid}" || new_asset_status=$?
-          echo "::group::New-asset evidence packet (exit ${new_asset_status})"
-          cat .tmp/new-asset-evidence-packet.log
-          echo "::endgroup::"
+          if [[ -n "${new_asset_pid}" ]]; then
+            wait "${new_asset_pid}" || new_asset_status=$?
+            echo "::group::New-asset evidence packet (exit ${new_asset_status})"
+            cat .tmp/new-asset-evidence-packet.log
+            echo "::endgroup::"
+          else
+            echo "New-asset evidence packet: skipped (no relevant paths changed)."
+          fi
 
           leaves=(
             --leaf "donor=$donor_status"
-            --leaf "incident-review-keys=$incident_status"
             --leaf "test-corpus-budget=$budget_status"
-            --leaf "new-asset-evidence-packet=$new_asset_status"
           )
+          if [[ -n "$incident_pid" ]]; then leaves+=(--leaf "incident-review-keys=$incident_status"); fi
+          if [[ -n "$new_asset_pid" ]]; then leaves+=(--leaf "new-asset-evidence-packet=$new_asset_status"); fi
           if [[ -n "$plan_pid" ]]; then leaves+=(--leaf "plan=$plan_status"); fi
           dur=$(( $(date +%s%3N) - start ))
           node scripts/ci/summarize-pr-failures.ts --record prepare --duration-ms "$(( dur < 0 ? 0 : dur ))" "${leaves[@]}"
@@ -254,6 +300,9 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts --matrix
+      - name: Bootstrap catalog projections for docs validation
+        if: ${{ steps.classify.outputs.docs_only == 'true' }}
+        run: npm run bootstrap:generated -- --only=stablecoin-client-registry
       - name: Run docs-only validation inline
         id: docs
         if: ${{ steps.classify.outputs.docs_only == 'true' }}
@@ -288,12 +337,10 @@ jobs:
         run: |
           need_history="${BOOTSTRAP_HISTORY_REQUIRED}"
           if [[ "${need_history}" != "true" ]]; then
-            history_for_tests="$(node --experimental-strip-types --input-type=module -e '
-              import { readPrTestPlan } from "./scripts/lib/pr-test-plan.mts";
-              import { buildPrImportGraph, testsRequireHistoryBootstrap } from "./scripts/lib/pr-import-graph.mts";
-              const plan = readPrTestPlan(".tmp/pr-test-plan.json");
-              const graph = buildPrImportGraph();
-              process.stdout.write(testsRequireHistoryBootstrap(plan.shards.flat(), graph) ? "true" : "false");
+            history_for_tests="$(node --input-type=module -e '
+              import { readFileSync } from "node:fs";
+              const plan = JSON.parse(readFileSync(".tmp/pr-test-plan.json", "utf8"));
+              process.stdout.write(plan.requiresHistoryBootstrap === false ? "false" : "true");
             ')" || history_for_tests="true"
             if [[ "${history_for_tests}" != "false" ]]; then
               need_history="true"

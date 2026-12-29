@@ -1,3 +1,4 @@
+import { fetchReMetricsReserves } from "../re-metrics";
 import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -6,18 +7,18 @@ import { describe, expect, it } from "vitest";
 import { encodeBalanceOfCallData } from "../../../lib/evm-selectors";
 import { validateAdapterOutput } from "../validate";
 import {
-  adapterFixture,
+  adapterDefinition,
+  adapterFnFixture,
   encodeLatestRoundData,
   expectedSlice,
   expectAdapterWarning,
   expectWarnings,
   installAdapterNetwork,
-  runAdapter,
+  runAdapterFn,
   expectWarningEffect,
   type AdapterRpcValue,
-} from "./reserve-adapter.test-support";
+} from "./adapter-network.test-support";
 import { adaptCircleTransparency as adaptCircle } from "../circle-transparency";
-import { getReserveAdapter } from "../index";
 import {
   buildReviewedReserveClassifications,
   buildSafetyScoreV9ReviewedCuratedFallbackReserveRows,
@@ -25,8 +26,8 @@ import {
 import type { V9ExtensionRegistryMeta } from "../../../lib/safety-score-v9/extension-shared";
 import { resolveRedemptionCapacity } from "../../../lib/redemption-backstop/capacity";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
-import { adaptQuantozTransparency } from "../quantoz-transparency";
-import { adaptSgForgeCoinvertible } from "../sgforge-coinvertible";
+import { fetchQuantozTransparencyReserves, adaptQuantozTransparency } from "../quantoz-transparency";
+import { fetchSgForgeCoinvertibleReserves, adaptSgForgeCoinvertible } from "../sgforge-coinvertible";
 
 const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 
@@ -69,7 +70,7 @@ describe("fetchReMetricsReserves", () => {
     // Older than the off-chain feed, so it dates the whole book.
     "ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7": { ...quote(1), timestamp: nowSec - 50_000 },
   } };
-  const fixture = adapterFixture("re-metrics", "reusd-re-protocol", nowSec);
+  const fixture = adapterFnFixture(fetchReMetricsReserves, "re-metrics", "reusd-re-protocol", nowSec);
   const runReusd = (overrides?: Record<string, AdapterRpcValue>, options?: Parameters<typeof fixture>[1], susde: object = quote(2)) => fixture({
     rpc: rpc(overrides), block: { timestamp: nowSec - 60 },
     json: { [`https://coins.llama.fi/prices/current/${Object.keys(prices.coins).sort().join(",")}`]: { coins: { ...prices.coins, [`ethereum:${SUSDE}`]: susde } } },
@@ -272,13 +273,13 @@ describe("adaptCircleTransparency", () => {
     const nowSec = Date.parse("2026-10-01T13:16:17Z") / 1000;
     expect(result.metadata?.sourceTimestamp).toBe(Date.parse("2026-09-24") / 1000);
     expect(result.metadata?.redemption?.sourceTimestamp).toBeUndefined();
-    expect(validateAdapterOutput(result, { now: nowSec, adapter: getReserveAdapter("circle-transparency")! }).valid).toBe(true);
+    expect(validateAdapterOutput(result, { now: nowSec, adapter: adapterDefinition("circle-transparency") }).valid).toBe(true);
   });
 
   it.each(["usdc", "eurc"])("admits the archived %s chart through its expected publication window", (coinType) => {
     const html = readFileSync(join(FIXTURES_DIR, "circle-transparency-2026-10-01.html"), "utf8");
     const result = adaptCircle(html, coinType);
-    const adapter = getReserveAdapter("circle-transparency")!;
+    const adapter = adapterDefinition("circle-transparency");
     const staleAt = Date.parse("2026-09-24") / 1_000 + 8 * 86400 + 1;
     const hasStaleWarning = (now: number) => validateAdapterOutput(result, { adapter, now }).warnings
       .some(({ code }) => code === "stale-source-data");
@@ -593,7 +594,7 @@ describe("fetchQuantozTransparencyReserves", () => {
   const nowSec = Date.UTC(2026, 3, 20, 1) / 1000;
 
   it.each(["eurq-quantoz", "usdq-quantoz"])("rejects the freshly fetched October capture of %s on its August accounting date", async (coinId) => {
-    const { result, report } = await runAdapter("quantoz-transparency", coinId, {
+    const { result, report } = await runAdapterFn(fetchQuantozTransparencyReserves, "quantoz-transparency", coinId, {
       network: { html: { [url]: readGzipTextFixture(new URL("./fixtures/quantoz-aug30-disclosure.html.gz", import.meta.url)) } },
       nowSec: Date.parse("2026-10-07T20:47:43Z") / 1000,
     });
@@ -604,7 +605,7 @@ describe("fetchQuantozTransparencyReserves", () => {
     expect(report.warnings.some((warning) => warning.code === "pct-sum-deviation")).toBe(false);
   });
 
-  const runEurq = adapterFixture("quantoz-transparency", "eurq-quantoz");
+  const runEurq = adapterFnFixture(fetchQuantozTransparencyReserves, "quantoz-transparency", "eurq-quantoz");
   const quantozPage = (html: string) => ({ html: { [url]: html } });
 
   it("fetches the reviewed token through the shared network harness", async () => {
@@ -620,7 +621,7 @@ describe("fetchQuantozTransparencyReserves", () => {
   it.each(["eurq-quantoz", "usdq-quantoz"])(
     "publishes the live rounded allocation of %s unrepaired at ok status",
     async (coinId) => {
-      const { result, report } = await runAdapter("quantoz-transparency", coinId, {
+      const { result, report } = await runAdapterFn(fetchQuantozTransparencyReserves, "quantoz-transparency", coinId, {
         network: installAdapterNetwork({ html: { [url]: LIVE_QUANTOZ_HTML } }),
         nowSec: LIVE_NOW_SEC,
       });
@@ -779,7 +780,7 @@ describe("fetchSgForgeCoinvertibleReserves", () => {
   const nowSec = Date.parse("2026-11-10T12:00:00Z") / 1000;
 
   it("fetches the EUR disclosure through the shared network harness", async () => {
-    const { result, network } = await runAdapter("sgforge-coinvertible", "eurcv-societe-generale-forge", {
+    const { result, network } = await runAdapterFn(fetchSgForgeCoinvertibleReserves, "sgforge-coinvertible", "eurcv-societe-generale-forge", {
       network: installAdapterNetwork({ html: { [url]: SGFORGE_SAMPLE_HTML } }),
       nowSec,
     });
@@ -788,7 +789,7 @@ describe("fetchSgForgeCoinvertibleReserves", () => {
   });
 
   it("rejects a renamed disclosure block instead of publishing stale cash", async () => {
-    await expect(runAdapter("sgforge-coinvertible", "eurcv-societe-generale-forge", {
+    await expect(runAdapterFn(fetchSgForgeCoinvertibleReserves, "sgforge-coinvertible", "eurcv-societe-generale-forge", {
       network: installAdapterNetwork({ html: { [url]: SGFORGE_SAMPLE_HTML.replace("EUR CoinVertible in circulation", "EUR reserve in circulation") } }),
       nowSec,
       validate: false,

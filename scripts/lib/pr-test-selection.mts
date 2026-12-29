@@ -20,6 +20,10 @@ export { ALWAYS_RUN_TEST_FILES };
 const RESERVE_TESTS = "worker/src/cron/reserve-adapters/__tests__";
 const CORPUS_OWNERS = [`${RESERVE_TESTS}/adapter-corpus.test.ts`, `${RESERVE_TESTS}/makina-strategy.test.ts`];
 const FILESYSTEM_OWNERS: Readonly<Record<string, string[]>> = {
+  "package.json": [
+    "check-remote-d1-baseline-ledger", "classify-deploy-changes", "dependency-audit-exceptions", "dev-api-proxy", "editorial-content",
+    "eslint-config-ratchet", "prepare-workspace", "run-changed-eslint", "script-entrypoints",
+  ].map(name => `scripts/__tests__/${name}.test.ts`),
   ".gitignore": ["scripts/__tests__/run-generated-artifacts.test.ts"],
   "shared/data/failure-scenario-documents.json": ["scripts/maintenance/__tests__/verify-failure-scenarios.test.ts"],
   "worker/src/cron/reserve-adapters/falcon.ts": ["scripts/__tests__/check-stablecoin-data.test.ts"],

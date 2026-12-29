@@ -1,5 +1,6 @@
 import { encodeFunctionData, keccak256, parseAbi } from "viem";
 import {
+  ERC20_BALANCE_SIGNATURES,
   SAFE_SENTINEL,
   SAFE_SLOTS,
   readSafeFirstPage,
@@ -24,8 +25,7 @@ const ABI = parseAbi([
   "function operatorCount() view returns (uint256)",
   "function operatorList(uint256 index) view returns (address)",
   "function operators(address account) view returns (bool)",
-  "function balanceOf(address account) view returns (uint256)",
-  "function totalSupply() view returns (uint256)",
+  ...ERC20_BALANCE_SIGNATURES,
   "function totalAssets() view returns (uint256)",
   "function voteTime() view returns (uint64)",
   "function supportRequiredPct() view returns (uint64)",

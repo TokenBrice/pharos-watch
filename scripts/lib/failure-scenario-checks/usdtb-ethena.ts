@@ -2,6 +2,7 @@ import { encodeFunctionData, formatUnits, keccak256, parseAbi, parseEther, toHex
 import type { Address, Hex } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext } from "./context";
 import {
+  ERC20_BALANCE_SIGNATURES,
   ERC1967_SLOTS,
   SAFE_SENTINEL,
   readSafeFirstPage,
@@ -46,8 +47,7 @@ const ABI = parseAbi([
   "function owner() view returns (address)",
   "function hasRole(bytes32 role, address account) view returns (bool)",
   "function paused() view returns (bool)",
-  "function totalSupply() view returns (uint256)",
-  "function balanceOf(address account) view returns (uint256)",
+  ...ERC20_BALANCE_SIGNATURES,
   "function upgrade(address proxy, address implementation)",
   "function grantRole(bytes32 role, address account)",
   "function mint(address to, uint256 amount)",

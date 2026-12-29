@@ -1,6 +1,7 @@
+import { resolveAnnotation } from "../../../../scripts/maintenance/generate-curated-annotations";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   CURATED_ANNOTATIONS,
   getCuratedAnnotations,
@@ -42,6 +43,7 @@ describe("curated-annotations", () => {
           label: entry.label,
         });
         expect(loaded[index]?.severity).toBe(entry.severity);
+        expect(loaded[index]?.quoted).toBe(entry.quoted);
         expect(loaded[index]?.href).toBe(entry.href);
         if (entry.note !== undefined) {
           expect(String(entry.note).length, `${coinId}[${index}] note`).toBeGreaterThan(0);
@@ -63,17 +65,8 @@ describe("curated-annotations", () => {
 });
 
 describe("curated annotation calendar admission", () => {
-  afterEach(() => {
-    vi.doUnmock("../coins/usdc-circle.json");
-    vi.resetModules();
-  });
-
-  async function loadWithDate(date: unknown) {
-    vi.resetModules();
-    vi.doMock("../coins/usdc-circle.json", () => ({
-      default: [{ date, kind: "depeg", label: "Calendar admission witness" }],
-    }));
-    return import("../curated-annotations");
+  function loadWithDate(date: unknown) {
+    return resolveAnnotation({ date, kind: "depeg", label: "Calendar admission witness" }, "usdc-circle", 0);
   }
 
   it.each([
@@ -81,8 +74,8 @@ describe("curated annotation calendar admission", () => {
     "2024-04-31T23:59:59.123Z", "2024-02-29T24:00:00Z",
     "2024-02-29T12:60:00Z", "2024-02-29T12:00:60Z",
     "2024-02-29T12:00:00+00:00", 1_709_164_800_000,
-  ])("rejects invalid timestamp %s with coin and entry context", async (date) => {
-    await expect(loadWithDate(date)).rejects.toThrow(/Invalid curated annotation usdc-circle\[0\]: date/);
+  ])("rejects invalid timestamp %s with coin and entry context", (date) => {
+    expect(() => loadWithDate(date)).toThrow(/Invalid curated annotation usdc-circle\[0\]: date/);
   });
 
   it.each([
@@ -90,8 +83,7 @@ describe("curated annotation calendar admission", () => {
     ["2024-02-29T12:34:56Z", 1_709_210_096_000],
     ["2024-02-29T12:34:56.1Z", 1_709_210_096_100],
     ["2024-02-29T12:34:56.123Z", 1_709_210_096_123],
-  ])("preserves admitted milliseconds for %s", async (date, expectedTs) => {
-    const loaded = await loadWithDate(date);
-    expect(loaded.getCuratedAnnotations("usdc-circle")[0]?.ts).toBe(expectedTs);
+  ])("preserves admitted milliseconds for %s", (date, expectedTs) => {
+    expect(loadWithDate(date).ts).toBe(expectedTs);
   });
 });

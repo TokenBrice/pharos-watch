@@ -1,3 +1,5 @@
+import { fetchOriginVaultBalancesReserves } from "../origin-vault-balances";
+import { fetchMonolithLenderReserves } from "../monolith-lender";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TRACKED_SOURCE_COINS, ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { computeLiveReserveConfigFingerprint, LiveReservesConfigSchema, parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
@@ -5,13 +7,13 @@ import { buildReviewedReserveClassifications } from "../../../lib/safety-score-v
 import { fetchSparkUsdcV1InventoryReserves } from "../spark-usdc-v1-inventory";
 import type { AdapterContext } from "../types";
 import {
-  adapterFixture, expectedSlice, expectAdapterWarning, installAdapterNetwork, type AdapterRpcValue,
-  evaluateAdapterSnapshotAdmission, runAdapter, expectWarnings, type AdapterNetworkSpec,
-} from "./reserve-adapter.test-support";
+  adapterDefinition,
+  adapterFnFixture, expectedSlice, expectAdapterWarning, installAdapterNetwork, type AdapterRpcValue,
+  evaluateAdapterSnapshotAdmission, runAdapterFn, expectWarnings, type AdapterNetworkSpec,
+} from "./adapter-network.test-support";
 import { SPARK_INVENTORY_NETWORK, SPARK_L2_ZERO_RPC } from "./fixtures/identity-bound-reserve-readers";
 import { MONOLITH_LENDER_COIN, MONOLITH_LENDER_NOW_SEC, MONOLITH_LENDER_PIN, collateralPriceWord, pinnedNetwork } from "./fixtures/numeric-corpus-fixtures";
 import { adaptIdleCdoEpochVariantSnapshot, type IdleCdoEpochVariantSnapshot } from "../idle-cdo-epoch-variant";
-import { getReserveAdapter } from "../index";
 import { validateAdapterOutput } from "../validate";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 
@@ -260,7 +262,7 @@ const PIN = MONOLITH_LENDER_PIN;
 const NOW_SEC = MONOLITH_LENDER_NOW_SEC;
 
 describe("monolith-lender adapter", () => {
-  const runMonolith = adapterFixture(ADAPTER_KEY, MONOLITH_LENDER_COIN, NOW_SEC);
+  const runMonolith = adapterFnFixture(fetchMonolithLenderReserves, ADAPTER_KEY, MONOLITH_LENDER_COIN, NOW_SEC);
 
   it("reads the pinned swanUSD Lender in one block-pinned Multicall and publishes debt-based cover", async () => {
     const { result, network, report } = await runMonolith(pinnedNetwork());
@@ -454,7 +456,7 @@ const PARAMS: Parameters<typeof adaptIdleCdoEpochVariantSnapshot>[1] = {
 const adapt = (overrides: Partial<IdleCdoEpochVariantSnapshot> = {}, params: Partial<Parameters<typeof adaptIdleCdoEpochVariantSnapshot>[1]> = {}) =>
   adaptIdleCdoEpochVariantSnapshot({ ...LIVE_BLOCK_25882423, ...overrides }, { ...PARAMS, ...params });
 const isValidIdleCdo = (result: ReturnType<typeof adapt>) =>
-  validateAdapterOutput(result, { adapter: getReserveAdapter("idle-cdo-epoch-variant") ?? undefined, subjectId: "aa-falconx-mev-capital" }).valid;
+  validateAdapterOutput(result, { adapter: adapterDefinition("idle-cdo-epoch-variant"), subjectId: "aa-falconx-mev-capital" }).valid;
 
 describe("adaptIdleCdoEpochVariantSnapshot", () => {
   it("publishes the fully drawn credit cycle as one coinId-less private-credit slice", () => {
@@ -579,7 +581,7 @@ function originNetwork(options: OriginNetworkOptions = {}): AdapterNetworkSpec {
 }
 
 const runOrigin = (network: AdapterNetworkSpec, params?: Record<string, unknown>, validate = true, coin?: Partial<StablecoinMeta>) =>
-  runAdapter("origin-vault-balances", "ousd-origin-protocol", {
+  runAdapterFn(fetchOriginVaultBalancesReserves, "origin-vault-balances", "ousd-origin-protocol", {
     network: installAdapterNetwork(network), nowSec: BLOCK_TIMESTAMP, ...(params ? { params } : {}), ...(coin ? { coin } : {}), ...(validate ? {} : { validate: false as const }),
   });
 

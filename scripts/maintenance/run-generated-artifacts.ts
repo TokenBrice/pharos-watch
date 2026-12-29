@@ -1,7 +1,10 @@
 #!/usr/bin/env node
 
-import { existsSync, readdirSync, statSync } from "node:fs";
-import { resolve } from "node:path";
+import { createHash } from "node:crypto";
+import { existsSync, globSync, lstatSync, mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
+import { stablecoinWorkspaceDigest } from "../test/ensure-fresh-stablecoin-artifacts";
 import {
   createExecutionUnit,
   runExecutionUnit,
@@ -9,7 +12,12 @@ import {
   runSpawnCommand,
   type CommandImplementation,
 } from "../lib/command-runner.mts";
-import { buildGeneratedArtifactPhases, GENERATED_ARTIFACT_REGISTRY, selectCheckableArtifactIds } from "../lib/automation-registry.mjs";
+import {
+  buildGeneratedArtifactPhases,
+  GENERATED_ARTIFACT_REGISTRY,
+  resolveScriptImportClosure,
+  selectCheckableArtifactIds,
+} from "../lib/automation-registry.mjs";
 import { selectChangedGeneratedArtifactIds } from "../ci/select-generated-artifacts.mts";
 import { collectChangedFiles, collectGitPaths, collectStagedFiles } from "../lib/changed-files.mts";
 import { DRIFT_PREFIX } from "../lib/generated-artifacts";
@@ -39,6 +47,7 @@ interface GeneratedArtifactOptions {
 interface GeneratedArtifactDefinition {
   id: string;
   command: string;
+  script?: string;
   bootstrap?: boolean;
   buildLifecycle?: string;
   dependsOn?: string[];
@@ -102,6 +111,101 @@ function hasExistingOutputs(outputPaths: readonly string[] | undefined, cwd: str
     if (statSync(fullPath).isDirectory() && readdirSync(fullPath).length === 0) return false;
   }
   return true;
+}
+
+// Hash at dispatch, after producers have finished. Include filenames, boundaries
+// and directory membership so deletions, additions and same-size edits invalidate.
+function digestPaths(cwd: string, paths: Iterable<string>): string {
+  const hash = createHash("sha256");
+  function visit(path: string) {
+    const absolute = resolve(cwd, path);
+    const stat = lstatSync(absolute, { throwIfNoEntry: false });
+    hash.update(JSON.stringify([path, stat?.isDirectory() ? "dir" : stat?.size ?? null]));
+    if (!stat) return;
+    if (stat.isDirectory()) {
+      for (const name of readdirSync(absolute).sort()) visit(join(path, name));
+    } else if (stat.isFile()) {
+      hash.update(readFileSync(absolute));
+    } else {
+      throw new Error(`Cannot cache non-regular path: ${path}`);
+    }
+  }
+  for (const path of [...new Set(paths)].sort()) visit(path);
+  return hash.digest("hex");
+}
+
+function bootstrapInputDigest(cwd: string, artifact: GeneratedArtifactDefinition, command: string) {
+  const paths = new Set(["package.json", "package-lock.json", "tsconfig.json", "tsconfig.base.json"]);
+  if (!artifact.script) return null;
+  // Reuse the single tokenized runtime-import scanner (handles CJS require(),
+  // comments between require and '(', and nested template interpolations) and
+  // decline caching whenever any edge is unresolved or dynamic.
+  const closure = resolveScriptImportClosure([artifact.script], {
+    cwd,
+    allowMissingGeneratedLeaves: false,
+  });
+  if (closure.unresolved.length > 0) return null;
+  for (const file of closure.files) paths.add(file);
+  for (const path of artifact.sourcePaths ?? []) {
+    if (!OUTPUT_GLOB_PATTERN.test(path)) paths.add(path);
+    else for (const match of globSync(path, { cwd })) {
+      if (statSync(resolve(cwd, match)).isFile()) paths.add(match);
+    }
+  }
+  for (const id of artifact.dependsOn ?? []) {
+    const dependency = GENERATED_ARTIFACT_REGISTRY.find((entry) => entry.id === id);
+    for (const path of dependency?.outputPaths ?? []) paths.add(path);
+  }
+  // A source glob can also cover its own output (changelogs/index.ts).
+  for (const path of artifact.outputPaths ?? []) paths.delete(path);
+  const publicationDay = artifact.id === "llms-txt" ? new Date().toISOString().slice(0, 10) : null;
+  return createHash("sha256").update(JSON.stringify([
+    process.version, command, publicationDay, artifact.sourcePaths, digestPaths(cwd, paths),
+  ])).digest("hex");
+}
+
+function cachedBootstrapCommand(
+  run: CommandImplementation, cwd: string, units: ArtifactExecutionUnit[], skippedIds: string[],
+): CommandImplementation {
+  const byCommand = new Map<string, string | undefined>();
+  for (const { commands: [command], id } of units) {
+    byCommand.set(command, byCommand.has(command) ? undefined : id);
+  }
+  return async (command, env, options) => {
+    const id = byCommand.get(command);
+    const artifact: (GeneratedArtifactDefinition & { stampCacheable?: boolean }) | undefined = GENERATED_ARTIFACT_REGISTRY.find((entry) => entry.id === id);
+    if (!artifact?.outputPaths?.length || artifact.requiresGitHistory || artifact.stampCacheable === false) {
+      return run(command, env, options);
+    }
+    const outputs = artifact.outputPaths;
+    const stamp = resolve(cwd, ".cache/generated-artifacts", artifact.id + ".stamp");
+    const output = () => hasExistingOutputs(outputs, cwd) ? digestPaths(cwd, outputs) : null;
+    let inputs: string | null;
+    try {
+      inputs = bootstrapInputDigest(cwd, artifact, command);
+      const existing = inputs && existsSync(stamp) ? output() : null;
+      if (existing && readFileSync(stamp, "utf8") === inputs + "\n" + existing) {
+        skippedIds.push(artifact.id);
+        return 0;
+      }
+    } catch {
+      // A missing import or unreadable stamp must fall back to the generator.
+      inputs = null;
+    }
+    const result = await run(command, env, options);
+    if (inputs && (typeof result === "number" ? result === 0 : !result.aborted && result.status === 0)) {
+      try {
+        const digest = output();
+        if (digest && inputs === bootstrapInputDigest(cwd, artifact, command)) {
+          mkdirSync(dirname(stamp), { recursive: true });
+          atomicWriteFileSync(stamp, inputs + "\n" + digest);
+        }
+      } catch {
+        // Local cache failures cannot invalidate a successful build.
+      }
+    }
+    return result;
+  };
 }
 
 function globPrefix(pattern: string): string {
@@ -646,6 +750,32 @@ export async function runGeneratedArtifacts({
     : planGeneratedArtifactExecutionPhases({
       ...options, cwd, automatic, skipExistingDeps: options.skipExistingDeps || env.PHAROS_GENERATED_SKIP_EXISTING_DEPS === "1",
     });
+  const deploy = env.GITHUB_WORKFLOW_REF?.includes("deploy-cloudflare.yml")
+    || env.GITHUB_WORKFLOW === "deploy-cloudflare.yml" || env.GITHUB_WORKFLOW === "Deploy to Cloudflare";
+  // PR prepare publishes a run-scoped digest for exactly this catalog closure.
+  // It never authorizes omitting an explicitly requested check or any other output.
+  if (!deploy && check && !fix && !dryRun && options.only.length && env.GITHUB_EVENT_NAME === "pull_request"
+      && env.PHAROS_STABLECOIN_WORKSPACE_DIGEST && cwd === process.cwd()) {
+    const prepared = buildGeneratedArtifactExecutionUnits({ only: ["stablecoin-client-registry"] })
+      .filter(({ id }) => !options.only.includes(id)
+        && GENERATED_ARTIFACT_REGISTRY.some((entry) => entry.id === id && entry.ciDriftCheck === false));
+    const eligible = new Set(prepared.map(({ id }) => id));
+    if (executionPhases.some(({ units }) => units.some(({ id }) => eligible.has(id)))) {
+      try {
+        if (stablecoinWorkspaceDigest() === env.PHAROS_STABLECOIN_WORKSPACE_DIGEST) {
+          for (const phase of executionPhases) {
+            phase.units = phase.units.filter(({ id }) => {
+              if (!eligible.has(id)) return true;
+              skippedIds.push(id);
+              return false;
+            });
+          }
+        }
+      } catch {
+        // Missing or unreadable prepared outputs go through the normal checks.
+      }
+    }
+  }
   const units = executionPhases.flatMap(({ units }) => units);
   const selected = units.map(({ id }) => id);
   if (!json && skippedIds.length) {
@@ -668,17 +798,23 @@ export async function runGeneratedArtifacts({
   }
 
   const diagnose = check && (json || fix);
+  const localBootstrap = bootstrap && !check && !deploy && !env.GITHUB_ACTIONS && (!env.CI || env.CI === "false")
+    && !options.continueOnError && env.GENERATED_ARTIFACTS_CONTINUE_ON_ERROR !== "1";
+
   const run = (phases: ArtifactExecutionPhase[], checking: boolean) => runGeneratedArtifactDag(phases, {
     continueOnError: (checking && diagnose) || options.continueOnError || env.GENERATED_ARTIFACTS_CONTINUE_ON_ERROR === "1",
     label: checking ? "generated-artifacts:check" : bootstrap ? "generated-artifacts:bootstrap" : "generated-artifacts",
     maxParallel: GENERATED_ARTIFACTS_MAX_PARALLEL,
     quiet: json,
-    runCommandImpl: runCommandImpl ?? artifactCommand(json || (checking && fix)),
+    runCommandImpl: localBootstrap
+      ? cachedBootstrapCommand(runCommandImpl ?? artifactCommand(json), cwd, units, skippedIds)
+      : runCommandImpl ?? artifactCommand(json || (checking && fix)),
   });
   const failures = (result: GeneratedArtifactsResult) => result.results
     .filter((item) => item.status !== 0 && !item.aborted)
     .map((item) => describeFailure(item, { requireFresh: options.requireFresh }));
   let result = await run(executionPhases, check);
+  if (localBootstrap && !json && skippedIds.length) log(`[generated-artifacts] Reused ${skippedIds.length} bootstrap artifact(s).`);
   const initial = failures(result);
   let finalFailures = initial;
   const drifted = check ? initial.filter(({ drift }) => drift) : [];

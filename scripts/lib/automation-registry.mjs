@@ -4,11 +4,508 @@ import {
 } from "./safety-score-v9-evaluation-inputs.mts";
 import { METHODOLOGY_LANES, methodologyLeafName } from "../../shared/lib/methodology-versions/metadata.mts";
 import { SITEMAP_COMMIT_DERIVED_SOURCE_PATHS } from "./sitemap-source-paths.mts";
-import { existsSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { createRequire, isBuiltin } from "node:module";
+import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { CliUsageError } from "./cli-args.mjs";
+import { resolveLocalPackageImport } from "./package-imports.mts";
 
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const PUBLIC_DOC_SOURCE_FILES = createRequire(import.meta.url)("../../shared/lib/public-doc-manifest.json");
+const GLOB_CHAR_RE = /[*?[{]/;
+
+const CLOSURE_MODULE_EXTENSIONS = [".mjs", ".js", ".cjs", ".mts", ".ts", ".cts", ".jsx", ".tsx", ".json"];
+const CLOSURE_PARSE_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"]);
+const CLOSURE_LOCAL_ALIASES = [
+  ["@", "src"],
+  ["@shared", "shared"],
+  ["@data", "data"],
+];
+const CLOSURE_ROOT_SPECIFIER_PREFIXES = ["src/", "shared/", "worker/", "functions/", "scripts/", "data/", "public/"];
+const CLOSURE_REGEX_PRECEDING_KEYWORDS = new Set([
+  "await", "case", "default", "delete", "do", "else", "in", "instanceof", "new",
+  "of", "return", "throw", "typeof", "void", "yield",
+]);
+const defaultClosureFs = { existsSync, readFileSync, realpathSync, statSync };
+const declaredPackagesCache = new WeakMap();
+
+function isIdentCode(code, start = false) {
+  if (code >= 128) return false;
+  if (start) return (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || code === 95 || code === 36;
+  return (code >= 65 && code <= 90) || (code >= 97 && code <= 122) || (code >= 48 && code <= 57) || code === 95 || code === 36;
+}
+
+function scanQuoted(source, index) {
+  const quote = source.charCodeAt(index);
+  index++;
+  while (index < source.length) {
+    const c = source.charCodeAt(index);
+    if (c === quote) return index + 1;
+    if (c === 10) return index;
+    if (c === 92) index++;
+    index++;
+  }
+  return index;
+}
+
+function scanRegex(source, index) {
+  index++;
+  let inClass = false;
+  while (index < source.length) {
+    const c = source[index];
+    if (c === "\\") { index += 2; continue; }
+    if (c === "\n") return index;
+    if (c === "[") inClass = true;
+    else if (c === "]") inClass = false;
+    else if (c === "/" && !inClass) {
+      index++;
+      while (index < source.length && isIdentCode(source.charCodeAt(index))) index++;
+      return index;
+    }
+    index++;
+  }
+  return index;
+}
+
+function scanTemplateExpr(source, index) {
+  let depth = 1;
+  let allowRegex = true;
+  while (index < source.length) {
+    const c = source[index];
+    if (c === " " || c === "\t" || c === "\n" || c === "\r") { index++; continue; }
+    if (c === "/" && source[index + 1] === "/") {
+      while (index < source.length && source[index] !== "\n") index++;
+      continue;
+    }
+    if (c === "/" && source[index + 1] === "*") {
+      const end = source.indexOf("*/", index + 2);
+      index = end < 0 ? source.length : end + 2;
+      continue;
+    }
+    if (c === "/" && allowRegex) { index = scanRegex(source, index); allowRegex = false; continue; }
+    if (c === "'" || c === "\"") { index = scanQuoted(source, index); allowRegex = false; continue; }
+    if (c === "`") { index = scanTemplate(source, index).end; allowRegex = false; continue; }
+    if (isIdentCode(source.charCodeAt(index), true)) {
+      const start = index;
+      index++;
+      while (index < source.length && isIdentCode(source.charCodeAt(index))) index++;
+      allowRegex = CLOSURE_REGEX_PRECEDING_KEYWORDS.has(source.slice(start, index));
+      continue;
+    }
+    if (c === "{") { depth++; index++; allowRegex = true; continue; }
+    if (c === "}") {
+      depth--;
+      index++;
+      if (depth === 0) return index;
+      allowRegex = false;
+      continue;
+    }
+    allowRegex = c === "!" ? false : /[[({,;:=&|?+\-*%<>~^]/.test(c);
+    index++;
+  }
+  return index;
+}
+
+function scanTemplate(source, index, exprSlices) {
+  index++;
+  while (index < source.length) {
+    const c = source[index];
+    if (c === "\\") { index += 2; continue; }
+    if (c === "`") return { end: index + 1, closed: true };
+    if (c === "$" && source[index + 1] === "{") {
+      const exprStart = index + 2;
+      const exprEnd = scanTemplateExpr(source, exprStart);
+      if (exprSlices && exprEnd > exprStart) {
+        exprSlices.push(source.slice(exprStart, Math.max(exprStart, exprEnd - 1)));
+      }
+      index = exprEnd;
+      continue;
+    }
+    index++;
+  }
+  return { end: index, closed: false };
+}
+
+function extractRuntimeImportSpecifiers(source) {
+  const tokens = [];
+  const templateExprSlices = [];
+  const length = source.length;
+  let index = 0;
+  let allowRegex = true;
+  let unterminated;
+  while (index < length) {
+    const code = source.charCodeAt(index);
+    const next = source.charCodeAt(index + 1);
+    if (code === 32 || code === 10 || code === 9 || code === 13) { index++; continue; }
+    if (code === 47 && next === 47) { while (index < length && source.charCodeAt(index) !== 10) index++; continue; }
+    if (code === 47 && next === 42) {
+      index += 2;
+      while (index < length && !(source.charCodeAt(index) === 42 && source.charCodeAt(index + 1) === 47)) index++;
+      index += 2;
+      continue;
+    }
+    if (code === 47 && allowRegex) {
+      index++;
+      let inClass = false;
+      let closed = false;
+      while (index < length) {
+        const c = source.charCodeAt(index);
+        if (c === 92) { index += 2; continue; }
+        if (c === 10) break;
+        if (c === 91) inClass = true;
+        else if (c === 93) inClass = false;
+        else if (c === 47 && !inClass) { index++; closed = true; break; }
+        index++;
+      }
+      if (!closed && index >= length) unterminated ??= "unterminated regular expression";
+      while (index < length && isIdentCode(source.charCodeAt(index))) index++;
+      tokens.push("/regex/");
+      allowRegex = false;
+      continue;
+    }
+    if (code === 34 || code === 39) {
+      const start = index;
+      let closed = false;
+      index++;
+      while (index < length) {
+        const c = source.charCodeAt(index);
+        if (c === code) { closed = true; index++; break; }
+        if (c === 10) break;
+        if (c === 92) index++;
+        index++;
+      }
+      if (!closed && index >= length) unterminated ??= "unterminated string literal";
+      tokens.push(source.slice(start, index));
+      allowRegex = false;
+      continue;
+    }
+    if (code === 96) {
+      const start = index;
+      const scanned = scanTemplate(source, index, templateExprSlices);
+      index = scanned.end;
+      if (!scanned.closed) unterminated ??= "unterminated template literal";
+      tokens.push(source.slice(start, index));
+      allowRegex = false;
+      continue;
+    }
+    if (isIdentCode(code, true)) {
+      const start = index;
+      index++;
+      while (index < length && isIdentCode(source.charCodeAt(index))) index++;
+      const word = source.slice(start, index);
+      tokens.push(word);
+      allowRegex = CLOSURE_REGEX_PRECEDING_KEYWORDS.has(word);
+      continue;
+    }
+    tokens.push(source[index]);
+    if (code === 33) {
+      const prev = tokens[tokens.length - 2] ?? "";
+      allowRegex = !(/[\w$)\]]$/.test(prev));
+    } else {
+      allowRegex = !(code === 41 || code === 93 || code === 125 || isIdentCode(code));
+    }
+    index++;
+  }
+
+  const specifiers = new Set();
+  const dynamic = [];
+  const quoted = (token) => token !== undefined && /^["']/.test(token);
+  const templated = (token) => token !== undefined && token.startsWith("`") && token.endsWith("`");
+  const decode = (token) => token.slice(1, -1).replaceAll(/\\(.)/g, "$1");
+  const allTypeBindings = (open) => {
+    const end = tokens.indexOf("}", open + 1);
+    const bindings = tokens.slice(open + 1, end).join(" ").split(",").map((b) => b.trim()).filter(Boolean);
+    return end >= 0 && bindings.length > 0 && bindings.every((b) => /^type\s+\w/.test(b));
+  };
+  const declarationSource = (start) => {
+    for (let cursor = start + 1; cursor < tokens.length && tokens[cursor] !== ";"; cursor++) {
+      if (tokens[cursor] !== "from") continue;
+      if (quoted(tokens[cursor + 1])) {
+        specifiers.add(decode(tokens[cursor + 1]));
+        return;
+      }
+      if (templated(tokens[cursor + 1])) {
+        const body = decode(tokens[cursor + 1]);
+        if (body.includes("${")) dynamic.push(`from \`${body}\``);
+        else specifiers.add(body);
+        return;
+      }
+    }
+  };
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    if (token === "require" && tokens[i + 1] === "(") {
+      if (quoted(tokens[i + 2]) && tokens[i + 3] === ")") {
+        specifiers.add(decode(tokens[i + 2]));
+      } else if (templated(tokens[i + 2]) && tokens[i + 3] === ")") {
+        const body = decode(tokens[i + 2]);
+        if (body.includes("${")) dynamic.push(`require(\`${body}\`)`);
+        else specifiers.add(body);
+      } else {
+        dynamic.push("dynamic require()");
+      }
+      continue;
+    }
+    if (token === "import") {
+      if (tokens[i + 1] === "." && tokens[i + 2] === "meta" && tokens[i + 3] === "."
+        && /^glob(?:Eager)?$/.test(tokens[i + 4] ?? "") && tokens[i + 5] === "(") {
+        dynamic.push("import.meta.glob");
+        continue;
+      }
+      if (tokens[i - 1] === ".") continue;
+      if (tokens[i + 1] === "type" && tokens[i + 2] !== "from") continue;
+      if (tokens[i + 1] === "{" && allTypeBindings(i + 1)) continue;
+      if (tokens[i + 1] === "(") {
+        if (quoted(tokens[i + 2]) && [")", ","].includes(tokens[i + 3])) {
+          specifiers.add(decode(tokens[i + 2]));
+        } else if (templated(tokens[i + 2]) && [")", ","].includes(tokens[i + 3])) {
+          const body = decode(tokens[i + 2]);
+          if (body.includes("${")) dynamic.push(`import(\`${body}\`)`);
+          else specifiers.add(body);
+        } else {
+          dynamic.push("dynamic import()");
+        }
+      } else if (quoted(tokens[i + 1])) {
+        specifiers.add(decode(tokens[i + 1]));
+      } else if (templated(tokens[i + 1])) {
+        const body = decode(tokens[i + 1]);
+        if (body.includes("${")) dynamic.push(`import \`${body}\``);
+        else specifiers.add(body);
+      } else {
+        declarationSource(i);
+      }
+      continue;
+    }
+    if (token === "export") {
+      if (tokens[i + 1] === "type" && tokens[i + 2] !== "{") continue;
+      if (tokens[i + 1] === "{") {
+        if (allTypeBindings(i + 1)) continue;
+        declarationSource(i);
+      } else if (tokens[i + 1] === "*") {
+        declarationSource(i);
+      }
+    }
+  }
+  for (const slice of templateExprSlices) {
+    if (!/\b(?:import|require)\b/.test(slice)) continue;
+    const nested = extractRuntimeImportSpecifiers(slice);
+    for (const specifier of nested.specifiers) specifiers.add(specifier);
+    for (const expr of nested.dynamic) dynamic.push(expr);
+    if (nested.unterminated) unterminated ??= nested.unterminated;
+  }
+  return { specifiers: [...specifiers], dynamic, unterminated };
+}
+
+function getDeclaredPackageNames(cwd, fs) {
+  let byCwd = declaredPackagesCache.get(fs);
+  if (!byCwd) declaredPackagesCache.set(fs, byCwd = new Map());
+  const cached = byCwd.get(cwd);
+  if (cached) return cached;
+  const names = new Set();
+  const manifestPath = resolve(cwd, "package.json");
+  if (fs.existsSync(manifestPath)) {
+    try {
+      const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+      for (const section of [manifest.dependencies, manifest.devDependencies, manifest.optionalDependencies, manifest.peerDependencies]) {
+        if (section && typeof section === "object") {
+          for (const name of Object.keys(section)) names.add(name);
+        }
+      }
+    } catch { /* Fail closed by leaving names empty. */ }
+  }
+  byCwd.set(cwd, names);
+  return names;
+}
+
+function isKnownExternalPackage(specifier, importer, cwd, fs) {
+  const parts = specifier.split("/");
+  const pkgName = specifier.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
+  if (!pkgName) return false;
+  if (getDeclaredPackageNames(cwd, fs).has(pkgName)) return true;
+  const root = resolve(cwd);
+  let directory = resolve(cwd, dirname(importer));
+  while (true) {
+    if (fs.existsSync(join(directory, "node_modules", pkgName, "package.json"))) return true;
+    if (directory === root) break;
+    const parent = dirname(directory);
+    if (parent === directory || !directory.startsWith(`${root}/`)) break;
+    directory = parent;
+  }
+  return false;
+}
+
+function stripSpecifierQuery(specifier) {
+  const query = specifier.indexOf("?");
+  const hash = specifier.indexOf("#");
+  const cutoff = [query, hash].filter((index) => index > 0).sort((left, right) => left - right)[0];
+  return cutoff === undefined ? specifier : specifier.slice(0, cutoff);
+}
+
+let cachedGeneratedLeafOutputs = null;
+
+function getKnownGeneratedLeafOutputs() {
+  if (cachedGeneratedLeafOutputs) return cachedGeneratedLeafOutputs;
+  try {
+    if (typeof GENERATED_ARTIFACT_REGISTRY === "undefined" || !Array.isArray(GENERATED_ARTIFACT_REGISTRY)) {
+      return new Set();
+    }
+    cachedGeneratedLeafOutputs = new Set(
+      GENERATED_ARTIFACT_REGISTRY
+        .filter((artifact) => artifact.importLeaf === true)
+        .flatMap((artifact) => artifact.outputPaths ?? [])
+        .map((path) => path.replaceAll("\\", "/")),
+    );
+    return cachedGeneratedLeafOutputs;
+  } catch {
+    return new Set();
+  }
+}
+
+/**
+ * Forward-resolve the runtime module import closure from repository-relative
+ * `roots` without requiring `node_modules`. Any missing root, unreadable file,
+ * unterminated literal, dynamic import, or unresolved local specifier is
+ * returned in `unresolved` so callers can fail closed. When
+ * `allowMissingGeneratedLeaves` is true (default), missing paths declared
+ * `importLeaf: true` in `GENERATED_ARTIFACT_REGISTRY` resolve as zero-edge
+ * leaves so unbootstrapped checkouts do not falsely fail closed.
+ *
+ * @param {readonly string[]} roots
+ * @param {{ cwd?: string, fs?: typeof defaultClosureFs, allowMissingGeneratedLeaves?: boolean }} [options]
+ * @returns {{ files: string[], unresolved: string[] }}
+ */
+export function resolveScriptImportClosure(
+  roots,
+  { cwd = REPO_ROOT, fs = defaultClosureFs, allowMissingGeneratedLeaves = true } = {},
+) {
+  const knownGeneratedLeaves = allowMissingGeneratedLeaves ? getKnownGeneratedLeafOutputs() : new Set();
+  const files = new Set();
+  const unresolved = new Map();
+  const pending = [];
+  for (const rawRoot of roots) {
+    const root = rawRoot.replaceAll("\\", "/");
+    if (!fs.existsSync(resolve(cwd, root))) {
+      unresolved.set(root, `${root} is not present in this checkout`);
+    } else {
+      pending.push(root);
+    }
+  }
+  while (pending.length > 0) {
+    const file = pending.pop();
+    if (files.has(file)) continue;
+    files.add(file);
+    if (!CLOSURE_PARSE_EXTENSIONS.has(extname(file))) continue;
+    let source;
+    try {
+      source = fs.readFileSync(resolve(cwd, file), "utf8");
+    } catch (error) {
+      unresolved.set(file, `${file} could not be read: ${error instanceof Error ? error.message : String(error)}`);
+      continue;
+    }
+    const { specifiers, dynamic, unterminated } = extractRuntimeImportSpecifiers(source);
+    if (unterminated) unresolved.set(`${file}\u0000tokenizer`, `${file} has an ${unterminated}`);
+    for (const expr of dynamic) unresolved.set(`${file}\u0000${expr}`, `${file} contains ${expr}`);
+    for (const rawSpecifier of specifiers) {
+      const specifier = stripSpecifierQuery(rawSpecifier);
+      if (!specifier) {
+        unresolved.set(`${file}\u0000empty`, `${file} imports an empty specifier`);
+        continue;
+      }
+      let base;
+      if (specifier.startsWith(".")) {
+        base = join(dirname(file), specifier).replaceAll("\\", "/");
+      } else {
+        const alias = CLOSURE_LOCAL_ALIASES.find(([find]) => specifier === find || specifier.startsWith(`${find}/`));
+        if (alias) {
+          base = `${alias[1]}${specifier.slice(alias[0].length)}`.replaceAll("\\", "/");
+        } else {
+          let target = null;
+          if (specifier.startsWith("#") || specifier.startsWith("@") || !specifier.includes(":")) {
+            try {
+              target = resolveLocalPackageImport(specifier, cwd, fs);
+            } catch (error) {
+              unresolved.set(`${file}\u0000${specifier}`, `${file} imports ${specifier}: ${error instanceof Error ? error.message : String(error)}`);
+              continue;
+            }
+          }
+          if (target) {
+            base = relative(cwd, target).replaceAll("\\", "/");
+          } else if (specifier.startsWith("#") || CLOSURE_ROOT_SPECIFIER_PREFIXES.some((prefix) => specifier.startsWith(prefix))) {
+            unresolved.set(`${file}\u0000${specifier}`, `${file} imports ${specifier}: unresolved local specifier`);
+            continue;
+          } else if (specifier.includes(":") || isBuiltin(specifier) || isKnownExternalPackage(specifier, file, cwd, fs)) {
+            continue;
+          } else {
+            unresolved.set(`${file}\u0000${specifier}`, `${file} imports ${specifier}: unresolved package or alias`);
+            continue;
+          }
+        }
+      }
+      if (base === ".." || base.startsWith("../") || isAbsolute(base)) {
+        unresolved.set(`${file}\u0000${rawSpecifier}`, `${file} imports ${rawSpecifier}, which escapes the checkout`);
+        continue;
+      }
+      const absolute = resolve(cwd, base);
+      const candidates = [
+        absolute,
+        ...CLOSURE_MODULE_EXTENSIONS.map((ext) => `${absolute}${ext}`),
+        ...CLOSURE_MODULE_EXTENSIONS.map((ext) => join(absolute, `index${ext}`)),
+      ];
+      const resolvedFiles = [];
+      for (const candidate of new Set(candidates)) {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          resolvedFiles.push(relative(cwd, candidate).replaceAll("\\", "/"));
+        }
+      }
+      if (resolvedFiles.length > 0) {
+        for (const resolvedFile of resolvedFiles) pending.push(resolvedFile);
+      } else {
+        const normalizedBase = base.replaceAll("\\", "/");
+        const leafMatch = [
+          normalizedBase,
+          ...CLOSURE_MODULE_EXTENSIONS.map((ext) => `${normalizedBase}${ext}`),
+        ].find((candidate) => knownGeneratedLeaves.has(candidate));
+        if (leafMatch) {
+          files.add(leafMatch);
+        } else {
+          unresolved.set(`${file}\u0000${rawSpecifier}`, `${file} imports ${rawSpecifier}, which does not resolve to a file`);
+        }
+      }
+    }
+  }
+  return { files: uniqueSorted(files), unresolved: [...unresolved.values()].sort() };
+}
+
+/**
+ * Combine an artifact's dynamic forward import closure with its explicit
+ * filesystem inputs, failing closed to `fallbackPaths` whenever any import edge
+ * cannot be resolved.
+ *
+ * @param {{
+ *   roots: readonly string[],
+ *   explicitPaths?: readonly string[],
+ *   fallbackPaths: readonly string[],
+ *   cwd?: string,
+ *   fs?: typeof defaultClosureFs,
+ * }} options
+ * @returns {string[]}
+ */
+export function resolveArtifactDynamicSourcePaths({
+  roots,
+  explicitPaths = [],
+  fallbackPaths,
+  cwd = REPO_ROOT,
+  fs = defaultClosureFs,
+}) {
+  const closure = resolveScriptImportClosure(roots, { cwd, fs });
+  return uniqueSorted([
+    ...roots,
+    ...explicitPaths,
+    ...closure.files,
+    ...(closure.unresolved.length > 0 ? fallbackPaths : []),
+  ]);
+}
 
 // The cemetery logo atlas reads only the few top-level public/logos files that
 // tracked-archive (frozen) rows use, never the tracked-coin logo set as a whole.
@@ -40,6 +537,7 @@ const PAGES_EXTRA_EXACT_PATHS = [
   "scripts/maintenance/critical-css-worker.mjs",
   "scripts/maintenance/inline-homepage-critical-css.ts",
   "scripts/maintenance/mark-export-scripts.ts",
+  "scripts/maintenance/mark-export-scripts-worker.mjs",
   "scripts/maintenance/run-postbuild.ts",
   "scripts/maintenance/report-build-size.mjs",
   "scripts/maintenance/run-generated-artifacts.ts",
@@ -47,6 +545,7 @@ const PAGES_EXTRA_EXACT_PATHS = [
   "scripts/maintenance/refresh-pages-release-data.ts",
   "scripts/ci/check-seo-static.mjs",
   "scripts/maintenance/build-world-map-svg.ts",
+  "scripts/maintenance/generate-curated-annotations.ts",
   "scripts/maintenance/generate-docs-metadata.ts",
   "scripts/maintenance/generate-llms-txt.ts",
   "scripts/maintenance/generate-markdown-exports.ts",
@@ -66,12 +565,69 @@ const SHOCK_MEASUREMENT_HELPER_PATHS = [
   "scripts/lib/mechanism-measurement/shock-schema.ts",
 ];
 
+const SOCIAL_PREVIEW_RENDER_PATHS = [
+  "data/logos.json",
+  "package-lock.json",
+  "public/og-cemetery.png",
+  "public/pharos-mark-on-dark.svg",
+  "public/pharos-mark-on-light.svg",
+  "scripts/lib/og-resvg-render.mts",
+  "scripts/lib/social-card-catalog.ts",
+  "scripts/lib/social-card-render.ts",
+  "scripts/lib/social-preview-build.ts",
+  "scripts/lib/social-preview-worker.mjs",
+  "scripts/lib/social-preview-worker-runtime.ts",
+  "shared/lib/classification.ts",
+  "shared/lib/format.ts",
+  "shared/lib/report-card-core.ts",
+];
+
+export const OG_RENDER_EXACT_PATHS = uniqueSorted([
+  ...SOCIAL_PREVIEW_RENDER_PATHS,
+  "package.json",
+  "scripts/maintenance/build-og-cemetery.ts",
+  "scripts/maintenance/build-og-evergreen.ts",
+  "shared/lib/classification/domain.ts",
+  "shared/lib/classification/grades.ts",
+]);
+
+const WORKER_COMMON_EXACT_PATHS = [
+  ...SHOCK_MEASUREMENT_HELPER_PATHS,
+  "scripts/maintenance/generate-curated-annotations.ts",
+  "scripts/maintenance/generate-editorial-style.ts",
+  "scripts/maintenance/generate-mint-burn-conservation-runtime.ts",
+  "scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts",
+  "shared/data/funding/donations.json",
+];
+
+const WORKER_SHARED_EXCLUDED_PATHS = [
+  "shared/lib/pharosville-api-contract.ts",
+  "shared/lib/public-docs.ts",
+  "shared/lib/public-doc-manifest.json",
+  "shared/types/loan-collateral-exposure.ts",
+  "shared/types/pharosville.ts",
+];
+
+const WORKER_SHARED_EXCLUDED_PREFIXES = [
+  "shared/data/funding/",
+  "shared/data/loan-collateral-exposure/",
+  "shared/lib/loan-collateral-exposure/",
+  "shared/lib/selector/",
+];
+
 export const SOCIAL_CARD_FONT_PREFIX = "worker/assets/fonts/social-card/";
 
 export const PAGES_RUNTIME_REPLAY_PREFIXES = [
   "scripts/maintenance/lighthouse-replay/",
   "scripts/maintenance/static-export-replay/",
 ];
+
+function pagesArtifactScriptSourcePaths() {
+  return GENERATED_ARTIFACT_REGISTRY
+    .filter((artifact) => artifact.buildLifecycle !== "maintenance-only" || artifact.id === "public-datasets")
+    .flatMap((artifact) => artifact.sourcePaths)
+    .filter((path) => path.startsWith("scripts/"));
+}
 
 export const DEPLOY_IMPACT_REGISTRY = {
   fullDeployInfra: {
@@ -83,13 +639,9 @@ export const DEPLOY_IMPACT_REGISTRY = {
       "scripts/lib/automation-registry.mjs",
       "scripts/lib/deploy-impact.mts",
     ],
-    prefixes: [],
     // Root package.json is exempted from Worker/Pages deploy impact ONLY when
     // a structural JSON diff proves `"scripts"` is the sole changed top-level key.
     scriptsOnlyExemptPaths: ["package.json"],
-  },
-  fullDeployGuardrails: {
-    exactPaths: [],
   },
   pages: {
     // Include release-time dataset refresh helpers alongside build generators.
@@ -97,48 +649,30 @@ export const DEPLOY_IMPACT_REGISTRY = {
       return uniqueSorted([
         ...PAGES_EXTRA_EXACT_PATHS,
         ...PUBLIC_DOC_SOURCE_PATHS,
-        ...GENERATED_ARTIFACT_REGISTRY
-          .filter((artifact) => artifact.buildLifecycle !== "maintenance-only" || artifact.id === "public-datasets")
-          .flatMap((artifact) => artifact.sourcePaths)
-          .filter((path) => path.startsWith("scripts/") && !path.includes("*")),
+        ...pagesArtifactScriptSourcePaths().filter((path) => !GLOB_CHAR_RE.test(path)),
       ]);
     },
+    // Preserve wildcard `scripts/**` generator inputs (such as
+    // `scripts/lib/openapi-field-dictionary/**`) for Pages deploy/publish impact.
+    get globPatterns() {
+      return uniqueSorted(
+        pagesArtifactScriptSourcePaths().filter((path) => GLOB_CHAR_RE.test(path)),
+      );
+    },
     prefixes: [SOCIAL_CARD_FONT_PREFIX, "data/", "functions/", "public/", "shared/", "src/", "scripts/build-data/", "scripts/lib/seo-static/", "next.config.", "postcss.config."],
-    workflowOnlyExactPaths: [],
   },
   worker: {
-    exactPaths: [
-      ...SHOCK_MEASUREMENT_HELPER_PATHS,
-      "scripts/maintenance/generate-editorial-style.ts",
-      "scripts/maintenance/generate-mint-burn-conservation-runtime.ts",
-      "scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts",
-      "shared/data/funding/donations.json",
-    ],
+    exactPaths: WORKER_COMMON_EXACT_PATHS,
     prefixes: ["worker/"],
-    sharedExcludedPaths: [
-      "shared/lib/pharosville-api-contract.ts",
-      "shared/lib/public-docs.ts",
-      "shared/lib/public-doc-manifest.json",
-      "shared/types/loan-collateral-exposure.ts",
-      "shared/types/pharosville.ts",
-    ],
-    sharedExcludedPrefixes: [
-      "shared/data/funding/",
-      "shared/data/loan-collateral-exposure/",
-      "shared/lib/loan-collateral-exposure/",
-      "shared/lib/selector/",
-    ],
+    sharedExcludedPaths: WORKER_SHARED_EXCLUDED_PATHS,
+    sharedExcludedPrefixes: WORKER_SHARED_EXCLUDED_PREFIXES,
   },
   workerRelease: {
     excludedPaths: ["worker/migrations/MANIFEST.md"],
     exactPaths: [
       "package-lock.json",
       "package.json",
-      ...SHOCK_MEASUREMENT_HELPER_PATHS,
-      "scripts/maintenance/generate-editorial-style.ts",
-      "scripts/maintenance/generate-mint-burn-conservation-runtime.ts",
-      "scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts",
-      "shared/data/funding/donations.json",
+      ...WORKER_COMMON_EXACT_PATHS,
       "worker/package.json",
       "worker/tsconfig.json",
       "worker/wrangler.toml",
@@ -146,19 +680,8 @@ export const DEPLOY_IMPACT_REGISTRY = {
     ],
     scriptsOnlyExemptPaths: ["package.json"],
     prefixes: ["worker/assets/", "worker/migrations/", "worker/src/"],
-    sharedExcludedPaths: [
-      "shared/lib/pharosville-api-contract.ts",
-      "shared/lib/public-docs.ts",
-      "shared/lib/public-doc-manifest.json",
-      "shared/types/loan-collateral-exposure.ts",
-      "shared/types/pharosville.ts",
-    ],
-    sharedExcludedPrefixes: [
-      "shared/data/funding/",
-      "shared/data/loan-collateral-exposure/",
-      "shared/lib/loan-collateral-exposure/",
-      "shared/lib/selector/",
-    ],
+    sharedExcludedPaths: WORKER_SHARED_EXCLUDED_PATHS,
+    sharedExcludedPrefixes: WORKER_SHARED_EXCLUDED_PREFIXES,
   },
 };
 
@@ -170,13 +693,33 @@ function generatedArtifact(definition) {
       `Generated artifact ${definition.id ?? "<unknown>"} must declare a valid buildLifecycle`,
     );
   }
-  return {
-    ...definition,
+  const { dynamicSourcePaths, sourcePaths, ...rest } = definition;
+  const entry = {
+    ...rest,
     checkable: definition.checkable ?? true,
     requiredBrowsers: definition.requiredBrowsers ?? [],
-    sourcePaths: uniqueSorted([definition.script, ...(definition.sourcePaths ?? [])]),
     outputPaths: uniqueSorted(definition.outputPaths ?? []),
   };
+  if (dynamicSourcePaths) {
+    let cachedSourcePaths;
+    Object.defineProperty(entry, "sourcePaths", {
+      enumerable: true,
+      configurable: true,
+      get() {
+        if (cachedSourcePaths === undefined) {
+          cachedSourcePaths = resolveArtifactDynamicSourcePaths({
+            roots: [definition.script, ...(dynamicSourcePaths.roots ?? [])],
+            explicitPaths: [...(sourcePaths ?? []), ...(dynamicSourcePaths.explicitPaths ?? [])],
+            fallbackPaths: dynamicSourcePaths.fallbackPaths,
+          });
+        }
+        return cachedSourcePaths;
+      },
+    });
+  } else {
+    entry.sourcePaths = uniqueSorted([definition.script, ...(sourcePaths ?? [])]);
+  }
+  return entry;
 }
 
 export const GENERATED_ARTIFACT_REGISTRY = [
@@ -208,6 +751,28 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     ],
   }),
   generatedArtifact({
+    id: "curated-annotations",
+    buildLifecycle: "compile-input",
+    ciDriftCheck: false,
+    checkCommand: "node --import tsx scripts/maintenance/generate-curated-annotations.ts --check",
+    command: "node --import tsx scripts/maintenance/generate-curated-annotations.ts",
+    bootstrap: true,
+    importLeaf: true,
+    dependsOn: [],
+    outputPaths: ["shared/data/annotations/curated-annotations.generated.json"],
+    phase: 0,
+    script: "scripts/maintenance/generate-curated-annotations.ts",
+    sourcePaths: [
+      "shared/data/annotations/coins/*.json",
+      "shared/data/stablecoins/canonical-order.json",
+      "shared/lib/type-guards.ts",
+      "shared/types/chart-annotation.ts",
+      "shared/types/date-primitives.ts",
+      "scripts/lib/cli-args.mjs",
+      "scripts/lib/generated-artifacts.ts",
+    ],
+  }),
+  generatedArtifact({
     id: "stablecoin-catalog",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
@@ -218,16 +783,20 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     outputPaths: ["shared/data/stablecoins/coins.generated.json"],
     phase: 0,
     script: "scripts/maintenance/generate-stablecoin-per-coin-asset.ts",
-    sourcePaths: [
-      "shared/data/stablecoins/coins/**",
-      "shared/data/stablecoins/domains/**",
-      "shared/data/stablecoins/canonical-order.json",
-      "shared/lib/stablecoins/**",
-      "shared/types/**",
-      "shared/contracts/**",
-      "scripts/lib/stablecoin-catalog-sources.ts",
-      "scripts/lib/atomic-artifact-write.mts",
-    ],
+    dynamicSourcePaths: {
+      explicitPaths: [
+        "shared/data/stablecoins/coins/**",
+        "shared/data/stablecoins/domains/**",
+        "shared/data/stablecoins/canonical-order.json",
+        "shared/contracts/**",
+      ],
+      fallbackPaths: [
+        "shared/lib/stablecoins/**",
+        "shared/types/**",
+        "scripts/lib/stablecoin-catalog-sources.ts",
+        "scripts/lib/atomic-artifact-write.mts",
+      ],
+    },
   }),
   generatedArtifact({
     id: "runbook-index",
@@ -348,18 +917,23 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     outputPaths: ["public/openapi.json"],
     phase: 1,
     script: "scripts/maintenance/generate-openapi-spec.ts",
-    sourcePaths: [
-      "scripts/lib/openapi-field-dictionary/**",
-      "scripts/lib/public-api-artifact-catalog-builders.ts",
-      "scripts/lib/public-api-artifact-catalog.ts",
-      "scripts/lib/public-api-response-examples.ts",
-      "scripts/lib/public-api-response-schemas.ts",
-      "shared/contracts/api-meta.ts",
-      "shared/lib/api-endpoints/**",
-      "shared/lib/api-query-history.ts",
-      "shared/lib/chains/health.ts",
-      "shared/lib/public-api-contract.ts",
-    ],
+    dynamicSourcePaths: {
+      explicitPaths: [
+        "scripts/lib/openapi-field-dictionary/**",
+      ],
+      fallbackPaths: [
+        "scripts/lib/public-api-artifact-catalog-builders.ts",
+        "scripts/lib/public-api-artifact-catalog.ts",
+        "scripts/lib/public-api-response-examples.ts",
+        "scripts/lib/public-api-response-schemas.ts",
+        "shared/contracts/**",
+        "shared/lib/api-endpoints/**",
+        "shared/lib/api-query-history.ts",
+        "shared/lib/chains/health.ts",
+        "shared/lib/public-api-contract.ts",
+        "shared/types/**",
+      ],
+    },
   }),
   generatedArtifact({
     id: "world-map",
@@ -430,32 +1004,13 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "safety-score-v9-shock-coverage-measurements",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts --measurements-only --check",
-    command: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts --measurements-only",
+    checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts --check",
+    command: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts",
     bootstrap: true,
     importLeaf: true,
     dependsOn: [],
     outputPaths: [
       "shared/data/safety-score-v9/shock-coverage-measurements-v1.json",
-    ],
-    phase: 0,
-    script: "scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts",
-    sourcePaths: [
-      ...SHOCK_MEASUREMENT_HELPER_PATHS,
-      "shared/data/safety-score-v9/mechanism-measurements/**/*.summary.json",
-      "shared/data/safety-score-v9/shock-coverage-replay-attestations-v1.json",
-    ],
-  }),
-  generatedArtifact({
-    id: "safety-score-v9-shock-coverage-runtime",
-    buildLifecycle: "compile-input",
-    ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts --runtime-only --check",
-    command: "node --import tsx scripts/maintenance/generate-safety-score-v9-shock-coverage-registry.ts --runtime-only",
-    bootstrap: true,
-    importLeaf: true,
-    dependsOn: [],
-    outputPaths: [
       "shared/data/safety-score-v9/shock-coverage-runtime.generated.json",
     ],
     phase: 0,
@@ -512,12 +1067,13 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --manifest-only --check",
     command: "node --import tsx scripts/maintenance/generate-safety-score-v9-evaluation-build-manifest.ts --manifest-only",
     bootstrap: true,
+    stampCacheable: false,
     importLeaf: true,
     // The packed score-input bytes must exist before their identity is hashed.
     dependsOn: [
       "safety-score-v9-sharded-registries", "safety-score-v9-custody-entities",
       "stablecoin-worker-full-catalog", "safety-score-v9-incident-runtime", "stablecoin-client-registry",
-      "safety-score-v9-shock-coverage-measurements", "safety-score-v9-shock-coverage-runtime",
+      "safety-score-v9-shock-coverage-measurements",
       "safety-score-v9-lane-emitter-descriptors",
     ],
     outputPaths: [
@@ -567,12 +1123,12 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     command: "node --import tsx scripts/maintenance/generate-legacy-stablecoin-redirects.ts",
     bootstrap: true,
     importLeaf: true,
-    dependsOn: ["stablecoin-catalog"],
+    dependsOn: ["stablecoin-client-registry"],
     outputPaths: ["shared/data/stablecoins/legacy-llama-redirects.generated.json"],
-    phase: 1,
+    phase: 2,
     script: "scripts/maintenance/generate-legacy-stablecoin-redirects.ts",
     sourcePaths: [
-      "shared/data/stablecoins/coins.generated.json",
+      "shared/data/stablecoins/coins.worker-runtime.generated.json",
       "shared/data/stablecoins/legacy-route-redirects.json",
       "shared/lib/stablecoin-id.ts",
       "public/_redirects",
@@ -582,8 +1138,8 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     id: "stablecoin-client-registry",
     buildLifecycle: "compile-input",
     ciDriftCheck: false,
-    checkCommand: "node --import tsx scripts/build-data/build-client-registry.mjs --check",
-    command: "node --import tsx scripts/build-data/build-client-registry.mjs",
+    checkCommand: "node --import tsx scripts/build-data/build-client-registry.ts --check",
+    command: "node --import tsx scripts/build-data/build-client-registry.ts",
     bootstrap: true,
     importLeaf: true,
     importLeafDirectories: ["shared/data/stablecoins/coins.client.detail"],
@@ -596,7 +1152,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "shared/data/stablecoins/coins.worker-runtime.generated.json",
     ],
     phase: 1,
-    script: "scripts/build-data/build-client-registry.mjs",
+    script: "scripts/build-data/build-client-registry.ts",
     sourcePaths: [
       "shared/data/entities/aliases.json",
       "shared/data/entities/corporate-groups.json",
@@ -614,9 +1170,10 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "shared/lib/entities/resolve.ts",
       "shared/lib/peg-taxonomy.ts",
       "shared/lib/reserve-templates.ts",
-      "shared/lib/stablecoins/client-list.ts",
+      "shared/lib/stablecoins/worker-runtime-projection.ts",
+      "scripts/lib/cli-args.mjs",
+      "scripts/lib/generated-artifacts.ts",
       "shared/types/stablecoin-client-meta.ts",
-      "scripts/lib/ts-ast.mts",
       "scripts/lib/atomic-artifact-write.mts",
     ],
   }),
@@ -655,7 +1212,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     command: "node --import tsx scripts/build-data/build-loan-collateral-exposure.ts",
     bootstrap: true,
     importLeaf: true,
-    dependsOn: ["stablecoin-catalog"],
+    dependsOn: [],
     outputPaths: ["shared/data/loan-collateral-exposure/index.generated.json"],
     phase: 1,
     script: "scripts/build-data/build-loan-collateral-exposure.ts",
@@ -664,7 +1221,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "shared/data/loan-collateral-exposure/aave-euler-markets.json",
       "shared/data/loan-collateral-exposure/morpho-vaults.json",
       "shared/data/loan-collateral-exposure/pendle-tranches.json",
-      "shared/data/stablecoins/coins.generated.json",
+      "shared/data/stablecoins/canonical-order.json",
       "shared/types/chain-identity.ts",
       "shared/types/entities.ts",
       "shared/types/loan-collateral-exposure.ts",
@@ -740,7 +1297,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     command: "node --import tsx scripts/build-data/generate-stablecoin-client-projections.ts",
     bootstrap: true,
     importLeaf: true,
-    dependsOn: ["stablecoin-catalog", "entity-client-registry"],
+    dependsOn: ["stablecoin-client-registry", "entity-client-registry"],
     outputPaths: [
       "src/generated/command-palette-search-data.ts",
       "src/generated/stablecoin-static-data.ts",
@@ -752,13 +1309,13 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "shared/data/entities/entities.client.generated.json",
       "shared/data/entities/entities.json",
       "shared/data/stablecoins/canonical-order.json",
-      "shared/data/stablecoins/coins.generated.json",
+      "shared/data/stablecoins/coins.client.list.generated.json",
       "shared/data/stablecoins/listing-decisions.json",
       "shared/lib/dead-stablecoins.ts",
-      "shared/lib/stablecoins/aggregate-registry.ts",
       "shared/lib/stablecoins/aggregate-universe.ts",
+      "shared/lib/stablecoins/client-list.ts",
+      "shared/lib/stablecoins/client-registry.ts",
       "shared/lib/stablecoins/listing-governance.ts",
-      "shared/lib/stablecoins/registry.ts",
       "shared/lib/stablecoins/status.ts",
       "src/lib/stablecoin-taxonomy-urls.ts",
       "worker/src/lib/mint-burn-contracts-data.ts",
@@ -872,6 +1429,8 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     script: "scripts/maintenance/generate-llms-txt.ts",
     sourcePaths: [
       "data/digests.json",
+      "shared/data/stablecoins/coins.worker-runtime.generated.json",
+      "shared/lib/stablecoins/worker-runtime-registry.ts",
       "data/failure-scenarios.json",
       "shared/lib/failure-scenarios.ts",
       "shared/lib/markdown-route-policy.ts",
@@ -1049,6 +1608,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/generate-editorial-style.ts --check",
     command: "node --import tsx scripts/maintenance/generate-editorial-style.ts",
     bootstrap: true,
+    stampCacheable: false,
     importLeaf: true,
     outputPaths: ["shared/lib/editorial-style.generated.ts"],
     phase: 2,
@@ -1076,38 +1636,26 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     // The catalog's and renderer's import roots plus the files the build reads.
     // Generated inputs arrive through dependsOn; scripts stay exact for Pages deploy impact.
     sourcePaths: [
+      ...SOCIAL_PREVIEW_RENDER_PATHS,
       "data/ai-summaries.json",
       "data/depeg-events/*.json",
       "data/digests.json",
       "data/failure-scenarios.json",
-      "data/logos.json",
-      "package-lock.json",
       "public/blog/*-cover.png",
       "public/chains/*",
       "public/dexes/*",
       "public/logos/*",
-      "public/og-cemetery.png",
-      "public/pharos-mark-on-dark.svg",
-      "public/pharos-mark-on-light.svg",
       "scripts/lib/atomic-artifact-write.mts",
-      "scripts/lib/og-resvg-render.mts",
-      "scripts/lib/social-card-catalog.ts",
-      "scripts/lib/social-card-render.ts",
-      "scripts/lib/social-preview-build.ts",
-      "scripts/lib/social-preview-worker.mjs",
       "shared/data/dead-stablecoins.json",
       "shared/data/methodology-changelogs/**",
       "shared/lib/chains/**",
-      "shared/lib/classification.ts",
       "shared/lib/classification/**",
       "shared/lib/depeg-audit.ts",
       "shared/lib/failure-scenarios.ts",
-      "shared/lib/format.ts",
       "shared/lib/metadata-copy.ts",
       "shared/lib/methodology-versions/**",
       "shared/lib/public-doc*",
       "shared/lib/relative-time.ts",
-      "shared/lib/report-card-core.ts",
       "shared/lib/social-card/**",
       "shared/lib/social-preview*.ts",
       "shared/lib/stable-json.ts",

@@ -45,7 +45,7 @@ export function syncGeneratedArtifacts({
   }
 
   for (const artifact of artifacts) {
-    writeFileResolved(artifact.path, Buffer.from(artifact.contents, encoding));
+    writeFileResolved(artifact.path, Buffer.from(artifact.contents, encoding), { ifChanged: true });
   }
 
   console.log(writtenMessage);

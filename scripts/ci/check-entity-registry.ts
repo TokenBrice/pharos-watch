@@ -808,7 +808,7 @@ export function validateEntityRegistry(root: string = REPO_ROOT): {
 
   // 5. Generated artifact freshness checks
   const entityOutputAbs = resolve(root, ENTITY_CLIENT_OUTPUT_REL);
-  const expectedEntityJson = serializeClientEntityRegistry(root);
+  const expectedEntityJson = serializeClientEntityRegistry(root, sourceCoins);
   if (!existsSync(entityOutputAbs) || readFileSync(entityOutputAbs, "utf8") !== expectedEntityJson) {
     push(
       "generated-artifact-stale",

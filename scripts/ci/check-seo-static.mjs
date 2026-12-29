@@ -14,7 +14,7 @@ import {
   validateMetadata,
   validateSocialPreviews,
 } from "../lib/seo-static/metadata.mjs";
-import { buildSeoPageRecord, readSeoPageRecord, validateRichness, withHeadingKey } from "../lib/seo-static/page-records.mjs";
+import { buildSeoPageRecord, validateRichness } from "../lib/seo-static/page-records.mjs";
 import { validateFailureScenarioDossiers, validateStablecoinProfileRender } from "../lib/seo-static/profiles.mjs";
 import { STATIC_PREVIEW_ROUTES } from "../lib/seo-static/routes.mjs";
 import { IS_PAGE_RECORD_WORKER } from "../lib/seo-static/runtime.mjs";
@@ -140,7 +140,23 @@ export function collectSeoStaticCheckResult({
 }
 
 function parsePageRecordChunk(files, outDir, structuredDataRouteMatrix) {
-  return files.map((filePath) => readSeoPageRecord(filePath, outDir, structuredDataRouteMatrix));
+  return files.map((filePath) => buildSeoPageRecord(filePath, outDir, structuredDataRouteMatrix));
+}
+
+export function partitionFilesByByteSize(files, workerCount) {
+  const weighted = files
+    .map((filePath, index) => ({ filePath, index, size: fs.statSync(filePath).size }))
+    .sort((left, right) => right.size - left.size || left.index - right.index);
+  const buckets = Array.from({ length: workerCount }, () => ({ bytes: 0, files: [] }));
+  for (const entry of weighted) {
+    let lightest = buckets[0];
+    for (let index = 1; index < buckets.length; index += 1) {
+      if (buckets[index].bytes < lightest.bytes) lightest = buckets[index];
+    }
+    lightest.files.push(entry.filePath);
+    lightest.bytes += entry.size;
+  }
+  return buckets.map((bucket) => bucket.files).filter((chunk) => chunk.length > 0);
 }
 
 function runPageRecordWorker(files, outDir, structuredDataRouteMatrix) {
@@ -179,10 +195,8 @@ export async function collectSeoStaticCheckResultParallel(options = {}) {
     return collectSeoStaticCheckResult(options);
   }
 
-  const chunkSize = Math.ceil(indexFiles.length / workerCount);
-  const chunks = Array.from({ length: workerCount }, (_, index) =>
-    indexFiles.slice(index * chunkSize, (index + 1) * chunkSize),
-  ).filter((chunk) => chunk.length > 0);
+  const chunks = partitionFilesByByteSize(indexFiles, workerCount);
+  const orderByFile = new Map(indexFiles.map((filePath, index) => [filePath, index]));
   const pageRecords = (
     await Promise.all(
       chunks.map((files) =>
@@ -193,7 +207,7 @@ export async function collectSeoStaticCheckResultParallel(options = {}) {
         ),
       ),
     )
-  ).flat().map(withHeadingKey);
+  ).flat().sort((left, right) => (orderByFile.get(left.filePath) ?? 0) - (orderByFile.get(right.filePath) ?? 0));
   return collectSeoStaticCheckResult({ ...options, outDir, pageRecords });
 }
 

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { URL as NodeURL, URL } from "node:url";
 import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import * as assurance from "@shared/lib/independent-assurance";
-import { runAdapter, installAdapterNetwork, type AdapterHttpResponse, resolveAdapterCoin } from "./reserve-adapter.test-support";
+import { adapterDefinition, runAdapterFn, installAdapterNetwork, type AdapterHttpResponse, loadAdapterCoinFixture } from "./adapter-network.test-support";
 import {
   getIndependentAssuranceManifest as getManifest,
   reconcileIndependentAssuranceManifest as reconcile,
@@ -12,6 +12,7 @@ import {
   IndependentAssuranceManifestSchema,
 } from "@shared/lib/independent-assurance";
 import {
+  fetchPaxosIndependentAssuranceReserves,
   PaxosDiscoveryError,
   readPaxosReportSelection,
   verifyPaxosDiscovery,
@@ -21,7 +22,6 @@ import {
 import { PAXOS_REVIEWED_REPORT_ARCHIVE } from "../paxos-reviewed-report-archive";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { FDUSD_INDEPENDENT_ASSURANCE_PROFILE } from "../fdusd-independent-assurance-profile";
-import { getReserveAdapter } from "../index";
 import { validateAdapterOutput } from "../validate";
 import { PDF_BYTES, installFetch, verifyFixtureIndex } from "./independent-assurance.test-support";
 import {
@@ -33,7 +33,7 @@ import {
   fiddIndependentAssuranceProfile,
   fiddReportDate,
 } from "../fidd-independent-assurance";
-import { verifyIndependentAssuranceReport } from "../independent-assurance";
+import { fetchIndependentAssuranceAdapter, verifyIndependentAssuranceReport } from "../independent-assurance";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import gusd from "@shared/data/stablecoins/coins/gusd-gemini.json";
 import {
@@ -41,7 +41,7 @@ import {
   verifyGeminiContentfulIndex,
 } from "../gemini-independent-assurance";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
-import { MYRC_INDEPENDENT_ASSURANCE_PROFILE, verifyMyrcIndexJson } from "../myrc-independent-assurance";
+import { fetchMyrcIndependentAssuranceReserves, MYRC_INDEPENDENT_ASSURANCE_PROFILE, verifyMyrcIndexJson } from "../myrc-independent-assurance";
 import { evaluateLiveReserveAdmission } from "../../../lib/live-reserves/store-snapshot-state";
 import { RLUSD_INDEPENDENT_ASSURANCE_PROFILE as profile } from "../rlusd-independent-assurance-profile";
 import { ASSURANCE_RECONCILIATION_TOLERANCES } from "@shared/lib/independent-assurance-tolerances";
@@ -137,14 +137,14 @@ describe("Paxos product assurance", () => {
       },
     });
     const nowSec = Math.floor(unixSeconds(NOW));
-    const { result } = await runAdapter("paxos-independent-assurance", row.id, { network, nowSec });
+    const { result } = await runAdapterFn(fetchPaxosIndependentAssuranceReserves, "paxos-independent-assurance", row.id, { network, nowSec });
     expect(result.warnings?.some((w) => w.code === "newer-unreviewed-report")).not.toBe(true);
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(row.assets / row.liabilities, 12);
     expect(result.metadata?.sourceTimestamp).toBe(unixSeconds(AS_OF));
     expect(result.slices.map((s) => s.assetClass).sort()).toEqual([...row.classes].sort());
     expectLiabilityMismatch(original);
     changed = true;
-    const { result: newer } = await runAdapter("paxos-independent-assurance", row.id, { network, nowSec });
+    const { result: newer } = await runAdapterFn(fetchPaxosIndependentAssuranceReserves, "paxos-independent-assurance", row.id, { network, nowSec });
     expect(newer.slices).toEqual(result.slices);
     expect(newer.metadata?.sourceTimestamp).toBe(result.metadata?.sourceTimestamp);
     expect(newer.warnings).toContainEqual(expect.objectContaining({ code: "newer-unreviewed-report", effect: "degraded", message: expect.stringContaining(NEWER_PDF) }));
@@ -158,7 +158,7 @@ describe("Paxos product assurance", () => {
         [MAIN_URL]: MIGRATED_MAIN.replace(CASES[2].module, "VCnptFUDJ9zC1XGhKVLaHKgjVwd_uoajx8isWFtlaF0.lNs2fJje.mjs"),
       },
     });
-    await expect(runAdapter("paxos-independent-assurance", "usdg-paxos", { network, validate: false }))
+    await expect(runAdapterFn(fetchPaxosIndependentAssuranceReserves, "paxos-independent-assurance", "usdg-paxos", { network, validate: false }))
       .rejects.toMatchObject({ code: "page-module-identity-drifted" });
   });
 
@@ -176,7 +176,7 @@ describe("Paxos product assurance", () => {
         [manifest.reportUrl]: pdfResponse(tampered),
       },
     });
-    await expect(runAdapter("paxos-independent-assurance", row.id, {
+    await expect(runAdapterFn(fetchPaxosIndependentAssuranceReserves, "paxos-independent-assurance", row.id, {
       network, nowSec: Math.floor(unixSeconds(NOW)), validate: false,
     })).rejects.toThrow(gate === "length" ? "PDF byte length" : "PDF SHA-256");
   });
@@ -559,7 +559,7 @@ describe("fdusd-independent-assurance (AOGB ISAE 3000 limited assurance)", () =>
       reportSha256: hash(PDF_BYTES),
     });
     installFetch("FDUSD", indexHtml());
-    const adapter = getReserveAdapter("fdusd-independent-assurance")!;
+    const adapter = adapterDefinition("fdusd-independent-assurance", fetchIndependentAssuranceAdapter);
     const result = await adapter.fetch(coin, coin.liveReservesConfig, new AbortController().signal);
     expect(result.slices).toHaveLength(withDeposit ? 3 : 2);
     expect(result.slices.map((slice) => slice.sourceKey)).toEqual(expect.arrayContaining([
@@ -943,7 +943,7 @@ const coin = { ...currentCoin, liveReservesConfig: {
   inputs: { primary: { kind: "http-json", url: "https://api.blox.my/blox-admin/attestations" } },
   params: { product: "MYRC", profile: "myrc-v1" },
 } } as const;
-const adapter = getReserveAdapter("myrc-independent-assurance")!;
+const adapter = adapterDefinition("myrc-independent-assurance", fetchMyrcIndependentAssuranceReserves);
 
 function installReport(options: { index?: unknown; pdf?: Uint8Array; finalUrl?: string } = {}) {
   return mockFetch([{ match: () => true, respond: (request) => {
@@ -1123,9 +1123,9 @@ function verify(index = html, manifest = fixtureManifest, body = pdf) {
  *  outcomes resolve past the real report's byte/SHA gates. */
 async function fetchAdapter(index = html) {
   mockManifest(fixtureManifest);
-  const { coin, config } = resolveAdapterCoin("rlusd-independent-assurance", "rlusd-ripple");
+  const { coin, config } = loadAdapterCoinFixture("rlusd-independent-assurance", "rlusd-ripple");
   installRipple(index);
-  return getReserveAdapter("rlusd-independent-assurance")!.fetch(coin, config, new AbortController().signal);
+  return fetchIndependentAssuranceAdapter(coin, config, new AbortController().signal);
 }
 
 describe("rlusd-independent-assurance", () => {
@@ -1149,7 +1149,7 @@ describe("rlusd-independent-assurance", () => {
     expect(LIVE_RESERVE_ADAPTER_DEFINITIONS["rlusd-independent-assurance"]).toMatchObject({
       evidenceClass: "independent", sourceOriginClass: "independent-assurance",
     });
-    const adapter = getReserveAdapter("rlusd-independent-assurance") ?? undefined;
+    const adapter = adapterDefinition("rlusd-independent-assurance");
     const sourceTimestamp = Math.floor(unixSeconds(rlusdReviewed.reportAsOf));
     for (const [ageSec, expectedStale] of [
       [54 * 86_400 + 12 * 3_600, false],
@@ -1236,7 +1236,7 @@ describe("rlusd-independent-assurance", () => {
     expect(result.slices.reduce((total, slice) => total + slice.pct, 0)).toBeCloseTo(100, 5);
     expect(result.metadata?.sourceTimestamp).toBe(examinedAt);
     expect(validateAdapterOutput(result, {
-      adapter: getReserveAdapter("rlusd-independent-assurance") ?? undefined,
+      adapter: adapterDefinition("rlusd-independent-assurance"),
       now: examinedAt + 60,
     }).valid).toBe(true);
 
@@ -1272,10 +1272,10 @@ describe("rlusd-independent-assurance", () => {
   });
 
   it("publishes no positive claim when the official index read fails", async () => {
-    const { coin, config } = resolveAdapterCoin("rlusd-independent-assurance", "rlusd-ripple");
+    const { coin, config } = loadAdapterCoinFixture("rlusd-independent-assurance", "rlusd-ripple");
     installRipple({ status: 503, body: "unavailable" });
     await expect(
-      getReserveAdapter("rlusd-independent-assurance")!.fetch(coin, config, new AbortController().signal),
+      fetchIndependentAssuranceAdapter(coin, config, new AbortController().signal),
     ).rejects.toThrow("HTTP 503");
   });
 
@@ -1287,7 +1287,7 @@ describe("rlusd-independent-assurance", () => {
 
 function runSbc(indexHtml: string) {
   const reviewed = getManifest("SBC");
-  return runAdapter("sbc-independent-assurance", "sbc-brale", {
+  return runAdapterFn(fetchIndependentAssuranceAdapter, "sbc-independent-assurance", "sbc-brale", {
     network: installAdapterNetwork({
       html: {
         [reviewed.officialIndexUrl]: indexHtml,

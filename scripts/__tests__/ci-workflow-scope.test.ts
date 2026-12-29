@@ -293,7 +293,26 @@ describe("CI security and action pinning", () => {
 
   it("retains complete guard results on successful and failed PRs without publishing compiler caches", () => {
     const { prepare, validation } = prWorkflow().jobs;
-    expect(prepare.steps?.find((step) => step.id === "setup-workspace")?.with?.["bootstrap-generated"]).toBe("true");
+    const prepareSteps = prepare.steps ?? [];
+    const setupStep = prepareSteps.find((step) => step.id === "setup-workspace");
+    expect(setupStep?.with?.["setup-node"]).toBe("false");
+    expect(setupStep?.with?.["bootstrap-generated"]).toBe("${{ steps.precheck.outputs.docs_only == 'true' && 'false' || 'true' }}");
+    expect(prepareSteps.findIndex((step) => step.id === "precheck"))
+      .toBeLessThan(prepareSteps.findIndex((step) => step.id === "setup-workspace"));
+    expect(prepareSteps.findIndex((step) => step.id === "classify"))
+      .toBeGreaterThan(prepareSteps.findIndex((step) => step.id === "setup-workspace"));
+    const docsBootstrap = namedStep(prepareSteps, "Bootstrap catalog projections for docs validation");
+    expect(docsBootstrap?.if).toBe("${{ steps.classify.outputs.docs_only == 'true' }}");
+    expect(docsBootstrap?.run).toContain("--only=stablecoin-client-registry");
+    const planStep = prepareSteps.find((step) => step.id === "test-corpus-budget");
+    expect(planStep?.run).toContain("generate-pr-workflow-matrix.ts");
+    expect(planStep?.run).toContain("--plan");
+    expect(planStep?.env?.INCIDENT_REVIEW_KEYS_REQUIRED).toBe("${{ steps.classify.outputs.incident_review_keys_required }}");
+    expect(planStep?.env?.NEW_ASSET_EVIDENCE_PACKET_REQUIRED).toBe("${{ steps.classify.outputs.new_asset_evidence_packet_required }}");
+    const historyStep = prepareSteps.find((step) => step.id === "bootstrap-history");
+    expect(historyStep?.run).toContain("requiresHistoryBootstrap");
+    expect(historyStep?.run).not.toContain("buildPrImportGraph");
+
     expect(validation.steps?.find((step) => step.id === "restore-workspace")?.with?.["static-cache"])
       .toBe("${{ matrix.lane == 'static-compile' && 'true' || 'false' }}");
     const upload = validation.steps?.find((step) => step.with?.path === "${{ runner.temp }}/static-results.json");
@@ -327,6 +346,10 @@ describe("CI security and action pinning", () => {
     expect(tokenSteps).toHaveLength(1);
     expect(tokenSteps[0]?.run).not.toMatch(/\b(npm|npx|node)\b/);
     expect(tokenSteps[0]?.run).toContain("gh pr view");
+    expect(tokenSteps[0]?.run).toContain("--limit=5");
+    expect(tokenSteps[0]?.run).toContain("wait \"${labels_pid}\"");
+    expect(tokenSteps[0]?.run).toContain("wait \"${runs_pid}\"");
+    expect(steps.indexOf(tokenSteps[0]!)).toBeLessThan(steps.findIndex((step) => step.id === "classify"));
     expect(steps.indexOf(tokenSteps[0]!)).toBeLessThan(steps.findIndex((step) => step.uses === localWorkspaceAction));
 
     // pages-artifact confines all token-bearing steps before setup-workspace,

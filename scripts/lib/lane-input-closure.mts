@@ -29,9 +29,12 @@ import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "n
 import { extname, resolve } from "node:path";
 
 import { GENERATED_ARTIFACT_REGISTRY, DEPLOY_IMPACT_REGISTRY, PAGES_RUNTIME_REPLAY_PREFIXES, SOCIAL_CARD_FONT_PREFIX } from "./automation-registry.mjs";
-import { isMalformedRepoPath, normalizeRepoPath } from "./deploy-impact.mts";
+import { deepJsonEqual, isMalformedRepoPath, normalizeRepoPath, SAFE_GIT_REF_RE, ZERO_SHA_RE } from "./deploy-impact.mts";
+import { cachedGlobMatcher } from "./glob-matcher.mts";
 import {
   collectModuleSpecifiers,
+  expandSyntheticGeneratedBarrel,
+  GENERATED_LEAF_OUTPUTS,
   resolveModulePattern,
   resolveModuleSpecifier,
   TEST_FILE_PATTERN,
@@ -93,7 +96,20 @@ function buildForwardImportClosure(
     const file = pending.pop()!;
     if (files.has(file)) continue;
     files.add(file);
-    if (!PARSE_EXTENSIONS.has(extname(file))) continue;
+    const syntheticEntries = !fs.existsSync(resolve(cwd, file))
+      ? expandSyntheticGeneratedBarrel(file, { cwd, fs })
+      : null;
+    if (syntheticEntries) {
+      if (syntheticEntries.length === 0) {
+        unresolved.set(file, `${file} is missing and synthetic barrel matched no entries`);
+      } else {
+        pending.push(...syntheticEntries);
+      }
+      continue;
+    }
+    if (!PARSE_EXTENSIONS.has(extname(file)) || (GENERATED_LEAF_OUTPUTS.has(file) && !fs.existsSync(resolve(cwd, file)))) {
+      continue;
+    }
     let source: string;
     try {
       source = fs.readFileSync(resolve(cwd, file), "utf8");
@@ -211,7 +227,9 @@ const PAGES_ARTIFACT_LANE_SCRIPTS = [
   "scripts/maintenance/mark-export-scripts.ts",
   // Loaded as a `new Worker(new URL(...))` module, so not an import edge.
   "scripts/maintenance/critical-css-worker.mjs",
+  "scripts/maintenance/mark-export-scripts-worker.mjs",
   "scripts/lib/social-preview-worker.mjs",
+  "scripts/lib/social-preview-worker-runtime.ts",
 ] as const;
 /**
  * Workflow and registry edits that redefine what the lane builds or runs. The
@@ -241,7 +259,7 @@ const PAGES_ARTIFACT_EXACT_PATHS = [
  * robots, opengraph images). Test-only files under it are excluded below.
  */
 const PAGES_ARTIFACT_PREFIXES = [
-  "data/", "public/", "shared/data/stablecoins/", "src/",
+  "data/", "public/", "shared/data/annotations/", "shared/data/stablecoins/", "src/",
   SOCIAL_CARD_FONT_PREFIX, ...PAGES_RUNTIME_REPLAY_PREFIXES,
 ] as const;
 const PAGES_ARTIFACT_PATTERNS = [
@@ -302,13 +320,18 @@ function pagesArtifactRoots(cwd: string): string[] {
  * keeps the broader publish predicate. A deleted path selects the lane: the
  * closure is built from the post-change tree and cannot place it.
  */
-const ZERO_SHA = /^0+$/;
 const COIN_JSON_PATH_PATTERN = /^shared\/data\/stablecoins\/coins\/[^/]+\.json$/;
+const BATCH_HEADER_RE = /^[0-9a-f]{40,64} ([a-z]+) (\d+)$/;
+const BATCH_MISSING_SUFFIX_RE = / (?:missing|ambiguous|excluded)$/;
+const GIT_BATCH_MAX_BUFFER = 64 * 1024 * 1024;
+const jsonDiffEvidenceCache = new WeakMap<CoinJsonDiffContext, Map<string, string[] | null>>();
 
 export interface CoinJsonDiffContext {
   baseSha?: string;
   headSha?: string;
   execFile?: (file: string, args: readonly string[], options: { encoding: "utf8" }) => string;
+  /** Optional raw `git cat-file --batch` runner for testing batch parsing without spawning git. */
+  execBatch?: (input: string) => Buffer;
 }
 
 /**
@@ -332,49 +355,41 @@ export function isCoinJsonFile(file: string): boolean {
   return COIN_JSON_PATH_PATTERN.test(file);
 }
 
-function jsonValuesEqual(left: unknown, right: unknown): boolean {
-  if (Object.is(left, right)) return true;
-  if (typeof left !== typeof right || left === null || right === null) return false;
-  if (Array.isArray(left) || Array.isArray(right)) {
-    if (!Array.isArray(left) || !Array.isArray(right) || left.length !== right.length) return false;
-    return left.every((item, index) => jsonValuesEqual(item, right[index]));
+/**
+ * Parse binary `git cat-file --batch` output into one UTF-8 blob string (or
+ * `null` for missing/non-blob entries) per requested spec. Returns `null`
+ * (fail closed) on any truncated, malformed, or count-mismatched output.
+ */
+export function parseGitCatFileBatchOutput(output: Buffer, expectedCount: number): Array<string | null> | null {
+  const results: Array<string | null> = [];
+  let offset = 0;
+  for (let i = 0; i < expectedCount; i++) {
+    if (offset >= output.length) return null;
+    const lineEnd = output.indexOf(0x0a, offset);
+    if (lineEnd < 0) return null;
+    const header = output.subarray(offset, lineEnd).toString("utf8");
+    offset = lineEnd + 1;
+    const match = BATCH_HEADER_RE.exec(header);
+    if (match) {
+      const type = match[1];
+      const size = Number.parseInt(match[2], 10);
+      if (!Number.isSafeInteger(size) || offset + size >= output.length || output[offset + size] !== 0x0a) {
+        return null;
+      }
+      results.push(type === "blob" ? output.subarray(offset, offset + size).toString("utf8") : null);
+      offset += size + 1;
+      continue;
+    }
+    if (BATCH_MISSING_SUFFIX_RE.test(header)) {
+      results.push(null);
+      continue;
+    }
+    return null;
   }
-  if (isRecord(left) && isRecord(right)) {
-    const leftKeys = Object.keys(left);
-    const rightKeys = Object.keys(right);
-    if (leftKeys.length !== rightKeys.length) return false;
-    return leftKeys.every((key) => Object.hasOwn(right, key) && jsonValuesEqual(left[key], right[key]));
-  }
-  return false;
+  return offset === output.length ? results : null;
 }
 
-/**
- * Top-level keys whose values changed between `baseSha` and `headSha` for a
- * JSON object file. Returns `null` (fail closed) whenever diff context is
- * absent, the file was added or deleted, git read fails, or either side is not
- * a valid JSON object.
- */
-const SAFE_GIT_REF_RE = /^[A-Za-z0-9._/~^@{}][A-Za-z0-9._/~^@{}-]*$/;
-
-export function changedJsonTopLevelKeys(
-  file: string,
-  diff?: CoinJsonDiffContext,
-): string[] | null {
-  if (!diff?.baseSha || !diff?.headSha || ZERO_SHA.test(diff.baseSha) || ZERO_SHA.test(diff.headSha)) {
-    return null;
-  }
-  if (!SAFE_GIT_REF_RE.test(diff.baseSha) || !SAFE_GIT_REF_RE.test(diff.headSha)) {
-    return null;
-  }
-  const exec = diff.execFile ?? ((cmd, args, options) => execFileSync(cmd, [...args], options));
-  let baseRaw: string;
-  let headRaw: string;
-  try {
-    baseRaw = exec("git", ["show", `${diff.baseSha}:${file}`], { encoding: "utf8" }).toString();
-    headRaw = exec("git", ["show", `${diff.headSha}:${file}`], { encoding: "utf8" }).toString();
-  } catch {
-    return null;
-  }
+function diffJsonObjectTopLevelKeys(baseRaw: string, headRaw: string): string[] | null {
   let baseParsed: unknown;
   let headParsed: unknown;
   try {
@@ -387,11 +402,125 @@ export function changedJsonTopLevelKeys(
   const changed: string[] = [];
   for (const key of new Set([...Object.keys(baseParsed), ...Object.keys(headParsed)])) {
     if (Object.hasOwn(baseParsed, key) !== Object.hasOwn(headParsed, key)
-      || !jsonValuesEqual(baseParsed[key], headParsed[key])) {
+      || !deepJsonEqual(baseParsed[key], headParsed[key])) {
       changed.push(key);
     }
   }
   return changed.sort();
+}
+
+function hasValidGitDiffRefs(diff?: CoinJsonDiffContext): diff is CoinJsonDiffContext & { baseSha: string; headSha: string } {
+  return Boolean(
+    diff?.baseSha
+    && diff.headSha
+    && !ZERO_SHA_RE.test(diff.baseSha)
+    && !ZERO_SHA_RE.test(diff.headSha)
+    && SAFE_GIT_REF_RE.test(diff.baseSha)
+    && SAFE_GIT_REF_RE.test(diff.headSha),
+  );
+}
+
+function usesBatchReader(diff: CoinJsonDiffContext): boolean {
+  return typeof diff.execBatch === "function" || !diff.execFile || diff.execFile === (execFileSync as unknown);
+}
+
+/**
+ * Populate a range-scoped evidence map of changed top-level JSON keys for
+ * `files` using a single `git cat-file --batch` invocation (memoized per
+ * `CoinJsonDiffContext`). Preserves strict fail-closed (`null`) semantics on
+ * invalid refs, missing/non-blob objects, malformed batch output, or parse errors.
+ */
+export function preloadJsonDiffEvidence(
+  files: readonly string[],
+  diff?: CoinJsonDiffContext,
+): ReadonlyMap<string, string[] | null> {
+  const result = new Map<string, string[] | null>();
+  if (!hasValidGitDiffRefs(diff)) {
+    for (const file of files) result.set(file, null);
+    return result;
+  }
+  let cache = jsonDiffEvidenceCache.get(diff);
+  if (!cache) jsonDiffEvidenceCache.set(diff, cache = new Map());
+
+  const uncached: string[] = [];
+  for (const file of new Set(files)) {
+    if (cache.has(file)) {
+      result.set(file, cache.get(file)!);
+    } else if (/[\r\n\0]/.test(file)) {
+      cache.set(file, null);
+      result.set(file, null);
+    } else {
+      uncached.push(file);
+    }
+  }
+
+  if (uncached.length === 0) return result;
+
+  if (usesBatchReader(diff)) {
+    const specs: string[] = [];
+    for (const file of uncached) {
+      specs.push(`${diff.baseSha}:${file}`, `${diff.headSha}:${file}`);
+    }
+    const input = `${specs.join("\n")}\n`;
+    let batchOutput: Buffer;
+    try {
+      batchOutput = diff.execBatch
+        ? diff.execBatch(input)
+        : execFileSync("git", ["cat-file", "--batch"], { input, maxBuffer: GIT_BATCH_MAX_BUFFER });
+    } catch {
+      for (const file of uncached) {
+        cache.set(file, null);
+        result.set(file, null);
+      }
+      return result;
+    }
+    const blobs = parseGitCatFileBatchOutput(batchOutput, specs.length);
+    if (blobs === null) {
+      for (const file of uncached) {
+        cache.set(file, null);
+        result.set(file, null);
+      }
+      return result;
+    }
+    for (let i = 0; i < uncached.length; i++) {
+      const file = uncached[i];
+      const baseRaw = blobs[i * 2];
+      const headRaw = blobs[i * 2 + 1];
+      const keys = baseRaw !== null && headRaw !== null ? diffJsonObjectTopLevelKeys(baseRaw, headRaw) : null;
+      cache.set(file, keys);
+      result.set(file, keys);
+    }
+    return result;
+  }
+
+  // Compatibility path for unit tests injecting a custom per-file `execFile` mock.
+  const exec = diff.execFile!;
+  for (const file of uncached) {
+    let keys: string[] | null = null;
+    try {
+      const baseRaw = exec("git", ["show", `${diff.baseSha}:${file}`], { encoding: "utf8" }).toString();
+      const headRaw = exec("git", ["show", `${diff.headSha}:${file}`], { encoding: "utf8" }).toString();
+      keys = diffJsonObjectTopLevelKeys(baseRaw, headRaw);
+    } catch {
+      keys = null;
+    }
+    cache.set(file, keys);
+    result.set(file, keys);
+  }
+  return result;
+}
+
+/**
+ * Top-level keys whose values changed between `baseSha` and `headSha` for a
+ * JSON object file. Returns `null` (fail closed) whenever diff context is
+ * absent, the file was added or deleted, git read fails, or either side is not
+ * a valid JSON object.
+ */
+export function changedJsonTopLevelKeys(
+  file: string,
+  diff?: CoinJsonDiffContext,
+): string[] | null {
+  return preloadJsonDiffEvidence([file], diff).get(file) ?? null;
 }
 
 /**
@@ -412,13 +541,18 @@ export function filterFilesByAllowedJsonKeys(
     diff?: CoinJsonDiffContext;
   },
 ): string[] {
+  const targets = files.filter((file) => isTargetFile(file));
+  if (targets.length === 0) return [...files];
+  const evidence = preloadJsonDiffEvidence(targets, diff);
   return files.filter((file) => {
     if (!isTargetFile(file)) return true;
-    const changedKeys = changedJsonTopLevelKeys(file, diff);
+    const changedKeys = evidence.get(file) ?? null;
     if (changedKeys === null) return true;
     return !changedKeys.every((key) => allowedKeys.has(key));
   });
 }
+
+const PAGES_DEPLOY_GLOB_MATCHERS = DEPLOY_IMPACT_REGISTRY.pages.globPatterns.map(cachedGlobMatcher);
 
 export function hasPagesArtifactImpact(
   files: readonly string[],
@@ -447,6 +581,7 @@ export function hasPagesArtifactImpact(
     exactPaths: [...PAGES_ARTIFACT_EXACT_PATHS, ...DEPLOY_IMPACT_REGISTRY.pages.exactPaths],
     prefixes: PAGES_ARTIFACT_PREFIXES,
     patterns: PAGES_ARTIFACT_PATTERNS,
+    matches: (file) => PAGES_DEPLOY_GLOB_MATCHERS.some((matcher) => matcher(file)),
     nonInputPatterns: LANE_TEST_FILE_PATTERNS,
     ignoredPrefixes: PAGES_ARTIFACT_NON_INPUT_PREFIXES,
     // Worker and Pages Functions code never compiles into the static export
