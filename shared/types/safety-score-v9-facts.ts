@@ -1,28 +1,26 @@
 import { z } from "zod";
-import { issue, CanonicalKeySchema } from "./safety-schema-primitives";
 import methodologyPolicy from "../data/safety-score-v9/methodology-policy-candidate-v1.json";
-import { RedemptionRouteSuspensionSchema } from "./redemption";
+import { issue, CanonicalKeySchema } from "./safety-schema-primitives";
+import { RedemptionRouteSuspensionSchema, RedemptionCapacityScoringHorizonSchema } from "./redemption";
 import { V9ReserveBoundedFactSchema } from "./reserve-bounded-facts";
 import { ReserveScopedAdmissionSchema } from "./safety-score-v9-reserve-scope";
 import { AdmittedProviderRowExclusionSchema } from "./safety-score-v9-supply-attribution";
 import { V9AccessClaimGraphSchema, v9AccessClaimGraphStatuses } from "./safety-score-v9-access-lookthrough";
-import { V9InProcessControlExecutionScopeSchema, V9ExactControlPolicySchema, V9WeightedQuorumSchema, V9SameChainSystemTransportSchema, V9ControlQuestionSubjectSchema, V1005VotingControlSchema } from "./safety-score-v9-control-scope";
-import { createV9ValueInterner, deepFreeze } from "./safety-score-v9-immutable";
-import { DeploymentIdSchema } from "./stablecoin-meta-primitives";
-import { ReserveIntermediarySchema } from "./reserves";
+import { ReserveAssetClassSchema } from "./reserves";
+import { reserveWeightFromPercentages } from "./dependency-types";
+import { V9AccessTransferSchema } from "./safety-score-v9-vocabulary";
 import {
-  DependencyTypeSchema,
-  defaultV9DependencyEconomicRole,
-  reserveWeightFromPercentages,
-  V9DependencyEconomicRoleSchema,
-} from "./dependency-types";
-import { V9PathKindSchema, V9ReasonCodeSchema, V9ReasonOwnerDomainSchema } from "./safety-score-v9";
-import { V9CdpStressCoverageFactSchema, V9MechanismRiskReviewSchema, type V9MechanismFactV1 } from "./safety-score-v9-backing";
-import { LenderBookObservationSchema, LenderCollateralResolutionSchema, LenderBookFailedAttemptSchema } from "./safety-score-v9-lender-book";
+  V9CdpStressCoverageFactSchema,
+  V9MechanismRiskReviewSchema,
+  type V9MechanismFactV1,
+} from "./safety-score-v9-backing";
+import {
+  LenderBookObservationSchema,
+  LenderCollateralResolutionSchema,
+  LenderBookFailedAttemptSchema,
+} from "./safety-score-v9-lender-book";
 import { V9AdmittedHolderLossEventSchema } from "./safety-score-v9-incidents";
-import {
-  V9WrapperLocalFactsSchema,
-} from "./safety-score-v9-wrapper";
+import { V9WrapperLocalFactsSchema } from "./safety-score-v9-wrapper";
 import {
   ExitRouteConfidenceSchema,
   ExitRouteEvidenceKindSchema,
@@ -32,10 +30,7 @@ import {
   ExitExecutionCertificateSchema,
   ExitRouteCapacityEvidenceTierSchema,
 } from "./exit-route";
-import { RedemptionCapacityScoringHorizonSchema } from "./redemption";
-import { ReserveAssetClassSchema } from "./reserves";
 import {
-  V9EvidenceResponsibilitySchema,
   V9FactStatusV2Schema,
   V9ObservationStateSchema,
   canonicalArrayBy,
@@ -45,29 +40,18 @@ import {
   type V9FactApplicability,
   type V9FactStatusV2,
   type V9FailureDomainRef,
-  type V9ObservationState,
+  V9ReserveFactorStatusesSchema,
+  V9ExitFactorStatusesSchema,
+  V9ControlFactorStatusesSchema,
+  V9ReserveResidualFactSchema,
 } from "./safety-score-v9-fact-primitives";
 import { BRIDGE_ROUTE_RISK_TIER_VALUES } from "./bridge-risk";
 import { ORACLE_RISK_TIER_VALUES, ORACLE_RISK_BRANCH_KIND_VALUES } from "./oracle-risk";
-import { VARIANT_KIND_VALUES } from "./stablecoin-taxonomy";
 import {
-  MINT_AUTHORITY_KEY_CUSTODY_ATTESTATION_KIND_VALUES,
-  MINT_AUTHORITY_MODULES_OR_GUARDS_STATUS_VALUES,
   MINT_AUTHORITY_RECONCILIATION_VALUES,
   MINT_AUTHORITY_SUPERVISION_VALUES,
 } from "./mint-authority-vocabulary";
-import { V9AccessTransferSchema } from "./safety-score-v9-vocabulary";
-import { ResearchEvidenceSchema } from "./safety-score-v9-research-evidence";
-import { MECHANISM_ARCHETYPE_VALUES } from "./stablecoin-taxonomy";
-import {
-  V9EvidenceCauseProofSchema, V9EvidenceCauseScopeSchema, V9EvidenceCauseBindingSchema,
-  findV9EvidenceCauseProofIssues, v9EvidenceResponsibilityForCauseProof,
-  V9CauseResolutionDiagnosticSchema,
-} from "./safety-score-v9-causes";
-import {
-  V9ReserveFactorStatusesSchema, V9ExitFactorStatusesSchema, V9ControlFactorStatusesSchema,
-  V9ReserveResidualFactSchema,
-} from "./safety-score-v9-fact-primitives";
+import { findV9EvidenceCauseProofIssues, V9CauseResolutionDiagnosticSchema } from "./safety-score-v9-causes";
 import {
   BaseInputGenerationIdSchema,
   CanonicalChainIdSchema,
@@ -81,12 +65,6 @@ import {
   UnixSecondsSchema,
   V9BridgeSupplyRouteV2Schema,
   V9PegReferenceKindSchema,
-  V9ClaimImpairmentSchema,
-  V9ControlCapSemanticsSchema,
-  V9ControlCapabilitySchema,
-  V9ControlKindSchema,
-  V9ControlScopeSchema,
-  V9EconomicLossScopeSchema,
   V9MechanismExitDispositionSchema,
   V9MechanismExitFactKeySchema,
   V9MechanismQualitySchema,
@@ -100,293 +78,55 @@ import {
   V9RouteValuationBasisSchema,
   V9RouteValuationConfidenceSchema,
 } from "./safety-score-v9-fact-input-primitives";
+import {
+  V9ResolvedMechanismArchetypeSchema,
+  V9VariantKindSchema,
+  V9EvidenceFreshnessSchema,
+  V9EvidenceReferenceV2Schema,
+  type V9EvidenceReferenceV2,
+  type V9FactGapV2,
+  V9FactGapV3Schema,
+  type V9FactGapV3,
+} from "./safety-score-v9-fact-evidence";
+import { V9EffectiveDependenciesV3Schema } from "./safety-score-v9-fact-dependencies";
+import {
+  V1005InProcessAssetIssuanceFactsSchema,
+  V9DeploymentControlFactV2Schema,
+} from "./safety-score-v9-fact-control";
+import { V9BridgeJoinDiagnosticsV1Schema } from "./safety-score-v9-fact-bridge";
 
-export const V9ResolvedMechanismArchetypeSchema = z.union([
-  z.enum(MECHANISM_ARCHETYPE_VALUES),
-  z.literal("unresolved"),
-]);
-
-/** Product taxonomy for a tracked parent-linked asset. Wrapper ownership and
- * parent-cap form are compiled separately into `wrapperLocalFacts.form`.
- */
-export const V9VariantKindSchema = z.enum(VARIANT_KIND_VALUES).nullable().optional();
-
+export {
+  type V9EvidenceReferenceV2,
+  V9FactGapV2Schema,
+  type V9FactGapV2,
+  V9FactGapV3Schema,
+  type V9FactGapV3,
+} from "./safety-score-v9-fact-evidence";
+export {
+  V9EffectiveDependenciesV3Schema,
+  type V9EffectiveDependenciesV3,
+} from "./safety-score-v9-fact-dependencies";
+export {
+  V9IncidentCoverageSchema,
+  V1005CompiledVotingControlSchema,
+  V1005IssuanceProcessSchema,
+  type V1005ProcessDiagnostic,
+  type V1005CompiledVotingControl,
+  type V1005IssuanceProcess,
+  type V1005AssetIssuanceFacts,
+  type V9BridgeReachV1,
+  V9DeploymentControlFactBaseSchema,
+  V9DeploymentControlFactV2Schema,
+  type V9DeploymentControlFactV2,
+} from "./safety-score-v9-fact-control";
+export {
+  type V9BridgeSupplyRouteJoinV1,
+  type V9LaneIncidentClosureFailure,
+  type V9BridgeJoinDiagnosticsV1,
+  type V9DeploymentSupplyCensusDiagnosticV1,
+} from "./safety-score-v9-fact-bridge";
 export { V9FactStatusV2Schema };
-export type { V9EvidenceResponsibility, V9FactApplicability, V9FactStatusV2, V9FailureDomainRef, V9ObservationState };
-
-
-const V9EvidenceFreshnessSchema = z
-  .object({
-    state: z.enum(["current", "stale", "not-assessed"]),
-    ageSec: z.number().int().nonnegative(),
-    maxAgeSec: z.number().int().nonnegative().nullable(),
-  })
-  .strict()
-  .superRefine((freshness, ctx) => {
-    if (freshness.state === "not-assessed" && freshness.maxAgeSec !== null) {
-      ctx.addIssue({ code: "custom", path: ["maxAgeSec"], message: "Unassessed freshness cannot set a maximum age" });
-    }
-    if (freshness.state !== "not-assessed" && freshness.maxAgeSec === null) {
-      ctx.addIssue({ code: "custom", path: ["maxAgeSec"], message: "Assessed freshness requires a maximum age" });
-    }
-    if (freshness.state === "current" && freshness.maxAgeSec !== null && freshness.ageSec > freshness.maxAgeSec) {
-      ctx.addIssue({ code: "custom", path: ["state"], message: "Current evidence exceeds its maximum age" });
-    }
-    if (freshness.state === "stale" && freshness.maxAgeSec !== null && freshness.ageSec <= freshness.maxAgeSec) {
-      ctx.addIssue({ code: "custom", path: ["state"], message: "Stale evidence has not exceeded its maximum age" });
-    }
-  });
-
-export const V9EvidenceReferenceV2Schema = z
-  .object({
-    evidenceId: CanonicalTextSchema,
-    sourceId: CanonicalTextSchema,
-    sourceGenerationId: CanonicalTextSchema,
-    disposition: z.enum(["observed", "published", "rejected"]),
-    observedAtSec: UnixSecondsSchema,
-    publishedAtSec: UnixSecondsSchema.nullable(),
-    url: z.string().url().nullable(),
-    contentSha256: Sha256Schema.nullable(),
-    freshness: V9EvidenceFreshnessSchema,
-    rejection: z
-      .object({
-        code: CanonicalTextSchema,
-        reason: CanonicalTextSchema,
-        rejectedAtSec: UnixSecondsSchema,
-      })
-      .strict()
-      .nullable(),
-    causeBinding: V9EvidenceCauseBindingSchema.optional(),
-  })
-  .strict()
-  .superRefine((reference, ctx) => {
-    if (reference.disposition === "observed" && reference.publishedAtSec !== null) {
-      ctx.addIssue({ code: "custom", path: ["publishedAtSec"], message: "Observed evidence cannot claim publication" });
-    }
-    if (reference.disposition === "published" && reference.publishedAtSec === null) {
-      ctx.addIssue({ code: "custom", path: ["publishedAtSec"], message: "Published evidence requires publishedAtSec" });
-    }
-    if (reference.disposition === "rejected" && reference.rejection === null) {
-      ctx.addIssue({ code: "custom", path: ["rejection"], message: "Rejected evidence requires a rejection record" });
-    }
-    if (reference.disposition !== "rejected" && reference.rejection !== null) {
-      ctx.addIssue({ code: "custom", path: ["rejection"], message: "Accepted evidence cannot carry a rejection" });
-    }
-    if (reference.publishedAtSec !== null && reference.publishedAtSec < reference.observedAtSec) {
-      ctx.addIssue({ code: "custom", path: ["publishedAtSec"], message: "Publication cannot predate observation" });
-    }
-    if (reference.rejection && reference.rejection.rejectedAtSec < reference.observedAtSec) {
-      issue(ctx, ["rejection", "rejectedAtSec"], "Rejection cannot predate observation");
-    }
-  });
-export type V9EvidenceReferenceV2 = z.infer<typeof V9EvidenceReferenceV2Schema>;
-
-export const V9TypedFactPathSchema = z.discriminatedUnion("kind", [
-  z
-    .object({
-      kind: z.literal("serial-dependency"),
-      upstreamAssetId: CanonicalTextSchema,
-      dependencyType: z.enum(["wrapper", "mechanism"]),
-    })
-    .strict(),
-  z.object({ kind: z.literal("collateral-exposure"), exposureKey: CanonicalTextSchema }).strict(),
-  z
-    .object({
-      kind: z.literal("deployment-control"),
-      deploymentKey: CanonicalTextSchema,
-      controlKey: CanonicalTextSchema,
-    })
-    .strict(),
-  z.object({ kind: z.literal("optional-exit"), routeKey: CanonicalTextSchema }).strict(),
-  z.object({ kind: z.literal("local-component"), componentKey: CanonicalTextSchema }).strict(),
-  z.object({ kind: z.literal("peg"), pegKey: CanonicalTextSchema }).strict(),
-  z.object({ kind: z.literal("methodology"), componentKey: CanonicalTextSchema }).strict(),
-]);
-export type V9TypedFactPath = z.infer<typeof V9TypedFactPathSchema>;
-
-const V9FactGapV2Fields = {
-  gapId: CanonicalTextSchema,
-  reasonCode: V9ReasonCodeSchema,
-  ownerDomain: V9ReasonOwnerDomainSchema,
-  policyRuleId: CanonicalTextSchema,
-  observationState: V9ObservationStateSchema.exclude(["known"]),
-  path: V9TypedFactPathSchema,
-  message: CanonicalTextSchema,
-  evidenceRefIds: CanonicalStringArraySchema,
-};
-
-function validateFactGapPath(gap: { path: V9TypedFactPath }, ctx: z.RefinementCtx): void {
-  if (!V9PathKindSchema.safeParse(gap.path.kind).success) {
-    ctx.addIssue({ code: "custom", path: ["path", "kind"], message: "Gap path kind is not registered by v9" });
-  }
-}
-
-export const V9FactGapV2Schema = z
-  .object(V9FactGapV2Fields)
-  .strict()
-  .superRefine(validateFactGapPath);
-export type V9FactGapV2 = z.infer<typeof V9FactGapV2Schema>;
-
-export const V9FactGapV3Schema = z
-  .object({
-    ...V9FactGapV2Fields,
-    responsibility: V9EvidenceResponsibilitySchema,
-    causeProof: V9EvidenceCauseProofSchema,
-    causeScope: V9EvidenceCauseScopeSchema.optional(),
-    evidenceHistory: z.object({
-      publishedBy: ResearchEvidenceSchema.shape.publishedBy.unwrap(),
-      evidenceRefIds: CanonicalStringArraySchema,
-    }).strict().optional(),
-  })
-  .strict()
-  .superRefine((gap, ctx) => {
-    validateFactGapPath(gap, ctx);
-    if (gap.responsibility !== v9EvidenceResponsibilityForCauseProof(gap.causeProof)) {
-      ctx.addIssue({ code: "custom", path: ["responsibility"], message: "Responsibility must derive from the cause proof" });
-    }
-    if (gap.causeProof.evidenceRefIds.some((id) => !gap.evidenceRefIds.includes(id))) {
-      ctx.addIssue({ code: "custom", path: ["evidenceRefIds"], message: "Gap must retain every proof evidence reference" });
-    }
-  });
-export type V9FactGapV3 = z.infer<typeof V9FactGapV3Schema>;
-
-
-export const V9DependencyEdgeInputSchema = z.object({
-  upstreamAssetId: CanonicalTextSchema,
-  dependencyType: DependencyTypeSchema,
-  weight: PositiveFractionSchema,
-  failureDomains: CanonicalFailureDomainsSchema,
-  intermediary: ReserveIntermediarySchema.optional(),
-});
-
-export function validateV9DependencyRole(
-  edge: z.infer<typeof V9DependencyEdgeInputSchema> & { economicRole?: z.infer<typeof V9DependencyEconomicRoleSchema> },
-  ctx: z.RefinementCtx,
-  basketTypeMessage = "Basket exposures must be collateral dependencies",
-): void {
-  const role = edge.economicRole ?? defaultV9DependencyEconomicRole(edge.dependencyType);
-  if (role === "serial-claim" && edge.dependencyType === "collateral") {
-    issue(ctx, ["dependencyType"], "Serial claims cannot be collateral edges");
-  } else if (role === "basket-exposure" && edge.dependencyType !== "collateral") {
-    issue(ctx, ["dependencyType"], basketTypeMessage);
-  } else if (role !== "serial-claim" && role !== "basket-exposure" && edge.dependencyType === "wrapper") {
-    issue(ctx, ["dependencyType"], "Wrapper edges must be serial claims");
-  }
-  if (role !== "serial-claim" && role !== "basket-exposure" && edge.failureDomains.length === 0) {
-    issue(ctx, ["failureDomains"], "Role dependencies require a failure domain");
-  }
-}
-
-const V9EffectiveDependencyEdgeBaseSchema = z.object({
-  edgeKey: CanonicalTextSchema,
-  upstreamAssetId: V9DependencyEdgeInputSchema.shape.upstreamAssetId,
-  dependencyType: V9DependencyEdgeInputSchema.shape.dependencyType,
-  weight: V9DependencyEdgeInputSchema.shape.weight,
-  evidenceRefIds: CanonicalStringArraySchema,
-  failureDomains: V9DependencyEdgeInputSchema.shape.failureDomains,
-  intermediary: V9DependencyEdgeInputSchema.shape.intermediary,
-});
-
-const V9DependencyRejectionReasonsSchema = z.array(z.object({
-  sliceIndex: z.number().int().min(-1),
-  reason: z.enum(["no-match", "expired", "non-link", "coinId-without-depType", "manual-collateral-not-in-reserves", "reviewed-dependency-type-conflict", "reviewed-dependency-identity-conflict"]),
-  manualDependencyIndex: z.number().int().nonnegative().optional(),
-  upstreamAssetId: z.string().min(1).optional(),
-  reviewedUpstreamAssetId: z.string().min(1).optional(),
-  share: z.number().finite().min(0).max(1).optional(),
-}).strict());
-
-export const V9EffectiveDependenciesInputFields = {
-  source: z.enum(["live-reserve", "live-unmapped", "curated-reserve", "manual", "none", "variant"]),
-  baseSource: z.enum(["live-reserve", "live-unmapped", "curated-reserve", "manual", "none"]),
-  dependencyFromLive: z.boolean(),
-  mappedLiveReserveWeight: FractionSchema.nullable(),
-  fallbackReason: z
-    .enum(["live-unmapped-to-curated-reserve", "live-unmapped-to-manual", "live-cycle-to-curated"])
-    .nullable(),
-  rejectionReasons: V9DependencyRejectionReasonsSchema.optional(),
-  diagnostics: z
-    .object({
-      graphState: z.enum(["valid", "cycle", "invalid", "unresolved"]),
-      issueCodes: CanonicalStringArraySchema,
-      sccMemberAssetIds: CanonicalStringArraySchema,
-    })
-    .strict(),
-};
-
-const V9EffectiveDependenciesBaseFields = {
-  status: V9FactStatusV2Schema,
-  sourceGenerationId: CanonicalTextSchema,
-  ...V9EffectiveDependenciesInputFields,
-};
-
-function validateDependencyEnvelope(
-  dependencies: Pick<
-    V9EffectiveDependenciesV3,
-    "source" | "fallbackReason" | "diagnostics" | "edges"
-  >,
-  ctx: z.RefinementCtx,
-): void {
-  if (dependencies.source === "none" && dependencies.edges.length > 0) {
-    ctx.addIssue({ code: "custom", path: ["edges"], message: "A none dependency source cannot contain edges" });
-  }
-  if (dependencies.fallbackReason !== null && dependencies.source === "live-reserve") {
-    issue(ctx, ["fallbackReason"], "Direct live dependencies cannot be a fallback");
-  }
-  if (dependencies.diagnostics.graphState === "valid") {
-    if (dependencies.diagnostics.issueCodes.length > 0 || dependencies.diagnostics.sccMemberAssetIds.length > 0) {
-      issue(ctx, ["diagnostics"], "A valid dependency graph cannot carry issues");
-    }
-  }
-  if (dependencies.diagnostics.graphState === "cycle" && dependencies.diagnostics.sccMemberAssetIds.length === 0) {
-    issue(ctx, ["diagnostics", "sccMemberAssetIds"], "A cycle requires SCC members");
-  }
-  const collateralWeight = dependencies.edges
-    .filter((edge) => edge.economicRole === "basket-exposure")
-    .reduce((sum, edge) => sum + edge.weight, 0);
-  if (collateralWeight > 1.000001) {
-    ctx.addIssue({ code: "custom", path: ["edges"], message: "Collateral dependency weight cannot exceed 1" });
-  }
-}
-
-const V9EffectiveDependencyEdgeV3Schema = V9EffectiveDependencyEdgeBaseSchema.extend({
-  pathKind: z.enum(["serial-dependency", "collateral-exposure", "local-component"]),
-  economicRole: V9DependencyEconomicRoleSchema,
-})
-  .strict()
-  .superRefine((edge, ctx) => {
-    const expectedPathKind =
-      edge.economicRole === "serial-claim"
-        ? "serial-dependency"
-        : edge.economicRole === "basket-exposure"
-          ? "collateral-exposure"
-          : "local-component";
-    if (edge.pathKind !== expectedPathKind) {
-      issue(ctx, ["pathKind"], `Dependency role ${edge.economicRole} requires ${expectedPathKind}`);
-    }
-    validateV9DependencyRole(edge, ctx);
-    if (edge.economicRole === "serial-claim" && edge.weight !== 1) {
-      ctx.addIssue({ code: "custom", path: ["weight"], message: "Serial dependencies must have weight 1" });
-    }
-    if (
-      edge.economicRole !== "serial-claim" &&
-      edge.economicRole !== "basket-exposure" &&
-      edge.evidenceRefIds.length === 0
-    ) {
-      ctx.addIssue({ code: "custom", path: ["evidenceRefIds"], message: "Role dependencies require evidence" });
-    }
-  });
-
-export const V9EffectiveDependenciesV3Schema = z
-  .object({
-    ...V9EffectiveDependenciesBaseFields,
-    edges: canonicalArrayBy(V9EffectiveDependencyEdgeV3Schema, (edge) => edge.edgeKey),
-  })
-  .strict()
-  .superRefine(validateDependencyEnvelope);
-export type V9EffectiveDependenciesV3 = z.infer<typeof V9EffectiveDependenciesV3Schema>;
-
-export const V9ReserveAssetClassSchema = ReserveAssetClassSchema;
+export type { V9EvidenceResponsibility, V9FactApplicability, V9FactStatusV2, V9FailureDomainRef };
 
 const V9ReserveCompositionEvidenceClassSchema = z.enum(["independent", "issuer-attested", "static-validated"]);
 const V9ReserveCompositionProvenanceSchema = z.enum(["live", "curated", "curated-fallback", "audited-fallback"]);
@@ -407,7 +147,7 @@ const V9ReserveExposureFactV2Schema = z
     sourcePercentages: z.array(z.number().nonnegative()).min(1).optional(),
     trackedAssetId: CanonicalTextSchema.nullable(),
     selfReferential: z.literal(true).optional(),
-    assetClass: V9ReserveAssetClassSchema.nullable(),
+    assetClass: ReserveAssetClassSchema.nullable(),
     issuerOrObligorKey: CanonicalTextSchema.nullable(),
     riskFactors: CanonicalStringArraySchema,
     liquidityHorizon: z.enum(["immediate", "one-day", "seven-days", "over-seven-days", "unknown"]).nullable(),
@@ -707,420 +447,6 @@ const V9ExitRouteFactV2Schema = V9ExitRouteFactBaseSchema
   });
 export type V9ExitRouteFactV2 = z.infer<typeof V9ExitRouteFactV2Schema>;
 
-/**
- * Authority and custody fragments shared by the compiled control fact
- * (`V9DeploymentControlFactV2`) and the producer-side control review overlay
- * (`worker/src/lib/safety-score-v9/fact-set-schema.ts`), so a new
- * authority-ladder rung cannot diverge between review validation and the
- * published fact contract.
- */
-const V9ControlAuthoritySchema = z
-  .object({
-    authorityKey: CanonicalTextSchema,
-    // AUTHORITY-LADDER 9.46: `validator-quorum` is an external
-    // message-validation quorum (LayerZero DVN set, CCIP DON/RMN, Bantu AMTP
-    // group, IBC light-client validator set). Known-but-weak: it grades at or
-    // below `issuer-backend` and never above a named multisig.
-    model: z.enum([
-      "none",
-      "eoa",
-      "multisig",
-      "governance",
-      "contract",
-      "issuer-backend",
-      "validator-quorum",
-      "chain-consensus",
-      "unknown",
-    ]),
-    threshold: z
-      .object({ required: z.number().int().positive(), total: z.number().int().positive() })
-      .strict()
-      .nullable(),
-    weightedQuorum: V9WeightedQuorumSchema.optional(),
-    sameChainSystemTransport: V9SameChainSystemTransportSchema.optional(),
-  })
-  .strict()
-  .superRefine((authority, ctx) => {
-    if (authority.weightedQuorum && (authority.model !== "multisig" || authority.threshold !== null || authority.authorityKey !== authority.weightedQuorum.deployment)) {
-      ctx.addIssue({ code: "custom", message: "Weighted authority conflicts with uniform quorum or exact deployment" });
-    }
-    if ((authority.model === "chain-consensus") !== (authority.sameChainSystemTransport != null)) {
-      ctx.addIssue({ code: "custom", message: "Chain consensus requires its exact same-chain system transport identity" });
-    }
-    if (authority.sameChainSystemTransport && (authority.threshold !== null || authority.weightedQuorum != null || authority.authorityKey !== "consensus:hyperliquid")) {
-      ctx.addIssue({ code: "custom", message: "Same-chain transport cannot claim a signing quorum or independent authority" });
-    }
-  })
-  .nullable();
-
-/** Reviewed key-custody attestation for the authority holding this control. An
- * attested MPC/HSM key is an operationally different object from a bare
- * externally-owned key even though both present as one address on chain. */
-const V9KeyCustodySchema = z.enum([...MINT_AUTHORITY_KEY_CUSTODY_ATTESTATION_KIND_VALUES, "unknown"]).default("unknown");
-
-/** Reviewed Safe module/guard surface. "none-detected" is positive evidence that
- * no side-door module bypasses the quorum; "present" is a reviewed extension
- * surface; "unknown" fails conservative. */
-const V9ModulesOrGuardsSchema = z.enum(MINT_AUTHORITY_MODULES_OR_GUARDS_STATUS_VALUES).default("unknown");
-
-const V9IncidentStateSchema = z.enum(["none", "active", "resolved", "unknown"]);
-
-/**
- * Derived provenance of a `provider-screening` negative `incidentState` (OP-IR
- * ruling 5a). The router writes it; nobody authors it, so it restates no join a
- * second time (R5). Every witness is named (R6): the provider review per route
- * provider key, the asset issuer-surface review, the descriptor's screening set,
- * the newest admitted certificate for that set, the same-chain lanes'
- * certificates that screened any cross-chain emitter, and the exact contributor
- * ids this fact covers. Certificates are joined by
- * `(subjectDeploymentKey, screeningSetId)`, never by an authored id, and the
- * budget lives in `semantic.evidence.laneIncidentCertificateMaxAgeSec`.
- */
-export const V9IncidentCoverageSchema = z
-  .object({
-    source: z.literal("provider-screening"),
-    // Empty on an issuer-operated rail (OQ-2), where the issuer surface is the
-    // rail witness; otherwise one id per provider key the route authors.
-    providerReviewIds: canonicalArrayBy(CanonicalKeySchema, (reviewId) => reviewId, 0, "provider review"),
-    issuerSurfaceReviewId: CanonicalKeySchema,
-    screeningSetId: CanonicalKeySchema,
-    certificateId: CanonicalKeySchema,
-    crossChainCertificateIds: canonicalArrayBy(CanonicalKeySchema, (certificateId) => certificateId, 1, "cross-chain certificate").optional(),
-    contributorControlIds: canonicalArrayBy(CanonicalTextSchema, (controlId) => controlId, 1, "contributor control id"),
-  })
-  .strict();
-
-const V1005ProcessReasonSchema = z.enum([
-  "process-certificate-unavailable", "authority-census-incomplete", "execution-scope-unreviewed",
-  "runtime-unmatched", "implementation-unmatched", "instance-state-unmatched", "authority-state-changed", "authority-state-mismatch",
-  "execution-class-unmatched", "economic-reach-unclosed", "graph-reference-unresolved", "graph-cycle-unclosed",
-  "governor-control-missing", "governor-not-governance", "governor-without-issuance-path", "governor-without-veto-path",
-  "governor-carries-unbounded-path", "discretionary-root-independent", "delay-unproved", "delay-too-short",
-  "voting-power-inadmissible", "issuance-not-enumerable", "operational-path-unclassified", "operational-cap-unproved",
-  "operational-screen-failed", "operational-decision-rule-inadmissible", "formula-principal-unproved",
-  "formula-time-unproved", "formula-beneficiary-unproved", "rate-units-unproved", "interest-aggregate-unproved",
-  "keeper-activity-unproved", "aggregate-flow-unproved", "voting-control-unproved", "voting-affiliated-unilateral",
-  "shared-book-unresolved", "shared-book-mismatch", "shared-book-stale",
-  "voting-privilege-independent", "voting-census-unreconciled", "voting-provenance-unknown", "voting-other-holder-operator", "voting-origin-cycle-unclosed",
-  "review-incomplete", "review-future", "review-expired", "scoped-question-open", "active-incident",
-  "monetary-policy-path-unreviewed", "monetary-policy-path-inadmissible", "restructure-path-missing",
-  "restructure-reachable", "restructure-dependent-path-invalid",
-  "external-accounting-trust",
-]);
-const ProcessUint = z.string().regex(/^(0|[1-9][0-9]*)$/);
-const ProcessCount = z.number().finite().int().nonnegative().safe();
-export const V1005ProcessDiagnosticObjectSchema = z.object({
-  code: V1005ProcessReasonSchema, gate: z.enum(["shared", "D29", "D30", "D32", "H0", "H1", "H2", "H3", "H4"]),
-  controlRef: DeploymentIdSchema.nullable(), pathId: CanonicalTextSchema.nullable(),
-  classId: CanonicalTextSchema.nullable(), memberRef: DeploymentIdSchema.nullable(),
-  field: CanonicalTextSchema, evidenceRefIds: z.array(CanonicalTextSchema),
-  /** Evaluator diagnostics reference the asset process's complete evidence table instead of copying it. */
-  issuanceFactsRef: CanonicalTextSchema.optional(),
-}).strict();
-const V1005ProcessDiagnosticSchema = V1005ProcessDiagnosticObjectSchema.superRefine((row, ctx) => {
-  if (row.issuanceFactsRef !== undefined && row.evidenceRefIds.length !== 0) {
-    ctx.addIssue({ code: "custom", path: ["evidenceRefIds"], message: "Referenced process diagnostics cannot duplicate inline evidence" });
-  }
-});
-export const V1005CompiledVotingControlSchema = z.object({
-  observationState: z.enum(["known", "unknown"]), qualified: z.boolean(),
-  largestSingleControllerShareBps: z.number().int().min(0).max(10000).nullable(),
-  affiliatedAggregateShareBps: z.number().int().min(0).max(10000).nullable(),
-  affiliatedUnilateralRouteIds: z.array(CanonicalTextSchema),
-  unknownAboveThresholdVoteOwnershipControllerIds: z.array(CanonicalTextSchema),
-  otherHolderVoteOperatorControllerIds: z.array(CanonicalTextSchema),
-  privilegedVoteCreation: V1005VotingControlSchema.shape.privilegedVoteCreation.shape.state,
-  forcedDelegation: V1005VotingControlSchema.shape.forcedDelegation.shape.state,
-  censusReconciliations: z.array(z.object({
-    routeId: CanonicalTextSchema, state: z.enum(["reconciled", "unreconciled"]),
-    accountedPowerRaw: ProcessUint.nullable(), residualUpperRaw: ProcessUint.nullable(),
-    totalVotingPowerRaw: ProcessUint.nullable(), pinnedVotingSupplyRaw: ProcessUint.nullable(),
-    unresolvedResidualCanPassAlone: z.union([z.boolean(), z.literal("unknown")]),
-    evidenceRefIds: z.array(CanonicalTextSchema),
-  }).strict()).min(1), diagnostics: z.array(V1005ProcessDiagnosticSchema),
-}).strict().superRefine((row, ctx) => {
-  for (const [index, reconciliation] of row.censusReconciliations.entries()) {
-    if (reconciliation.state === "reconciled" && (reconciliation.accountedPowerRaw === null || reconciliation.residualUpperRaw === null ||
-        reconciliation.totalVotingPowerRaw === null || reconciliation.pinnedVotingSupplyRaw === null ||
-        BigInt(reconciliation.accountedPowerRaw) + BigInt(reconciliation.residualUpperRaw) !== BigInt(reconciliation.totalVotingPowerRaw) ||
-        reconciliation.totalVotingPowerRaw !== reconciliation.pinnedVotingSupplyRaw)) {
-      ctx.addIssue({ code: "custom", path: ["censusReconciliations", index], message: "Reconciled voting census requires exact conserved pinned power" });
-    }
-  }
-  if (row.observationState === "known" && row.censusReconciliations.some((entry) => entry.state !== "reconciled" || entry.pinnedVotingSupplyRaw === "0" || entry.unresolvedResidualCanPassAlone === "unknown")) {
-    ctx.addIssue({ code: "custom", path: ["observationState"], message: "Known voting control requires complete reconciliations and residual thresholds" });
-  }
-  if (row.qualified && (row.observationState !== "known" || row.diagnostics.length !== 0 ||
-      row.affiliatedUnilateralRouteIds.length !== 0 || row.unknownAboveThresholdVoteOwnershipControllerIds.length !== 0 ||
-      row.otherHolderVoteOperatorControllerIds.length !== 0 || !["none", "governor-only"].includes(row.privilegedVoteCreation) ||
-      !["none", "governor-only"].includes(row.forcedDelegation) || row.censusReconciliations.some((entry) => entry.unresolvedResidualCanPassAlone !== false))) {
-    ctx.addIssue({ code: "custom", path: ["qualified"], message: "Qualified voting control cannot retain fatal or unresolved voting gates" });
-  }
-});
-export const V1005IssuanceProcessObjectSchema = z.object({
-  kind: z.literal("affirmative-operational-flow"), coverage: z.enum(["complete", "incomplete"]),
-  authorityCoverage: z.enum(["complete", "incomplete"]), executionCoverage: z.enum(["complete", "incomplete"]),
-  economicReachClosed: z.boolean(), inventoryComplete: z.boolean(),
-  memberCount: ProcessCount, matchedMemberCount: ProcessCount, unknownMemberCount: ProcessCount,
-  discretionaryPathCount: ProcessCount, operationalPathCount: ProcessCount, formulaPathCount: ProcessCount,
-  keeperInitialPathCount: ProcessCount, keeperRecurringPathCount: ProcessCount, fundedKeeperRecurringPathCount: ProcessCount, otherOperationalPathCount: ProcessCount,
-  envelopeTransitionPathCount: ProcessCount,
-  nonGovernorDiscretionaryPathKeys: z.array(CanonicalTextSchema), unclassifiedExpansionPathKeys: z.array(CanonicalTextSchema),
-  unknownRecipientPathKeys: z.array(CanonicalTextSchema),
-  minDiscretionaryPublicDelaySec: ProcessCount.nullable(), minEnvelopeRaisePublicDelaySec: ProcessCount.nullable(),
-  minOperationalExerciseDelaySec: ProcessCount.nullable(),
-  formulaQualified: z.boolean(), keeperQualified: z.boolean(), otherClassesQualified: z.boolean(),
-  maxAnnualInterestGrowthPpm: ProcessCount.nullable(), maxKeeperProportionalRewardPpm: ProcessCount.nullable(),
-  maxKeeperFixedRewardSupplyPpm: z.number().finite().nonnegative().nullable(),
-  minKeeperRecurringIntervalSec: ProcessCount.nullable(), maxKeeperRepeatRewardSupplyPpmPer86400Sec: ProcessCount.nullable(),
-  keeperSupplyScreenBasis: z.object({
-    nativeSupplyRaw: ProcessUint.nullable(), maxFixedRewardRaw: ProcessUint.nullable(),
-    maxRepeatRewardRawPer86400Sec: ProcessUint.nullable(), nativeUnits: CanonicalTextSchema,
-  }).strict().nullable(),
-  votingControl: V1005CompiledVotingControlSchema, diagnostics: z.array(V1005ProcessDiagnosticSchema),
-  evidenceRefIds: z.array(CanonicalTextSchema), sourceGenerationId: CanonicalTextSchema,
-  freshnessBudgetSec: ProcessCount, observedAtSec: ProcessCount.nullable(), expiresAtSec: ProcessCount.nullable(),
-}).strict();
-export const V1005IssuanceProcessSchema = V1005IssuanceProcessObjectSchema.superRefine((row, ctx) => {
-  if (row.matchedMemberCount + row.unknownMemberCount !== row.memberCount) ctx.addIssue({ code: "custom", path: ["memberCount"], message: "Process member counts must conserve the exact census" });
-  if (row.formulaPathCount + row.keeperInitialPathCount + row.keeperRecurringPathCount + row.otherOperationalPathCount !== row.operationalPathCount) ctx.addIssue({ code: "custom", path: ["operationalPathCount"], message: "Operational category counts must conserve paths" });
-  if (row.fundedKeeperRecurringPathCount > row.keeperRecurringPathCount) ctx.addIssue({ code: "custom", path: ["fundedKeeperRecurringPathCount"], message: "Funded recurrence is a subset of recurring paths" });
-  if (row.fundedKeeperRecurringPathCount === 0 && row.minKeeperRecurringIntervalSec !== null) ctx.addIssue({ code: "custom", path: ["minKeeperRecurringIntervalSec"], message: "Absent funded recurrence has no reward clock" });
-  if (row.envelopeTransitionPathCount === 0 && row.minEnvelopeRaisePublicDelaySec !== null) ctx.addIssue({ code: "custom", path: ["minEnvelopeRaisePublicDelaySec"], message: "Absent envelope transitions have no raise clock" });
-  const basis = row.keeperSupplyScreenBasis;
-  if (row.fundedKeeperRecurringPathCount === 0 && (basis?.maxRepeatRewardRawPer86400Sec != null && BigInt(basis.maxRepeatRewardRawPer86400Sec) > 0n ||
-      row.maxKeeperRepeatRewardSupplyPpmPer86400Sec !== null && row.maxKeeperRepeatRewardSupplyPpmPer86400Sec > 0)) ctx.addIssue({ code: "custom", path: ["fundedKeeperRecurringPathCount"], message: "No funded recurrence cannot retain a positive repeated reward upper" });
-  if (basis?.nativeSupplyRaw != null && BigInt(basis.nativeSupplyRaw) > 0n && basis.maxRepeatRewardRawPer86400Sec != null && row.maxKeeperRepeatRewardSupplyPpmPer86400Sec !== null) {
-    const denominator = BigInt(basis.nativeSupplyRaw);
-    const expected = (BigInt(basis.maxRepeatRewardRawPer86400Sec) * 1000000n + denominator - 1n) / denominator;
-    if (BigInt(row.maxKeeperRepeatRewardSupplyPpmPer86400Sec) !== expected) ctx.addIssue({ code: "custom", path: ["maxKeeperRepeatRewardSupplyPpmPer86400Sec"], message: "Repeat ppm must equal the upward exact raw-unit ratio" });
-  }
-  if (row.coverage === "complete" && (row.authorityCoverage !== "complete" || row.executionCoverage !== "complete" ||
-      !row.economicReachClosed || !row.inventoryComplete || row.unknownMemberCount !== 0 ||
-      row.discretionaryPathCount === 0 || row.operationalPathCount === 0 ||
-      row.nonGovernorDiscretionaryPathKeys.length !== 0 || row.unclassifiedExpansionPathKeys.length !== 0 ||
-      row.unknownRecipientPathKeys.length !== 0 || !row.formulaQualified || !row.keeperQualified || !row.otherClassesQualified ||
-      !row.votingControl.qualified || row.diagnostics.some((diagnostic) => diagnostic.code !== "external-accounting-trust") || row.minDiscretionaryPublicDelaySec === null ||
-      (row.envelopeTransitionPathCount > 0 && row.minEnvelopeRaisePublicDelaySec === null) || row.minOperationalExerciseDelaySec === null ||
-      (row.formulaPathCount > 0 && row.maxAnnualInterestGrowthPpm === null) ||
-      (row.keeperInitialPathCount + row.keeperRecurringPathCount > 0 && (row.maxKeeperProportionalRewardPpm === null ||
-        row.maxKeeperFixedRewardSupplyPpm === null || row.keeperSupplyScreenBasis?.nativeSupplyRaw == null)) ||
-      (row.fundedKeeperRecurringPathCount > 0 && row.minKeeperRecurringIntervalSec === null) ||
-      (row.keeperRecurringPathCount > 0 && row.maxKeeperRepeatRewardSupplyPpmPer86400Sec === null))) {
-    ctx.addIssue({ code: "custom", path: ["coverage"], message: "Complete process requires every structural proof and relevant measurement" });
-  }
-});
-export type V1005ProcessDiagnostic = z.output<typeof V1005ProcessDiagnosticSchema>;
-export type V1005CompiledVotingControl = z.output<typeof V1005CompiledVotingControlSchema>;
-export type V1005IssuanceProcess = z.output<typeof V1005IssuanceProcessSchema>;
-
-export const V9IssuanceGovernanceObjectSchema = z
-  .object({
-    coverage: z.enum(["complete", "incomplete"]),
-    incompleteReasons: CanonicalStringArraySchema,
-    governorAuthorityKey: CanonicalTextSchema,
-    decisionRule: z.enum(["affirmative-vote", "minority-veto"]),
-    minUnavoidableDelaySec: z.number().finite().int().nonnegative().nullable(),
-    votingPower: z.enum(["holding-period-weighted", "lock-escrowed", "past-block-checkpoint", "live-balance", "unknown"]),
-    vetoQuorumBps: z.number().int().min(1).max(10000).nullable(),
-    vetoOverride: z.enum(["none", "symmetric-vote-destruction", "insolvency-gated-restructure", "unknown"]).nullable(),
-    enumerable: z.boolean(),
-    nonGovernorUnboundedPathKeys: CanonicalStringArraySchema,
-    votingControl: V1005CompiledVotingControlSchema,
-    diagnostics: z.array(V1005ProcessDiagnosticSchema),
-  })
-  .strict();
-const V9IssuanceGovernanceSchema = V9IssuanceGovernanceObjectSchema.superRefine((governance, ctx) => {
-    for (const field of ["vetoQuorumBps", "vetoOverride"] as const) {
-      if ((governance.decisionRule === "affirmative-vote") !== (governance[field] === null)) {
-        issue(ctx, [field], `${field} must be null if and only if decisionRule is affirmative-vote`);
-      }
-    }
-    if ((governance.coverage === "complete") !== (governance.incompleteReasons.length === 0)) {
-      issue(ctx, ["incompleteReasons"], "Issuance governance incompleteReasons must be empty if and only if coverage is complete");
-    }
-  });
-
-/** Asset-wide proof data is serialized once; native control rows bind its exact identity. */
-const V1005AssetIssuanceFactsSchema = z.object({
-  ref: CanonicalTextSchema,
-  governance: V9IssuanceGovernanceSchema.optional(),
-  process: V1005IssuanceProcessSchema.optional(),
-  diagnostics: z.array(V1005ProcessDiagnosticSchema),
-}).strict().superRefine((facts, ctx) => {
-  if ((!facts.governance && !facts.process && facts.diagnostics.length === 0) ||
-      (facts.process && facts.governance?.decisionRule !== "affirmative-vote")) {
-    ctx.addIssue({ code: "custom", path: ["governance"], message: "Issuance facts need real governance or diagnostics; operational process requires affirmative governance" });
-  }
-});
-export type V1005AssetIssuanceFacts = z.output<typeof V1005AssetIssuanceFactsSchema>;
-
-const admittedIssuanceFacts = new WeakSet<object>();
-
-function isAdmittedIssuanceFacts(value: unknown): value is V1005AssetIssuanceFacts {
-  return value !== null && typeof value === "object" && Object.isFrozen(value) && admittedIssuanceFacts.has(value);
-}
-
-/** Keep the asset-wide proof graph shared across strict extension and compiled-asset admission. */
-export const V1005InProcessAssetIssuanceFactsSchema = z.union([
-  z.custom<V1005AssetIssuanceFacts>(isAdmittedIssuanceFacts),
-  V1005AssetIssuanceFactsSchema.transform((facts) => {
-    const admitted = createV9ValueInterner()(facts);
-    deepFreeze(admitted);
-    admittedIssuanceFacts.add(admitted);
-    return admitted;
-  }),
-]);
-
-/**
- * What parties outside the issuer could mint or release through one bridge name
- * on this control's deployment, as shares of the coin's supply.
- */
-const V9BridgeReachV1Schema = z
-  .object({
-    key: CanonicalTextSchema,
-    /** Null: no current proof, so the whole deployment supply counts. */
-    mintShare: FractionSchema.nullable(),
-    /** Escrowed tokens. They back supply on other chains. */
-    releaseShare: FractionSchema,
-  })
-  .strict();
-export type V9BridgeReachV1 = z.infer<typeof V9BridgeReachV1Schema>;
-
-/**
- * Reviewed control posture shared by the compiled control fact
- * (`V9DeploymentControlFactV2`) and the producer-side control review overlay
- * (`worker/src/lib/safety-score-v9/fact-set-schema.ts`): every compiled field
- * except the two the compiler adds (`sourceGenerationId`, `status`). The
- * producer extends this fragment instead of re-declaring the shape, and the
- * compiled fact extends it with the compiled-only fields and checks below.
- */
-export const V9DeploymentControlFactBaseSchema = z
-  .object({
-    controlKey: CanonicalTextSchema,
-    deploymentKey: CanonicalTextSchema,
-    // Optional only for retained fact compatibility. Current compilers emit
-    // the tracked native asset that owns a reused controller when reviewed.
-    controllerAssetId: CanonicalTextSchema.nullable().optional(),
-    /**
-     * Authored bridge-control identity, independent of the compiler-chosen
-     * digest `controlKey`: the metadata `bridgeRouteRisk.controls[].id`, or
-     * `"*"` when one compiled lane fact merges several authored controls.
-     * Absent when no authored tuple exists (mint/meta records, pooled
-     * `bridge-group` rows, unmatched `bridge-supply` rows, the route fallback
-     * without a control, and native external-transfer rails); the digest key is
-     * then the only identity. Published question keys read this token; review
-     * matching stays keyed on `controlKey` until the review-key migration.
-     */
-    authoredControlId: CanonicalTextSchema.optional(),
-    /**
-     * Exact authored contributor ids behind an aggregate lane fact
-     * (`authoredControlId === "*"`), canonical sorted unique. Per-contributor
-     * incident coverage reads this set, so adding a control leaves an older
-     * review uncovered instead of silently inheriting it.
-     */
-    authoredControlIds: canonicalArrayBy(CanonicalTextSchema, (value) => value, 2).optional(),
-    controlKind: V9ControlKindSchema,
-    scope: V9ControlScopeSchema,
-    capabilities: canonicalArrayBy(V9ControlCapabilitySchema, (capability) => capability),
-    capSemantics: V9ControlCapSemanticsSchema,
-    claimImpairment: V9ClaimImpairmentSchema,
-    economicLossScope: V9EconomicLossScopeSchema,
-    authority: V9ControlAuthoritySchema,
-    delaySec: z.number().int().nonnegative().nullable(),
-    materialSupplyShare: FractionSchema.nullable(),
-    bridgeReach: canonicalArrayBy(V9BridgeReachV1Schema, (reach) => reach.key, 1).optional(),
-    // A reviewer authored a scoped open question naming this control, and that
-    // review is fresh at compile time. Grants the bounded scoped-gap ceiling
-    // instead of the control-unverified ceiling while the question stays open.
-    scopedQuestionFresh: z.boolean().optional(),
-    scopedQuestionSubject: V9ControlQuestionSubjectSchema.optional(),
-    keyCustody: V9KeyCustodySchema,
-    /** Authored hardware storage exists but failed its independent review clock. */
-    keyCustodyReviewUnavailable: z.boolean().optional(),
-    modulesOrGuards: V9ModulesOrGuardsSchema,
-    executionScope: V9InProcessControlExecutionScopeSchema.optional(),
-    /** Selected path on an execution-complete split fact; the full certificate still owns closure. */
-    executionPathId: CanonicalTextSchema.optional(),
-    executionScopeContributors: z.array(z.object({ authorityKey: CanonicalTextSchema, scope: V9InProcessControlExecutionScopeSchema.optional() }).strict()).min(1).optional(),
-    executionScopeComplete: z.boolean().optional(),
-    scopeDiagnostics: CanonicalStringArraySchema.optional(),
-    moduleImpact: V9ExactControlPolicySchema.shape.moduleImpactStates.element.optional(),
-    issuanceFactsRef: CanonicalTextSchema.optional(),
-    issuanceGovernance: V9IssuanceGovernanceSchema.optional(),
-    issuanceProcess: V1005IssuanceProcessSchema.optional(),
-    processDiagnostics: z.array(V1005ProcessDiagnosticSchema).optional(),
-    incidentState: V9IncidentStateSchema,
-    incidentCoverage: V9IncidentCoverageSchema.optional(),
-    failureDomains: CanonicalFailureDomainsSchema,
-  })
-  .strict();
-
-export const V9DeploymentControlFactV2Schema = V9DeploymentControlFactBaseSchema
-  .extend({
-    sourceGenerationId: CanonicalTextSchema,
-    status: V9FactStatusV2Schema,
-    factorStatuses: V9ControlFactorStatusesSchema.optional(),
-  })
-  .strict()
-  .superRefine((control, ctx) => {
-    const coverage = control.incidentCoverage;
-    if (coverage !== undefined) {
-      const expectedControlIds = control.authoredControlId === "*"
-        ? (control.authoredControlIds ?? [])
-        : control.authoredControlId === undefined ? ["*"] : [control.authoredControlId];
-      const bound = [...coverage.contributorControlIds].sort();
-      const expected = [...expectedControlIds].sort();
-      if (bound.length !== expected.length || bound.some((controlId, index) => controlId !== expected[index])) {
-        issue(ctx, ["incidentCoverage", "contributorControlIds"], "Coverage must name exactly this fact's authored contributor ids, or the lane wildcard when it has none");
-      }
-    }
-    if (control.issuanceFactsRef !== undefined &&
-        (control.controlKind === "bridge" || control.issuanceGovernance !== undefined ||
-          control.issuanceProcess !== undefined || control.processDiagnostics !== undefined)) {
-      ctx.addIssue({ code: "custom", path: ["issuanceFactsRef"], message: "Native issuance references cannot duplicate inline governance, process or diagnostics" });
-    }
-    if (control.authority?.model === "multisig") {
-      if (!control.authority.weightedQuorum && (!control.authority.threshold || control.authority.threshold.required > control.authority.threshold.total)) {
-        ctx.addIssue({ code: "custom", path: ["authority", "threshold"], message: "Multisig threshold is invalid" });
-      }
-    } else if (control.authority?.threshold !== null && control.authority !== null) {
-      issue(ctx, ["authority", "threshold"], "Only multisig controls use thresholds");
-    }
-    if (control.status.observationState === "known" && control.status.applicability.state === "required") {
-      if (control.authority === null || control.failureDomains.length === 0) {
-        ctx.addIssue({ code: "custom", message: "Known required controls need authority and failure-domain identity" });
-      }
-      if (
-        (control.capSemantics.kind === "unknown" && (control.factorStatuses?.capAuthority?.observationState ?? "known") === "known") ||
-        (control.claimImpairment === "unknown" && (control.factorStatuses?.claimImpairment?.observationState ?? "known") === "known") ||
-        (control.economicLossScope === "unknown" && (control.factorStatuses?.economicLossScope?.observationState ?? "known") === "known")
-      ) {
-        issue(ctx, undefined, "Known required controls need reviewed cap and economic-loss semantics");
-      }
-    }
-    if (control.capSemantics.kind === "bounded" && control.capSemantics.bound === null) {
-      ctx.addIssue({ code: "custom", path: ["capSemantics", "bound"], message: "Bounded control requires a bound" });
-    }
-    if (control.capSemantics.kind === "not-applicable" && control.capSemantics.bound !== null) {
-      issue(ctx, ["capSemantics", "bound"], "Not-applicable cap cannot carry a bound");
-    }
-    if (control.capSemantics.bound?.unit === "supply-fraction" && control.capSemantics.bound.amount > 1) {
-      issue(ctx, ["capSemantics", "bound", "amount"], "Supply-fraction bound cannot exceed 1");
-    }
-    if ((control.claimImpairment === "none") !== (control.economicLossScope === "access-only")) {
-      issue(ctx, ["economicLossScope"], "Access-only scope must be explicitly non-claim-impairing");
-    }
-    if (
-      control.capabilities.length === 1 &&
-      control.capabilities[0] === "freeze" &&
-      (control.claimImpairment !== "none" || control.economicLossScope !== "access-only")
-    ) {
-      ctx.addIssue({ code: "custom", message: "Freeze-only posture cannot be classified as claim-impairing" });
-    }
-  });
-export type V9DeploymentControlFactV2 = z.infer<typeof V9DeploymentControlFactV2Schema>;
-
 const V9UpgradeControlReviewV2Schema = z
   .object({
     state: z.enum(["immutable", "not-applicable", "reviewed", "unknown"]),
@@ -1263,97 +589,6 @@ const V9BridgeRouteControlReviewV2Schema = z
     lapsedReview: z.boolean().optional(),
   })
   .strict();
-
-/**
- * ODR-D5a: a selected supply row the producer cannot show joined to one proven
- * bridge control. Only rows the evaluator's completeness proof can actually
- * fail on are recorded — the tolerated sub-threshold branches (RULED D-J pool,
- * sub-material unmatched dust) are omitted, so this stays empty for a clean
- * asset and names the residue for a carrier. Diagnostic only: nothing here
- * reaches a score, a reason, or a cap.
- */
-const V9BridgeSupplyRouteJoinV1Schema = z
-  .object({
-    deploymentRouteKey: CanonicalTextSchema,
-    reviewState: V9BridgeSupplyRouteV2Schema.shape.reviewState,
-    reviewedRouteKind: V9BridgeSupplyRouteV2Schema.shape.reviewedRouteKind.unwrap().nullable(),
-    supplyShare: FractionSchema,
-    joinedControlKeys: CanonicalStringArraySchema,
-    /** Null when the row joins no single control to describe. */
-    joinedControlSemanticsResolved: z.boolean().nullable(),
-    joinedControlSupplyShare: FractionSchema.nullable(),
-  })
-  .strict();
-export type V9BridgeSupplyRouteJoinV1 = z.infer<typeof V9BridgeSupplyRouteJoinV1Schema>;
-
-/**
- * One v10.38 deployment supply census outcome (PLAN §4.6 Interfaces). A packet
- * rejection carries C4's `census-rejected:<reason>`; a share the consumer
- * refused to set carries `deployment-supply-share-requires-reviewed-escrow`
- * (OP-R0 S-15: the datum stays required, the bound is not itself a rejection).
- */
-const V9DeploymentSupplyCensusDiagnosticV1Schema = z
-  .object({
-    /** The deployment the outcome names; null for an asset-level outcome. */
-    deploymentRouteKey: CanonicalTextSchema.nullable(),
-    code: CanonicalTextSchema,
-  })
-  .strict();
-
-const V9LaneIncidentClosureFailureSchema = z.discriminatedUnion("code", [z.object({
-  deploymentRouteKey: DeploymentIdSchema,
-  providerKey: CanonicalKeySchema,
-  code: z.literal("provider-incident-disclosures-unreadable"),
-  foreignAssetIds: CanonicalStringArraySchema,
-}).strict(), z.object({
-  deploymentRouteKey: DeploymentIdSchema,
-  providerKey: CanonicalKeySchema,
-  code: z.literal("provider-incident-review-unavailable"),
-}).strict(), z.object({
-  deploymentRouteKey: DeploymentIdSchema,
-  code: z.literal("contributor-provider-identity-unresolved"),
-}).strict()]);
-export type V9LaneIncidentClosureFailure = z.output<typeof V9LaneIncidentClosureFailureSchema>;
-
-export const V9BridgeJoinDiagnosticsV1Schema = z
-  .object({
-    profileRouteCount: z.number().int().nonnegative(),
-    canonicalSupplyRowCount: z.number().int().nonnegative(),
-    unmatchedRowIdentities: CanonicalStringArraySchema,
-    reviewedNativeCoverage: z
-      .object({
-        reviewedRowCount: z.number().int().nonnegative(),
-        canonicalSupplyRowCount: z.number().int().nonnegative(),
-        supplyShare: FractionSchema,
-        complete: z.boolean(),
-      })
-      .strict(),
-    bridgeClaimControls: CanonicalStringArraySchema,
-    applicabilityBranch: z.enum(["native-only-not-applicable", "applicable"]),
-    // Retained facts predate this field; an absent list is "not recorded",
-    // which is why it defaults to empty rather than being required.
-    unprovenRouteJoins: canonicalArrayBy(
-      V9BridgeSupplyRouteJoinV1Schema,
-      (row) => row.deploymentRouteKey,
-    ).default([]),
-    // v10.38 census admission band. Optional, never defaulted: retained
-    // diagnostics that never recorded a census must keep their exact bytes and
-    // digests (OP-R0 S-18). Absent = not recorded, not "no rejections".
-    deploymentSupplyCensus: canonicalArrayBy(
-      V9DeploymentSupplyCensusDiagnosticV1Schema,
-      (row) => `${row.deploymentRouteKey ?? "*"}:${row.code}`,
-    ).optional(),
-    // Absent unless required provider identity or disclosure evidence blocked a lane.
-    incidentClosureFailures: canonicalArrayBy(
-      V9LaneIncidentClosureFailureSchema,
-      (row) => `${row.deploymentRouteKey}:${"providerKey" in row ? row.providerKey : ""}`,
-    ).optional(),
-  })
-  .strict();
-export type V9BridgeJoinDiagnosticsV1 = z.infer<typeof V9BridgeJoinDiagnosticsV1Schema>;
-export type V9DeploymentSupplyCensusDiagnosticV1 = z.infer<
-  typeof V9DeploymentSupplyCensusDiagnosticV1Schema
->;
 
 const V9BridgeControlReviewV2Schema = z
   .object({

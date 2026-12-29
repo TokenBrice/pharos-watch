@@ -15,17 +15,20 @@ import {
   V9DependencyEconomicRoleSchema,
 } from "@shared/types/dependency-types";
 import {
-  V9AccessReviewV2Schema,
   V9EffectiveDependenciesInputFields,
   V9DependencyEdgeInputSchema,
   validateV9DependencyRole,
+} from "@shared/types/safety-score-v9-fact-dependencies";
+import {
   V9DeploymentControlFactBaseSchema,
   V1005InProcessAssetIssuanceFactsSchema,
+} from "@shared/types/safety-score-v9-fact-control";
+import { ReserveAssetClassSchema } from "@shared/types/reserves";
+import { V9ResolvedMechanismArchetypeSchema, V9VariantKindSchema } from "@shared/types/safety-score-v9-fact-evidence";
+import {
+  V9AccessReviewV2Schema,
   V9EconomicControlReviewV2Schema,
   V9ExitRouteFactBaseSchema,
-  V9ReserveAssetClassSchema,
-  V9ResolvedMechanismArchetypeSchema,
-  V9VariantKindSchema,
 } from "@shared/types/safety-score-v9-facts";
 import { canonicalV9ExecutionCostKey } from "@shared/types/safety-score-v9-fact-primitives";
 import {
@@ -97,7 +100,7 @@ const ReserveClassificationSchema = z
   .object({
     exposureKey: CanonicalTextSchema,
     classificationKey: CanonicalTextSchema,
-    assetClass: V9ReserveAssetClassSchema.nullable(),
+    assetClass: ReserveAssetClassSchema.nullable(),
     issuerOrObligorKey: CanonicalTextSchema.nullable(),
     riskFactors: canonicalArrayBy(CanonicalTextSchema, (value) => value),
     liquidityHorizon: z.enum(["immediate", "one-day", "seven-days", "over-seven-days", "unknown"]).nullable(),

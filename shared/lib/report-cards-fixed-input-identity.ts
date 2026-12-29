@@ -10,7 +10,7 @@ import { compareCodeUnits, sortedRecord } from "./compare";
 import { sha256Hex } from "./sha256";
 import { stableJsonStringifyV1 } from "./stable-json";
 import { V9RuntimeProducerVerdictSchema, v9EvidenceCauseScopeKey } from "../types/safety-score-v9-causes";
-import { V9EvidenceReferenceV2Schema } from "../types/safety-score-v9-facts";
+import { V9EvidenceReferenceV2Schema } from "../types/safety-score-v9-fact-evidence";
 import { findV9EvidenceCauseProofIssues } from "../types/safety-score-v9-causes";
 
 /** Captured reader verdicts are base facts, not mutable compute-time enrichment. */

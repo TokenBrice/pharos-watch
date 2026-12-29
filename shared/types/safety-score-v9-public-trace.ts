@@ -9,7 +9,7 @@ import {
   V9DocumentationReasonSchema,
   V9QualityPillarSchema,
   V9ReasonCodeSchema,
-} from "./safety-score-v9";
+} from "./safety-score-v9-vocabulary";
 import { V9EvidenceResponsibilitySchema } from "./safety-score-v9-fact-primitives";
 import { V9WrapperFormSchema } from "./safety-score-v9-wrapper";
 import {

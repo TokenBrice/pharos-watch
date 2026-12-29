@@ -11,15 +11,14 @@ import {
 import { createV9FactGapV3 } from "@shared/lib/safety-score-v9/reasons";
 import { compareText, domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import { stableJsonStringifyChunksV1, stableJsonStringifyV1 } from "@shared/lib/stable-json";
-import {
-  V9EffectiveDependenciesV3Schema,
-  type CompiledV9FactSetV3,
-  type V9AssetFactsV3,
-  type V9FactSetCoreV3,
-  type V9BridgeJoinDiagnosticsV1,
-  type V9EffectiveDependenciesV3,
-  type V9EvidenceReferenceV2,
-  type V9FactGapV3,
+import { V9EffectiveDependenciesV3Schema, type V9EffectiveDependenciesV3 } from "@shared/types/safety-score-v9-fact-dependencies";
+import type {
+  CompiledV9FactSetV3,
+  V9AssetFactsV3,
+  V9FactSetCoreV3,
+  V9BridgeJoinDiagnosticsV1,
+  V9EvidenceReferenceV2,
+  V9FactGapV3,
 } from "@shared/types/safety-score-v9-facts";
 import {
   V9WrapperLocalFactsSchema,

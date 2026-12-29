@@ -1,5 +1,5 @@
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
-import { V9PublicationHealthSchema, type V9PublicationHealth } from "@shared/types/report-cards-v9";
+import { V9PublicationHealthSchema, type V9PublicationHealth } from "@shared/types/safety-score-v9-publication-health";
 import type { SafetyScoreV9CurrentResponse } from "@shared/types/safety-score-v9-public";
 import { getCache } from "../db-cache";
 import { parseJson } from "../json-parse";

@@ -2,12 +2,11 @@ import {
   V9FactGapV3Schema,
   V9TypedFactPathSchema,
   type V9EvidenceReferenceV2,
-  type V9EvidenceResponsibility,
   type V9FactGapV3,
-  type V9ObservationState,
   type V9TypedFactPath,
-} from "../../types/safety-score-v9-facts";
-import type { V9ReasonCode, V9ReasonOwnerDomain } from "../../types/safety-score-v9";
+} from "../../types/safety-score-v9-fact-evidence";
+import type { V9EvidenceResponsibility, V9ObservationState } from "../../types/safety-score-v9-fact-primitives";
+import type { V9ReasonCode, V9ReasonOwnerDomain } from "../../types/safety-score-v9-vocabulary";
 import { compareText, uniqueSorted } from "./primitives";
 import {
   type V9PublishedEvidenceAttribution,

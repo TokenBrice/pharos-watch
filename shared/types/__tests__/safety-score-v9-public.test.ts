@@ -44,6 +44,7 @@ describe("Compact public cause contracts", () => {
     expect(reader.response.safeParse(deploymentResponse()).success).toBe(true);
     card.pillars.backing.reasons[0] = { ...card.pillars.backing.reasons[0]!, negligibleDexRoute: true } as typeof card.pillars.backing.reasons[0];
     expect(reader.card.safeParse(card).success).toBe(false);
+    expect(reader.card.shape.reasonCodes.element.options).toEqual(PRE_DUST_REASON_CODES);
     expect(V9ReasonCodeSchema.options).toEqual([...PRE_DUST_REASON_CODES, "expired-reviewed-reserve-composition", "tokenized-fund-not-graded"]);
   });
 

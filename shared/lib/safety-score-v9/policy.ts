@@ -16,6 +16,7 @@ import {
   type V9UnresolvedFact,
   type V9ValidatedPolicyEnvelope,
 } from "../../types/safety-score-v9";
+import { isRecord } from "../type-guards";
 import { sha256Hex } from "../sha256";
 import { stableJsonStringifyV1 } from "../stable-json";
 import { compareText, uniqueSorted } from "./primitives";
@@ -33,19 +34,15 @@ export interface V9PolicyChainMaturityIdentity {
   readonly matureChains: readonly string[];
 }
 
-function isUnknownRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function policyWithRegistryMatureChains(
   rawPolicy: unknown,
   matureChains: readonly string[],
 ): unknown {
-  if (!isUnknownRecord(rawPolicy)) return rawPolicy;
+  if (!isRecord(rawPolicy)) return rawPolicy;
   const semantic = rawPolicy.semantic;
-  if (!isUnknownRecord(semantic)) return rawPolicy;
+  if (!isRecord(semantic)) return rawPolicy;
   const materiality = semantic.materiality;
-  if (!isUnknownRecord(materiality)) return rawPolicy;
+  if (!isRecord(materiality)) return rawPolicy;
 
   const authoredMatureChains = materiality.matureChains;
   if (authoredMatureChains !== undefined) {

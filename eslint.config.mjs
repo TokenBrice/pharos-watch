@@ -133,10 +133,10 @@ const eslintConfig = defineConfig([
       "**/test-helpers/**", "**/test-utils/**", "**/fixtures/**", "**/__mocks__/**",
       "**/*test-support.*", "scripts/test/**", "src/test/**",
       "**/generated/**", "**/*.generated.*", "src/generated/**", "shared/data/**",
-      // Pinned Safety Score evaluator inputs: editing them rotates the
-      // evaluation-build identity and needs the equivalence replay, so their
+      // Pinned Safety Score evaluator input: editing it rotates the
+      // evaluation-build identity and needs the equivalence replay, so its
       // local copies wait for the next evaluator release.
-      "shared/lib/safety-score-v9/policy.ts", "worker/src/lib/live-reserves/store-row-decoding.ts",
+      "worker/src/lib/live-reserves/store-row-decoding.ts",
     ],
     rules: { "pharos/no-local-helper-copies": "error" },
   },

@@ -1050,7 +1050,7 @@ function projectUnavailableRailStaticTerms(
       confidence: "unknown",
       scoreEligible: false,
       observedAt: reviewedAtSec,
-      freshnessSeconds: Math.max(0, clockSec - reviewedAtSec),
+      freshnessSeconds: clockSec - reviewedAtSec,
       commonModeKeys: [],
     };
     const outputReview = buildOutputReview(

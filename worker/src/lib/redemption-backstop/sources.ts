@@ -1,4 +1,5 @@
 import { REDEMPTION_BACKSTOP_NOTES } from "@shared/lib/redemption-backstop-configs/notes";
+import { executableObserverBindingMismatches, matchesRedemptionObserverContract } from "@shared/lib/redemption-backstop-capacity";
 import { redemptionRouteId } from "@shared/lib/redemption-route-identity";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { deriveDepegSignal } from "@shared/lib/depeg-signals";
@@ -209,8 +210,8 @@ export async function buildRedemptionBackstopEntry(
   if (options.signal?.aborted) throw options.signal.reason ?? new Error("Redemption run aborted");
   const observerModel = config.capacityModel.kind === "executable-observer" ? config.capacityModel : null;
   const descriptor = observerModel ? getExecutableRedemptionObserver(observerModel.observerId) : null;
-  if (observerModel && (!descriptor || descriptor.coinId !== stablecoinId || descriptor.sourceLane !== "direct" ||
-      !matchesRedemptionOutputs(observerModel.requiredOutputAssetKeys, descriptor.outputAssetKeys))) {
+  if (observerModel && executableObserverBindingMismatches(stablecoinId, observerModel, descriptor)
+      .some((reason) => reason === "observer-config-mismatch" || reason === "observer-output-mismatch")) {
     throw new Error(`${stablecoinId} executable observer registry mismatch`);
   }
   const reserveSnapshotMetadata = observerModel
@@ -220,7 +221,7 @@ export async function buildRedemptionBackstopEntry(
       : await getLatestSuccessfulReserveSnapshotMetadata(db, stablecoinId);
   const meta = descriptor ? WORKER_TRACKED_META_BY_ID.get(stablecoinId) : null;
   const contractAddress = descriptor && meta ? resolveCoinContractAddress(meta, descriptor.chain) : null;
-  if (descriptor && (!contractAddress || contractAddress.toLowerCase() !== descriptor.inputContract.toLowerCase())) {
+  if (descriptor && !matchesRedemptionObserverContract(descriptor, contractAddress)) {
     throw new Error(`${stablecoinId} executable observer tracked contract mismatch`);
   }
   let quotedObservation = descriptor && contractAddress ? options.executableRedemptionObservation ?? null : null;

@@ -3,7 +3,7 @@ import ts from "typescript";
 import { parseMarkdownSections } from "./doc-markdown.mts";
 import { getScriptKind } from "./ts-ast.mts";
 import { getLiveReserveAdapterMetadata } from "@shared/lib/live-reserve-adapter-metadata";
-import { resolveCapacityBasis } from "@shared/lib/redemption-backstop-capacity";
+import { executableObserverBindingMismatches, matchesRedemptionObserverContract, resolveCapacityBasis } from "@shared/lib/redemption-backstop-capacity";
 import {
   resolveCapacityConfidence,
   resolveCapacitySemantics,
@@ -263,7 +263,7 @@ export function validateRedemptionBackstopRegistry(
     const descriptor: ExecutableRedemptionObserverDefinition = EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS[observerId];
     const coin = TRACKED_META_BY_ID.get(descriptor.coinId);
     const contract = coin?.contracts?.find((entry) => entry.chain === descriptor.chain);
-    if (!contract || contract.address.toLowerCase() !== descriptor.inputContract.toLowerCase()) {
+    if (!matchesRedemptionObserverContract(descriptor, contract?.address)) {
       addFinding(findings, "error", "observer-contract-mismatch", `${observerId}: descriptor input does not match tracked ${descriptor.chain} contract.`, { stablecoinId: descriptor.coinId });
     }
     if (!descriptor.outputAssetKeys.length || new Set(descriptor.outputAssetKeys).size !== descriptor.outputAssetKeys.length ||
@@ -495,16 +495,15 @@ function validateConfigInvariants(
   if (config.capacityModel.kind === "executable-observer") {
     const model = config.capacityModel;
     const descriptor: ExecutableRedemptionObserverDefinition = EXECUTABLE_REDEMPTION_OBSERVER_DEFINITIONS[model.observerId];
-    if (!descriptor || descriptor.coinId !== id || descriptor.sourceLane !== "direct") {
+    const mismatches = executableObserverBindingMismatches(id, model, descriptor);
+    if (mismatches.includes("observer-config-mismatch")) {
       addFinding(findings, "error", "observer-config-mismatch", `${id}: observer must name this coin's standalone direct strategy.`, context);
-    } else {
-      if (model.capacityUse === "measured" && descriptor.capacityCapability !== "measured") {
-        addFinding(findings, "error", "observer-capability-mismatch", `${id}: diagnostic observer cannot admit measured capacity.`, context);
-      }
-      if (model.requiredOutputAssetKeys.length !== descriptor.outputAssetKeys.length ||
-          !model.requiredOutputAssetKeys.every((key) => descriptor.outputAssetKeys.includes(key))) {
-        addFinding(findings, "error", "observer-output-mismatch", `${id}: required outputs do not exactly match the observer descriptor.`, context);
-      }
+    }
+    if (mismatches.includes("observer-capability-mismatch")) {
+      addFinding(findings, "error", "observer-capability-mismatch", `${id}: diagnostic observer cannot admit measured capacity.`, context);
+    }
+    if (mismatches.includes("observer-output-mismatch")) {
+      addFinding(findings, "error", "observer-output-mismatch", `${id}: required outputs do not exactly match the observer descriptor.`, context);
     }
   }
   if (config.costModel.kind === "dynamic-or-unclear" && !config.costModel.feeDescription) {

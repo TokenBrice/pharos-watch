@@ -6,7 +6,7 @@ import {
   V9EvidenceLevelSchema,
   V9ReasonCodeSchema,
   type V9ReasonCode,
-} from "./safety-score-v9";
+} from "./safety-score-v9-vocabulary";
 import { compareText } from "./safety-score-v9-fact-primitives";
 import { V9_ACCESS_POSTURE_FIELDS, V9_PUBLIC_EVIDENCE_RESPONSIBILITIES } from "./safety-score-v9-vocabulary";
 import { V9AccessFreezeExposureSchema, V9AccessGovernanceSchema, V9AccessPostureFieldSchema } from "./safety-score-v9-vocabulary";

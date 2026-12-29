@@ -1,8 +1,7 @@
-import { matchesRedemptionOutputs } from "../redemption-backstop/live-metadata";
 import type { RedemptionCapacityModel } from "@shared/lib/redemption-backstops";
 import { REDEMPTION_BACKSTOP_PROVIDER_IDS } from "@shared/lib/redemption-backstop-providers";
 import { SAME_NOTIONAL_EXIT_REQUEST_POLICY } from "@shared/lib/redemption-backstop-scoring";
-import { EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/redemption-backstop-capacity";
+import { executableObserverBindingMismatches, EXECUTABLE_REDEMPTION_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/redemption-backstop-capacity";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { getExecutableRedemptionObserver } from "./observers/executable-redemption-observers";
@@ -46,11 +45,12 @@ export function resolveExecutableObserverCapacity(
     capacityRejectionReason: "redeemable-capacity-unobserved",
     notes: ["redemption-capacity-unquantified"],
   };
-  if (!descriptor || descriptor.coinId !== context.stablecoinId || descriptor.sourceLane !== "direct" || !observation) return missing;
-  const required = model.requiredOutputAssetKeys;
-  const outputBound = matchesRedemptionOutputs(required, descriptor.outputAssetKeys) &&
-    matchesRedemptionOutputs(required, observation.outputAssetKeys);
-  if (!outputBound) return { ...missing, capacityRejectionReason: "route-output-identity-unobserved", notes: ["route-output-identity-unobserved"] };
+  if (!observation) return missing;
+  const mismatches = executableObserverBindingMismatches(context.stablecoinId, model, descriptor, observation);
+  if (mismatches.includes("observer-config-mismatch")) return missing;
+  if (mismatches.includes("observer-output-mismatch") || mismatches.includes("observation-output-mismatch")) {
+    return { ...missing, capacityRejectionReason: "route-output-identity-unobserved", notes: ["route-output-identity-unobserved"] };
+  }
   const sourceRejection = rejectObservationSource(observation, context.now, context.options.evidenceClockSec);
   if (sourceRejection) return { ...missing, capacityRejectionReason: sourceRejection };
   const facts: CapacityResolution = {
@@ -65,7 +65,7 @@ export function resolveExecutableObserverCapacity(
     } : {}),
     ...(observation.settlementDelaySec != null ? { settlementDelaySec: observation.settlementDelaySec } : {}),
   };
-  if (model.capacityUse === "diagnostic-only" || descriptor.capacityCapability !== "measured" || observation.capacityState === "unquantified") return facts;
+  if (model.capacityUse === "diagnostic-only" || mismatches.includes("observer-capability-mismatch") || observation.capacityState === "unquantified") return facts;
   if (observation.settlementBoundUnproven || observation.settlementDelaySec == null ||
       !Number.isFinite(observation.settlementDelaySec) || observation.settlementDelaySec < 0) {
     return { ...facts, capacityRejectionReason: "settlement-bound-unproven" };
@@ -75,6 +75,7 @@ export function resolveExecutableObserverCapacity(
       observation.allInFeeBps < 0 || observation.allInFeeBps > 10_000) {
     return { ...facts, capacityRejectionReason: "all-in-cost-unobserved", notes: ["all-in-cost-unobserved"] };
   }
+  const required = model.requiredOutputAssetKeys;
   const valuation = context.options.executableObserverValuation;
   if (required.length !== 1 || !valuation || valuation.outputAssetKey !== required[0] ||
       !Number.isFinite(valuation.priceUsd) || valuation.priceUsd <= 0 ||

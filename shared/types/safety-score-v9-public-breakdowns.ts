@@ -4,8 +4,8 @@ import { issue } from "./safety-schema-primitives";
 import { V9_POLICY_CONTRACT } from "./v9-policy-contract";
 import { ExitExecutionPublicCertificateSchema, ExitRouteFamilySchema, ExitRouteCapacityEvidenceTierSchema, PhysicalToUsdTraceSchema } from "./exit-route";
 import { RedemptionCapacityScoringHorizonSchema, RedemptionRouteSuspensionSchema } from "./redemption";
-import { V9ReasonCodeSchema } from "./safety-score-v9";
-import { V9DeploymentControlFactBaseSchema, V9IssuanceGovernanceObjectSchema, V1005IssuanceProcessObjectSchema, V1005ProcessDiagnosticObjectSchema } from "./safety-score-v9-facts";
+import { V9ReasonCodeSchema } from "./safety-score-v9-vocabulary";
+import { V9DeploymentControlFactBaseSchema, V9IssuanceGovernanceObjectSchema, V1005IssuanceProcessObjectSchema, V1005ProcessDiagnosticObjectSchema } from "./safety-score-v9-fact-control";
 import { V9ControlExecutionScopeSchema, V9ControlExecutionScopeObjectSchema, V9ExactControlPolicySchema } from "./safety-score-v9-control-scope";
 import {
   EXIT_SCORE_TOLERANCE,

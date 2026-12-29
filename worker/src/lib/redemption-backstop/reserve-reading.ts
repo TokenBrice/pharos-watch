@@ -1,3 +1,4 @@
+import { matchesRedemptionOutputs } from "@shared/lib/redemption-backstop-capacity";
 import reviews from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
 import { getRedemptionBackstopConfig, type RedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { isRecord } from "@shared/lib/type-guards";
@@ -41,9 +42,7 @@ export function currentRedemptionHold(id: string, hold: HeldRedemptionReading, n
     matchesRedemptionRouteFingerprint(id, hold.routeFingerprint);
 }
 
-export function matchesRedemptionOutputs(required: readonly string[], observed: readonly string[] | null | undefined): boolean {
-  return Array.isArray(observed) && observed.length === required.length && required.every((key) => observed.includes(key));
-}
+export { matchesRedemptionOutputs };
 
 // These warnings describe the failed probe. They continue to count against
 // the new book, but say nothing about the prior independently admitted packet.

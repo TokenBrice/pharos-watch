@@ -26,7 +26,7 @@ import type { V9MechanismFactV1, V9MechanismMetricApplicability } from "../../ty
 import { assertV9ValidatedPolicyEnvelope } from "./policy";
 import { projectGapReasons, type V9GapIndex } from "./gap-index";
 
-export type ReserveAssetClass = NonNullable<V9ReserveExposureFactV2["assetClass"]>;
+export type { ReserveAssetClass } from "../../types/reserves";
 export interface V9ResolvedUpstreamExposure {
   readonly exposureKey: string;
   readonly upstreamAssetId: string;

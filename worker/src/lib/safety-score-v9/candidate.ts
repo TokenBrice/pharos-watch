@@ -45,7 +45,6 @@ import type {
   SafetyScoreV9EvidenceFreshness,
 } from "@shared/types/safety-score-v9-public";
 import type { V9ValidatedPolicyEnvelope } from "@shared/types/safety-score-v9";
-import type { z } from "zod";
 import {
   type V9QuarantineLogger,
   compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension,
@@ -64,14 +63,11 @@ import {
 } from "./native-input";
 import { SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC } from "./consumer-freshness";
 import {
-  ReleaseCandidateIdSchema,
+  buildV9CandidateIdentity,
   SafetyScoreV9CompilerFactSchemaIdentityV1Schema,
   SafetyScoreV9ProducerCapabilityIdentityV1Schema,
-  SafetyScoreV9CandidateIdentityV1Schema,
   computeSafetyScoreV9CompilerFactSchemaDigest,
   computeSafetyScoreV9ProducerCapabilityDigest,
-  computeSafetyScoreV9CandidateId,
-  computeSafetyScoreV9PublicationGenerationId,
   type SafetyScoreV9CompilerFactSchemaIdentityV1,
   type SafetyScoreV9ProducerCapabilityIdentityV1,
   type SafetyScoreV9CandidateIdentityV1,
@@ -460,6 +456,33 @@ export function producerCapabilityIdentity(
       researchOverlays: extension.sources.researchOverlays.maxAgeSec,
     },
   });
+}
+
+export function buildV9VerifiedEmptyExitBaselineOptions(input: {
+  envelope: V9ValidatedPolicyEnvelope;
+  verifiedEmptyExitByAssetId: BuildAcceptedBaselineVerifiedEmptyOptions["priorVerifiedEmptyExitByAssetId"];
+  dexObservedAtSec: ReadonlyMap<string, number | null>;
+  internalVerifiedEmptyExitState: ReadonlyMap<string, "verified-empty" | "positive-route">;
+  weakExitState: Iterable<readonly [string, SafetyScoreV9WeakExitState]>;
+}): BuildAcceptedBaselineVerifiedEmptyOptions {
+  const { verifiedEmptyExitByAssetId, dexObservedAtSec, internalVerifiedEmptyExitState } = input;
+  const observedAtEntries = [...dexObservedAtSec]
+    .filter((entry): entry is [string, number] => entry[1] !== null)
+    .sort(([left], [right]) => compareText(left, right));
+  const weakExitStateByAssetId = Object.fromEntries(input.weakExitState);
+  return {
+    ...(verifiedEmptyExitByAssetId === undefined ? {} : { priorVerifiedEmptyExitByAssetId: verifiedEmptyExitByAssetId }),
+    observedAtByAssetId: Object.fromEntries(observedAtEntries),
+    verifiedEmptyCarryMaxAgeSec: input.envelope.policy.semantic.exit.verifiedEmptyCarryMaxAgeSec,
+    ...(internalVerifiedEmptyExitState.size === 0
+      ? {}
+      : {
+          internalExitStateByAssetId: Object.fromEntries(
+            [...internalVerifiedEmptyExitState].sort(([left], [right]) => compareText(left, right)),
+          ),
+        }),
+    ...(Object.keys(weakExitStateByAssetId).length === 0 ? {} : { weakExitStateByAssetId }),
+  };
 }
 
 export function v9PolicyVersion(policy: V9ValidatedPolicyEnvelope): string {
@@ -942,7 +965,7 @@ function buildSafetyScoreV9CandidatePipeline(
   let evaluatedSet: Readonly<V9EvaluatedSet> | null = null;
   let publication: {
     candidate: SafetyScoreV9CurrentResponse;
-    candidateIdentity: z.infer<typeof SafetyScoreV9CandidateIdentityV1Schema>;
+    candidateIdentity: SafetyScoreV9CandidateIdentityV1;
     retained: { extension: SafetyScoreV9FactSetExtensionV2; compiledFacts: CompiledV9FactSetV3; evaluatedSet: Readonly<V9EvaluatedSet> } | null;
   } | null = null;
   const internalLenderBackingScores = new Map<string, number>();
@@ -1104,24 +1127,16 @@ function buildSafetyScoreV9CandidatePipeline(
         commonModeGroups: set.dependencyPlan.commonModeGroups,
       };
     })();
-    const candidateIdentity = SafetyScoreV9CandidateIdentityV1Schema.parse({
-      schemaVersion: 1,
-      policyId: policy.policy.policyId,
-      policyDigest: policy.semanticDigest,
+    const { candidateIdentity, candidateId, publicationGenerationId } = buildV9CandidateIdentity({
+      envelope: policy,
       evaluationBuildDigest: evaluated.evaluationBuildDigest,
       compilerFactSchemaDigest,
       producerCapabilityDigest,
-    });
-    const candidateId =
-      input.releaseCandidateId === undefined
-        ? computeSafetyScoreV9CandidateId(candidateIdentity)
-        : ReleaseCandidateIdSchema.parse(input.releaseCandidateId);
-    const publicationGenerationId = computeSafetyScoreV9PublicationGenerationId({
-      candidateId,
+      releaseCandidateId: input.releaseCandidateId,
       baseInputGenerationId: evaluated.baseInputGenerationId,
       factSetDigest: evaluated.factSetDigest,
       evaluatedSetDigest: evaluated.evaluatedSetDigest,
-      resultDigest: evaluated.scoreResultDigest,
+      scoreResultDigest: evaluated.scoreResultDigest,
       publishedAtSec: input.publishedAtSec,
     });
     const takePublicResults = () => evaluatedSet!.assets.map(publicProjectionInput);
@@ -1157,19 +1172,13 @@ function buildSafetyScoreV9CandidatePipeline(
     return { candidate, candidateIdentity, retained };
   }
 
-  const verifiedEmptyExitBaselineOptions: BuildAcceptedBaselineVerifiedEmptyOptions = {
-    ...(verifiedEmptyExitByAssetId === undefined ? {} : { priorVerifiedEmptyExitByAssetId: verifiedEmptyExitByAssetId }),
-    observedAtByAssetId: Object.fromEntries([...publicationFacts.dexObservedAtSec].sort(([left], [right]) => compareText(left, right))),
-    verifiedEmptyCarryMaxAgeSec: policy.policy.semantic.exit.verifiedEmptyCarryMaxAgeSec,
-    ...(internalVerifiedEmptyExitState.size === 0
-      ? {}
-      : {
-          internalExitStateByAssetId: Object.fromEntries(
-            [...internalVerifiedEmptyExitState].sort(([left], [right]) => compareText(left, right)),
-          ),
-        }),
-    ...(weakExitState.size === 0 ? {} : { weakExitStateByAssetId: Object.fromEntries(weakExitState) }),
-  };
+  const verifiedEmptyExitBaselineOptions = buildV9VerifiedEmptyExitBaselineOptions({
+    envelope: policy,
+    verifiedEmptyExitByAssetId,
+    dexObservedAtSec: publicationFacts.dexObservedAtSec,
+    internalVerifiedEmptyExitState,
+    weakExitState,
+  });
   const lenderCollateralBackingScoresByAssetId = Object.fromEntries(
     [...internalLenderBackingScores].sort(([left], [right]) => compareText(left, right)),
   );

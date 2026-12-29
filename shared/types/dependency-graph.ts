@@ -3,10 +3,10 @@ import type { SafetyScoreCohortCard } from "./safety-score-cohort";
 import { V9DependencyEconomicRoleSchema } from "./dependency-types";
 import {
   ReportCardsV9DependencyGraphSchema,
-  V9PublicationHealthSchema,
   type ReportCardsV9CurrentResponse,
 } from "./report-cards-v9";
-import { V9GradeSchema } from "./safety-score-v9";
+import { V9PublicationHealthSchema } from "./safety-score-v9-publication-health";
+import { V9GradeSchema } from "./safety-score-v9-vocabulary";
 import { SafetyScoreV9CommonModeGroupsSchema } from "./safety-score-v9-public";
 import { SafetyScoreV9CapSchema, isUniqueSorted } from "./safety-score-v9-public-facts";
 import { SafetyScoreV9ScoreTraceSchema } from "./safety-score-v9-public-trace";

@@ -7,7 +7,7 @@ import {
   type V9FactSetCoreV3,
 } from "../../types/safety-score-v9-facts";
 import type { DependencyType, V9DependencyEconomicRole } from "../../types/dependency-types";
-import { V9_REASON_CODES, type V9ReasonCode } from "../../types/safety-score-v9";
+import { V9_REASON_CODES, type V9ReasonCode } from "../../types/safety-score-v9-vocabulary";
 import { sha256HexFromUtf8Chunks } from "../sha256";
 import { stableJsonStringifyChunksV1, stableJsonStringifyV1 } from "../stable-json";
 

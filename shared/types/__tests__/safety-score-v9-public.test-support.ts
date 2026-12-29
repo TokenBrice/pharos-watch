@@ -530,10 +530,11 @@ const PRE_DUST_READER_FILES = (
   "custody.ts|date-primitives.ts|dependency-graph.ts|dependency-types.ts|deployment-amounts.ts|deployment-id.ts|deployment-primitives.ts|exit-route-identity.ts|exit-route.ts|" +
   "live-reserve-core.ts|methodology-envelope.ts|mint-authority-vocabulary.ts|oracle-risk.ts|redemption.ts|report-card-grade.ts|report-cards-v9-materialization.ts|" +
   "report-cards-v9-projections.ts|report-cards-v9.ts|reserve-assurance.ts|reserve-bounded-facts.ts|reserve-input.ts|reserves.ts|safety-schema-primitives.ts|safety-score-publication.ts|" +
-  "safety-score-v9-access-lookthrough.ts|safety-score-v9-allocation.ts|safety-score-v9-backing.ts|safety-score-v9-causes.ts|safety-score-v9-control-scope.ts|safety-score-v9-deployment-supply-census.ts|safety-score-v9-fact-input-primitives.ts|safety-score-v9-fact-primitives.ts|" +
+  "safety-score-v9-access-lookthrough.ts|safety-score-v9-allocation.ts|safety-score-v9-backing.ts|safety-score-v9-causes.ts|safety-score-v9-control-scope.ts|safety-score-v9-deployment-supply-census.ts|" +
+  "safety-score-v9-fact-bridge.ts|safety-score-v9-fact-control.ts|safety-score-v9-fact-dependencies.ts|safety-score-v9-fact-evidence.ts|safety-score-v9-fact-input-primitives.ts|safety-score-v9-fact-primitives.ts|" +
   "safety-score-v9-facts.ts|safety-score-v9-grade.ts|safety-score-v9-immutable.ts|safety-score-v9-incidents.ts|safety-score-v9-l2-messenger-pending.ts|safety-score-v9-lender-book.ts|safety-score-v9-open-evidence.ts|safety-score-v9-operational-resilience-primitives.ts|" +
   "safety-score-v9-public-attribution.ts|safety-score-v9-public-breakdowns.ts|safety-score-v9-public-cause-gaps.ts|safety-score-v9-public-causes.ts|safety-score-v9-public-evidence-facts.ts|safety-score-v9-public-facts.ts|safety-score-v9-public-historical.ts|safety-score-v9-public-internal.ts|" +
-  "safety-score-v9-public-trace.ts|safety-score-v9-public-witness-texts.ts|safety-score-v9-public.ts|safety-score-v9-publication-response.ts|safety-score-v9-quality-pillars.ts|safety-score-v9-research-evidence.ts|safety-score-v9-reserve-scope.ts|safety-score-v9-supply-attribution.ts|safety-score-v9-vocabulary.ts|safety-score-v9-wrapper.ts|" +
+  "safety-score-v9-public-trace.ts|safety-score-v9-public-witness-texts.ts|safety-score-v9-public.ts|safety-score-v9-publication-health.ts|safety-score-v9-publication-response.ts|safety-score-v9-quality-pillars.ts|safety-score-v9-research-evidence.ts|safety-score-v9-reserve-scope.ts|safety-score-v9-supply-attribution.ts|safety-score-v9-vocabulary.ts|safety-score-v9-wrapper.ts|" +
   "safety-score-v9.ts|stablecoin-lifecycle.ts|stablecoin-meta-control-schemas.ts|stablecoin-meta-mint-authority-refinements.ts|stablecoin-meta-primitives.ts|stablecoin-taxonomy.ts|validators.ts|" +
   "v9-policy-contract.ts|yield-vocabulary.ts"
 ).split("|");
@@ -541,7 +542,7 @@ function assertPreviousReaderSource() {
   const hash = createHash("sha256");
   for (const path of PRE_DUST_READER_FILES) {
     let source = readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
-    if (path === "safety-score-v9.ts") source = source.replace(/^  "negligible-dex-route",\r?\n/m, "");
+    if (path === "safety-score-v9-vocabulary.ts") source = source.replace(/^  "negligible-dex-route",\r?\n/m, "");
     hash.update(path).update("\0").update(source).update("\0");
   }
   const policy = JSON.parse(readFileSync(new URL("../../data/safety-score-v9/methodology-policy-candidate-v1.json", import.meta.url), "utf8")) as {
@@ -555,7 +556,7 @@ function assertPreviousReaderSource() {
     reasonCodes: policy.reasonRegistry.filter(reason => reason.defaultTreatment !== "diagnostic" && PRE_DUST_REASON_CODES.includes(reason.code)).map(reason => reason.code),
   }));
   // The digest pins the reviewed reader closure. Git history records the schema changes behind each refresh.
-  if (hash.digest("hex") !== "ecccfcf18614746b612748f68f850c7b970115099e2d1022a3334208afc525d3") throw new Error("Pre-dust reader source/refinement inputs changed");
+  if (hash.digest("hex") !== "b9069668195a7fec3a717684a97b4894d847875fe09a7ef228fd6a60b67458fa") throw new Error("Pre-dust reader source/refinement inputs changed");
 }
 
 export async function previousReader() {
@@ -571,8 +572,10 @@ export async function previousReader() {
       ),
     } };
   });
-  vi.doMock("../safety-score-v9", async (original) => ({
-    ...await original<typeof import("../safety-score-v9")>(),
+  // Bind the complete policy schema before narrowing only the public reader vocabulary.
+  await import("../safety-score-v9");
+  vi.doMock("../safety-score-v9-vocabulary", async (original) => ({
+    ...await original<typeof import("../safety-score-v9-vocabulary")>(),
     V9_REASON_CODES: PRE_DUST_REASON_CODES,
     V9ReasonCodeSchema: z.enum(PRE_DUST_REASON_CODES),
   }));
@@ -595,7 +598,7 @@ export async function previousReader() {
     const response = SafetyScoreV9CurrentResponseSchema.safeExtend({ cards: z.array(card) });
     return { card, table, response };
   } finally {
-    vi.doUnmock("../safety-score-v9");
+    vi.doUnmock("../safety-score-v9-vocabulary");
     vi.doUnmock("../v9-policy-contract");
     vi.resetModules();
   }

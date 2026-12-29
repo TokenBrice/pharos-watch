@@ -20,7 +20,8 @@ import {
   type V9FactApplicability,
 } from "../../types/safety-score-v9-facts";
 import { V9EvidenceResponsibilitySchema } from "../../types/safety-score-v9-fact-primitives";
-import { V9DocumentationReasonSchema, type V9ValidatedPolicyEnvelope } from "../../types/safety-score-v9";
+import { V9DocumentationReasonSchema } from "../../types/safety-score-v9-vocabulary";
+import type { V9ValidatedPolicyEnvelope } from "../../types/safety-score-v9";
 import { sha256Hex } from "../sha256";
 import { stableJsonStringifyV1 } from "../stable-json";
 import { readCompiledV9FactSetForEvaluation } from "./facts";

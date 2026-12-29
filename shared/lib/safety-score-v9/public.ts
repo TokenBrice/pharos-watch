@@ -1551,6 +1551,79 @@ export class V9PublicCardProjectionError extends Error {
   }
 }
 
+/**
+ * Both producers supply sorted, already admitted cards after the foreign gap
+ * remap. Consume the common-mode witnesses before validating the envelope so
+ * the projection never needs to retain another decoded cohort.
+ */
+export function finalizeV9PublicResponseEnvelope(args: Omit<V9ProjectedResponseArgs, "resultDigest"> & {
+  identity: V9PublicResultIdentity;
+  resultDigest: string;
+  cards: SafetyScoreV9CurrentCard[];
+  foreignCauseGaps: string[];
+  commonModeResults: V9CommonModeProjectionResult[];
+  dexObservedAtSec: ReadonlyMap<string, number | null>;
+}): SafetyScoreV9CurrentResponse {
+  const { cards, identity, resultDigest, foreignCauseGaps, commonModeResults, dexObservedAtSec } = args;
+  const notRatedIds = cards.filter((card) => card.ratingStatus === "not-rated").map((card) => card.id);
+  const pipelineGapIds = cards.filter((card) => card.ratingStatus === "pipeline-gap").map((card) => card.id);
+  // Publish only documentation ids the response can resolve: an id outside
+  // every card's cause graph and the foreign table is not a cause gap here,
+  // and the envelope rejects a dangling id (R1: never publish it).
+  let documentationCauseGaps: string[] | undefined;
+  if (args.documentationCauseGaps !== undefined) {
+    const resolvable = collectV9PublicCauseGapIds({ cards, foreignCauseGaps });
+    documentationCauseGaps = uniqueSorted(args.documentationCauseGaps.filter((id) => resolvable.has(id)));
+  }
+  const commonModeGroups = args.commonModeGroups === undefined
+    ? undefined
+    : projectSafetyScoreV9CommonModeGroups(args.commonModeGroups, commonModeResults, cards);
+  commonModeResults.length = 0;
+  // Every owned card passed full admission before the foreign-reference remap.
+  // The envelope still validates chronology, membership and gap authority.
+  const admittedCards = new WeakSet<object>(cards);
+  const responseSchema = SafetyScoreV9CurrentResponseSchema.safeExtend({
+    cards: z.array(z.custom<SafetyScoreV9CurrentCard>((value) =>
+      value !== null && typeof value === "object" && admittedCards.has(value))),
+  });
+  return responseSchema.parse({
+    model: "v9-critical-path",
+    schemaVersion: 8,
+    openEvidence: args.openEvidence,
+    lifecycle: "active",
+    candidateId: args.candidateId,
+    policyVersion: args.policyVersion,
+    publicationGenerationId: args.publicationGenerationId,
+    baseInputGenerationId: identity.baseInputGenerationId,
+    factSetDigest: identity.factSetDigest,
+    resultDigest,
+    policy: { id: identity.policyId, semanticDigest: identity.policyDigest },
+    evaluationBuildDigest: identity.evaluationBuildDigest,
+    sourceGenerations: identity.sourceGenerations,
+    asOfSec: identity.asOfSec,
+    publishedAtSec: args.publishedAtSec,
+    completeness: {
+      expectedCount: cards.length,
+      ratedCount: cards.length - notRatedIds.length - pipelineGapIds.length,
+      notRatedCount: notRatedIds.length,
+      notRatedIds,
+      pipelineGapCount: pipelineGapIds.length,
+      pipelineGapIds,
+    },
+    cards,
+    foreignCauseGaps,
+    ...(documentationCauseGaps === undefined ? {} : { documentationCauseGaps }),
+    ...(args.dexMaxAgeSec === undefined ? {} : { pillarFreshness: {
+      dexMaxAgeSec: args.dexMaxAgeSec,
+      dexObservedAtSec: cards.map(({ id }) => {
+        if (!dexObservedAtSec.has(id)) throw new Error(`Missing DEX freshness clock for ${id}`);
+        return dexObservedAtSec.get(id)!;
+      }),
+    } }),
+    ...(commonModeGroups === undefined ? {} : { commonModeGroups }),
+  });
+}
+
 /** Project owned rows incrementally without retaining their trace or scorer input graphs. */
 export function createSafetyScoreV9ResponseProjector(): V9PublicResponseProjector {
   let identity: V9PublicResultIdentity | null = null;
@@ -1631,62 +1704,8 @@ export function createSafetyScoreV9ResponseProjector(): V9PublicResponseProjecto
       drafts.clear();
       foreignGapIds.clear();
       seen.clear();
-      const notRatedIds = cards.filter((card) => card.ratingStatus === "not-rated").map((card) => card.id);
-      const pipelineGapIds = cards.filter((card) => card.ratingStatus === "pipeline-gap").map((card) => card.id);
-      // Publish only documentation ids the response can resolve: an id outside
-      // every card's cause graph and the foreign table is not a cause gap here,
-      // and the envelope rejects a dangling id (R1: never publish it).
-      let documentationCauseGaps: string[] | undefined;
-      if (args.documentationCauseGaps !== undefined) {
-        const resolvable = collectV9PublicCauseGapIds({ cards, foreignCauseGaps });
-        documentationCauseGaps = uniqueSorted(args.documentationCauseGaps.filter((id) => resolvable.has(id)));
-      }
-      const commonModeGroups = args.commonModeGroups === undefined
-        ? undefined
-        : projectSafetyScoreV9CommonModeGroups(args.commonModeGroups, commonModeResults, cards);
-      commonModeResults.length = 0;
-      // Every owned card passed full admission before the foreign-reference remap.
-      // The envelope still validates chronology, membership and gap authority.
-      const admittedCards = new WeakSet<object>(cards);
-      const responseSchema = SafetyScoreV9CurrentResponseSchema.safeExtend({
-        cards: z.array(z.custom<SafetyScoreV9CurrentCard>((value) =>
-          value !== null && typeof value === "object" && admittedCards.has(value))),
-      });
-      return responseSchema.parse({
-        model: "v9-critical-path",
-        schemaVersion: 8,
-        openEvidence: args.openEvidence,
-        lifecycle: "active",
-        candidateId: args.candidateId,
-        policyVersion: args.policyVersion,
-        publicationGenerationId: args.publicationGenerationId,
-        baseInputGenerationId: identity.baseInputGenerationId,
-        factSetDigest: identity.factSetDigest,
-        resultDigest,
-        policy: { id: identity.policyId, semanticDigest: identity.policyDigest },
-        evaluationBuildDigest: identity.evaluationBuildDigest,
-        sourceGenerations: identity.sourceGenerations,
-        asOfSec: identity.asOfSec,
-        publishedAtSec: args.publishedAtSec,
-        completeness: {
-          expectedCount: cards.length,
-          ratedCount: cards.length - notRatedIds.length - pipelineGapIds.length,
-          notRatedCount: notRatedIds.length,
-          notRatedIds,
-          pipelineGapCount: pipelineGapIds.length,
-          pipelineGapIds,
-        },
-        cards,
-        foreignCauseGaps,
-        ...(documentationCauseGaps === undefined ? {} : { documentationCauseGaps }),
-        ...(args.dexMaxAgeSec === undefined ? {} : { pillarFreshness: {
-          dexMaxAgeSec: args.dexMaxAgeSec,
-          dexObservedAtSec: ids.map(id => {
-            if (!dexObservedAtSec.has(id)) throw new Error(`Missing DEX freshness clock for ${id}`);
-            return dexObservedAtSec.get(id)!;
-          }),
-        } }),
-        ...(commonModeGroups === undefined ? {} : { commonModeGroups }),
+      return finalizeV9PublicResponseEnvelope({
+        ...args, resultDigest, identity, cards, foreignCauseGaps, commonModeResults, dexObservedAtSec,
       });
     },
   };

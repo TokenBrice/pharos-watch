@@ -11,7 +11,6 @@ export const CANONICAL_FRESHNESS_AUTHORITY_FILES = new Set([
 // Pinned in shared/data/safety-score-v9/evaluation-build-manifest-v1.ts;
 // defer migration to the next planned evaluator release (zero digest churn).
 export const PINNED_EVALUATOR_DEFERRED_FILES = new Set([
-  "worker/src/lib/safety-score-v9/fact-set-exit.ts",
   "shared/lib/p4-exit-route-observation-assembly.ts",
 ]);
 

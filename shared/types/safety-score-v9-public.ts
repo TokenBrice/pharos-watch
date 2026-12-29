@@ -8,7 +8,7 @@ import {
   V9GradeSchema,
   V9QualityPillarSchema,
   V9ReasonCodeSchema,
-} from "./safety-score-v9";
+} from "./safety-score-v9-vocabulary";
 import { V9FailureDomainRefSchema } from "./safety-score-v9-fact-primitives";
 import {
   isUniqueSorted,
@@ -26,7 +26,7 @@ import { computeV9UnknownPricedWeightShare, SafetyScoreV9BreakdownsSchema, Safet
 import { SafetyScoreV9ScoreTraceSchema, SafetyScoreV9HistoricalScoreTraceSchema, SafetyScoreV9WitnessScoreTraceSchema } from "./safety-score-v9-public-trace";
 import { SafetyScoreV9HistoricalCapSchema } from "./safety-score-v9-public-historical";
 import { V9WrapperFormSchema } from "./safety-score-v9-wrapper";
-import { V9EffectiveDependenciesV3Schema } from "./safety-score-v9-facts";
+import { V9EffectiveDependenciesV3Schema } from "./safety-score-v9-fact-dependencies";
 import { RESERVE_REVIEW_SCOPE_VALUES, ReserveSliceSchema } from "./reserves";
 import { causeGapRefs, V9RatingStatusSchema, V9PartialEvidenceSchema, V9DependencyCauseShape, refineV9RatingStatusFields, refineV9PublicGapReferences } from "./safety-score-v9-public-causes";
 import {
