@@ -16,12 +16,7 @@ export interface AdminUrlRouteContext extends AdminRouteContext {
   url: URL;
 }
 
-/** Called by the registry before loading the endpoint implementation. */
-export async function runAdminRoute(
-  { request, trustedAdmin, db }: AdminRouteContext,
-  handler: () => Promise<Response>,
-  policy?: { action: string; options?: IdempotentActionOptions },
-): Promise<Response> {
+function enforceAdminCsrf(request: Request): Response | null {
   const method = request.method.toUpperCase();
   // Access proves only that the operator's session is valid, not who started
   // the request: a cross-site link or page can drive it. Browsers set
@@ -40,9 +35,42 @@ export async function runAdminRoute(
       { status: 403, noStore: true },
     );
   }
+  return null;
+}
+
+/** Called by the registry before invoking the endpoint implementation. */
+export async function runAdminRoute(
+  { request, trustedAdmin, db }: AdminRouteContext,
+  handler: () => Promise<Response>,
+  policy?: { action: string; options?: IdempotentActionOptions },
+): Promise<Response> {
+  const csrfDenied = enforceAdminCsrf(request);
+  if (csrfDenied) return csrfDenied;
   return withAdmin(
     request,
     () => policy ? runIdempotentAction(db, policy.action, request, handler, policy.options) : handler(),
+    trustedAdmin,
+  ).then(noStoreResponse);
+}
+
+/**
+ * Like `runAdminRoute`, but resolves a lazy module loader after CSRF + admin
+ * auth and BEFORE reserving/starting idempotent execution so a failed dynamic
+ * import returns 500 without consuming the caller's idempotency key.
+ */
+export async function runLazyAdminRoute(
+  { request, trustedAdmin, db }: AdminRouteContext,
+  loadHandler: () => Promise<() => Promise<Response>>,
+  policy?: { action: string; options?: IdempotentActionOptions },
+): Promise<Response> {
+  const csrfDenied = enforceAdminCsrf(request);
+  if (csrfDenied) return csrfDenied;
+  return withAdmin(
+    request,
+    async () => {
+      const handler = await loadHandler();
+      return policy ? runIdempotentAction(db, policy.action, request, handler, policy.options) : handler();
+    },
     trustedAdmin,
   ).then(noStoreResponse);
 }

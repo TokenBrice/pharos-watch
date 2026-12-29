@@ -74,15 +74,27 @@ export interface GetCacheJsonSchema<T> {
   safeParse(input: unknown): { success: true; data: T } | { success: false };
 }
 
-export interface GetCacheJsonOptions<T> {
+interface GetCacheJsonBaseOptions {
   signal?: AbortSignal;
   preferredVersionKey?: string;
   retry?: OverloadRetryOptions;
-  /** Optional Zod-compatible schema to validate the parsed JSON value. */
-  schema?: GetCacheJsonSchema<T>;
-  /** Optional custom parser/validator returning `T | null` (null marks invalid). */
-  parse?: (parsed: unknown) => T | null;
 }
+
+export type GetCacheJsonOptions<T = unknown> =
+  | (GetCacheJsonBaseOptions & {
+      /** Zod-compatible schema to validate the parsed JSON value. Mutually exclusive with `parse`. */
+      schema: GetCacheJsonSchema<T>;
+      parse?: never;
+    })
+  | (GetCacheJsonBaseOptions & {
+      /** Custom validator returning `T | null` (`null` marks invalid; thrown errors propagate). Mutually exclusive with `schema`. */
+      parse: (parsed: unknown) => T | null;
+      schema?: never;
+    })
+  | (GetCacheJsonBaseOptions & {
+      schema?: never;
+      parse?: never;
+    });
 
 export type CacheJsonRead<T> =
   | { status: "missing"; value: null; updatedAt: null }
@@ -91,13 +103,31 @@ export type CacheJsonRead<T> =
 
 /**
  * Read and decode a JSON cache row while keeping missing and invalid states
- * distinct (ADR-28).
+ * distinct (ADR-28). Without a `schema` or `parse` validator, returns
+ * `CacheJsonRead<unknown>` so callers cannot claim a typed shape without
+ * runtime admission (ADR-29). Returning `null` from `parse` yields `invalid`;
+ * throwing from `parse` propagates the error.
  */
 export async function getCacheJson<T>(
   db: D1Database,
   key: string,
+  options: GetCacheJsonBaseOptions & { schema: GetCacheJsonSchema<T>; parse?: never },
+): Promise<CacheJsonRead<T>>;
+export async function getCacheJson<T>(
+  db: D1Database,
+  key: string,
+  options: GetCacheJsonBaseOptions & { parse: (parsed: unknown) => T | null; schema?: never },
+): Promise<CacheJsonRead<T>>;
+export async function getCacheJson(
+  db: D1Database,
+  key: string,
+  options?: GetCacheJsonBaseOptions & { schema?: never; parse?: never },
+): Promise<CacheJsonRead<unknown>>;
+export async function getCacheJson<T>(
+  db: D1Database,
+  key: string,
   options: GetCacheJsonOptions<T> = {},
-): Promise<CacheJsonRead<T>> {
+): Promise<CacheJsonRead<T | unknown>> {
   const row = await getCache(db, key, options.signal, options.preferredVersionKey, options.retry);
   if (row == null) return { status: "missing", value: null, updatedAt: null };
   const parsed = parseJson(row.value);
@@ -112,7 +142,7 @@ export async function getCacheJson<T>(
     if (value == null) return { status: "invalid", value: null, updatedAt: row.updatedAt, raw: row.value };
     return { status: "ok", value, updatedAt: row.updatedAt };
   }
-  return { status: "ok", value: parsed.value as T, updatedAt: row.updatedAt };
+  return { status: "ok", value: parsed.value, updatedAt: row.updatedAt };
 }
 
 /**

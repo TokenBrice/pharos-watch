@@ -19,7 +19,6 @@ import {
   OPERATOR_ADMIN_URLS,
   OPERATOR_DIGEST_QUEUE_KEY,
   OPERATOR_P2_QUEUE_KEY,
-  OPERATOR_SECTION_GUIDANCE,
   OPERATOR_WATCH_SECTIONS,
   OPERATOR_WATCHES,
   operatorWatchConditionKey,
@@ -46,13 +45,12 @@ describe("OPERATOR_WATCHES descriptor table", () => {
   it("derives guidance, tier classification, key encoding/decoding, and entry-only semantics from one table", () => {
     expect(OPERATOR_WATCH_SECTIONS).toContain("api-key-expiry");
     for (const section of OPERATOR_WATCH_SECTIONS) {
-      expect(OPERATOR_SECTION_GUIDANCE[section]).toEqual({
-        area: OPERATOR_WATCHES[section].area,
-        title: OPERATOR_WATCHES[section].title,
-        publicImpact: OPERATOR_WATCHES[section].publicImpact,
-        owner: OPERATOR_WATCHES[section].owner,
-        adminUrl: OPERATOR_WATCHES[section].adminUrl,
-      });
+      const watch = OPERATOR_WATCHES[section];
+      expect(watch.area).toEqual(expect.any(String));
+      expect(watch.title).toEqual(expect.any(String));
+      expect(watch.publicImpact).toEqual(expect.any(String));
+      expect(watch.owner).toEqual(expect.any(String));
+      expect(watch.adminUrl).toMatch(/^https:\/\//);
     }
 
     expect(operatorWatchConditionKey({ section: "producer", id: "sync-stablecoins" })).toBe("sync-stablecoins");

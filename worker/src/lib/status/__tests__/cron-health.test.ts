@@ -757,7 +757,12 @@ describe("corroboration event visibility and chronology", () => {
 describe("loadCronHealth per-job detail scoping", () => {
   it("skips global slot-table scans and narrows slot-event keys for single-job detail reads (6→4 queries)", async () => {
     const queries: Array<{ sql: string; binds: unknown[] }> = [];
-    const { db } = openSqliteFixture();
+    const { db, sqlite } = openSqliteFixture();
+    // Seed a live running slot to verify scoped queries report null/unevaluated
+    // global counts rather than fabricating runningSlots: 0.
+    sqlite.prepare(
+      "INSERT INTO cron_slot_executions (slot_key, slot_started_at, state, result_status, execution_owner, started_at, finished_at, updated_at) VALUES (?, ?, 'running', NULL, 'owner', ?, NULL, ?)",
+    ).run("sixHourlyBlacklist", NOW - 30, NOW - 30, NOW - 10);
     const originalPrepare = db.prepare.bind(db);
     vi.spyOn(db, "prepare").mockImplementation((sql: string) => {
       const stmt = originalPrepare(sql);
@@ -772,7 +777,14 @@ describe("loadCronHealth per-job detail scoping", () => {
     try {
       const scoped = await loadCronHealth(db, NOW, { jobs: ["sync-blacklist"] });
       expect(Object.keys(scoped.crons)).toEqual(["sync-blacklist"]);
-      expect(scoped.scheduledSlots).toEqual({ ...EMPTY_SLOTS, queryFailed: false });
+      expect(scoped.scheduledSlots).toEqual({
+        runningSlots: null,
+        staleCandidateSlots: null,
+        oldestRunningAgeSec: null,
+        oldestStaleAgeSec: null,
+        queryFailed: false,
+        evaluated: false,
+      });
       expect(scoped.scheduledDeliveryLag).toEqual({
         startedSlots: null,
         lateSlots: null,

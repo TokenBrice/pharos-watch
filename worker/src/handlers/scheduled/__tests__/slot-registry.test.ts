@@ -110,6 +110,26 @@ describe("scheduled slot registry", () => {
       expect(plannedOutcomes.filter((job) => job.outcome === "error")).toEqual([]);
     },
   );
+
+  it.each([
+    ["sixHourlyBlacklist", "sync-blacklist"],
+    ["twoHourlyDexDiscovery", "sync-dex-discovery"],
+  ] as const)("propagates lease failures with original error cause for %s (%s)", async (scheduleKey, jobName) => {
+    const loader = PUBLIC_SLOT_RUNNER_LOADERS[scheduleKey];
+    const runner = await loader();
+    const boom = new Error(`${jobName} lease explosion`);
+    const { db } = fixtures.open();
+    const runtime = {
+      scheduleKey,
+      db,
+      env: {},
+      chainRpcs: new Map(),
+      runLeasedCron: async () => {
+        throw boom;
+      },
+    } as unknown as Parameters<typeof runner>[0];
+    await expect(runner(runtime)).rejects.toBe(boom);
+  });
 });
 
 describe("planned dispatch offsets", () => {

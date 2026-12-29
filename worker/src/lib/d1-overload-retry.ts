@@ -115,6 +115,7 @@ export function createBudgetedD1Retry(budgetMs: number, signal?: AbortSignal): B
     get waitOutResourceWindow() {
       return Date.now() < waitBudgetUntilMs;
     },
+    windowWaitLimitMs: waitBudgetUntilMs,
   };
   return {
     options,

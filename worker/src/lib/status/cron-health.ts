@@ -84,12 +84,16 @@ export interface ScheduledDeliveryLagSummary {
 }
 
 export interface ScheduledSlotHealthSummary {
-  runningSlots: number;
-  staleCandidateSlots: number;
+  /** Null when the global `cron_slot_executions` table was not scanned (e.g. scoped job queries). */
+  runningSlots: number | null;
+  /** Null when the global `cron_slot_executions` table was not scanned (e.g. scoped job queries). */
+  staleCandidateSlots: number | null;
   oldestRunningAgeSec: number | null;
   oldestStaleAgeSec: number | null;
   /** Failed read from cron_slot_executions for currently running scheduled slots. */
   queryFailed: boolean;
+  /** False when the global running-slot scan was intentionally skipped for a job-scoped query. */
+  evaluated?: boolean;
 }
 
 const SEVERITY_RANK = { info: 0, warning: 1, error: 2 } as const;
@@ -730,7 +734,16 @@ export async function loadCronHealth(
       : fetchScheduledDeliveryLag(db, progressReadNow),
   ]);
   const scheduledSlotEventMarkerQueryFailed = slotEventResult.failed;
-  const scheduledSlots = summarizeRunningCronSlots(runningSlotResult.rows, now, runningSlotResult.failed);
+  const scheduledSlots: ScheduledSlotHealthSummary = scopedToJobs
+    ? {
+        runningSlots: null,
+        staleCandidateSlots: null,
+        oldestRunningAgeSec: null,
+        oldestStaleAgeSec: null,
+        queryFailed: false,
+        evaluated: false,
+      }
+    : summarizeRunningCronSlots(runningSlotResult.rows, now, runningSlotResult.failed);
 
   const cronRows: { results?: CronHistoryRow[] } = { results: historyResult.value ?? [] };
   const cronHistoryQueryError = historyResult.error;

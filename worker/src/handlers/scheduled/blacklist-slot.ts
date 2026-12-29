@@ -2,11 +2,11 @@ import { createRateLimiter } from "../../lib/evm-logs";
 import { DEFAULT_BLACKLIST_SHARD_COUNT } from "../../lib/blacklist/sharding";
 import { syncBlacklist } from "../../cron/sync-blacklist";
 import type { ScheduledRuntimeContext } from "./context";
-import { runSingleScheduledJob } from "./slot-groups";
+import { runSinglePropagatingScheduledJob } from "./slot-groups";
 
 export async function runSixHourlyBlacklistSlot(runtime: ScheduledRuntimeContext) {
   const etherscanKey = runtime.env.ETHERSCAN_API_KEY ?? null;
-  return runSingleScheduledJob(runtime, "blacklist slot", {
+  return runSinglePropagatingScheduledJob(runtime, {
     scheduleKey: "sixHourlyBlacklist",
     job: "sync-blacklist",
     run: (signal, reportProgress) => {

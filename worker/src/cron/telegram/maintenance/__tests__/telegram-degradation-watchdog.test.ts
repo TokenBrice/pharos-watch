@@ -604,7 +604,7 @@ describe("delivery notifications", () => {
     }
   });
 
-  it.each(["{", '{"version":3}'])("holds invalid notification state %s without sending or overwriting it", async (value) => {
+  it.each(["", "{", '{"version":3}'])("holds invalid notification state %j without sending or overwriting it", async (value) => {
     const store = installCacheStore();
     store.values.set(WATCHDOG_KEYS.notifications, { value, updatedAt: 1 });
     await expect(runTelegramDegradationWatchdog(makeDb())).rejects.toThrow("notification state invalid");

@@ -1,9 +1,9 @@
 import { syncDexDiscovery } from "../../cron/dex-discovery/orchestrator";
 import type { ScheduledRuntimeContext } from "./context";
-import { runSingleScheduledJob } from "./slot-groups";
+import { runSinglePropagatingScheduledJob } from "./slot-groups";
 
 export async function runTwoHourlyDexDiscoverySlot(runtime: ScheduledRuntimeContext) {
-  return runSingleScheduledJob(runtime, "dex-discovery slot", {
+  return runSinglePropagatingScheduledJob(runtime, {
     scheduleKey: "twoHourlyDexDiscovery",
     job: "sync-dex-discovery",
     run: (signal, reportProgress) =>

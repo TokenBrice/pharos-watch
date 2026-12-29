@@ -12,6 +12,7 @@ import {
 } from "./run-best-effort-job";
 import {
   buildScheduledSlotSummary,
+  summarizeCronResult,
   summarizeSkippedScheduledJob,
   type ScheduledSlotJobSummary,
   type ScheduledSlotSummary,
@@ -95,6 +96,20 @@ export async function runSingleScheduledJob(
 ): Promise<ScheduledSlotSummary> {
   assertSingleJobBinding(runtime, task);
   return runScheduledSlotGroups(runtime, slotLabel, [[{ label: slotLabel, tasks: [task] }]]);
+}
+
+/**
+ * Like `runSingleScheduledJob`, but propagates lease/job rejections directly
+ * instead of absorbing them into an error summary so the slot fence records
+ * `scheduled-slot-failed` and retains the original error cause.
+ */
+export async function runSinglePropagatingScheduledJob(
+  runtime: ScheduledRuntimeContext,
+  task: Pick<ScheduledSlotTask, "run"> & SingleJobBinding,
+): Promise<ScheduledSlotSummary> {
+  assertSingleJobBinding(runtime, task);
+  const result = await runtime.runLeasedCron(task.job, task.run);
+  return buildScheduledSlotSummary([summarizeCronResult(task.job, result)]);
 }
 
 async function runSerialScheduledJobs(

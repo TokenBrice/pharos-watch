@@ -3,7 +3,7 @@ import { DYNAMIC_ENDPOINT_DESCRIPTORS, getDynamicEndpointDescriptorByKey } from 
 import { matchDynamicAdminEndpoint } from "@shared/lib/api-endpoints/validation";
 import type { DynamicAdminEndpointMatch, EndpointMethod } from "@shared/lib/api-endpoints/definitions";
 import { dynamicAdminAction } from "./admin-idempotency";
-import { runAdminRoute } from "../lib/route-wrappers";
+import { runLazyAdminRoute } from "../lib/route-wrappers";
 import { errorResponse } from "../lib/api-response";
 import {
   defineDynamicRoute,
@@ -54,7 +54,7 @@ type DynamicAdminEndpointFor<Key extends DynamicAdminEndpointKey> = Extract<
 type DynamicAdminRouteBinding = {
   dependencies: readonly RouteDependency[];
   methods: readonly EndpointMethod[];
-  handle: (routeCtx: FullRouteContext, dynamicAdminEndpoint: DynamicAdminEndpointMatch) => Promise<Response>;
+  loadHandler: () => Promise<(routeCtx: FullRouteContext, dynamicAdminEndpoint: DynamicAdminEndpointMatch) => Promise<Response>>;
 };
 type DynamicAdminRouteBindingMap = {
   [Key in DynamicAdminEndpointKey]: DynamicAdminRouteBinding;
@@ -73,7 +73,7 @@ function defineDynamicRouteFromDescriptor(
   handle: DynamicRouteDefinition["handle"],
 ): DynamicRouteDefinition {
   const descriptor = requireDynamicEndpointDescriptor(key);
-  return defineDynamicRoute(descriptor.pattern, descriptor.routeDependencies, descriptor.methods, handle);
+  return defineDynamicRoute(key, descriptor.pattern, descriptor.routeDependencies, descriptor.methods, handle);
 }
 
 const DYNAMIC_ROUTE_DEFINITIONS = [
@@ -155,7 +155,9 @@ const DYNAMIC_ROUTE_DEFINITIONS = [
 
 function defineDynamicAdminRouteBinding<Key extends DynamicAdminEndpointKey>(
   key: Key,
-  handle: (routeCtx: FullRouteContext, dynamicAdminEndpoint: DynamicAdminEndpointFor<Key>) => Promise<Response>,
+  loadHandler: () => Promise<
+    (routeCtx: FullRouteContext, dynamicAdminEndpoint: DynamicAdminEndpointFor<Key>) => Promise<Response>
+  >,
 ): DynamicAdminRouteBinding {
   const descriptor = requireDynamicEndpointDescriptor(key);
   return {
@@ -163,22 +165,25 @@ function defineDynamicAdminRouteBinding<Key extends DynamicAdminEndpointKey>(
     methods: descriptor.methods,
     // `bindMatchedDynamicAdminRoute` looks the binding up by the matched key, so
     // the handler can only ever receive its own endpoint match.
-    handle: handle as DynamicAdminRouteBinding["handle"],
+    loadHandler: loadHandler as DynamicAdminRouteBinding["loadHandler"],
   };
 }
 
 const DYNAMIC_ADMIN_ROUTE_BINDINGS = {
-  "api-key-update": defineDynamicAdminRouteBinding("api-key-update", async (routeCtx, dynamicAdminEndpoint) => {
+  "api-key-update": defineDynamicAdminRouteBinding("api-key-update", async () => {
     const { handleApiKeyUpdateRoute } = await import("../api/api-keys");
-    return handleApiKeyUpdateRoute({ ...routeCtx, apiKeyId: dynamicAdminEndpoint.apiKeyId });
+    return (routeCtx, dynamicAdminEndpoint) =>
+      handleApiKeyUpdateRoute({ ...routeCtx, apiKeyId: dynamicAdminEndpoint.apiKeyId });
   }),
-  "api-key-deactivate": defineDynamicAdminRouteBinding("api-key-deactivate", async (routeCtx, dynamicAdminEndpoint) => {
+  "api-key-deactivate": defineDynamicAdminRouteBinding("api-key-deactivate", async () => {
     const { handleApiKeyDeactivateRoute } = await import("../api/api-keys");
-    return handleApiKeyDeactivateRoute({ ...routeCtx, apiKeyId: dynamicAdminEndpoint.apiKeyId });
+    return (routeCtx, dynamicAdminEndpoint) =>
+      handleApiKeyDeactivateRoute({ ...routeCtx, apiKeyId: dynamicAdminEndpoint.apiKeyId });
   }),
-  "api-key-rotate": defineDynamicAdminRouteBinding("api-key-rotate", async (routeCtx, dynamicAdminEndpoint) => {
+  "api-key-rotate": defineDynamicAdminRouteBinding("api-key-rotate", async () => {
     const { handleApiKeyRotateRoute } = await import("../api/api-keys");
-    return handleApiKeyRotateRoute({ ...routeCtx, apiKeyId: dynamicAdminEndpoint.apiKeyId });
+    return (routeCtx, dynamicAdminEndpoint) =>
+      handleApiKeyRotateRoute({ ...routeCtx, apiKeyId: dynamicAdminEndpoint.apiKeyId });
   }),
 } satisfies DynamicAdminRouteBindingMap;
 
@@ -203,10 +208,16 @@ assertDynamicAdminRouteBindings();
 function bindMatchedDynamicAdminRoute(dynamicAdminEndpoint: DynamicAdminEndpointMatch): RouteMatch {
   const binding = DYNAMIC_ADMIN_ROUTE_BINDINGS[dynamicAdminEndpoint.key];
   return {
+    routeKey: dynamicAdminEndpoint.key,
     dependencies: binding.dependencies,
     methods: binding.methods,
-    handle: (routeCtx) => runAdminRoute(
-      routeCtx, () => binding.handle(routeCtx, dynamicAdminEndpoint), dynamicAdminAction(dynamicAdminEndpoint.key),
+    handle: (routeCtx) => runLazyAdminRoute(
+      routeCtx,
+      async () => {
+        const handler = await binding.loadHandler();
+        return () => handler(routeCtx, dynamicAdminEndpoint);
+      },
+      dynamicAdminAction(dynamicAdminEndpoint.key),
     ),
   };
 }
@@ -221,6 +232,7 @@ export function getDynamicRouteMatch(path: string): RouteMatch | null {
     const match = path.match(definition.pattern);
     if (match) {
       return {
+        routeKey: definition.key,
         dependencies: definition.dependencies,
         methods: definition.methods,
         handle: (routeCtx) => definition.handle(routeCtx, match),

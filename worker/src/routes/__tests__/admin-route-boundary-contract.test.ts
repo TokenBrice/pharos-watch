@@ -41,8 +41,11 @@ vi.mock("../../api/remediate-blacklist-amount-gaps", () => {
 });
 
 import { route as dispatch } from "../../router";
+import { handleMaintenanceMode } from "../../handlers/http/gates";
+import { createWorkerEnv } from "../../test-helpers/__shared/worker-env";
 import { ADMIN_STATIC_ROUTES } from "../admin-routes";
-import { ROUTER_STATIC_PATHS } from "../registry";
+import { getRouteMatch, ROUTER_STATIC_PATHS } from "../registry";
+import { defineLazyStaticRoute } from "../shared";
 
 const execCtx = {
   waitUntil: (_promise: Promise<unknown>) => {},
@@ -227,5 +230,73 @@ describe("admin route boundary contract", () => {
     const response = await route.handler(makeContext(route, { method: "GET", trustedAdmin: true, idempotencyKey: "preview-no-reservation" }));
 
     await expectNoStoreJson(response, 200, { ok: true });
+  });
+
+  it("does not consume an idempotency key when a lazy admin loader rejects, but retains execution_unknown for handler throws", async () => {
+    const sqlite = new DatabaseSync(":memory:");
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      sqlite.exec("CREATE TABLE admin_idempotency_keys (action TEXT NOT NULL, idempotency_key TEXT NOT NULL, request_hash TEXT NOT NULL, response_status INTEGER NOT NULL, response_body TEXT NOT NULL, created_at INTEGER NOT NULL, reservation_owner TEXT, reservation_generation INTEGER NOT NULL DEFAULT 0, execution_started_at INTEGER, PRIMARY KEY (action, idempotency_key))");
+      const db = createSqliteD1(sqlite);
+      let failLoad = true;
+      let throwInHandler = false;
+      const handlerSpy = vi.fn(async () => {
+        if (throwInHandler) throw new Error("handler boom");
+        return Response.json({ ok: true });
+      });
+      const lazyRoute = defineLazyStaticRoute("remediate-blacklist-amount-gaps", async () => {
+        if (failLoad) throw new Error("chunk load failed");
+        return handlerSpy;
+      });
+      const opts = { db, trustedAdmin: true, idempotencyKey: "lazy-loader-retry-key" } as const;
+      const routeMatch = { endpoint: lazyRoute.endpoint, dependencies: [], methods: lazyRoute.endpoint.methods, handle: lazyRoute.handler };
+
+      const failedImport = await dispatch({ ...makeContext(lazyRoute, opts), internalProbe: "status-self-check" }, { methodValidation: null, routeMatch });
+      await expectNoStoreJson(failedImport, 500, { error: "Internal Server Error" });
+      expect(handlerSpy).not.toHaveBeenCalled();
+
+      failLoad = false;
+      const retried = await dispatch({ ...makeContext(lazyRoute, opts), internalProbe: "status-self-check" }, { methodValidation: null, routeMatch });
+      expect([retried.status, retried.headers.get("X-Idempotent-Replay"), retried.headers.get("Cache-Control")]).toEqual([200, "false", "no-store"]);
+      expect(handlerSpy).toHaveBeenCalledTimes(1);
+
+      // Handler throw after loader succeeds still locks the key as terminal execution_unknown.
+      throwInHandler = true;
+      const opts2 = { db, trustedAdmin: true, idempotencyKey: "handler-throw-terminal-key" } as const;
+      const firstThrow = await dispatch({ ...makeContext(lazyRoute, opts2), internalProbe: "status-self-check" }, { methodValidation: null, routeMatch });
+      const secondTry = await dispatch({ ...makeContext(lazyRoute, opts2), internalProbe: "status-self-check" }, { methodValidation: null, routeMatch });
+      expect([firstThrow.status, secondTry.status, secondTry.headers.get("X-Idempotent-Replay")]).toEqual([503, 503, "true"]);
+    } finally {
+      quiet.mockRestore();
+      sqlite.close();
+    }
+  });
+
+  it("logs dynamic admin uncaught errors under a stable routeKey instead of raw path with ID", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const path = "/api/api-keys/7/deactivate";
+      const match = getRouteMatch(path)!;
+      expect(match.routeKey).toBe("api-key-deactivate");
+      const url = new URL(`https://ops-api.pharos.watch${path}`);
+      const request = new Request(url, { method: "POST", headers: { "X-Pharos-Admin": "1" } });
+      const response = await dispatch({ url, request, db: unusedDb, execCtx, trustedAdmin: true }, {
+        methodValidation: null,
+        routeMatch: { ...match, handle: async () => { throw new Error("boom"); } },
+      });
+      await expectNoStoreJson(response, 500, { error: "Internal Server Error" });
+      const logged = errSpy.mock.calls.map((c) => String(c[0])).join("\n");
+      expect(logged).toContain('"route":"api-key-deactivate"');
+      expect(logged).not.toContain('"/api/api-keys/7/deactivate"');
+    } finally {
+      errSpy.mockRestore();
+    }
+  });
+
+  it.each(["/api/status", "/api/api-keys/7/rotate"])("sets Cache-Control: no-store on maintenance 503 for %s", (path) => {
+    const req = new Request(`https://ops-api.pharos.watch${path}`, { method: "GET" });
+    const res = handleMaintenanceMode(req, createWorkerEnv({ MAINTENANCE_MODE: "true" }));
+    expect(res?.status).toBe(503);
+    expect(res?.headers.get("Cache-Control")).toBe("no-store");
   });
 });

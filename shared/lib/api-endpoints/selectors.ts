@@ -1,10 +1,8 @@
 import type {
   EndpointDefinition,
-  EndpointDependency,
-  EndpointKey,
   EndpointProbeGroup,
 } from "./definitions";
-import { ENDPOINT_DEFINITIONS, getEndpointDefinitionByKey } from "./definitions";
+import { ENDPOINT_DEFINITIONS } from "./definitions";
 
 interface EndpointDefinitionProbe {
   source: "endpoint-definition";
@@ -41,11 +39,6 @@ const ENDPOINT_DEFINITION_PROBES: readonly EndpointDefinitionProbe[] = ENDPOINT_
     ];
   },
 );
-
-export function getStaticEndpointDependenciesByKey(key: EndpointKey | string): readonly EndpointDependency[] | undefined {
-  const endpoint = getEndpointDefinitionByKey(key as EndpointKey);
-  return endpoint && isStaticEndpointDefinition(endpoint) ? endpoint.routeDependencies ?? [] : undefined;
-}
 
 export function getProbePaths(group: EndpointProbeGroup): string[] {
   return ENDPOINT_DEFINITION_PROBES.filter((probe) => probe.group === group).map((probe) => probe.path);

@@ -54,7 +54,7 @@ export function resolveRoute(url: URL, method: string): ResolvedRoute | null {
 }
 
 function getRouteErrorLabel(routeMatch: RouteMatch, path: string): string {
-  return routeMatch.endpoint?.key ?? path;
+  return routeMatch.endpoint?.key ?? routeMatch.routeKey ?? path;
 }
 
 async function handleRouteWithErrorBoundary(

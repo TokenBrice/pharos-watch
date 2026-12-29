@@ -10,7 +10,7 @@ import {
 import type { AuthenticatedApiKey } from "../lib/api-key-core";
 import type { ROUTE_DEPENDENCY_HYDRATORS } from "./dependency-hydrators";
 import { staticAdminAction } from "./admin-idempotency";
-import { runAdminRoute } from "../lib/route-wrappers";
+import { runAdminRoute, runLazyAdminRoute } from "../lib/route-wrappers";
 import type { InternalRouteProbe } from "../lib/catalog-action-audit";
 
 /** Core context available to every route handler. */
@@ -66,6 +66,7 @@ export interface StaticRouteDefinition<K extends EndpointKey = EndpointKey> {
 }
 
 export interface DynamicRouteDefinition {
+  key: string;
   pattern: RegExp;
   dependencies: readonly RouteDependency[];
   methods: readonly EndpointMethod[];
@@ -74,6 +75,8 @@ export interface DynamicRouteDefinition {
 
 export interface RouteMatch {
   endpoint?: EndpointDefinition;
+  /** Stable route identifier for dynamic routes (avoids logging raw paths with IDs). */
+  routeKey?: string;
   dependencies: readonly RouteDependency[];
   methods: readonly EndpointMethod[];
   handle: (routeCtx: FullRouteContext) => Promise<Response>;
@@ -108,10 +111,27 @@ export function defineLazyStaticRoute<K extends EndpointKey>(
   key: K,
   loadHandler: StaticRouteHandlerLoader<K>,
 ): StaticRouteDefinition<K> {
-  return defineStaticRoute(key, async (context) => {
-    const handler = await loadHandler();
-    return handler(context);
-  });
+  const endpoint = requireEndpoint(key);
+  if (!endpoint.adminRequired) {
+    return {
+      endpoint,
+      handler: async (context) => {
+        const handler = (await loadHandler()) as StaticRouteDefinition["handler"];
+        return handler(context);
+      },
+    };
+  }
+  return {
+    endpoint,
+    handler: (ctx) => runLazyAdminRoute(
+      ctx,
+      async () => {
+        const handler = (await loadHandler()) as StaticRouteDefinition["handler"];
+        return () => handler(ctx);
+      },
+      staticAdminAction(key, endpoint.mutatingAdmin, ctx.request),
+    ),
+  };
 }
 
 type LazyHandlerLoader<TArgs extends readonly unknown[]> = () => Promise<
@@ -159,12 +179,14 @@ export function defineLazyNoContextRoute<K extends EndpointKey>(
 }
 
 export function defineDynamicRoute<const Deps extends readonly RouteDependency[]>(
+  key: string,
   pattern: RegExp,
   dependencies: Deps,
   methods: readonly EndpointMethod[],
   handle: DynamicRouteHandler<Deps>,
 ): DynamicRouteDefinition {
   return {
+    key,
     pattern,
     dependencies,
     methods,

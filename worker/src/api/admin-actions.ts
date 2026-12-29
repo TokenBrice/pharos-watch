@@ -121,13 +121,23 @@ export async function handleTriggerDigest({ db, request }: AdminRouteContext): P
       { status: 202, noStore: true },
     );
   }
-  const requestId = await enqueueDigestForceRun(db, kind, requestedAt);
+  const enqueued = await enqueueDigestForceRun(db, kind, requestedAt);
+  if (enqueued.status === "unconfirmed") {
+    return jsonResponse(
+      {
+        error: "execution_unknown",
+        message: "Digest trigger persistence could not be confirmed; inspect digest status before retrying.",
+        requestId: enqueued.requestId,
+      },
+      { status: 503, noStore: true, headers: { "X-Execution-Certainty": "unknown" } },
+    );
+  }
   return jsonResponse(
     {
       ok: true,
       accepted: true,
       kind,
-      requestId,
+      requestId: enqueued.requestId,
       styleGateMode: effectiveStyleGateMode,
       message: "Digest trigger queued; will execute on the next polling tick (≤5 min).",
     },

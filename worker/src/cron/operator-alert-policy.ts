@@ -284,13 +284,6 @@ export function classifyFreshnessConditionTier(
   return OPERATOR_WATCHES[section].classifyTier(id);
 }
 
-export const OPERATOR_SECTION_GUIDANCE: Record<OperatorWatchSection, OperatorSectionGuidance> = Object.fromEntries(
-  OPERATOR_WATCH_SECTIONS.map((section) => {
-    const { area, title, publicImpact, owner, adminUrl } = OPERATOR_WATCHES[section];
-    return [section, { area, title, publicImpact, owner, adminUrl }];
-  }),
-) as Record<OperatorWatchSection, OperatorSectionGuidance>;
-
 export function operatorWatchConditionKey(condition: Pick<OperatorWatchCondition, "section" | "id">): string {
   return OPERATOR_WATCHES[condition.section].keyStyle === "bare"
     ? condition.id

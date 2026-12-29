@@ -158,7 +158,7 @@ function captureTransition(pending: PendingCondition[], transition: DeliveryTran
 }
 
 function parseNotificationState(raw: string | null | undefined): { state: NotificationState; migratedFromV1: boolean } {
-  if (!raw) {
+  if (raw == null) {
     return {
       state: { version: 2, observed: [], acknowledged: [], pending: [], lastDeliveredAt: null },
       migratedFromV1: false,

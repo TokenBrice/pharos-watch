@@ -24,7 +24,6 @@ import {
 import {
   getProbePaths,
   STATIC_ENDPOINT_ROUTE_DEFINITIONS,
-  getStaticEndpointDependenciesByKey,
   isStaticEndpointPath,
 } from "@shared/lib/api-endpoints/selectors";
 import { getStatusPageActions } from "@shared/lib/api-endpoints/status";
@@ -108,12 +107,12 @@ describe("api endpoint registry", () => {
   });
 
   it("resolves static endpoint dependency policies by key", () => {
-    expect(getStaticEndpointDependenciesByKey("status")).toEqual([
+    expect(getEndpointDefinitionByKey("status")?.routeDependencies).toEqual([
       "coingeckoApiKey",
       "cloudflareD1StatusConfig",
       "workerStatusConfig",
     ]);
-    expect(getStaticEndpointDependenciesByKey("stablecoin-detail")).toBeUndefined();
+    expect(STATIC_ENDPOINT_ROUTE_DEFINITIONS.find((e) => e.key === "stablecoin-detail")).toBeUndefined();
   });
 
   it("flags mutating admin paths for method guards", () => {

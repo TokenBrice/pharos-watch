@@ -170,6 +170,9 @@ function fakeDb(
           if (operatorWatch.canaryReadError) throw new Error("D1 unavailable");
           return { results: operatorWatch.canaryRows ?? [] };
         }
+        if (sql.includes("FROM api_keys")) {
+          return { results: [] };
+        }
         if (sql.includes("supply-integrity-previous-rows") || sql.includes("FROM supply_history")) {
           return { results: [] };
         }
@@ -363,6 +366,10 @@ describe("cron staleness watchdog", () => {
     sqlite.prepare("UPDATE cache SET value = ?, updated_at = ? WHERE key = ?").run(attemptState(0), epochNow() - 60, stateKey);
     sqlite.exec("DROP TABLE api_keys");
     const recovered = await runWatchdog(db);
+    expect(recovered.status).toBe("degraded");
+    expect(meta(recovered).reason).toBe("api-key-expiry-watch-read-failed");
+    expect(meta(recovered).itemCountPartial).toBe(true);
+    expect(meta(recovered).apiKeyExpiryWatch).toMatchObject({ readFailed: true, activeCount: null });
     expect(meta(recovered).alertTransitions.recovered).not.toContain("api-key-expiry:145");
     expect(sendToChatMock.mock.calls.slice(before).map((c) => String(c[1] ?? "")).join("\n")).toContain("Mint/burn configs recovered");
     expect(meta(recovered).alertTransitions.recovered).toContain(`mint-burn-config:${configKey}`);
@@ -1036,5 +1043,73 @@ describe("cron staleness watchdog", () => {
     await db.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").bind("operator-alert:p2-queue:v1", "", 1).run();
     const corrupt = await runWatchdog(db);
     expect(corrupt.status).toBe("degraded"); expect(meta(corrupt).reason).toBe("operator-alert-queue-invalid");
+  });
+
+  it.each([
+    ["malformed JSON", "{broken"],
+    ["malformed individual entry", JSON.stringify({ "sync-stablecoins": { state: "bogus" } })],
+  ])("holds queued P2 items and degrades when producer freshness state has %s", async (_label, badState) => {
+    startClock(new Date("2026-12-22T12:00:00Z"));
+    mockCacheStatus({});
+    const { sqlite, db } = openFixture();
+    sqlite.exec("DROP TABLE api_keys");
+    const queuedP2 = JSON.stringify([{
+      key: "freshness:api-key-expiry:145",
+      source: "freshness",
+      area: "API Keys",
+      headline: "API keys expiring",
+      details: ["key 145"],
+      adminUrl: "https://ops.pharos.watch",
+      queuedAtSec: epochNow() - 300,
+      freshnessKey: "api-key-expiry:145",
+    }]);
+    cacheInsert(sqlite).run("cron-staleness-watchdog:producer-state:v1", badState, epochNow() - 60);
+    cacheInsert(sqlite).run("operator-alert:p2-queue:v1", queuedP2, epochNow() - 60);
+
+    const res = await runWatchdog(db);
+    expect(res.status).toBe("degraded");
+    expect(meta(res).alertTransitions.stateInvalid).toBe(true);
+    expect(meta(res).alerting.reason).toBe("producer-freshness-state-invalid");
+    // Corrupt state and queued P2 item must remain untouched (no freshness pruning).
+    const storedState = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("cron-staleness-watchdog:producer-state:v1") as { value: string };
+    const storedQueue = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get("operator-alert:p2-queue:v1") as { value: string };
+    expect(storedState.value).toBe(badState);
+    expect(storedQueue.value).toBe(queuedP2);
+  });
+
+  it("does not replay orphan detail-write DELETE LIMIT past the 500-row budget on ambiguous commit", async () => {
+    startClock();
+    const nowSec = epochNow();
+    const { sqlite, db } = openFixture();
+    const insert = cacheInsert(sqlite);
+    for (let i = 0; i < 650; i += 1) {
+      insert.run(`detail-write-failure:orphan-coin-${i}`, JSON.stringify({ reason: "err" }), nowSec - 10 * 86_400);
+    }
+    const origPrepare = db.prepare.bind(db);
+    let deleteCalls = 0;
+    vi.spyOn(db, "prepare").mockImplementation((sql: string) => {
+      const stmt = origPrepare(sql);
+      if (!sql.includes("DELETE FROM cache WHERE rowid IN")) return stmt;
+      const origBind = stmt.bind.bind(stmt);
+      stmt.bind = (...args: unknown[]) => {
+        const bound = origBind(...args);
+        const origRun = bound.run.bind(bound);
+        bound.run = async () => {
+          deleteCalls += 1;
+          // Commit the first 500-row batch, then simulate a lost acknowledgement.
+          await origRun();
+          throw new Error("Network connection lost");
+        };
+        return bound;
+      };
+      return stmt;
+    });
+
+    await expect(loadDetailWriteFailures(db, nowSec)).rejects.toThrow("retention-batch-outcome-unknown");
+    expect(deleteCalls).toBe(1);
+    const remaining = sqlite
+      .prepare("SELECT COUNT(*) AS cnt FROM cache WHERE key LIKE 'detail-write-failure:orphan-coin-%'")
+      .get() as { cnt: number };
+    expect(remaining.cnt).toBe(150);
   });
 });

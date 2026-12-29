@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, expectTypeOf, it, vi, beforeEach } from "vitest";
 import { setupSqliteFixtures } from "@shared/test-utils/latest-schema-sqlite";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import {
@@ -6,6 +6,8 @@ import {
   claimCacheWindow,
   getCache,
   getCacheJson,
+  type CacheJsonRead,
+  type GetCacheJsonSchema,
   getCaches,
   parseObjectMetadata,
   prepareCacheUpsert,
@@ -919,9 +921,11 @@ describe("db utility helpers", () => {
 });
 
 describe("getCacheJson and merged JSON metadata helpers", () => {
-  it("distinguishes missing, invalid JSON, schema mismatch, and valid JSON rows", async () => {
+  it("distinguishes missing, invalid JSON, schema mismatch, null rows, and valid JSON rows", async () => {
     const { db, sqlite } = fixtures.open();
-    expect(await getCacheJson<{ count: number }>(db, "absent")).toEqual({
+    const absent = await getCacheJson(db, "absent");
+    expectTypeOf(absent).toEqualTypeOf<CacheJsonRead<unknown>>();
+    expect(absent).toEqual({
       status: "missing",
       value: null,
       updatedAt: null,
@@ -936,14 +940,16 @@ describe("getCacheJson and merged JSON metadata helpers", () => {
     });
 
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("valid", '{"count":4}', 200);
-    const schema = {
+    const schema: GetCacheJsonSchema<{ count: number }> = {
       safeParse: (input: unknown) => (
         input != null && typeof input === "object" && typeof (input as { count?: unknown }).count === "number"
           ? { success: true as const, data: input as { count: number } }
           : { success: false as const }
       ),
     };
-    expect(await getCacheJson(db, "valid", { schema })).toEqual({
+    const valid = await getCacheJson(db, "valid", { schema });
+    expectTypeOf(valid).toEqualTypeOf<CacheJsonRead<{ count: number }>>();
+    expect(valid).toEqual({
       status: "ok",
       value: { count: 4 },
       updatedAt: 200,
@@ -955,6 +961,19 @@ describe("getCacheJson and merged JSON metadata helpers", () => {
       value: null,
       updatedAt: 300,
       raw: '{"count":"no"}',
+    });
+
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("null-row", "null", 350);
+    expect(await getCacheJson(db, "null-row", { schema })).toEqual({
+      status: "invalid",
+      value: null,
+      updatedAt: 350,
+      raw: "null",
+    });
+    expect(await getCacheJson(db, "null-row")).toEqual({
+      status: "ok",
+      value: null,
+      updatedAt: 350,
     });
 
     expect(parseObjectMetadata('{"a":1}')).toEqual({ a: 1 });
