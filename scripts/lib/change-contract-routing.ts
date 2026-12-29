@@ -160,6 +160,8 @@ function getV9DigestMatchers(): V9DigestMatchers {
       const entry = byId.get(id);
       if (!entry) continue;
       for (const source of entry.sourcePaths ?? []) {
+        // Only propagate authored data inputs from upstream artifacts (never generator scripts, tests, or package.json).
+        if (!source.startsWith("shared/data/") && !source.startsWith("data/")) continue;
         if (/[*?[{]/.test(source)) upstreamPatterns.add(source);
         else exactPaths.add(source);
       }

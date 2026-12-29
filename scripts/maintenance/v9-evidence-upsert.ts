@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { isCanonicalStablecoinId } from "@shared/lib/stablecoin-id";
@@ -173,10 +173,22 @@ function snapshot(directory: string) {
   return { files, hash: digest.digest("hex") };
 }
 
+interface EvidenceBatchJournalEntry {
+  path: string;
+  existed: boolean;
+  original: string | null;
+  originalSha256: string | null;
+  proposedSha256: string;
+}
+
 interface EvidenceBatchJournal {
   pid: number;
   startedAt: string;
-  entries: Array<{ path: string; existed: boolean; original: string | null }>;
+  entries: EvidenceBatchJournalEntry[];
+}
+
+function sha256Text(text: string): string {
+  return createHash("sha256").update(text, "utf8").digest("hex");
 }
 
 function isPidAlive(pid: number): boolean {
@@ -189,27 +201,103 @@ function isPidAlive(pid: number): boolean {
   }
 }
 
-export function recoverInterruptedEvidenceBatch(collection: Collection, root = V9_ROOT): boolean {
-  const name = collections[collection];
-  const staging = join(root, "." + name + ".staging");
-  const lockPath = join(staging, ".lock.json");
-  const journalPath = join(root, "." + name + ".journal.json");
-  if (!existsSync(staging) && !existsSync(journalPath)) return false;
+function withEvidenceRegistryLock<T>(name: Registry, root: string, fn: () => T): T {
+  const lockPath = join(root, "." + name + ".lock");
+  const reclaimDir = join(root, "." + name + ".lock-reclaim");
+  const payload = JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() });
 
-  if (existsSync(lockPath)) {
+  const tryPublishLock = (): boolean => {
+    const tmpPath = join(root, `.${name}.lock.tmp.${process.pid}.${Date.now()}.${Math.random().toString(16).slice(2)}`);
+    writeFileSync(tmpPath, payload, { flag: "wx" });
     try {
-      const lock = JSON.parse(readFileSync(lockPath, "utf8")) as { pid?: number };
-      if (typeof lock.pid === "number" && lock.pid !== process.pid && isPidAlive(lock.pid)) {
-        throw new Error(`Evidence batch lock for ${name} is actively held by PID ${lock.pid}`);
-      }
+      linkSync(tmpPath, lockPath);
+      return true;
     } catch (error) {
-      if (error instanceof Error && error.message.includes("actively held")) throw error;
+      if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+      throw error;
+    } finally {
+      rmSync(tmpPath, { force: true });
+    }
+  };
+
+  let acquired = tryPublishLock();
+  if (!acquired) {
+    // Serialize stale-lock reclamation so two recoverers cannot race or delete a live lock.
+    try {
+      mkdirSync(reclaimDir);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+        throw new Error(`Evidence batch lock for ${name} is actively contended`);
+      }
+      throw error;
+    }
+    try {
+      if (!existsSync(lockPath)) {
+        throw new Error(`Evidence batch lock for ${name} is indeterminate; retry`);
+      }
+      let ownerPid: unknown;
+      try {
+        const parsed = JSON.parse(readFileSync(lockPath, "utf8")) as { pid?: unknown };
+        ownerPid = parsed.pid;
+      } catch {
+        throw new Error(`Evidence batch lock for ${name} has unreadable ownership metadata; refusing unsafe takeover`);
+      }
+      if (typeof ownerPid !== "number" || !Number.isInteger(ownerPid) || ownerPid <= 0) {
+        throw new Error(`Evidence batch lock for ${name} has indeterminate PID ownership; refusing unsafe takeover`);
+      }
+      if (ownerPid === process.pid || isPidAlive(ownerPid)) {
+        throw new Error(`Evidence batch lock for ${name} is actively held by PID ${ownerPid}`);
+      }
+      unlinkSync(lockPath);
+      acquired = tryPublishLock();
+      if (!acquired) {
+        throw new Error(`Evidence batch lock for ${name} was acquired by another writer during takeover`);
+      }
+    } finally {
+      rmSync(reclaimDir, { recursive: true, force: true });
     }
   }
 
+  try {
+    return fn();
+  } finally {
+    rmSync(lockPath, { force: true });
+  }
+}
+
+function recoverInterruptedEvidenceBatchUnlocked(name: Registry, root: string): boolean {
+  const staging = join(root, "." + name + ".staging");
+  const journalPath = join(root, "." + name + ".journal.json");
+  if (!existsSync(staging) && !existsSync(journalPath)) return false;
+
   if (existsSync(journalPath)) {
     const journal = JSON.parse(readFileSync(journalPath, "utf8")) as EvidenceBatchJournal;
-    for (const entry of [...journal.entries].reverse()) {
+    if (!Array.isArray(journal.entries)) {
+      throw new Error(`Corrupt evidence batch journal for ${name}; refusing unsafe recovery`);
+    }
+    // Preflight EVERY planned target before modifying any file so unrelated edits are never overwritten.
+    const toRestore: EvidenceBatchJournalEntry[] = [];
+    for (const entry of journal.entries) {
+      if (typeof entry.proposedSha256 !== "string" || entry.proposedSha256.length === 0) {
+        throw new Error(`Evidence batch journal for ${name} lacks proposedSha256 for ${entry.path}; refusing unsafe rollback`);
+      }
+      const present = existsSync(entry.path);
+      if (!present) {
+        if (!entry.existed) continue;
+        throw new Error(`Refusing rollback for ${entry.path}: expected original or staged bytes, but file is missing`);
+      }
+      const currentHash = sha256Text(readFileSync(entry.path, "utf8"));
+      if (entry.existed && entry.originalSha256 !== null && currentHash === entry.originalSha256) {
+        continue;
+      }
+      if (currentHash === entry.proposedSha256) {
+        toRestore.push(entry);
+        continue;
+      }
+      throw new Error(`Refusing rollback for ${entry.path}: file bytes do not match journal original or proposed hash`);
+    }
+
+    for (const entry of [...toRestore].reverse()) {
       if (!entry.existed) {
         rmSync(entry.path, { force: true });
       } else if (entry.original !== null) {
@@ -222,13 +310,23 @@ export function recoverInterruptedEvidenceBatch(collection: Collection, root = V
   return true;
 }
 
+export function recoverInterruptedEvidenceBatch(collection: Collection, root = V9_ROOT): boolean {
+  const name = collections[collection];
+  return withEvidenceRegistryLock(name, root, () => recoverInterruptedEvidenceBatchUnlocked(name, root));
+}
+
 export function planEvidenceBatch(collection: Collection, inputs: unknown[], root = V9_ROOT, retireId?: string) {
   if (!inputs.length) throw new Error("Empty evidence batch");
   if (retireId !== undefined && (collection !== "negativeReviews" || inputs.length !== 1)) {
     throw new Error("Retire one negative review at a time");
   }
-  recoverInterruptedEvidenceBatch(collection, root);
   const name = collections[collection];
+  const staging = join(root, "." + name + ".staging");
+  const journalPath = join(root, "." + name + ".journal.json");
+  // Keep planning strictly read-only: refuse to plan over an interrupted batch until explicit recovery.
+  if (existsSync(staging) || existsSync(journalPath)) {
+    throw new Error(`Interrupted evidence batch detected for ${name}; recover explicitly with --apply before replanning`);
+  }
   const directory = join(root, name);
   const original = snapshot(directory);
   const shards = loadShards(name, root);
@@ -248,49 +346,54 @@ export function planEvidenceBatch(collection: Collection, inputs: unknown[], roo
 
   function apply() {
     if (!writes.length) return;
-    // Recover any stale dead-PID batch before acquiring the exclusive staging directory.
-    recoverInterruptedEvidenceBatch(collection, root);
-    const staging = join(root, "." + name + ".staging");
-    const journalPath = join(root, "." + name + ".journal.json");
-    mkdirSync(staging);
-    writeFileSync(join(staging, ".lock.json"), JSON.stringify({ pid: process.pid, startedAt: new Date().toISOString() }), { flag: "wx" });
-    const published: string[] = [];
-    let journalWritten = false;
-    try {
-      const staged = writes.map(({ contents }, index) => {
-        const path = join(staging, String(index));
-        writeFileSync(path, contents, { flag: "wx" });
-        return path;
-      });
-      if (snapshot(directory).hash !== original.hash) throw new Error(`Stale plan: ${name} changed. Replan before applying.`);
-      const journal: EvidenceBatchJournal = {
-        pid: process.pid,
-        startedAt: new Date().toISOString(),
-        entries: writes.map(({ path }) => ({
-          path,
-          existed: original.files.has(path),
-          original: original.files.get(path) ?? null,
-        })),
-      };
-      atomicWriteFileSync(journalPath, JSON.stringify(journal));
-      journalWritten = true;
-      for (const [index, file] of writes.entries()) {
-        renameSync(staged[index]!, file.path);
-        published.push(file.path);
+    withEvidenceRegistryLock(name, root, () => {
+      if (existsSync(staging) || existsSync(journalPath)) {
+        throw new Error(`Interrupted evidence batch detected for ${name}; recover before applying`);
       }
-      rmSync(journalPath, { force: true });
-      journalWritten = false;
-    } catch (error) {
-      for (const path of published.reverse()) {
-        const prior = original.files.get(path);
-        if (prior === undefined) rmSync(path, { force: true });
-        else atomicWriteFileSync(path, prior);
+      mkdirSync(staging);
+      const published: string[] = [];
+      let journalWritten = false;
+      try {
+        const staged = writes.map(({ contents }, index) => {
+          const path = join(staging, String(index));
+          writeFileSync(path, contents, { flag: "wx" });
+          return path;
+        });
+        if (snapshot(directory).hash !== original.hash) throw new Error(`Stale plan: ${name} changed. Replan before applying.`);
+        const journal: EvidenceBatchJournal = {
+          pid: process.pid,
+          startedAt: new Date().toISOString(),
+          entries: writes.map(({ path, contents }) => {
+            const orig = original.files.get(path) ?? null;
+            return {
+              path,
+              existed: orig !== null,
+              original: orig,
+              originalSha256: orig !== null ? sha256Text(orig) : null,
+              proposedSha256: sha256Text(contents),
+            };
+          }),
+        };
+        atomicWriteFileSync(journalPath, JSON.stringify(journal));
+        journalWritten = true;
+        for (const [index, file] of writes.entries()) {
+          renameSync(staged[index]!, file.path);
+          published.push(file.path);
+        }
+        rmSync(journalPath, { force: true });
+        journalWritten = false;
+      } catch (error) {
+        for (const path of published.reverse()) {
+          const prior = original.files.get(path);
+          if (prior === undefined) rmSync(path, { force: true });
+          else atomicWriteFileSync(path, prior);
+        }
+        if (journalWritten) rmSync(journalPath, { force: true });
+        throw error;
+      } finally {
+        rmSync(staging, { recursive: true, force: true });
       }
-      if (journalWritten) rmSync(journalPath, { force: true });
-      throw error;
-    } finally {
-      rmSync(staging, { recursive: true, force: true });
-    }
+    });
   }
   return { changes, writes, apply };
 }
@@ -332,6 +435,7 @@ runDirectCli(import.meta.url, () => {
   const file = requireCliString(values.input ?? values.batch, "--input or --batch");
   const input = JSON.parse(readFileSync(file, "utf8"));
   const rows = values.batch ? z.array(z.unknown()).min(1).parse(input) : [input];
+  const recovered = values.apply === true ? recoverInterruptedEvidenceBatch(collection as Collection, V9_ROOT) : false;
   const { changes, writes, apply } = planEvidenceBatch(collection as Collection, rows, V9_ROOT, retireId);
   if (values.apply) apply();
   if (values.rebuild) {
@@ -344,6 +448,7 @@ runDirectCli(import.meta.url, () => {
     }
   }
   const report = { ...(values.batch ? { changes } : changes[0]), applied: values.apply === true,
+    ...(recovered ? { recovered: true } : {}),
     rebuilt: values.rebuild === true, files: writes.map((file) => file.path) };
   console.log(values.json ? JSON.stringify(report) :
     `${report.applied ? "Applied" : "Dry run"}: ${changes.map(({ action, asset }) => action + " " + asset).join(", ")} (${writes.length} files)`);

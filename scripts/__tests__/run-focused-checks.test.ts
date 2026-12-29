@@ -69,13 +69,22 @@ describe("run-focused-checks routing & structural guard parity", () => {
       const refreshed = loadPrImportGraph({ cwd: dir, env: {} });
       expect([...(refreshed.dependencies.get("src/util.test.ts") ?? [])].sort()).toEqual(["src/other.ts", "src/util.ts"]);
 
-      // Adding a brand-new test inside an intermediate directory invalidates both in-memory and disk cache
+      // Adding a brand-new test inside an intermediate directory, a "coverage" subdir, or a previously absent scan root invalidates both caches
       mkdirSync(join(dir, "worker/src/types"), { recursive: true });
+      mkdirSync(join(dir, "src/lib/coverage"), { recursive: true });
       const beforeNew = loadPrImportGraph({ cwd: dir, env: {} });
       expect(beforeNew.testFiles).not.toContain("worker/src/types/compat.test.ts");
       writeFileSync(join(dir, "worker/src/types/compat.test.ts"), "export const compat = true;\n");
       const afterInMemory = loadPrImportGraph({ cwd: dir, env: {} });
       expect(afterInMemory.testFiles).toContain("worker/src/types/compat.test.ts");
+
+      writeFileSync(join(dir, "src/lib/coverage/cov.test.ts"), "export const cov = true;\n");
+      expect(loadPrImportGraph({ cwd: dir, env: {} }).testFiles).toContain("src/lib/coverage/cov.test.ts");
+
+      mkdirSync(join(dir, "functions"), { recursive: true });
+      writeFileSync(join(dir, "functions/edge.test.ts"), "export const edge = true;\n");
+      clearInMemoryPrImportGraphCache();
+      expect(loadPrImportGraph({ cwd: dir, env: {} }).testFiles).toContain("functions/edge.test.ts");
     } finally {
       clearInMemoryPrImportGraphCache();
       rmSync(dir, { recursive: true, force: true });

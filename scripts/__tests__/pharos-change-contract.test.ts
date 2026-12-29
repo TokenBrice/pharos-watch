@@ -448,7 +448,7 @@ describe("compact agent:route, --symbol, --blast-radius, --why, --test, runbooks
     expect(rotating.stdout.split("\n")[1]).toContain("V9 digest: rotates");
     expect(rotating.stdout).toContain("Run: npm run check:focused -- --file 'shared/lib/supply.ts'");
 
-    // Catalog decoders and upstream entity inputs must also report V9 digest rotation
+    // Catalog decoders and upstream entity inputs must also report V9 digest rotation; non-data tooling stays neutral
     for (const v9Path of [
       "shared/types/worker-catalog.ts",
       "worker/src/lib/full-stablecoin-catalog.ts",
@@ -457,6 +457,11 @@ describe("compact agent:route, --symbol, --blast-radius, --why, --test, runbooks
       const res = await runContractCli(["--file", v9Path, "--json"]);
       expect(res.status).toBe(0);
       expect(JSON.parse(res.stdout).v9Digest.status).toBe("rotates");
+    }
+    for (const neutralPath of ["package.json", "scripts/lib/cli-args.mjs"]) {
+      const res = await runContractCli(["--file", neutralPath, "--json"]);
+      expect(res.status).toBe(0);
+      expect(JSON.parse(res.stdout).v9Digest.status).toBe("neutral");
     }
 
     const neutral = await runContractCli(["--file", "docs/testing.md"]);

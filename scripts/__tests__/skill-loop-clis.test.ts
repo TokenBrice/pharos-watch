@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -120,17 +121,46 @@ describe("ordered evidence writes", () => {
     expect(() => planEvidenceBatch("negativeReviews", [renewalDroppingIncident], root))
       .toThrow(/drop a disclosed incident/);
 
-    // Simulate a crashed batch leaving a dead-PID staging lock, journal, and partial shard write
+    // Simulate a crashed batch leaving a dead-PID lock, journal, and partial shard write
     const globalPath = join(root, "incident-reviews/global.json");
     const originalBytes = readFileSync(globalPath, "utf8");
+    const proposedBytes = '{"partialBatchWrite":true}\n';
+    const sha256 = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
     const staging = join(root, ".incident-reviews.staging");
     mkdirSync(staging, { recursive: true });
-    writeFileSync(join(staging, ".lock.json"), JSON.stringify({ pid: 999999999, startedAt: "2026-01-01T00:00:00.000Z" }));
+    writeFileSync(join(root, ".incident-reviews.lock"), JSON.stringify({ pid: 999999999, startedAt: "2026-01-01T00:00:00.000Z" }));
     writeFileSync(
       join(root, ".incident-reviews.journal.json"),
-      JSON.stringify({ pid: 999999999, startedAt: "2026-01-01T00:00:00.000Z", entries: [{ path: globalPath, existed: true, original: originalBytes }] }),
+      JSON.stringify({
+        pid: 999999999,
+        startedAt: "2026-01-01T00:00:00.000Z",
+        entries: [{
+          path: globalPath,
+          existed: true,
+          original: originalBytes,
+          originalSha256: sha256(originalBytes),
+          proposedSha256: sha256(proposedBytes),
+        }],
+      }),
     );
-    writeFileSync(globalPath, '{"corrupted":true}\n');
+
+    // Dry-run planning stays strictly read-only and refuses to overwrite disk
+    writeFileSync(globalPath, '{"handEdited":true}\n');
+    expect(() => planEvidenceBatch("negativeReviews", [baseProvider], root)).toThrow(/Interrupted evidence batch/);
+    expect(readFileSync(globalPath, "utf8")).toBe('{"handEdited":true}\n');
+
+    // Recovery refuses rollback when bytes match neither original nor proposed hash
+    expect(() => recoverInterruptedEvidenceBatch("negativeReviews", root)).toThrow(/Refusing rollback/);
+    expect(readFileSync(globalPath, "utf8")).toBe('{"handEdited":true}\n');
+
+    // Indeterminate lock metadata fails closed
+    writeFileSync(globalPath, proposedBytes);
+    writeFileSync(join(root, ".incident-reviews.lock"), "{truncated");
+    expect(() => recoverInterruptedEvidenceBatch("negativeReviews", root)).toThrow(/unreadable ownership/);
+    expect(readFileSync(globalPath, "utf8")).toBe(proposedBytes);
+
+    // With a dead-PID lock and matching proposed bytes, recovery restores original cleanly
+    writeFileSync(join(root, ".incident-reviews.lock"), JSON.stringify({ pid: 999999999, startedAt: "2026-01-01T00:00:00.000Z" }));
     expect(recoverInterruptedEvidenceBatch("negativeReviews", root)).toBe(true);
     expect(readFileSync(globalPath, "utf8")).toBe(originalBytes);
   });

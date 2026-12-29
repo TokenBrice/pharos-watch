@@ -160,10 +160,14 @@ describe("agent:query coin", () => {
       expect(summaries.some((s) => s.startsWith("executionCertificates: +1 added, ~1 modified"))).toBe(true);
       expect(summaries).toContain("authorityGraph updated (nodes: 1 -> 2, edges: 0 -> 1)");
 
-      // Rejects leading-dash / invalid git revisions cleanly without writing files
+      // Rejects leading-dash, repeated range separators, and unknown coin IDs cleanly without writing files
       const badDash = diffCoinSemantic("demo-usd", "--output=escaped.txt", dir);
       expect(badDash.readErrors.length).toBeGreaterThan(0);
       expect(existsSync(join(dir, "escaped.txt"))).toBe(false);
+      const repeatedSep = diffCoinSemantic("demo-usd", "HEAD..HEAD..missing", dir);
+      expect(repeatedSep.readErrors.length).toBeGreaterThan(0);
+      const unknownCoin = diffCoinSemantic("usdc-circl", "HEAD~1..HEAD", dir);
+      expect(unknownCoin.readErrors.some((e) => e.includes("no record for usdc-circl"))).toBe(true);
 
       // Detects same-address controls across chains, global.json provider coverage changes, and generic unindexed updates
       writeFileSync(
@@ -284,11 +288,25 @@ describe("agent:query doc, methodology, depeg, adapter", () => {
 
     const yieldLane = queryMethodologyLane("yield");
     expect(Number.parseFloat(yieldLane.currentVersion!)).toBeGreaterThanOrEqual(8.76);
-    const yieldV8 = queryMethodologyLane("yield", { version: "8.2" });
-    expect(yieldV8.currentVersion).toBe(yieldLane.currentVersion);
+    const yieldV82 = queryMethodologyLane("yield", { version: "8.2" });
+    expect(yieldV82.currentVersion).toBe(yieldLane.currentVersion);
+    expect(yieldV82.versionNotFound).toBeUndefined();
+    expect(yieldV82.entries.some((entry) => entry.version === "8.20")).toBe(true);
     const miss = queryMethodologyLane("yield", { version: "99.99" });
     expect(miss.versionNotFound).toBe(true);
     expect(miss.entries).toEqual([]);
+
+    // Corrupt requested shard reports readError without falsely claiming versionNotFound
+    const badDir = mkdtempSync(join(tmpdir(), "pharos-meth-bad-"));
+    try {
+      mkdirSync(join(badDir, yieldLane.lane.changelogDirectory), { recursive: true });
+      writeFileSync(join(badDir, yieldLane.lane.changelogDirectory, "v8.json"), "{broken");
+      const corrupt = queryMethodologyLane("yield", { rootDir: badDir, version: "8.2" });
+      expect(corrupt.readError).toContain("read failed");
+      expect(corrupt.versionNotFound).toBeUndefined();
+    } finally {
+      rmSync(badDir, { recursive: true, force: true });
+    }
 
     const byAlias = queryMethodologyLane("psi");
     expect(byAlias.lane.key).toBe("stability-index");

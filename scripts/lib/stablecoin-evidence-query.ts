@@ -1160,6 +1160,10 @@ export function diffCoinSemantic(
   let headCommit: string | null;
 
   try {
+    const separatorMatches = rangeSpec.match(/\.{2,}/g) ?? [];
+    if (separatorMatches.length > 1 || separatorMatches.some((sep) => sep.length > 3)) {
+      throw new Error(`Invalid Git range "${rangeSpec}": repeated or malformed range separator`);
+    }
     if (rangeSpec.includes("...")) {
       const [rawBase, rawHead] = rangeSpec.split("...", 2);
       displayBase = rawBase || "HEAD";
@@ -1225,9 +1229,11 @@ export function diffCoinSemantic(
     },
   ];
 
+  let anyTargetPresent = false;
   for (const target of fileTargets) {
     const before = readGitJsonAtRef(baseCommit, target.path, rootDir);
     const after = readGitJsonAtRef(headCommit, target.path, rootDir);
+    if (before.status === "ok" || after.status === "ok") anyTargetPresent = true;
     if (before.status === "error") readErrors.push(before.message);
     if (after.status === "error") readErrors.push(after.message);
 
@@ -1365,6 +1371,10 @@ export function diffCoinSemantic(
     }
   }
 
+  if (!anyTargetPresent && findings.length === 0 && readErrors.length === 0) {
+    readErrors.push(`no record for ${id} at ${displayBase} or ${displayHead}`);
+  }
+
   return {
     id,
     baseRef: displayBase,
@@ -1483,13 +1493,31 @@ export function queryDocSection(
   return result;
 }
 
+function parseDecimalVersion(version: string): number | null {
+  const cleaned = version.replace(/^v/i, "").trim();
+  const parts = cleaned.split(".");
+  if (parts.length > 2 || parts.some((part) => !/^\d+$/.test(part))) return null;
+  const parsed = Number.parseFloat(cleaned);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 function compareDecimalVersions(a: string, b: string): number {
-  const numA = Number.parseFloat(a.replace(/^v/i, ""));
-  const numB = Number.parseFloat(b.replace(/^v/i, ""));
-  if (Number.isFinite(numA) && Number.isFinite(numB) && numA !== numB) {
+  const numA = parseDecimalVersion(a);
+  const numB = parseDecimalVersion(b);
+  if (numA !== null && numB !== null && numA !== numB) {
     return numA - numB;
   }
   return a.localeCompare(b);
+}
+
+function matchesMethodologyVersion(entryVersion: string, requestedVersion: string): boolean {
+  if (entryVersion === requestedVersion) return true;
+  if (!requestedVersion.includes(".")) {
+    return entryVersion.startsWith(`${requestedVersion}.`);
+  }
+  const entryNum = parseDecimalVersion(entryVersion);
+  const reqNum = parseDecimalVersion(requestedVersion);
+  return entryNum !== null && reqNum !== null && entryNum === reqNum;
 }
 
 function parseMethodologyShardEntries(data: unknown): MethodologyQueryResult["entries"] {
@@ -1560,21 +1588,25 @@ export function queryMethodologyLane(
     if (!selectedShard) {
       versionNotFound = true;
     } else {
+      let shardReadFailed = false;
       const parsed = selectedShard === latestShard
-        ? latestParsed
+        ? (readError ? ((shardReadFailed = true), []) : latestParsed)
         : (() => {
             const res = readJsonFileSafe<unknown>(`${lane.changelogDirectory}/${selectedShard}`, rootDir);
             if (res.status !== "ok") {
               readError = res.message;
+              shardReadFailed = true;
               return [];
             }
             return parseMethodologyShardEntries(res.data);
           })();
-      const exact = parsed.filter((entry) => entry.version === requestedVersion || entry.version.startsWith(`${requestedVersion}.`));
-      if (exact.length > 0) {
-        entries = exact;
-      } else {
-        versionNotFound = true;
+      if (!shardReadFailed) {
+        const exact = parsed.filter((entry) => matchesMethodologyVersion(entry.version, requestedVersion));
+        if (exact.length > 0) {
+          entries = exact;
+        } else {
+          versionNotFound = true;
+        }
       }
     }
   } else {

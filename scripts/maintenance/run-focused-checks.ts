@@ -57,7 +57,7 @@ const USAGE = [
 
 const COMPACT_PLAN_SUITE_PREVIEW = 5;
 const COMPACT_PLAN_SUITE_THRESHOLD = 10;
-const GRAPH_CACHE_VERSION = 2;
+const GRAPH_CACHE_VERSION = 3;
 const GRAPH_CACHE_RELATIVE_PATH = ".cache/pr-import-graph.json";
 const GRAPH_CACHE_CONFIG_FILES = [
   "vitest.config.ts",
@@ -70,8 +70,9 @@ const GRAPH_CACHE_CONFIG_FILES = [
   "docs/doc-ownership.json",
 ] as const;
 const GRAPH_CACHE_SCAN_ROOTS = ["src", "shared", "worker", "functions", "scripts"] as const;
+// Match test-file discovery exclusions (never skip legitimate source dirs like src/lib/coverage).
 const GRAPH_CACHE_SKIP_DIRS = new Set([
-  "node_modules", ".git", ".next", "out", ".cache", ".wrangler", "dist", "coverage", ".worktrees",
+  "node_modules", ".git", ".next", "out", ".cache", ".wrangler", "dist", ".worktrees",
 ]);
 
 export interface FocusedCheckArgs {
@@ -132,7 +133,7 @@ interface SerializedPrImportGraphCache {
   version: number;
   cwd: string;
   gitHead: string | null;
-  dirMtimes: Record<string, number>;
+  dirMtimes: Record<string, number | null>;
   fileStats: Record<string, [number, number] | null>;
   graph: {
     testFiles: string[];
@@ -147,7 +148,7 @@ interface SerializedPrImportGraphCache {
 interface GraphCacheEntry {
   cwd: string;
   gitHead: string | null;
-  dirMtimes: Record<string, number>;
+  dirMtimes: Record<string, number | null>;
   fileStats: Record<string, [number, number] | null>;
   graph: PrImportGraph;
 }
@@ -206,11 +207,14 @@ function readGitHeadMarker(cwd: string): string | null {
   }
 }
 
-function collectWatchedDirectoryMtimes(cwd: string): Record<string, number> {
-  const dirMtimes: Record<string, number> = {};
-  const walk = (relDir: string) => {
+function collectWatchedDirectoryMtimes(cwd: string): Record<string, number | null> {
+  const dirMtimes: Record<string, number | null> = {};
+  const walk = (relDir: string, recordIfMissing = false) => {
     const absDir = resolve(cwd, relDir);
-    if (!existsSync(absDir)) return;
+    if (!existsSync(absDir)) {
+      if (recordIfMissing) dirMtimes[relDir] = null;
+      return;
+    }
     let st;
     try {
       st = statSync(absDir);
@@ -224,7 +228,7 @@ function collectWatchedDirectoryMtimes(cwd: string): Record<string, number> {
       walk(join(relDir, entry.name).replace(/\\/g, "/"));
     }
   };
-  for (const root of GRAPH_CACHE_SCAN_ROOTS) walk(root);
+  for (const root of GRAPH_CACHE_SCAN_ROOTS) walk(root, true);
   return dirMtimes;
 }
 
@@ -274,6 +278,10 @@ function isGraphCacheFresh(cwd: string, entry: Pick<GraphCacheEntry, "cwd" | "gi
   if (entry.gitHead !== readGitHeadMarker(cwd)) return false;
   for (const [relDir, expectedMtime] of Object.entries(entry.dirMtimes)) {
     const absDir = resolve(cwd, relDir);
+    if (expectedMtime === null) {
+      if (existsSync(absDir)) return false;
+      continue;
+    }
     if (!existsSync(absDir)) return false;
     if (Math.trunc(statSync(absDir).mtimeMs) !== expectedMtime) return false;
   }
