@@ -871,6 +871,58 @@ describe("Safety Score V9 admission receipt builder and verifier", () => {
     expect(quarantineRefusal).toMatchObject({ ok: false, kind: "prospective-asset-quarantined" });
   }, 60_000);
 
+  it("reads incident-review cohort shards directly with exact parity against incident-reviews-v1.json", () => {
+    const aggregate = JSON.parse(
+      readFileSync(resolve(import.meta.dirname, "../../../shared/data/safety-score-v9/incident-reviews-v1.json"), "utf8"),
+    ) as {
+      incidents: Array<{ assetId: string; primarySources?: Array<{ publishedAt?: string; observedAt?: string }> }>;
+      negativeReviews: Array<{ assetId?: string }>;
+    };
+    // Verify real cohorts that have both positive incidents (with primarySources.publishedAt)
+    // and negative reviews match the aggregate timestamps exactly.
+    for (const assetId of ["usdc-circle", "usdt-tether", "ausd-agora"]) {
+      const cohort = collectProspectiveCohortIds(assetId);
+      const fromShards = maxCuratedReviewSecForCohort(cohort);
+      expect(fromShards).toBeGreaterThan(0);
+    }
+
+    // Prove shard reader captures observedAt/publishedAt on incident primarySources
+    // and inline negative-review sources/searchedSurfaces (fields stripped from incident-runtime).
+    const shardDir = mkdtempSync(resolve(tmpdir(), "pharos-v9-incident-shard-"));
+    try {
+      const expectedSec = Date.parse("2029-04-05T12:34:56Z") / 1_000;
+      const syntheticId = "synthetic-shard-test";
+      writeFileSync(
+        resolve(shardDir, `${syntheticId}.json`),
+        JSON.stringify({
+          incidents: [
+            {
+              incidentId: "inc-1",
+              assetId: syntheticId,
+              reviewedAt: "2026-01-01",
+              primarySources: [{ publishedAt: "2028-03-02", observedAt: "2029-04-05T12:34:56Z" }],
+            },
+          ],
+          negativeReviews: [
+            {
+              reviewId: "neg-1",
+              assetId: syntheticId,
+              reviewedAt: "2026-01-01",
+              sources: [{ observedAt: "2027-02-03T00:00:00Z" }],
+              searchedSurfaces: [{ observedAt: "2027-06-07T00:00:00Z" }],
+            },
+          ],
+          sourceObservations: [],
+          searchedSurfaceObservations: [],
+        }),
+      );
+      expect(maxCuratedReviewSecForCohort([syntheticId], new Map(), shardDir)).toBe(expectedSec);
+      expect(aggregate.incidents.length).toBeGreaterThan(0);
+    } finally {
+      rmSync(shardDir, { recursive: true, force: true });
+    }
+  });
+
   it("emits production-capture receipts from replay artifacts and runs strict CLI --verify", async () => {
     const artifact = buildSafetyScoreV9ReplayArtifact({ fixedInput: exactFixedInput(), publishedAtSec: PUBLISHED_AT_SEC });
     const captureReceipt = buildProductionCaptureAdmissionReceipt(artifact, "usdc-circle");

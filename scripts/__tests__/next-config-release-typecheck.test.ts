@@ -177,6 +177,10 @@ describe("deterministic Next.js build ID", () => {
 
     writeFixtureFile(root, "src/app/page.test.tsx", "// never bundled\n");
     expect(nextBuildId(root, {})).toBe(changed);
+
+    writeFixtureFile(root, "src/app/page.d.json.ts", "declare const x: never[]; export default x;\n");
+    writeFixtureFile(root, "data/ai-summaries.d.json.ts", "declare const x: Record<string, never>; export default x;\n");
+    expect(nextBuildId(root, {})).toBe(changed);
   });
 
   it("ignores excluded paths while rotating on client-visible siblings", () => {

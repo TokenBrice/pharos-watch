@@ -76,6 +76,7 @@ let VITEST_ALIASES = new Map<string, string>();
 let files: string[] = [];
 let fileSet = new Set<string>();
 let relPathByFile = new Map<string, string>();
+let sourceFileByPath = new Map<string, ts.SourceFile>();
 let moduleInfo = new Map<string, ModuleInfo>();
 let runtimeInbound = new Map<string, Set<string>>();
 let namedExportUsage = new Map<string, Set<string>>();
@@ -291,8 +292,18 @@ export function scanForUnusedCode(options: UnusedCodeScanOptions = {}): UnusedCo
   files = collectSourceFiles();
   fileSet = new Set(files);
   relPathByFile = new Map(files.map((file) => [file, relative(ROOT, file).replaceAll("\\", "/")]));
-  moduleInfo = new Map(files.map((file) => {
-    const info = analyzeModule(file);
+  sourceFileByPath = new Map<string, ts.SourceFile>();
+  const pendingNamespaces: Array<{ file: string; resolved: string; binding: ts.Identifier }> = [];
+  moduleInfo = new Map(files.map((file) => [file, analyzeModule(file, pendingNamespaces)]));
+  if (pendingNamespaces.length > 0) {
+    const checkerFor = createBatchedLocalTypeChecker(
+      [...new Set(pendingNamespaces.map((item) => item.file))],
+    );
+    for (const { file, resolved, binding } of pendingNamespaces) {
+      moduleInfo.get(file)!.dependencies.push(namespaceDependency(resolved, binding, checkerFor(file)));
+    }
+  }
+  for (const info of moduleInfo.values()) {
     // Shared modules can run in both bundles: retain the canonical package
     // target and the configured Worker replacement as separate graph edges.
     info.dependencies = info.dependencies.flatMap((dependency) => [
@@ -301,8 +312,7 @@ export function scanForUnusedCode(options: UnusedCodeScanOptions = {}): UnusedCo
         .filter((target) => fileSet.has(target))
         .map((resolved) => ({ ...dependency, resolved })),
     ]);
-    return [file, info];
-  }));
+  }
 
   runtimeInbound = new Map<string, Set<string>>(files.map((file) => [file, new Set<string>()]));
   namedExportUsage = new Map<string, Set<string>>(files.map((file) => [file, new Set<string>()]));
@@ -382,16 +392,8 @@ while (reachableQueue.length > 0) {
 deadModules = [];
 unusedExports = [];
 const testOnlyExports: string[] = [];
+const declaredTestOnlyCandidates: Array<{ file: string; name: string }> = [];
 let zeroLocalUseTestOnlyCount = 0;
-const localValueUsageCache = new Map<string, Set<string>>();
-const getLocalValueUsage = (file: string): Set<string> => {
-  let cached = localValueUsageCache.get(file);
-  if (!cached) {
-    cached = collectLocalValueUsage(file);
-    localValueUsageCache.set(file, cached);
-  }
-  return cached;
-};
 unusedModuleKeys = new Set<string>();
 unusedExportKeys = new Set<string>();
 
@@ -433,14 +435,28 @@ for (const file of files) {
       // Credited by tests or test fixtures, never by production.
       if (!waived) {
         testOnlyExports.push(exportKey);
-        if (info.declaredExports.has(name) && !getLocalValueUsage(file).has(name)) {
-          zeroLocalUseTestOnlyCount += 1;
+        if (info.declaredExports.has(name)) {
+          declaredTestOnlyCandidates.push({ file, name });
         }
       }
       continue;
     }
     unusedExportKeys.add(exportKey);
     if (!waived) unusedExports.push({ file: rel, name });
+  }
+}
+
+if (declaredTestOnlyCandidates.length > 0) {
+  const candidateFiles = [...new Set(declaredTestOnlyCandidates.map((item) => item.file))];
+  const checkerFor = createBatchedLocalTypeChecker(candidateFiles);
+  const localValueUsageCache = new Map<string, Set<string>>();
+  for (const { file, name } of declaredTestOnlyCandidates) {
+    let used = localValueUsageCache.get(file);
+    if (!used) {
+      used = collectLocalValueUsage(file, checkerFor(file));
+      localValueUsageCache.set(file, used);
+    }
+    if (!used.has(name)) zeroLocalUseTestOnlyCount += 1;
   }
 }
 
@@ -572,14 +588,26 @@ function collectSourceFiles(): string[] {
   const excludedDirs = new Set(["node_modules", ".next", "out"]);
   const results = SOURCE_DIRS.flatMap((dir) =>
     collectSourceFilesUnderRoot(dir, ROOT, { extensions: SOURCE_EXTENSIONS, excludedDirs }).filter(
-      (f) => !/\.d\.[cm]?ts$/.test(f),
+      (f) => !/\.d\.[cm]?ts$|\.d\.[^./]+\.[cm]?ts$/.test(f),
     ),
   );
   return [...results, ...CONFIG_ROOTS.map((file) => resolve(ROOT, file)).filter(existsSync)].sort();
 }
 
-function analyzeModule(file: string): ModuleInfo {
-  const { sourceFile } = parseSourceFile(file) as { sourceFile: ts.SourceFile };
+function getParsedSourceFile(file: string): ts.SourceFile {
+  let cached = sourceFileByPath.get(file);
+  if (!cached) {
+    cached = (parseSourceFile(file) as { sourceFile: ts.SourceFile }).sourceFile;
+    sourceFileByPath.set(file, cached);
+  }
+  return cached;
+}
+
+function analyzeModule(
+  file: string,
+  pendingNamespaces?: Array<{ file: string; resolved: string; binding: ts.Identifier }>,
+): ModuleInfo {
+  const sourceFile = getParsedSourceFile(file);
 
   const exports = new Set<string>();
   // Fully type-only export declarations (`export type { X }` / `export type { X } from`)
@@ -616,7 +644,7 @@ function analyzeModule(file: string): ModuleInfo {
     if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
       const resolved = resolveModule(file, node.moduleSpecifier.text);
       if (resolved) {
-        dependencies.push(...collectImportDependencies(node, resolved, getNamespaceChecker));
+        dependencies.push(...collectImportDependencies(node, file, resolved, getNamespaceChecker, pendingNamespaces));
       }
     }
 
@@ -776,6 +804,13 @@ function analyzeModule(file: string): ModuleInfo {
   };
 }
 
+function isSafeForBatchedLocalCheck(sourceFile: ts.SourceFile): boolean {
+  if (!ts.isExternalModule(sourceFile)) return false;
+  return !sourceFile.statements.some(
+    (statement) => ts.isModuleDeclaration(statement) && Boolean(statement.flags & ts.NodeFlags.GlobalAugmentation),
+  );
+}
+
 function createSingleFileTypeChecker(file: string, sourceFile: ts.SourceFile): ts.TypeChecker {
   // Bind only this file: local symbols distinguish shadowed identifiers without
   // loading dependencies or type-checking the workspace.
@@ -783,6 +818,37 @@ function createSingleFileTypeChecker(file: string, sourceFile: ts.SourceFile): t
   const host = ts.createCompilerHost(options);
   host.getSourceFile = (name) => name === file ? sourceFile : undefined;
   return ts.createProgram([file], options, host).getTypeChecker();
+}
+
+/**
+ * Batch isolated external-module files into one `noResolve`/`noLib` program so
+ * local symbol binding avoids creating hundreds of separate TypeScript programs.
+ * Non-module scripts and files with `declare global` fall back to single-file
+ * checkers so top-level declarations can never merge across files.
+ */
+function createBatchedLocalTypeChecker(targetFiles: readonly string[]): (file: string) => ts.TypeChecker {
+  const batched = new Map<string, ts.SourceFile>();
+  for (const file of targetFiles) {
+    const sourceFile = getParsedSourceFile(file);
+    if (isSafeForBatchedLocalCheck(sourceFile)) batched.set(file, sourceFile);
+  }
+  let sharedChecker: ts.TypeChecker | undefined;
+  if (batched.size > 0) {
+    const options: ts.CompilerOptions = { noResolve: true, noLib: true, allowJs: true };
+    const host = ts.createCompilerHost(options);
+    host.getSourceFile = (name) => batched.get(name);
+    sharedChecker = ts.createProgram([...batched.keys()], options, host).getTypeChecker();
+  }
+  const isolatedCheckers = new Map<string, ts.TypeChecker>();
+  return (file: string) => {
+    if (sharedChecker && batched.has(file)) return sharedChecker;
+    let checker = isolatedCheckers.get(file);
+    if (!checker) {
+      checker = createSingleFileTypeChecker(file, getParsedSourceFile(file));
+      isolatedCheckers.set(file, checker);
+    }
+    return checker;
+  };
 }
 
 function isInsideTypeOnlyNode(node: ts.Node): boolean {
@@ -816,9 +882,9 @@ function isInsideTypeOnlyNode(node: ts.Node): boolean {
  * symbol binding so aliases (`export { internal as seam }`) inherit local uses
  * of `internal` while shadowed parameters/locals are never misattributed.
  */
-function collectLocalValueUsage(file: string): Set<string> {
-  const { sourceFile } = parseSourceFile(file) as { sourceFile: ts.SourceFile };
-  const checker = createSingleFileTypeChecker(file, sourceFile);
+function collectLocalValueUsage(file: string, providedChecker?: ts.TypeChecker): Set<string> {
+  const sourceFile = getParsedSourceFile(file);
+  const checker = providedChecker ?? createSingleFileTypeChecker(file, sourceFile);
   const symbolToExportNames = new Map<ts.Symbol, Set<string>>();
 
   const recordExportSymbol = (symbol: ts.Symbol | undefined, exportedName: string): void => {
@@ -957,8 +1023,10 @@ function isCoveredByDefinitionSiteWaiver(file: string, name: string): boolean {
 
 function collectImportDependencies(
   node: ts.ImportDeclaration,
+  file: string,
   resolved: string,
   getChecker: () => ts.TypeChecker,
+  pendingNamespaces?: Array<{ file: string; resolved: string; binding: ts.Identifier }>,
 ): Dependency[] {
   const deps: Dependency[] = [];
   const importClause = node.importClause;
@@ -975,7 +1043,11 @@ function collectImportDependencies(
   if (!bindings) return deps;
 
   if (ts.isNamespaceImport(bindings)) {
-    deps.push(namespaceDependency(resolved, bindings.name, getChecker()));
+    if (pendingNamespaces) {
+      pendingNamespaces.push({ file, resolved, binding: bindings.name });
+    } else {
+      deps.push(namespaceDependency(resolved, bindings.name, getChecker()));
+    }
     return deps;
   }
 

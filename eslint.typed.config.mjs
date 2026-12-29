@@ -25,6 +25,21 @@ const UNSAFE_BOUNDARY_RULES = {
   "@typescript-eslint/no-unsafe-return": "error",
 };
 
+export const TYPED_LINT_WORKER_FILES = ["worker/src/**/*.{ts,tsx}"];
+
+export const TYPED_LINT_ROOT_FILES = [
+  "shared/lib/**/*.ts",
+  "shared/contracts/**/*.ts",
+  "functions/**/*.{ts,tsx}",
+  "src/lib/**/*.{ts,tsx}",
+  "src/hooks/**/*.{ts,tsx}",
+];
+
+export const TYPED_LINT_PATTERNS = [
+  ...TYPED_LINT_WORKER_FILES,
+  ...TYPED_LINT_ROOT_FILES,
+];
+
 export const TYPED_LINT_IGNORES = [
   "**/__tests__/**",
   "**/__mocks__/**",
@@ -33,6 +48,7 @@ export const TYPED_LINT_IGNORES = [
   "**/*.test.tsx",
   "**/*.spec.ts",
   "**/*.generated.ts",
+  "**/*.d.*.ts",
 ];
 
 // Build a single production program per target on first use. Start from lint
@@ -61,7 +77,7 @@ function typedProject(project, files, rules) {
         }
         const roots = config.fileNames.filter((name) => {
           const path = relative(import.meta.dirname, name).replaceAll("\\", "/");
-          return /\.d\.[cm]?ts$/.test(name) || (files.some((glob) => matchesGlob(path, glob))
+          return /\.d\.[cm]?ts$|\.d\.[^./]+\.[cm]?ts$/.test(name) || (files.some((glob) => matchesGlob(path, glob))
             && !TYPED_LINT_IGNORES.some((glob) => matchesGlob(path, glob)));
         });
         const host = ts.createCompilerHost(config.options, true);
@@ -87,7 +103,7 @@ function typedProject(project, files, rules) {
 export default tseslint.config(
   // Security directives belong to fast lint. Resolve them without counting them as unused.
   { linterOptions: { reportUnusedDisableDirectives: "off" } },
-  typedProject("./worker/tsconfig.json", ["worker/src/**/*.{ts,tsx}"], TYPED_RULES),
+  typedProject("./worker/tsconfig.json", TYPED_LINT_WORKER_FILES, TYPED_RULES),
   {
     files: [
       "worker/src/{lib,api,cron,telegram,handlers,routes}/**/*.{ts,tsx}",
@@ -96,12 +112,7 @@ export default tseslint.config(
     ignores: TYPED_LINT_IGNORES,
     rules: UNSAFE_BOUNDARY_RULES,
   },
-  typedProject("./tsconfig.typecheck.json", [
-    "shared/lib/**/*.ts",
-    "shared/contracts/**/*.ts",
-    "functions/**/*.{ts,tsx}",
-    "src/{lib,hooks}/**/*.{ts,tsx}",
-  ], { ...TYPED_RULES, ...UNSAFE_BOUNDARY_RULES }),
+  typedProject("./tsconfig.typecheck.json", TYPED_LINT_ROOT_FILES, { ...TYPED_RULES, ...UNSAFE_BOUNDARY_RULES }),
   {
     // Older browsers can return void from the fullscreen APIs. Allow only
     // this compatibility hook to guard the returned promises before .catch.

@@ -2,6 +2,7 @@
 
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { matchesGlob, relative, resolve, sep } from "node:path";
+import { TYPED_LINT_IGNORES, TYPED_LINT_PATTERNS } from "../../eslint.typed.config.mjs";
 import { collectChangedFiles, collectGitPaths } from "../lib/changed-files.mts";
 import { createExecutionUnit, createNpmScriptCommand, createSpawnCommand, runExecutionUnit, runSpawnCommand, type CommandImplementation, type SpawnCommand } from "../lib/command-runner.mts";
 import { localBin } from "../lib/local-bin.mts";
@@ -10,6 +11,19 @@ import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 const MAX_TYPED_IMPORTERS = 100;
 const LINTABLE_EXTENSION = /\.(?:[cm]?[jt]sx?)$/;
 const PACKAGE_JSON = resolve(import.meta.dirname, "../../package.json");
+const TYPED_LINT_LEAF_ROOT_GLOBS = [
+  "src/app/**",
+  "src/components/**",
+  "scripts/**",
+] as const;
+
+export function isTypedLintIgnored(file: string): boolean {
+  return TYPED_LINT_IGNORES.some((glob) => matchesGlob(file, glob));
+}
+
+export function isLeafNonImportedTypedLintRoot(file: string): boolean {
+  return isTypedLintIgnored(file) || TYPED_LINT_LEAF_ROOT_GLOBS.some((glob) => matchesGlob(file, glob));
+}
 
 interface SelectLintableFilesOptions {
   exists?: (file: string) => boolean;
@@ -41,17 +55,21 @@ export function readTypedLintPatterns(packageJsonPath = PACKAGE_JSON): string[] 
   return patterns;
 }
 
-/** Existing lintable files inside the typed-lint globs; the typed config's own
- * ignores (tests, mocks, generated) still apply when ESLint runs. */
+/** Existing lintable files inside the typed-lint globs, excluding typed-lint
+ * ignores (tests, mocks, generated, arbitrary-extension declarations). */
 export function selectTypedLintFiles(
   changedFiles: readonly string[],
-  { exists = existsSync, patterns = readTypedLintPatterns() }: SelectLintableFilesOptions & { patterns?: readonly string[] } = {},
+  { exists = existsSync, patterns = TYPED_LINT_PATTERNS }: SelectLintableFilesOptions & { patterns?: readonly string[] } = {},
 ): string[] {
-  return selectLintableFiles(changedFiles, { exists }).filter((file) => patterns.some((pattern) => matchesGlob(file, pattern)));
+  return selectLintableFiles(changedFiles, { exists }).filter(
+    (file) => !isTypedLintIgnored(file) && patterns.some((pattern) => matchesGlob(file, pattern)),
+  );
 }
 
 // The test graph erases type-only edges. Use the same resolver with TypeScript's
 // lightweight scanner so a changed interface also selects its direct consumers.
+// Leaf non-imported roots (`src/app/**`, `src/components/**`, `scripts/**`, and
+// test/ignored files) short-circuit before scanning or booting ESLint.
 // A broad fan-out falls back to the two separate nightly programs, never a
 // truncated set of importers.
 export async function selectTypedLintWithImporters(
@@ -59,13 +77,15 @@ export async function selectTypedLintWithImporters(
   cwd = process.cwd(),
   maxImporters = MAX_TYPED_IMPORTERS,
 ): Promise<string[] | null> {
-  const patterns = readTypedLintPatterns();
+  const patterns = TYPED_LINT_PATTERNS;
   const exists = (file: string) => existsSync(resolve(cwd, file));
   const selected = new Set(selectTypedLintFiles(changedFiles, { exists, patterns }));
-  const sources = new Set(selectLintableFiles(changedFiles, { exists }));
+  const sources = new Set(
+    selectLintableFiles(changedFiles, { exists }).filter((file) => !isLeafNonImportedTypedLintRoot(file)),
+  );
   if (!sources.size) return [...selected];
-  const [{ default: ts }, { resolveModuleSpecifier }, { TYPED_LINT_IGNORES }] = await Promise.all([
-    import("typescript"), import("../lib/pr-import-graph.mts"), import("../../eslint.typed.config.mjs"),
+  const [{ default: ts }, { resolveModuleSpecifier }] = await Promise.all([
+    import("typescript"), import("../lib/pr-import-graph.mts"),
   ]);
   let added = 0;
   for (const path of globSync(patterns, { cwd, exclude: TYPED_LINT_IGNORES })) {
