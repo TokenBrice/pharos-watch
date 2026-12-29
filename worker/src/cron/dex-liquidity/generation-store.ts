@@ -2,7 +2,7 @@ import { rethrowIfAborted } from "../../lib/abort";
 import { runFencedBestEffort } from "../../lib/db";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { toErrorMessage } from "@shared/lib/error-utils";
-import { runCappedPruneFamily } from "../shared/capped-delete";
+import { runCappedPruneFamily } from "../../lib/capped-delete";
 
 export interface DexGenerationStoreSpec<ChildRowsKey extends string = "deletedChildRows", ManifestRowsKey extends string = "deletedManifestRows"> {
   manifestTable: string;

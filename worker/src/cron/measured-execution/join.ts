@@ -1,3 +1,4 @@
+import type { LoadedDexMeasuredQuote } from "../../lib/dex-market-primitives/measured-quote";
 import {
   CURVE_STABLESWAP_MIN_COMPLETE_CYCLES,
   CURVE_STABLESWAP_MIN_SUCCESSFUL_OBSERVATIONS,
@@ -21,7 +22,7 @@ import {
   DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE, DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE,
   getCurveFiatMarketAssetId, hasCurveFiatMarketValuation, hasQuotedCurveFiatMarketValuation,
 } from "./valuation-admission";
-import type { PoolEntry } from "../dex-liquidity/types";
+import type { PoolEntry } from "../../lib/dex-market-primitives/types";
 import {
   CURVE_STABLESWAP_ADAPTER_PROFILE_ID,
   resolveCurveStableSwapTokenIndices,
@@ -49,10 +50,6 @@ export interface DexMeasuredExecutionJoinDiagnostics {
 }
 
 export type DexMeasuredExecutionRetainedRoutePools = Map<string, PoolEntry[]>;
-export type LoadedDexMeasuredQuote = LoadedDexMeasuredQuoteEvidence["byTargetId"] extends Map<string, infer T>
-  ? T
-  : never;
-
 function gate(
   reason: DexExecutionCapabilityGate["reason"],
   validationIssues?: readonly DexMeasuredExecutionValidationReason[],

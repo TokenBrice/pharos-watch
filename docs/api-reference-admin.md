@@ -823,7 +823,7 @@ Sends a pre-rendered maintenance/broadcast message to Telegram subscribers via t
 }
 ```
 
-`pendingCapacity` is the full `TelegramPendingCapacitySnapshot` (`worker/src/telegram/outbox/pending-capacity.ts`), including the sending, cleanup and execution-unknown counters omitted from the example above. `sample` shows up to five masked targets in chat ID order. Samples, response `canary.chatId` and audit `canaryChatId` show chat type and only the final three digits of IDs with at least six digits. Shorter IDs show only the type and mask. These labels can collide. `targetMessageCount` covers only the fleet rows; when the supplied canary is also in the selected scope, it is excluded from that count. No Bot API call or queue write occurs during dry-run. Successful dry-runs and HTML preflight failures both attempt admin audit writes.
+`pendingCapacity` is the full `TelegramPendingCapacitySnapshot` (`worker/src/telegram/delivery/pending-capacity.ts`), including the sending, cleanup and execution-unknown counters omitted from the example above. `sample` shows up to five masked targets in chat ID order. Samples, response `canary.chatId` and audit `canaryChatId` show chat type and only the final three digits of IDs with at least six digits. Shorter IDs show only the type and mask. These labels can collide. `targetMessageCount` covers only the fleet rows; when the supplied canary is also in the selected scope, it is excluded from that count. No Bot API call or queue write occurs during dry-run. Successful dry-runs and HTML preflight failures both attempt admin audit writes.
 
 **Live response (`dryRun: false`)**
 

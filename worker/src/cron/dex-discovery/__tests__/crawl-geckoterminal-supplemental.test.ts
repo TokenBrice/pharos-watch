@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import { sleepWithSignal } from "../../../lib/abort";
-import { fetchGtTokenPools } from "../../dex-liquidity/geckoterminal-shared";
+import { fetchGtTokenPools } from "../../../lib/dex-market-primitives/geckoterminal-shared";
 import type { GtPool } from "../../dex-liquidity/types";
 import { crawlGeckoTerminalPoolsStage } from "../crawl-geckoterminal-pools";
 import { classifyDexDeploymentOutcomes } from "../deployment-outcomes";

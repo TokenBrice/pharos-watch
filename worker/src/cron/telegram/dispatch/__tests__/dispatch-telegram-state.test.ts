@@ -45,7 +45,7 @@ import {
 import {
   emptyPendingCapacitySnapshot,
   readTelegramPendingCapacity,
-} from "../../../../telegram/outbox/pending-capacity";
+} from "../../../../telegram/delivery/pending-capacity";
 import { presetFailureCountCache } from "../../sources/__tests__/dispatch-telegram-events.test-support";
 import { insertTelegramSubscriber, makeSubscriberRow as subscriber } from "./telegram-subscriber.test-support";
 

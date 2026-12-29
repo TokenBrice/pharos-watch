@@ -14,17 +14,17 @@ import {
   fixtureLastSendMessageBody,
   mockTelegramMembership,
 } from "./telegram-webhook.test-support.ts";
-import type * as TelegramWebhookReplies from "../telegram-webhook-replies";
+import type * as TelegramWebhookReplies from "../../delivery/replies";
 import { COMMAND_HANDLERS } from "../../commands";
 import { callbackMutatesChatState, classifyTelegramCommand } from "../telegram-webhook-ingress-policy";
-import { parseStartPayload } from "../telegram-webhook-parsing";
+import { parseStartPayload } from "../../common/parsing";
 
 // The audited reply helper keeps its production behaviour by default; the flood
 // cases below make one notice reply throw, which the helper swallows internally.
 const sendAuditedTelegramReplyMock = vi.hoisted(() =>
   vi.fn<typeof TelegramWebhookReplies.sendAuditedTelegramReply>(),
 );
-vi.mock("../telegram-webhook-replies", async (importOriginal) => {
+vi.mock("../../delivery/replies", async (importOriginal) => {
   const actual = await importOriginal<typeof TelegramWebhookReplies>();
   sendAuditedTelegramReplyMock.mockImplementation(actual.sendAuditedTelegramReply);
   return { ...actual, sendAuditedTelegramReply: sendAuditedTelegramReplyMock };

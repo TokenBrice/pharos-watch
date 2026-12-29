@@ -13,7 +13,7 @@ import type { SlotDeadline } from "../../lib/cron-timeouts";
 import { buildUniswapV4MeasuredExecutionTarget, type PricingOnlyCapture } from "../measured-execution/inventory";
 import { computeUniswapV4PoolId, getUniswapV4Deployment, UNISWAP_V4_ADAPTER_PROFILE_ID, UNISWAP_V4_HOOK_FREE_ADDRESS, verifyUniswapV4Deployment, type UniswapV4Deployment } from "../measured-execution/uniswap-v4";
 import { createDexMeasuredExecutionRpcBudget } from "../measured-execution/profiles";
-import type { UniswapV4ExecutionCandidate } from "../measured-execution/candidate-types";
+import type { UniswapV4ExecutionCandidate } from "../../lib/dex-market-primitives/candidate-types";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { sqrtRatioToSpotPrice } from "../../lib/solana-whirlpool/amm-math";
 import type { SourcePoolGraph, PoolEntry, SymbolLookups } from "./types";

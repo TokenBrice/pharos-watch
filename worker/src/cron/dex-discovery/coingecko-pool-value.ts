@@ -7,9 +7,9 @@ import { fetchEvmMulticall3Aggregate3AtBlock } from "../../lib/evm-rpc";
 import { rethrowIfAborted } from "../../lib/abort";
 import { isBlockedDexId, isSharedExchangeBalance } from "../../lib/dex-cron-constants";
 import { resolvePairViewPoolId } from "../../lib/dex-liquidity-pool-identity/pool-identity";
-import { parseStrictFiniteDecimal } from "../dex-liquidity/direct-api-json";
-import { parseCgPool } from "../dex-liquidity/coingecko-onchain-shared";
-import type { ParsedPool } from "../dex-liquidity/geckoterminal-shared";
+import { parseStrictFiniteDecimal } from "../../lib/dex-market-primitives/direct-api-json";
+import { parseCgPool } from "../../lib/dex-market-primitives/coingecko-onchain-shared";
+import type { ParsedPool } from "../../lib/dex-market-primitives/geckoterminal-shared";
 import {
   capPoolValueUsd,
   independentPriceKeys,

@@ -285,11 +285,22 @@ describe("Telegram public surface", () => {
     expectNoViolations(root, "telegram-public-surface");
   });
 
+  it("keeps wrapper checks on digest formatting without granting transport access", () => {
+    const root = fixture();
+    const wrapper = "worker/src/cron/digest/wrapper-style-gate.ts";
+    const message = "worker/src/telegram/digest/digest-message.ts";
+    const transport = "worker/src/telegram/delivery/telegram.ts";
+    for (const file of [message, transport]) writeText(root, file, "export type Body = string;");
+    writeText(root, wrapper, 'import type { Body } from "../../telegram/delivery/telegram";');
+    expect(checkArchitectureBoundaries(root, ["telegram-public-surface"]))
+      .toContain(`telegram-public-surface: ${wrapper} -> ${transport}: forbidden dependency`);
+  });
+
   it("rejects a registered grant whose importer no longer imports an existing entry", () => {
     const root = fixture();
-    const entry = "worker/src/telegram/outbox/digest-outbox.ts";
+    const entry = "worker/src/telegram/digest/digest-outbox.ts";
     writeText(root, entry, "export const value = 1;");
-    writeText(root, "worker/src/cron/digest/publish.ts", 'export { value } from "../../telegram/outbox/digest-outbox";');
+    writeText(root, "worker/src/cron/digest/publish.ts", 'export { value } from "../../telegram/digest/digest-outbox";');
     writeText(root, "worker/src/handlers/scheduled/digest-trigger-poll.ts", "export const value = 1;");
     expectViolation(root, "telegram-public-surface", `telegram-public-surface: worker/src/handlers/scheduled/digest-trigger-poll.ts -> ${entry}: stale public grant`);
   });
@@ -426,5 +437,78 @@ describe("Telegram public surface", () => {
       'export { value } from "../components/chain-0";\nexport { meta } from "../lib/page-metadata";');
     expectNoViolations(root, "frontend-routes");
     expectNoViolations(root, "homepage-warning-free");
+  });
+});
+
+describe("Worker dependency layers", () => {
+  it.each([
+    ["worker-lib-no-cron", "worker/src/lib/nested/reader.ts", 'import type { Job } from "../../cron/task";'],
+    ["worker-lib-no-cron", "worker/src/lib/index.ts", 'export * from "repo/worker/src/cron/task";'],
+    ["worker-scripts-no-cron", "worker/scripts/op.ts", 'export const run = () => import("../src/cron/task");'],
+    ["worker-scripts-no-cron", "worker/scripts/lib/types.ts", 'export type Result = import("../../src/cron/task").Job;'],
+  ] as const)("rejects %s from %s", (rule, file, source) => {
+    const root = fixture();
+    writeText(root, file, source);
+    writeText(root, "worker/src/cron/task.ts", "export type Job = string;");
+    expectViolation(root, rule, `${rule}: ${file} -> worker/src/cron/task.ts: forbidden dependency`);
+  });
+
+  it("allows scripts and jobs to consume the same library contract", () => {
+    const root = fixture();
+    writeText(root, "worker/src/lib/types.ts", "export type Job = string;");
+    writeText(root, "worker/scripts/op.ts", 'import type { Job } from "../src/lib/types";');
+    writeText(root, "worker/src/cron/task.ts", 'import type { Job } from "../lib/types";');
+    expect(checkArchitectureBoundaries(root, ["worker-lib-no-cron", "worker-scripts-no-cron"])).toEqual([]);
+  });
+
+  it.each([
+    ["common", "store"], ["common", "delivery"], ["store", "mini-app"], ["store", "presentation"],
+    ["digest", "delivery"], ["presentation", "commands"], ["settings", "callbacks"], ["commands", "callbacks"],
+    ...["commands", "callbacks", "settings", "ops", "delivery", "digest", "mini-app", "admin"].map((from) => [from, "webhook"]),
+  ])("rejects Telegram %s -> %s even for types", (from, to) => {
+    const root = fixture();
+    const file = `worker/src/telegram/${from}/a.ts`;
+    const target = `worker/src/telegram/${to}/b.ts`;
+    writeText(root, file, `export type { Row } from "../${to}/b";`);
+    writeText(root, target, "export type Row = string;");
+    expectViolation(root, "telegram-layers", `telegram-layers: ${file} -> ${target}: forbidden dependency`);
+  });
+
+  it("checks the Telegram DAG down to shared contracts and rejects unclassified directories", () => {
+    const root = fixture();
+    const folder = "worker/src/telegram";
+    const chain = ["webhook", "callbacks", "settings", "presentation", "store", "common"];
+    for (const [index, name] of chain.entries()) {
+      const next = chain[index + 1];
+      writeText(root, `${folder}/${name}/index.ts`, next ? `export * from "../${next}";` : "export const value = 1;");
+    }
+    writeText(root, `${folder}/delivery/send.ts`, 'import "../store";');
+    writeText(root, `${folder}/digest/digest-outbox.ts`, 'import "../delivery/send";');
+    expectNoViolations(root, "telegram-layers");
+    writeText(root, `${folder}/misc/index.ts`, 'import "../webhook";');
+    expectViolation(root, "telegram-layers", `telegram-layers: ${folder}/misc/index.ts: unknown layer`);
+  });
+
+  it.each([
+    ["weekly-recap/prompt", "daily-digest/prompt"], ["daily-digest/input", "weekly-recap/rollup"],
+    ["digest/platform", "daily-digest/prompt"], ["digest/llm-request", "weekly-recap"],
+    ["digest/editorial/parse", "digest/publish"], ["weekly-recap", "daily-digest"],
+  ])("rejects digest %s -> %s", (from, to) => {
+    const root = fixture();
+    const file = `worker/src/cron/${from}.ts`;
+    const target = `worker/src/cron/${to}.ts`;
+    writeText(root, file, `export * from "repo/${target}";`);
+    writeText(root, target, "export const value = 1;");
+    expectViolation(root, "digest-layers", `digest-layers: ${file} -> ${target}: forbidden dependency`);
+  });
+
+  it.each([
+    ["telegram-layers", "worker/src/telegram/presentation"],
+    ["digest-layers", "worker/src/cron/digest"],
+  ] as const)("rejects same-layer cycles including type edges in %s", (rule, folder) => {
+    const root = fixture();
+    writeText(root, `${folder}/a.ts`, 'import "./b"; export type A = number;');
+    writeText(root, `${folder}/b.ts`, 'export type { A } from "./a";');
+    expect(checkArchitectureBoundaries(root, [rule])).toEqual([expect.stringContaining(": dependency cycle")]);
   });
 });

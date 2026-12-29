@@ -215,16 +215,6 @@
             "599da0a202135ce8d68453f3"
           ]
         }
-      },
-      "worker/src/telegram/webhook/telegram-pulse.ts": {
-        "catchFailOpenReturn": {
-          "count": 1,
-          "kind": "catchFailOpenReturn",
-          "reason": "Records topCoins in unavailableFields before returning no rows.",
-          "fingerprints": [
-            "e6313920d176aadd9bf47f86"
-          ]
-        }
       }
     },
     "g3-sql-d1-safety": {

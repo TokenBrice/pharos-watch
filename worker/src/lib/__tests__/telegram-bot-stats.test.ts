@@ -10,7 +10,7 @@ import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlit
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { mockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
 import type { D1Database, D1PreparedStatement } from "@shared/types/cloudflare-runtime";
-import { loadTelegramPendingCapacity } from "../../telegram/outbox/pending-capacity";
+import { loadTelegramPendingCapacity } from "../../telegram/delivery/pending-capacity";
 import { presetFailureCountCache } from "../../cron/telegram/sources/__tests__/dispatch-telegram-events.test-support";
 
 function unavailableDeliverySli(): TelegramDeliverySliStatus {

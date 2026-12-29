@@ -1,14 +1,14 @@
 import { editMessage } from "../delivery/telegram";
 import { recordTelegramUsageEvent } from "../store/usage-analytics";
 import { forgetSubscriber, unsubscribeAll } from "../store/subscriber-lifecycle";
-import { unixNow, upsertGlobalAlertTypes } from "../store/subscribers";
+import { upsertGlobalAlertTypes } from "../store/subscribers";
 import {
   buildManageAlertsKeyboard,
   cmdForChat,
   formatDepegStepPercent,
-} from "../webhook/telegram-webhook-messages";
-import { sendAuditedTelegramReply } from "../webhook/telegram-webhook-replies";
-import { decodeSubscribeTypes } from "./pick";
+} from "../presentation/messages";
+import { sendAuditedTelegramReply } from "../delivery/replies";
+import { decodeSubscribeTypes, isUnexpired } from "../common/button-data";
 import {
   callbackChatType,
   callbackUsername,
@@ -28,11 +28,6 @@ import {
  *   forget:no                           cancel
  */
 const EXPIRED_TEXT = "This confirmation expired. Send the command again.";
-
-export function isUnexpired(code: string | undefined): boolean {
-  if (!code || !/^[0-9a-z]{1,8}$/.test(code)) return false;
-  return parseInt(code, 36) > unixNow();
-}
 
 async function stripPromptButtons(ctx: CallbackContext, replacementText: string): Promise<void> {
   const messageId = ctx.cb.message?.message_id;

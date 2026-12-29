@@ -1,4 +1,4 @@
-import { parseStrictFiniteDecimal } from "./direct-api-json";
+import { parseStrictFiniteDecimal } from "../../lib/dex-market-primitives/direct-api-json";
 import type { CurvePool } from "./types";
 
 /** A missing raw balance or USD price cannot contribute an observed zero. */

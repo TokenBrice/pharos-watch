@@ -64,7 +64,7 @@ const TELEGRAM_PUBLIC_ENTRIES: readonly (readonly [string, readonly string[]])[]
   ["worker/src/telegram/mini-app/telegram-mini-app.ts", [
     "worker/src/routes/messaging-routes.ts",
   ]],
-  ["worker/src/telegram/webhook/telegram-pulse.ts", [
+  ["worker/src/telegram/ops/telegram-pulse.ts", [
     "worker/src/handlers/scheduled/five-minute-telegram.ts", "worker/src/routes/public-routes.ts",
   ]],
   ["worker/src/telegram/webhook/telegram-webhook.ts", [
@@ -78,29 +78,32 @@ const TELEGRAM_PUBLIC_ENTRIES: readonly (readonly [string, readonly string[]])[]
     "worker/src/cron/cron-staleness-watchdog.ts", "worker/src/cron/daily-digest.ts",
     "worker/src/cron/dex-exit-route-turnover-watchdog.ts",
     "worker/src/cron/digest-publication-watchdog.ts", "worker/src/cron/digest/publish.ts",
-    "worker/src/cron/digest/telegram-transport.ts", "worker/src/cron/digest/wrapper-style-gate.ts",
+    "worker/src/cron/digest/telegram-transport.ts",
     "worker/src/cron/weekly-recap.ts", "worker/src/lib/runtime-credentials.ts",
   ]],
   ["worker/src/telegram/delivery/delivery-sli.ts", [
     "worker/src/lib/status/telegram-bot-stats.ts",
   ]],
+  ["worker/src/telegram/digest/digest-message.ts", [
+    "worker/src/cron/digest/publish.ts", "worker/src/cron/digest/wrapper-style-gate.ts",
+  ]],
   ["worker/src/telegram/digest/digest-appendices.ts", [
     "worker/src/cron/digest/publish.ts",
     "worker/src/cron/sync-stablecoins/telegram-tracked-additions.ts",
   ]],
-  ["worker/src/telegram/outbox/digest-outbox.ts", [
+  ["worker/src/telegram/digest/digest-outbox.ts", [
     "worker/src/cron/digest/publish.ts", "worker/src/handlers/scheduled/digest-trigger-poll.ts",
   ]],
   ["worker/src/telegram/common/log.ts", [
     "worker/src/handlers/scheduled/five-minute-telegram.ts",
   ]],
-  ["worker/src/telegram/outbox/pending-capacity.ts", [
+  ["worker/src/telegram/delivery/pending-capacity.ts", [
     "worker/src/lib/status/supplements.ts", "worker/src/lib/status/telegram-bot-stats.ts",
   ]],
   ["worker/src/telegram/store/usage-analytics.ts", [
     "worker/src/lib/status/telegram-bot-stats.ts",
   ]],
-  ["worker/src/telegram/webhook/webhook-registration.ts", [
+  ["worker/src/telegram/ops/webhook-registration.ts", [
     "worker/src/handlers/scheduled/five-minute-telegram.ts",
   ]],
   ["worker/src/cron/telegram/dispatch/dispatch-telegram-alerts.ts", [
@@ -126,8 +129,48 @@ for (const [entry, importers] of TELEGRAM_PUBLIC_ENTRIES) {
   }
 }
 
-type Rule = "reserve-network" | "frontend-routes" | "verification-url" | "stability-light" | "definitions-light" | "telegram-public-surface"
-  | "materialization-no-full-parser" | "homepage-warning-free" | "failure-scenario-checks";
+// Direct authored imports, including types. Same-layer edges must also be acyclic.
+const TELEGRAM_LAYERS: Readonly<Record<string, readonly string[]>> = {
+  common: [],
+  store: ["common"],
+  presentation: ["common", "store"],
+  delivery: ["common", "store"],
+  digest: ["common"],
+  "digest-outbox": ["common", "digest", "delivery"],
+  ops: ["common", "store", "delivery"],
+  "mini-app": ["common", "store"],
+  admin: ["common", "store", "delivery"],
+  settings: ["common", "store", "presentation", "delivery"],
+  commands: ["common", "store", "presentation", "delivery", "settings", "ops"],
+  callbacks: ["common", "store", "presentation", "delivery", "settings", "ops"],
+  webhook: ["common", "store", "presentation", "delivery", "settings", "ops", "commands", "callbacks"],
+};
+const DIGEST_LAYERS: Readonly<Record<string, readonly string[]>> = {
+  editorial: [],
+  digest: ["editorial"],
+  "daily-digest": ["digest", "editorial"],
+  "weekly-recap": ["digest", "editorial"],
+};
+
+function telegramLayer(file: string): string | undefined {
+  // Only the outbox sends messages. Formatting must not pull in the Bot API.
+  if (file === "worker/src/telegram/digest/digest-outbox.ts") return "digest-outbox";
+  return /^worker\/src\/telegram\/([^/]+)\//.exec(file)?.[1]
+    ?? (file.startsWith("worker/src/telegram/") ? "(root)" : undefined);
+}
+
+function digestLayer(file: string): string | undefined {
+  if (file.startsWith("worker/src/cron/digest/editorial/")) return "editorial";
+  return /^worker\/src\/cron\/(digest|daily-digest|weekly-recap)(?:\/|\.[cm]?[jt]sx?$)/.exec(file)?.[1];
+}
+
+const ARCHITECTURE_RULES = [
+  "reserve-network", "frontend-routes", "verification-url", "stability-light", "definitions-light", "telegram-public-surface",
+  "materialization-no-full-parser", "homepage-warning-free", "failure-scenario-checks",
+  "worker-lib-no-cron", "worker-scripts-no-cron", "telegram-layers", "digest-layers",
+] as const;
+type Rule = (typeof ARCHITECTURE_RULES)[number];
+
 interface Module {
   dependencies: string[];
   networkSource?: ts.SourceFile;
@@ -212,7 +255,7 @@ class DependencyGraph {
       return result;
     }
     if (!SOURCE_EXTENSIONS.has(extname(file)) || DECLARATION_FILE_PATTERN.test(file)) return result;
-    // Reachability policies erase types; the public-surface policy inspects
+    // Reachability policies erase types; direct boundary policies inspect
     // authored syntax so type imports cannot bypass the feature's API.
     const original = parseSourceFile(absolute);
     const emitted = authored ? undefined : ts.transpileModule(original.source, {
@@ -338,10 +381,7 @@ class DependencyGraph {
 }
 
 /** One gate with independently selectable policies for synthetic graph tests. */
-export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] = [
-  "reserve-network", "frontend-routes", "verification-url", "stability-light", "definitions-light", "telegram-public-surface",
-  "materialization-no-full-parser", "homepage-warning-free", "failure-scenario-checks",
-]): string[] {
+export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] = ARCHITECTURE_RULES): string[] {
   // Entries and resolved dependencies use real paths; the root must share
   // their identity (for example macOS /var is a symlink to /private/var).
   root = realpathSync(resolve(root));
@@ -382,8 +422,57 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
     }
     return visited;
   };
+  const authoredDependencies = (rule: Rule, file: string) => {
+    const resolved = graph.module(file, "authored");
+    for (const error of resolved.errors) violations.add(`${rule}: ${file}: ${error}`);
+    return resolved.dependencies;
+  };
+
   for (const rule of rules) {
-    if (rule === "reserve-network") {
+    if (rule === "worker-lib-no-cron" || rule === "worker-scripts-no-cron") {
+      const directory = rule === "worker-lib-no-cron" ? "worker/src/lib" : "worker/scripts";
+      for (const file of sources(directory)) {
+        for (const dependency of authoredDependencies(rule, file)) {
+          if (dependency.startsWith("worker/src/cron/")) {
+            violations.add(`${rule}: ${file} -> ${dependency}: forbidden dependency`);
+          }
+        }
+      }
+    } else if (rule === "telegram-layers" || rule === "digest-layers") {
+      const telegram = rule === "telegram-layers";
+      const directory = telegram ? "worker/src/telegram" : "worker/src/cron";
+      const layers = telegram ? TELEGRAM_LAYERS : DIGEST_LAYERS;
+      const layerOf = telegram ? telegramLayer : digestLayer;
+      const visited = new Set<string>();
+      const stack: string[] = [];
+      const visit = (file: string): void => {
+        const layer = layerOf(file);
+        if (!layer) return;
+        if (!Object.hasOwn(layers, layer)) {
+          violations.add(`${rule}: ${file}: unknown layer`);
+          return;
+        }
+        const cycle = stack.indexOf(file);
+        if (cycle >= 0) {
+          violations.add(`${rule}: ${[...stack.slice(cycle), file].join(" -> ")}: dependency cycle`);
+          return;
+        }
+        if (visited.has(file)) return;
+        visited.add(file);
+        stack.push(file);
+        for (const dependency of authoredDependencies(rule, file)) {
+          const target = layerOf(dependency);
+          if (!target) continue;
+          if (target !== layer && !layers[layer].includes(target)) {
+            violations.add(`${rule}: ${file} -> ${dependency}: forbidden dependency`);
+          } else {
+            visit(dependency);
+          }
+        }
+        stack.pop();
+      };
+      for (const file of sources(directory)) visit(file);
+    } else if (rule === "reserve-network") {
       // Existing adapters may use the vetted EVM RPC transport as well as the
       // two adapter request helpers. No new wrapper becomes a trusted gateway.
       const gateways = new Set([`${ADAPTERS}request.ts`, `${ADAPTERS}defillama.ts`, "worker/src/lib/evm-rpc.ts"]);
@@ -416,9 +505,7 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
         if (TELEGRAM_IMPLEMENTATION.test(file)) continue;
         // This is a direct authored-edge rule, not a transitive ban: legitimate
         // entries may reach implementation details inside either Telegram owner.
-        const resolved = graph.module(file, "authored");
-        for (const error of resolved.errors) violations.add(`${rule}: ${file}: ${error}`);
-        for (const dependency of resolved.dependencies) {
+        for (const dependency of authoredDependencies(rule, file)) {
           if (!TELEGRAM_IMPLEMENTATION.test(dependency)) continue;
           observed.add(`${file} -> ${dependency}`);
           if (!TELEGRAM_PUBLIC_PAIRS[`${file} -> ${dependency}`]) {
@@ -574,6 +661,6 @@ runDirectCli(import.meta.url, () => {
   });
   process.exitCode = reportViolations({
     guard: "architecture-boundaries", violations, json: values.json === true,
-    summary: violations.length ? undefined : "Architecture boundaries: OK (9 policies)",
+    summary: violations.length ? undefined : `Architecture boundaries: OK (${ARCHITECTURE_RULES.length} policies)`,
   });
 }, { label: "check:architecture-boundaries", usage: USAGE });

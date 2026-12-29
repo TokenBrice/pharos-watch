@@ -9,7 +9,7 @@ import {
 import {
   appendTelegramOperationStatements,
   type TelegramOperationBatchOptions,
-} from "../delivery/operation-batch";
+} from "./operation-batch";
 
 /**
  * Atomically wipe every subscription, preset follow, and global-alert flag

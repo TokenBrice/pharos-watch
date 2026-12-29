@@ -1,7 +1,7 @@
 import { WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { setSubscriptionSnooze } from "../store/snooze";
 import { unixNow } from "../store/subscribers";
-import { cmdForChat } from "../webhook/telegram-webhook-messages";
+import { cmdForChat } from "../presentation/messages";
 import {
   callbackChatType,
   hasExactParts,

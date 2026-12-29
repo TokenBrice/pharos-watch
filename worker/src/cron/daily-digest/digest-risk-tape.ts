@@ -2,8 +2,8 @@ import type { DigestInputData, DigestRiskTapeItem } from "@shared/types/digest";
 import type { PsiConditionBand } from "@shared/types/stability-constants";
 import { formatCurrency } from "@shared/lib/format";
 import { isCriticalDepegRisk } from "@shared/lib/digest-risk";
-import { formatScore, signedCurrency } from "./digest-intelligence-utils";
-import { ACTIVE_DEPEGS_DEGRADED_SOURCE } from "./degraded-sources";
+import { formatScore, signedCurrency } from "../digest/editorial/digest-intelligence-utils";
+import { ACTIVE_DEPEGS_DEGRADED_SOURCE } from "../digest/editorial/digest-input-quality";
 
 const PSI_TONE = {
   BEDROCK: "positive",

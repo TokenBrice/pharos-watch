@@ -7,7 +7,7 @@ import { fetchTextWithRetry } from "../../../lib/fetch-retry";
 import { buildPancakePageSkips, fetchPancakeSwapPools } from "../fetch-pancakeswap";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import { buildAuthoritativeStagedPoolConfirmationIndex } from "../orchestrator-phases/authoritative";
-import { acknowledgeDexSourcePagination } from "../source-pagination-state";
+import { acknowledgeDexSourcePagination } from "../../../lib/dex-market-primitives/source-pagination-state";
 
 describe("fetchPancakeSwapPools", () => {
   it("refreshes the head and rotates a persisted bounded tail", () => {

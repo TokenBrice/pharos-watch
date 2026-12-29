@@ -259,11 +259,11 @@ No migration/backfill is required for the compact score index: the first accepte
 
 | Budget family | Source authority | Limit relationship |
 | --- | --- | --- |
-| Registration/outbox/social | `worker/src/telegram/webhook/webhook-registration.ts`, `worker/src/telegram/outbox/digest-outbox.ts`, `worker/src/lib/digest-safety-map.ts` | Serial one-request phases preserve declared peaks; consume/cancel before next phase. Outbox retries exact chunks/honors `retry_after`; ambiguous/permanent effects need review. Map/media failure may fall back to text-only. |
+| Registration/outbox/social | `worker/src/telegram/ops/webhook-registration.ts`, `worker/src/telegram/digest/digest-outbox.ts`, `worker/src/lib/digest-safety-map.ts` | Serial one-request phases preserve declared peaks; consume/cancel before next phase. Outbox retries exact chunks/honors `retry_after`; ambiguous/permanent effects need review. Map/media failure may fall back to text-only. |
 | Metadata | `worker/src/lib/cron-metadata-persistence.ts`, `worker/src/lib/cron-logger.ts` | **<64 KiB** persisted, preserving counts/bounded samples/latest drill-down. Stablecoin wrapper reserve is below. |
 | Benchmark degradation | `worker/src/cron/fetch-tbill-rate.ts` | Retained SONIA fallback advances a durable streak, including admitted hourly retries; fresh GBP data resets it. |
-| Pulse | `worker/src/telegram/webhook/telegram-pulse.ts`, `worker/src/telegram/store/usage-analytics.ts` | Bounded rendered history, never reconstructed from today's cohort. |
-| Group membership | `worker/src/telegram/webhook/telegram-webhook-auth.ts` | Cached denial/admin-list copy is not mutation authorization: group mutations revalidate per webhook; a failed lookup refuses with a retry prompt, never a non-admin verdict. Ingress calls are not dispatch budget. |
+| Pulse | `worker/src/telegram/ops/telegram-pulse.ts`, `worker/src/telegram/store/usage-analytics.ts` | Bounded rendered history, never reconstructed from today's cohort. |
+| Group membership | `worker/src/telegram/ops/group-admin.ts` | Cached denial/admin-list copy is not mutation authorization: group mutations revalidate per webhook; a failed lookup refuses with a retry prompt, never a non-admin verdict. Ingress calls are not dispatch budget. |
 | Reserve/redemption | `worker/src/lib/live-reserves/store-shared.ts`, `worker/src/lib/live-reserves/store-write.ts`, `worker/src/lib/exit-execution/erc4626-instant.ts` | Cleanup/serial exact-unwind and custodian-witness probes reuse existing slots. Route status adds no feed fan-out. Smaller executions never prove larger capacity; receipts below completion floor are lower bounds, not exhaustion. [Redemption Backstops](./redemption-backstops.md) owns admission. |
 
 ### Blacklist scan budgets

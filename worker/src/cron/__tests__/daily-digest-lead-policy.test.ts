@@ -6,8 +6,9 @@ import { makeDigestSnapshotFixture, type DigestSnapshotDate } from "../../test-h
 import { makeAsset } from "../../test-helpers/__shared/fixtures";
 import { currentPegObservation, makeCollectorCtx } from "./daily-digest.test-support";
 import { collectActiveDepegs } from "../daily-digest/collectors-market";
-import { buildEditorialCandidates as buildCandidates, buildStoryClusters, compareEditorialCandidates } from "../daily-digest/editorial-candidates";
-import { parseDigestModelResponse, validateDigestModelOutput, type DigestYieldFact } from "../daily-digest/response";
+import { buildEditorialCandidates as buildCandidates, buildStoryClusters, compareEditorialCandidates } from "../digest/editorial/editorial-candidates";
+import { validateDigestModelOutput, type DigestYieldFact } from "../digest/editorial/validate";
+import { parseDigestModelResponse } from "../digest/editorial/parse";
 import { buildCriticalDailyLeadRequirements } from "../daily-digest/critical-lead-requirements";
 import { buildChangeSummary } from "../daily-digest/digest-change-summary";
 import { digestNeedsRevision, parseDigestAudit } from "../digest/heavy-review";

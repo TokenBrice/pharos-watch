@@ -13,7 +13,7 @@ import { depegCensusCountsAddUp, parseDepegObservationCensus as parseCensus } fr
 import { assessDepegObservationGaps } from "./canary-checks-depeg";
 import { parseStablecoinCoverageHealth } from "./stablecoin-publication-health";
 import { logWorkerEventArgs } from "./structured-log";
-import type { DepegObservationCensus } from "../cron/depeg-detection/types";
+import type { DepegObservationCensus } from "./depeg-detection-types";
 
 /**
  * Pricing and FX canaries read the producer's already-persisted cron metadata

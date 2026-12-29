@@ -1,8 +1,4 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import type {
-  DigestModelResponseParseOptions,
-  DigestValidationProfile,
-} from "../daily-digest/response";
 import type { EditorialFinding } from "@shared/lib/editorial-style";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { sleepWithSignal } from "../../lib/abort";
@@ -23,9 +19,10 @@ import { recordOutcomeSafe, shouldAttemptFetch } from "../../lib/circuit-breaker
 import {
   formatDigestValidationIssues,
   hasBlockingDigestQualityIssues,
-  parseDigestModelResponse,
   validateDigestModelOutput,
-} from "../daily-digest/response";
+  type DigestValidationProfile,
+} from "./editorial/validate";
+import { parseDigestModelResponse, type DigestModelResponseParseOptions } from "./editorial/parse";
 import {
   accumulateAnthropicStream,
   AnthropicStreamFailure,

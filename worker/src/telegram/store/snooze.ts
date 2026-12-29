@@ -3,12 +3,12 @@ import {
   preparePreferenceGenerationBump,
   unixNow,
 } from "./subscribers";
-import { assertSubscribableCoin } from "./subscription-eligibility";
+import { assertSubscribableCoin } from "../common/eligibility";
 import { executeAtomicBatch } from "../../lib/db";
 import {
   appendTelegramOperationStatements,
   type TelegramOperationBatchOptions,
-} from "../delivery/operation-batch";
+} from "./operation-batch";
 
 /**
  * Replace the subscriber's IANA timezone (used to interpret quiet hours

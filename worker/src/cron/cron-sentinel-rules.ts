@@ -1,4 +1,5 @@
-import { escapeHtml, sendToChat, type TelegramCreds } from "../telegram/delivery/telegram";
+import { escapeHtml } from "@shared/lib/markup-escape";
+import { sendToChat, type TelegramCreds } from "../telegram/delivery/telegram";
 
 /** Operator-alert surface for sentinel sources, which may not import Telegram delivery directly. */
 export { escapeHtml as escapeOperatorAlertHtml };

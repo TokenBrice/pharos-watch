@@ -3,7 +3,7 @@ import { mockD1, type MockTableConfig, type MockD1Database } from "@shared/test-
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { buildTelegramMiniAppUrl, TELEGRAM_MINI_APP_URL } from "../../common/mini-app-url";
 import { COMMAND_HANDLERS } from "../../commands";
-import { PRIVATE_HELP_MESSAGE, GROUP_HELP_MESSAGE } from "../../commands/help";
+import { PRIVATE_HELP_MESSAGE, GROUP_HELP_MESSAGE } from "../../presentation/help";
 import { TELEGRAM_BOT_DESCRIPTION, TELEGRAM_COMMAND_NAMES } from "@shared/lib/telegram-bot-registration";
 import { TELEGRAM_COMMAND_POLICIES } from "../../commands/definitions";
 import {
@@ -15,7 +15,7 @@ import {
   TELEGRAM_BOT_COMMANDS,
   TELEGRAM_BOT_GROUP_COMMANDS,
   TELEGRAM_MINI_APP_BUTTON_TEXT,
-} from "../webhook-registration";
+} from "../../ops/webhook-registration";
 
 let fetchSpy = mockFetch([], { requireMatch: true });
 

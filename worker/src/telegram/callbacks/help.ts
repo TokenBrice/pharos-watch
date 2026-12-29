@@ -1,5 +1,5 @@
-import { sendAuditedTelegramReply } from "../webhook/telegram-webhook-replies";
-import { helpMessageForChat } from "../commands/help";
+import { sendAuditedTelegramReply } from "../delivery/replies";
+import { helpMessageForChat } from "../presentation/help";
 import { callbackChatType, hasExactParts, type CallbackHandler } from "./_shared";
 
 export const handleHelpCallback: CallbackHandler = async ({ db, botToken, cb, chatId, parsed, answerCallback }) => {

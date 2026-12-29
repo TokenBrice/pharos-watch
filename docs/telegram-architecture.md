@@ -32,7 +32,7 @@ This document owns PharosWatchBot's seam boundaries, allowed dependencies, schem
      │                      └────────────────┴───┴── Dispatch / fan-out
      │                                       │       │
      │                                       │       └── Queue / rate-limit / retry
-     └── Common: telegram-shared, telegram-constants, telegram-log, telegram (HTTP), telegram-alerts (formatting)
+     └── Common: parsing, chat and keyboard types, eligibility, formatting and logs
 ```
 
 Nine seams: **Ingress**, **Command parsing**, **Callback routing**, **Action handlers**, **Dispatch / fan-out**, **Queue / rate-limit / retry**, **State / persistence**, **Outbound transport**, and **Mini App surface**. Plus a small set of **Common** modules that any seam may import.
@@ -69,13 +69,13 @@ Registration requests messages, callback queries and bot-membership updates only
 **Responsibility.** Pure command/target/deep-link parsing; no I/O.
 
 **Owned files.**
-- `worker/src/telegram/webhook/telegram-webhook-parsing.ts`
+- `worker/src/telegram/common/parsing.ts`
 - `worker/src/telegram/common/alerts-parser.ts` — pure target/argument parsing.
 - `worker/src/telegram/common/presets.ts` — pure alias parsing; its cache-reading target resolver is consumed by Action handlers/Dispatch.
 
 **Allowed inbound dependencies.** Ingress, Callback routing, Action handlers, Dispatch (for `splitMessage` and formatting), Outbound transport (replies use `splitMessage`).
 
-**Allowed outbound dependencies.** `@shared/lib/stablecoins`, `@shared/lib/classification`, Common (`telegram-constants`, `telegram.ts` for `escapeHtml`). No D1.
+**Allowed outbound dependencies.** `@shared/lib/stablecoins`, `@shared/lib/classification`, Common (`common/constants.ts`, `common/html.ts`, `common/eligibility.ts`). No D1.
 
 **Must NOT.**
 - Make D1 calls.
@@ -90,14 +90,14 @@ Registration requests messages, callback queries and bot-membership updates only
 **Responsibility.** Validate callback prefixes against `CALLBACK_ACTIONS` before handler D1 work, authorize mutating group actions, invoke shared builders/store helpers, and acknowledge the callback. Ingress owns flood admission; `setup:*` and `settings:*` have bounded sub-dispatchers. [Commands](./telegram-alerts.md#commands) owns callback behavior.
 
 **Owned files.**
-- `handleCallbackQuery` in `worker/src/telegram/webhook/telegram-webhook-update-dispatch.ts` — router entry.
+- `handleTelegramCallbackQueryUpdate` in `worker/src/telegram/webhook/telegram-webhook-update-dispatch.ts` — router entry.
 - `worker/src/telegram/callbacks/` — registry and per-action implementation.
-- `worker/src/telegram/webhook/telegram-webhook-setup.ts` — state machine shared with Ingress ticker input.
-- `worker/src/telegram/webhook/telegram-webhook-settings.ts`, `telegram-webhook-settings-render.ts`, `telegram-webhook-settings-mutations.ts`, `telegram-webhook-settings-shared.ts` — settings subsystem.
+- `worker/src/telegram/settings/setup.ts` — onboarding, sample and undo actions.
+- `worker/src/telegram/settings/settings.ts`, `settings-render.ts`, `settings-mutations.ts`, `settings-shared.ts` — settings subsystem.
 
-**Allowed inbound dependencies.** Ingress only (`handleCallbackQuery` is called from the update dispatcher).
+**Allowed inbound dependencies.** Ingress calls the callback router from the update dispatcher.
 
-**Allowed outbound dependencies.** Action handlers (re-runs `/why`, `/coverage` via the same helpers; falls through for quicksub via store helpers), State / persistence, Outbound transport, Common.
+**Allowed outbound dependencies.** Presentation, Settings, group authorization, State / persistence, Outbound transport and Common.
 
 **Must NOT.**
 - Bypass `CALLBACK_ACTIONS`; add every prefix and its keyboard builder together.
@@ -113,9 +113,9 @@ Registration requests messages, callback queries and bot-membership updates only
 
 **Owned files.**
 - `worker/src/telegram/commands/` — `index.ts` dispatch, `context.ts` request shape, `action-runner.ts` shared resolution/confirmation, and per-command handlers.
-- `worker/src/telegram/webhook/telegram-webhook-messages.ts`, `telegram-webhook-status.ts` — shared builders and domain loaders.
+- `worker/src/telegram/presentation/messages.ts`, `status.ts`, `help.ts`, `pick.ts` — shared builders and domain loaders.
 
-**Allowed inbound dependencies.** Ingress (via `COMMAND_HANDLERS`), Callback routing (which re-invokes some handlers via their build-message helpers and may call `action-runner` for the disambiguation reply path).
+**Allowed inbound dependencies.** Ingress via `COMMAND_HANDLERS`. Callbacks use shared builders in `presentation/` directly.
 
 **Allowed outbound dependencies.** Command parsing, State / persistence, Outbound transport (for replies via `sendAuditedTelegramReply`), Common. Project shared lib (`@shared/lib/*`) is allowed for read-only domain data — stablecoin metadata, classification, supply, peg rates, report cards, chain aggregation.
 
@@ -181,9 +181,9 @@ Job states: `planning` → `ready` → `done` (or `cancelled`). Delivery states:
 - **Chat gate** (audience `alert`): a missing subscriber cancels (`subscriber_missing`); a chat snooze or pause defers the row to the snooze end, and the TTL sweep expires it; a row whose every coin is snoozed cancels (`coin_snoozed`); quiet hours send silently. Audience `notice` (broadcast) checks only that the subscriber exists. Audience `channel` (digest) is ungated. Family toggles are not re-checked, because fan-out ran minutes earlier against current preferences.
 - **Send**: `schedulePerChatBatches` with `SEND_BATCH_SIZE` (4) distinct chats per wave, chunks serial per chat. Each wave settles in one batch. 2xx → `sent`. Timeout, network or unknown error → `unknown` (ambiguous, never replayed). Blocked or chat not found → `blocked` plus the two-strike rule. Retryable → `retry` with backoff or Retry-After; at `PENDING_MAX_ATTEMPTS` → `failed`. Permanent → `failed`. A chat 429 pushes every queued row of that chat to the Retry-After deadline. 429s from two or more chats in one wave set the global `telegram:global-send-backoff-until` gate and stop the run. An unreadable or corrupt gate read also stops the run (`global-backoff-unreadable`) rather than sending. Tails behind a failed head are `cancelled` (terminal or ambiguous head) or deferred (retryable head). If anything after the claim throws (gate reads, settlement, callbacks, freeze revalidation), rows this run never attempted return to `retry` under the claim-owner fence; attempted rows stay `sending` and become `unknown`.
 - **Sweep** (`worker/src/telegram/delivery/job-sweep.ts`): `sending` past its claim → `unknown` (`claim_expired`); `pending`/`retry` past `expires_at` → `expired`; `ready` jobs with no open rows → `onDone` → `done`.
-- **Capacity read model** (`worker/src/telegram/outbox/pending-capacity.ts`): counts open `telegram_deliveries` rows and feeds the watchdog, pulse, status and broadcast estimate.
+- **Capacity read model** (`worker/src/telegram/delivery/pending-capacity.ts`): counts open `telegram_deliveries` rows and feeds the watchdog, pulse, status and broadcast estimate.
 
-**Owned files.** `worker/src/telegram/delivery/{jobs,job-handler,job-drain,job-sweep,backoff}.ts`, `worker/src/cron/telegram/jobs/`, `worker/src/telegram/outbox/pending-capacity.ts`, `shared/lib/telegram-delivery-policy.ts` (message chunk limit, TTL, batch, backoff, priority).
+**Owned files.** `worker/src/telegram/delivery/{jobs,job-handler,job-drain,job-sweep,backoff}.ts`, `worker/src/cron/telegram/jobs/`, `worker/src/telegram/delivery/pending-capacity.ts`, `shared/lib/telegram-delivery-policy.ts` (message chunk limit, TTL, batch, backoff, priority).
 
 **Allowed inbound dependencies.** Dispatch, admin Telegram routes, roll-up/batch job producers.
 
@@ -213,7 +213,7 @@ Unavailable pulse quality is `unknown`, never `complete`; do not write a lifecyc
 
 Lifecycle family opt-in totals and the all-types conjunction share manifest-derived direct/preset/global predicates, counting each chat once per family; presets contribute only their supported families.
 
-Digest appendix preparation exposes immutable-edition `successActions`, not a separate commit callback. Only `worker/src/telegram/outbox/digest-outbox.ts` applies these post-delivery cache writes, atomically with the exact edition's fenced `sent` transition; preparation retains immediate writes solely for safe first-run/reseed baselines. Tracked and launch actions consume evaluated IDs from the current pending set, preserving later additions and silently retiring non-announceable notices. Malformed pending state remains untouched and logged without blocking other actions or `sent`. [Digest Telegram delivery](./digest-pipeline.md#telegram) owns action keys and legacy compatibility; the [digest outbox contract](./runbooks/telegram-digest-outbox.md#contract) owns finalization and replay safety.
+Digest appendix preparation exposes immutable-edition `successActions`, not a separate commit callback. Only `worker/src/telegram/digest/digest-outbox.ts` applies these post-delivery cache writes, atomically with the exact edition's fenced `sent` transition; preparation retains immediate writes solely for safe first-run/reseed baselines. Tracked and launch actions consume evaluated IDs from the current pending set, preserving later additions and silently retiring non-announceable notices. Malformed pending state remains untouched and logged without blocking other actions or `sent`. [Digest Telegram delivery](./digest-pipeline.md#telegram) owns action keys and legacy compatibility; the [digest outbox contract](./runbooks/telegram-digest-outbox.md#contract) owns finalization and replay safety.
 
 Delivery diagnostics reconcile atomically across command replies and alert batches: each independent success clock retains its greatest observed timestamp (null until observed), and attempt/update clocks never decrease. Older attempts may contribute genuine historical successes but cannot change the latest attempt's failure class. At equal-second attempts, failures take precedence over successes; among failures the last persisted observation wins, matching within-batch coalescing. A strictly newer successful attempt clears the failure class. Diagnostics remain best-effort and never block replies or delivery.
 
@@ -223,14 +223,16 @@ Chat migration derives insert/select columns and conflict assignments from one o
 
 **Owned files.**
 - `worker/src/telegram/store/*` — topic-specific SQL builders, imported directly (no barrel).
-- Cached chat administrators in `worker/src/telegram/webhook/telegram-webhook-auth.ts` — denial-hint names only, never authorization.
+- `worker/src/telegram/store/types.ts` — D1 rows and watchlist state shared with the Mini App.
+- `worker/src/telegram/store/operation-batch.ts` — shared mutation statement assembly.
+- Cached chat administrators in `worker/src/telegram/ops/group-admin.ts` — denial-hint names only, never authorization.
 - `worker/src/telegram/store/usage-analytics.ts` — identifier-free usage and lifecycle aggregates.
-- `worker/src/telegram/webhook/webhook-registration.ts` — registration cadence/cache state; HTTP through Outbound.
+- `worker/src/telegram/ops/webhook-registration.ts` — registration cadence/cache state; HTTP through Outbound.
 - D1 schemas: [purpose map](#d1-schema); migrations own columns/keys/indexes. No KV: snapshots, backoff, cooldown/flood, admin/welcome, registration and degradation markers use the D1 `cache` table. Exact chat-key cleanup is owned by `prepareDeleteTelegramChatCacheStatements` in `worker/src/telegram/store/subscriber-lifecycle.ts`, not a manually maintained key roster.
 
-**Allowed inbound dependencies.** Every other seam may read/write through these helpers.
+**Allowed inbound dependencies.** Higher layers read and write through these helpers.
 
-**Allowed outbound dependencies.** Cache helpers (`worker/src/lib/db-cache.ts`), `worker/src/lib/db.ts`, Outbound transport for the narrow chat-member and registration Bot API calls, Common.
+**Allowed outbound dependencies.** Store uses Common and Worker database and cache helpers. Ops uses Outbound transport for chat-member and registration Bot API calls.
 
 **Must NOT.**
 - Format messages or send user-visible Telegram messages.
@@ -244,19 +246,19 @@ Chat migration derives insert/select columns and conflict assignments from one o
 **Responsibility.** The single place that hits `https://api.telegram.org/bot<token>/…`. Owns HTTP timeouts, the `link_preview_options` shape, bounded response-body cleanup, Bot API error classification, and the auditing wrapper that updates per-chat reply diagnostics.
 
 **Owned files.**
-- `worker/src/telegram/delivery/telegram.ts` (`postTelegramBotApi`, `sendToChat`, `schedulePerChatBatches`, `answerCallbackQuery`, `editMessage`, `escapeHtml`, link-preview helpers, send-error classification)
-- `worker/src/telegram/webhook/telegram-webhook-replies.ts` (`sendAuditedTelegramReply` — chunks + diagnostics + replyMarkup)
+- `worker/src/telegram/delivery/telegram.ts` (`postTelegramBotApi`, `sendToChat`, `schedulePerChatBatches`, `answerCallbackQuery`, `editMessage`, link-preview helpers, send-error classification)
+- `worker/src/telegram/delivery/replies.ts` (`sendAuditedTelegramReply` — chunks + diagnostics + replyMarkup)
 - `worker/src/telegram/common/log.ts` (structured Telegram event logger)
 
 **Allowed inbound dependencies.** Action handlers, Callback routing, Ingress (for replies), Dispatch (alert sends), Queue (drains), admin routes, daily digest, registration reconciliation, chat-admin membership probes.
 
-**Allowed outbound dependencies.** Native `fetch`, Common.
+**Allowed outbound dependencies.** The transport uses native `fetch` and Common. The reply and drain helpers use Store for delivery evidence.
 
 Distinct-chat scheduling stays in `schedulePerChatBatches`; the delivery drain supplies the send callback and the persisted markup and preview options (`options_json`).
 
 **Must NOT.**
 - Know about subscribers, snapshots, or commands. Send what you are given.
-- Inline HTML formatting beyond `escapeHtml`. Body composition lives in `worker/src/telegram/common/alerts-formatting.ts` or per-handler builders.
+- Inline HTML formatting. Alert composition lives in `worker/src/telegram/common/alerts-formatting.ts`. Digest bodies and captions live in the HTTP-free `worker/src/telegram/digest/digest-message.ts`.
 
 ---
 
@@ -318,6 +320,9 @@ Distinct-chat scheduling stays in `schedulePerChatBatches`; the delivery drain s
 
 Files any seam may import:
 
+- `worker/src/telegram/common/html.ts` — escaping and coin links.
+- `worker/src/telegram/common/eligibility.ts` — the subscribable catalog and eligibility checks.
+- `worker/src/telegram/common/button-data.ts`, `chat.ts` and `types.ts` — button encoding, chat classification and callback/keyboard contracts.
 - `worker/src/telegram/common/constants.ts` — central tokens (snooze/chunk, ingress, TTL) and the re-exported delivery policy.
 - `worker/src/telegram/common/alerts-parser.ts` — ticker resolution, subscribe/set argument parsing, and close-match suggestions.
 - `worker/src/telegram/common/alerts-formatting.ts` — alert message formatting, `splitMessage`, and `SNOOZE_REPLY_MARKUP`.
@@ -339,7 +344,11 @@ Behavior changes stay inside current seams. Bug fixes, handlers, tests and field
 
 `scripts/ci/check-architecture-boundaries.ts` enforces `telegram-public-surface` on production Worker sources outside the Telegram owners. Each resolved incoming edge must match an exact importer/entry-module pair; static imports, re-exports, literal dynamic imports and authored type-only dependencies are covered. The check is bidirectional: once an entry module exists, every importer granted for it must still import it directly, or the grant fails as stale. The owners are the feature core in `worker/src/telegram/` and the scheduler implementation in `worker/src/cron/telegram/`; registered route and HTTP-handler adapters remain external consumers. Imports between the two owners are internal; passing through a permitted public entry does not prohibit its internal dependencies. Unrelated features do not gain a directory-wide or scheduled-handler exemption.
 
-Telegram moves must rename the corresponding public-entry allowlist paths atomically with their callers, removing obsolete locations rather than adding compatibility re-exports. The checker recognizes the feature subtree, so a new deep destination import is not an escape hatch. `scripts/ci/check-worker-package.ts` separately rejects Heavy source-map reachability into Telegram's HTTP-bearing destinations (`webhook/`, including pulse, `commands/`, `callbacks/`, `mini-app/`, and `admin/`); it does not ban generic delivery or outbox modules.
+The `telegram-layers` check follows imports inside `worker/src/telegram/` including types. Common is the base. Store uses Common. Presentation and Delivery can each use Store and Common. Settings uses Presentation and Delivery, and Commands and Callbacks consume Settings independently. Webhook owns ingress and can call both. Only ingress files may import other ingress files.
+
+Mini App reads Store. Admin and Ops can use Store and Delivery. Ops owns group authorization, registration and pulse. Digest uses Common for formatting and Delivery for outbox sends. The checker rejects cycles within folders and requires an explicit rule for each new folder.
+
+Update public entries and callers together on moves. `scripts/ci/check-worker-package.ts` excludes `webhook/`, `commands/`, `callbacks/`, `settings/`, `presentation/`, `ops/`, `mini-app/` and `admin/` from Heavy source maps. Heavy can use digest formatting, the outbox and the Bot API transport.
 
 Re-evaluate a boundary when one fix repeatedly crosses seams, callbacks accumulate unrelated dependencies, Ingress becomes business logic, or SQL/policy is duplicated. Delivery policy stays in `shared/lib/telegram-delivery-policy.ts`; State owns shared SQL. These are design signals, not numerical acceptance gates.
 
@@ -418,16 +427,15 @@ The reconciled menu is `Manage Alerts`, a Web App link to `https://pharos.watch/
 
 **Owned files.**
 - `worker/src/telegram/webhook/telegram-webhook.ts` — HTTP entry, update-id claim/release and update-shape normalization.
-- `worker/src/telegram/webhook/telegram-webhook-auth.ts` — secret validation, tri-state group-admin lookup (`admin | not_admin | unknown`) and cached admin names.
+- `worker/src/telegram/webhook/telegram-webhook-auth.ts` — secret validation.
+- `worker/src/telegram/ops/group-admin.ts` — tri-state group-admin lookup (`admin | not_admin | unknown`) and cached admin names.
 - `worker/src/telegram/webhook/telegram-webhook-update-dispatch.ts` — gated message routing and the callback router.
 - `worker/src/telegram/webhook/telegram-webhook-ingress-policy.ts` — command policy table, per-chat flood counter, admin and channel gates.
 - `worker/src/telegram/webhook/telegram-webhook-group-welcome.ts` — group lifecycle/welcome.
-- `worker/src/telegram/webhook/telegram-webhook-shared.ts` — cross-seam types/copy.
+- `worker/src/telegram/webhook/telegram-webhook-shared.ts` — incoming update types.
 - `worker/src/telegram/store/processed-updates.ts` — processed-update claim, flood/cooldown counters, retention.
 
 Group lifecycle remains an explicit ingress sub-seam: `telegram-webhook-group-welcome.ts` owns bot-added/removed handling and atomic welcome claims. `/start` payload kinds are classified by an exhaustive switch, so a new deep-link kind cannot silently fall into the read-only policy.
-
-`telegram-webhook-shared.ts` is the cross-seam contract for update/pending/bulk types and framed bot copy. Command rows and alert-family lists derive from shared manifests; widening a type is routine, restructuring this contract is a seam change.
 
 Read-only status loads the accepted yield-rankings response once and projects APY, venue, PYS and source provenance from the same canonical coin row. Status replies and coverage share that projection and its evidence formatter: stale/unknown observations retain their producer clock and reason, not the cache/publication clock. Missing rankings or a missing accepted row render unavailable; there is no raw-table fallback or independent score lookup.
 

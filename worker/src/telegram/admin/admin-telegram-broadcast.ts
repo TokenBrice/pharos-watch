@@ -9,7 +9,7 @@ import { enqueueTelegramJob } from "../delivery/jobs";
 import {
   estimateTelegramDrainTimeSec,
   readTelegramPendingCapacitySnapshot,
-} from "../outbox/pending-capacity";
+} from "../delivery/pending-capacity";
 import { TELEGRAM_PENDING_DRAIN_BUDGET } from "../common/constants";
 import {
   TELEGRAM_DISPATCH_INTERVAL_SEC,

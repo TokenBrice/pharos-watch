@@ -21,7 +21,7 @@ import {
 } from "./telegram-webhook.test-support.ts";
 import { setupSqliteFixtures, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { TELEGRAM_LANDING_LINK_CATALOG } from "@shared/lib/telegram-landing-links";
-import { TELEGRAM_SUBSCRIBABLE_STABLECOINS } from "../../store/subscription-eligibility";
+import { TELEGRAM_SUBSCRIBABLE_STABLECOINS } from "../../common/eligibility";
 import { makeJsonRequest } from "../../../test-helpers/__shared/auth";
 import { handleMyChatMember, type TelegramChatMemberUpdated } from "../telegram-webhook-group-welcome";
 import * as cache from "../../../lib/db-cache";

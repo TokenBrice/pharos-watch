@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { decodeFunctionData, encodeFunctionResult, parseAbi } from "viem/utils";
 import { captureQuoterV2Pools } from "../quoter-v2-pool-capture";
 import { enrichQuoterV2ExecutionTargets } from "../enrich-quoter-v2-targets";
-import { acknowledgeDexSourcePagination, readDexSourcePaginationState } from "../source-pagination-state";
+import { acknowledgeDexSourcePagination, readDexSourcePaginationState } from "../../../lib/dex-market-primitives/source-pagination-state";
 import { getDexMeasuredExecutionDeployment, isDexMeasuredExecutionDeploymentScoreEligible } from "../../measured-execution/registry";
 import { createPricingOnlyCapture } from "../../measured-execution/inventory";
 import { encodeQuoterV2ExactInputSingle, encodeV3FactoryGetPool } from "../../measured-execution/quoter-v2";

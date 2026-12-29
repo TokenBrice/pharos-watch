@@ -10,7 +10,7 @@ import {
 } from "../../lib/chain-registry";
 import { blacklistRuntimeBudgetReached, blacklistSubrequestBudgetReached, type BlacklistRunBudget } from "../../lib/blacklist/run-budget";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
-import { includeActiveTrackedIds } from "../shared/exclude-frozen";
+import { includeActiveTrackedIds } from "../../lib/exclude-frozen";
 import { getBlacklistCoverageRosterFingerprint } from "../weekly-recap/blacklist";
 import type { BlacklistConfigScanSummary } from "./config-scan";
 import { z } from "zod";

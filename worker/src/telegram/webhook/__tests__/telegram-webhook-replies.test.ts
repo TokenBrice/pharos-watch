@@ -11,7 +11,7 @@ vi.mock("../../delivery/telegram", async (importOriginal) => {
   };
 });
 
-const { sendAuditedTelegramReply } = await import("../telegram-webhook-replies");
+const { sendAuditedTelegramReply } = await import("../../delivery/replies");
 
 describe("sendAuditedTelegramReply", () => {
   beforeEach(() => {

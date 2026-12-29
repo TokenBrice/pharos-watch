@@ -19,7 +19,7 @@ import {
   type SafetyScorePublicationIdentity,
 } from "@shared/types/safety-score-publication";
 import { logMalformedJsonPath } from "../../lib/json-decode-observability";
-import { buildEditorialCandidates } from "../daily-digest/editorial-candidates";
+import { buildEditorialCandidates } from "../digest/editorial/editorial-candidates";
 import type { DailyDigestSourceRow, WeeklyParsedRow } from "./types";
 
 function canonicalDailyCandidates(row: WeeklyParsedRow, previous?: WeeklyParsedRow): DigestEditorialCandidate[] {

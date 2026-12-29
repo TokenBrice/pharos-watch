@@ -8,7 +8,7 @@ import { formatCurrency } from "@shared/lib/format";
 import { isMaterialDigestGaugeShare } from "@shared/lib/digest-mint-burn-admission";
 import { GAUGE_BAND_RANGES } from "@shared/lib/mint-burn-gauge-bands";
 import { PSI_CONDITION_BANDS } from "@shared/lib/psi-policy";
-import { selectMomentumCandidates } from "./editorial-candidates";
+import { selectMomentumCandidates } from "../digest/editorial/editorial-candidates";
 import {
   DEWS_BAND_RANK,
   formatScore,
@@ -18,8 +18,8 @@ import {
   TRIGGER_LIMIT,
   unique,
   usableCandidates,
-} from "./digest-intelligence-utils";
-import { comparableDepegs, currentDepegBps, findTriggerTarget, type DigestEvidence } from "./digest-evidence";
+} from "../digest/editorial/digest-intelligence-utils";
+import { comparableDepegs, currentDepegBps, findTriggerTarget, type DigestEvidence } from "../digest/editorial/digest-evidence";
 
 // A trigger may live at most this many consecutive editions without firing
 // before it expires and cedes its slot. The apxUSD-3,650 trigger once ran 20

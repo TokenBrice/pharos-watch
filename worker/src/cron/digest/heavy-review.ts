@@ -4,7 +4,8 @@
  * this module only builds prompts and parses the auditor's verdicts.
  */
 import { z } from "zod";
-import { extractDigestJson, type DigestValidationIssue, type DigestValidationProfile } from "../daily-digest/response";
+import type { DigestValidationIssue, DigestValidationProfile } from "./editorial/validate";
+import { extractDigestJson } from "./editorial/parse";
 
 export const DIGEST_AUDIT_SYSTEM_PROMPT = `You are the fact-check desk for Pharos, a stablecoin analytics publication, auditing both factual accuracy and editorial clarity. You receive the exact evidence packet the writer received and the writer's draft edition. Audit the draft claim by claim against the evidence ONLY (no outside knowledge), AND audit editorial clarity symmetrically.
 

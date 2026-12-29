@@ -11,7 +11,7 @@ import { handleHelpCallback } from "./help";
 import { handleRetiredButtonCallback } from "./legacy";
 import type { CallbackAction, CallbackHandler } from "./_shared";
 
-export type { CallbackAction, CallbackHandler, ParsedCallbackData, TelegramCallbackQuery } from "./_shared";
+export type { CallbackAction, CallbackHandler, ParsedCallbackData } from "./_shared";
 
 /**
  * Dispatch table mapping each registry-routed `CallbackAction` to its handler.

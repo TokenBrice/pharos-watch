@@ -171,6 +171,8 @@ describe("critical coverage fixed-floor enforcement", () => {
         "worker/src/cron/depeg-detection/types.ts",
         "worker/src/cron/sync-stablecoins/__tests__/new-price-path.test.ts",
         "worker/src/cron/daily-digest.ts",
+        "worker/src/telegram/digest/digest-message.ts",
+        "worker/src/telegram/digest/digest-outbox.ts",
       ],
     });
 
@@ -193,6 +195,8 @@ describe("critical coverage fixed-floor enforcement", () => {
       "worker/src/lib/mint-burn-scoring.ts",
       "worker/src/lib/price-consensus.ts",
       "worker/src/lib/publication-contract.ts",
+      "worker/src/telegram/digest/digest-message.ts",
+      "worker/src/telegram/digest/digest-outbox.ts",
     ]);
   });
 

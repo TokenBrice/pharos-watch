@@ -12,11 +12,8 @@ import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../../lib/abo
 import { parseJson } from "../../lib/json-parse";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { createDexGenerationStore } from "./generation-store";
-import {
-  DEX_LIQUIDITY_SCORING_STAGE_MAX_AGE_SEC,
-  type DexLiquidityPoolState,
-  type DexLiquidityScoringSourceState,
-} from "./scoring-stage-contract";
+import type { DexLiquidityPoolState, DexLiquidityScoringSourceState } from "./scoring-stage-contract";
+import { DEX_LIQUIDITY_SCORING_STAGE_MAX_AGE_SEC } from "../../lib/dex-cron-constants";
 import {
   isCurveNavSpotQuoteCandidateShape,
   isCurveNavSpotQuoteEvidenceShape,

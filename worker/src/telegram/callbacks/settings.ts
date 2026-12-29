@@ -1,15 +1,12 @@
 import { TELEGRAM_LAUNCH_RETIRED_MESSAGE } from "@shared/lib/telegram-alert-families";
 import { answerCallbackQuery } from "../delivery/telegram";
-import { handleSettingsCallback } from "../webhook/telegram-webhook-settings";
+import { handleSettingsCallback } from "../settings/settings";
 import {
   isSettingsWriteSubAction,
   parseSettingsCallback,
-} from "../webhook/telegram-webhook-settings-shared";
-import {
-  requireAdminForMutatingCallback,
-  type ParsedCallbackData,
-  type TelegramCallbackQuery,
-} from "./_shared";
+} from "../settings/settings-shared";
+import { requireAdminForMutatingCallback, type ParsedCallbackData } from "./_shared";
+import type { TelegramCallbackQuery } from "../common/types";
 
 /**
  * Bespoke pre-dispatch entry for `settings:*` callbacks. Validates exact

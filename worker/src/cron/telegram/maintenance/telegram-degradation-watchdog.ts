@@ -22,7 +22,7 @@ import {
   readTelegramPendingCapacity,
   type TelegramPendingCapacityReadResult,
   type TelegramPendingCapacitySnapshot,
-} from "../../../telegram/outbox/pending-capacity";
+} from "../../../telegram/delivery/pending-capacity";
 import { throwIfAborted } from "../../../lib/abort";
 import { parseJson } from "../../../lib/json-parse";
 import { recordOperatorAlertReceipt } from "../../../lib/status/operator-alert-health";

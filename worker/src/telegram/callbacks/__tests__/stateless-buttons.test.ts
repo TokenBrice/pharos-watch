@@ -3,7 +3,8 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { createTelegramFetchSpy, mockTelegramMembership } from "../../../test-helpers/__shared/telegram";
 import { CALLBACK_HANDLERS, type CallbackAction } from "..";
 import { handleSetupCallback } from "../setup";
-import { buildPickKeyboard, coinIdHash, decodeSubscribeTypes, encodeSubscribeTypes } from "../pick";
+import { buildPickKeyboard, coinIdHash } from "../../presentation/pick";
+import { decodeSubscribeTypes, encodeSubscribeTypes } from "../../common/button-data";
 import { parseCallbackData, type CallbackContext } from "../_shared";
 import { resolveTicker } from "../../common/alerts-parser";
 import { prepareSubscriberAndPresetPatchStatements } from "../../store/presets";

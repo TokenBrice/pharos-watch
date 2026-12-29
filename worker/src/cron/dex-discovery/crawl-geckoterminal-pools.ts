@@ -3,8 +3,8 @@ import { canonicalExitRouteScopedId, canonicalExitRouteScopedKey } from "@shared
 import { getGeckoTerminalDiscoveryTarget } from "@shared/lib/dex-deployment-coverage";
 import { sleepWithSignal, throwIfAborted } from "../../lib/abort";
 import { RATE_LIMITS } from "../../lib/rate-limit";
-import { fetchGtTokenPools, getGtPoolType, parseGtPool } from "../dex-liquidity/geckoterminal-shared";
-import { classifyCgPool } from "../dex-liquidity/coingecko-onchain-shared";
+import { fetchGtTokenPools, getGtPoolType, parseGtPool } from "../../lib/dex-market-primitives/geckoterminal-shared";
+import { classifyCgPool } from "../../lib/dex-market-primitives/coingecko-onchain-shared";
 import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 import { DISCOVERY_STAGE_TIMEOUT_MS, type CrawlStageContext, toStagedPool } from "./staged-pool";
@@ -13,9 +13,9 @@ import { DEX_PRICE_OBSERVATION_MIN_TVL_USD, isBlockedDexId } from "../../lib/dex
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
 import { CURVE_CHAINS } from "../dex-liquidity/constants";
-import { createPoolPriceCoherenceAdmissionGate } from "../dex-liquidity/pool-price-coherence";
-import { buildPoolFingerprint } from "../dex-liquidity/pool-normalization";
-import { exceedsPoolTurnoverLimit } from "../dex-liquidity/pool-volume-sanity";
+import { createPoolPriceCoherenceAdmissionGate } from "../../lib/dex-market-primitives/pool-price-coherence";
+import { buildPoolFingerprint } from "../../lib/dex-market-primitives/pool-normalization";
+import { exceedsPoolTurnoverLimit } from "../../lib/dex-market-primitives/pool-volume-sanity";
 
 const NATIVE_CURVE_API_CHAINS = new Set<string>(CURVE_CHAINS);
 

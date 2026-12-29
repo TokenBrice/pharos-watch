@@ -15,7 +15,7 @@ import type { CurveApiPayload, CurvePool, LlamaPool } from "../types";
 import { buildKnownPoolAddresses, buildCurveLookups, fetchDataSources } from "../fetch-primary";
 import { attachDefiLlamaCurvePoolIdentities } from "../defillama-curve-identity";
 import { logWorkerEvent } from "../../../lib/structured-log";
-import { buildPoolFingerprint } from "../pool-normalization";
+import { buildPoolFingerprint } from "../../../lib/dex-market-primitives/pool-normalization";
 import { buildPoolIdentity } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { CURVE_CHAINS, curvePoolsApiUrl } from "../constants";
 import { CURVE_LITE_DEPLOYMENTS } from "@shared/lib/dex-deployment-coverage";

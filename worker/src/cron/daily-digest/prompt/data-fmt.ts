@@ -2,7 +2,7 @@ import type { DigestInputData, DigestRedemptionBackstopContext } from "@shared/t
 import { formatCurrency } from "@shared/lib/format";
 import { round1 } from "@shared/lib/math";
 import { formatDigestDataNote } from "@shared/lib/digest-data-notes";
-import { selectMomentumCandidates } from "../editorial-candidates";
+import { selectMomentumCandidates } from "../../digest/editorial/editorial-candidates";
 import type { classifyRegime } from "./regime";
 
 export function formatDigestUsdPrice(value: number | null | undefined): string | null {

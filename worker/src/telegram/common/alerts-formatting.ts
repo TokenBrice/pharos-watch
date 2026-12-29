@@ -12,7 +12,7 @@ import {
   type TelegramDewsBand,
 } from "@shared/lib/telegram-alert-vocabulary";
 import { TELEGRAM_PRESET_LABEL_BY_ID, type TelegramPresetId } from "@shared/lib/telegram-presets";
-import { escapeHtml } from "../delivery/telegram";
+import { escapeHtml, formatCoinSymbol, formatCompactSymbol } from "./html";
 import {
   TELEGRAM_MESSAGE_CHUNK_LIMIT,
   TELEGRAM_SPLIT_VERSION,
@@ -110,17 +110,6 @@ export function dewsSeverityGlyph(band: string): string {
 
 function glyphPrefix(glyph: string): string {
   return glyph ? `${glyph} ` : "";
-}
-
-function formatCoinSymbol(stablecoinId: string, symbol: string, linkSymbol = false): string {
-  const bold = `<b>${escapeHtml(symbol)}</b>`;
-  return linkSymbol
-    ? `<a href="https://pharos.watch/stablecoin/${encodeURIComponent(stablecoinId)}">${bold}</a>`
-    : bold;
-}
-
-function formatCompactSymbol(stablecoinId: string, symbol: string, linkSymbol = false): string {
-  return linkSymbol ? formatCoinSymbol(stablecoinId, symbol, true) : escapeHtml(symbol);
 }
 
 /**

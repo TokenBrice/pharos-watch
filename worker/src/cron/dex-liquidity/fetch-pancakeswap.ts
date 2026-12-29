@@ -1,5 +1,5 @@
 import { subgraphGatewayUrl, SubgraphPageSchema } from "./subgraph-helpers";
-import { isDexApiRecord, parseStrictFiniteDecimal } from "./direct-api-json";
+import { isDexApiRecord, parseStrictFiniteDecimal } from "../../lib/dex-market-primitives/direct-api-json";
 import { z } from "zod";
 import { chunkArray } from "@shared/lib/collections";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
@@ -11,7 +11,7 @@ import { DAY_SECONDS, HOUR_SECONDS } from "@shared/lib/time-constants";
 import { USER_AGENT } from "../../lib/constants";
 import type { DexApiPool } from "../../lib/dex-api-types";
 import { makeDexApiFetchResult } from "../../lib/dex-api-pool-shaping";
-import { classifyClPoolType } from "./direct-source-helpers";
+import { classifyClPoolType } from "../../lib/dex-market-primitives/direct-source-helpers";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { DIRECT_API_REQUEST_TIMEOUT_MS } from "./direct-api-policy";
 import { SUBGRAPH_PAGE_MAX_RESPONSE_BYTES } from "./constants";
@@ -19,7 +19,7 @@ import {
   readDexSourcePaginationState,
   type PaginatedDexApiFetchResult,
   type PendingDexSourcePaginationUpdate,
-} from "./source-pagination-state";
+} from "../../lib/dex-market-primitives/source-pagination-state";
 
 const PAGE_SIZE = 250;
 const TAIL_PAGES_PER_RUN = 2;

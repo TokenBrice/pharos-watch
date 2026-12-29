@@ -10,7 +10,7 @@ import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { DEX_LIQUIDITY_PUBLISHED_ROW_FILTER } from "../../lib/dex-liquidity";
 import { parseJsonObject } from "../../lib/json-parse";
 import { logWorkerEvent } from "../../lib/structured-log";
-import { rotateFromCursor } from "../shared/cursor-rotation";
+import { rotateFromCursor } from "../../lib/cursor-rotation";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { readPositiveEmptyPoolProof, type DexMeasuredQuoteOutcome } from "./persistence";
 import type { DexMeasuredRawQuotePoint } from "./profiles";

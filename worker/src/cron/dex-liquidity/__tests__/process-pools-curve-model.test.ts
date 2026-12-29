@@ -26,7 +26,7 @@ import type {
 import type { CurvePoolEntry, LlamaPool } from "../types";
 import { processPoolMetrics } from "../process-pools";
 import { enrichPoolProtocol, resolveCurveBasePoolOverlap } from "../process-pool-protocol-enrichment";
-import { buildPoolFingerprint } from "../pool-normalization";
+import { buildPoolFingerprint } from "../../../lib/dex-market-primitives/pool-normalization";
 import { computeLiquidityScore } from "../pool-helpers";
 import { summarizeRetainedPoolVolume } from "../scoring-helpers";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/dex-volume-availability";

@@ -32,7 +32,7 @@ import {
 } from "./depeg-ledger-clock";
 import { runWithOverloadRetry } from "./d1-overload-retry";
 import { getDexPriceSourceEntries } from "./depeg-trust-policy";
-import type { DepegObservationCensus } from "../cron/depeg-detection/types";
+import type { DepegObservationCensus } from "./depeg-detection-types";
 import { resolveStablecoinMarketHours, resolveStablecoinPriceGapReviews } from "./stablecoin-publication-coverage";
 import { PSI_HISTORICAL_PRICE_GAP_REVIEWS, STABLECOIN_PRICE_GAP_REVIEWS, type StablecoinPriceGapReview } from "./stablecoin-publication-reviews";
 

@@ -1,5 +1,5 @@
 import { scanEditorialText, type EditorialFinding } from "@shared/lib/editorial-style";
-import type { RenderedTelegramMessage } from "../../telegram/delivery/telegram";
+import type { RenderedTelegramMessage } from "../../telegram/digest/digest-message";
 import type { renderDigestTweet } from "../../lib/twitter-digest-text";
 
 export interface DigestWrapperEditorialFinding {

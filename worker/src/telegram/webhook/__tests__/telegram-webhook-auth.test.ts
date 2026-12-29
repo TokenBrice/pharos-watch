@@ -4,13 +4,8 @@ import { hasValidAdminCredential, requireAdmin } from "../../../lib/auth";
 import {
   resetTelegramInvalidSecretLogStateForTests,
 } from "../../common/log";
-import {
-  formatAdministratorMentions,
-  getCachedChatAdministrators,
-  isGroupAdminActor,
-  resolveGroupAdminStatus,
-  validateTelegramWebhookSecret,
-} from "../telegram-webhook-auth";
+import { validateTelegramWebhookSecret } from "../telegram-webhook-auth";
+import { formatAdministratorMentions, getCachedChatAdministrators, isGroupAdminActor, resolveGroupAdminStatus } from "../../ops/group-admin";
 
 describe("timingSafeCompare", () => {
   it("denies group authorization on oversized Telegram member evidence", async () => {

@@ -8,7 +8,7 @@ import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
 import { ACTIVE_CANARY_CHECK_IDS } from "../../lib/canary-checks";
 import { MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
 import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
-import { includeActiveTrackedIds } from "../shared/exclude-frozen";
+import { includeActiveTrackedIds } from "../../lib/exclude-frozen";
 import { BLACKLIST_CONFIG_STALE_AGE_SEC, loadBlacklistConfigWatchConditions } from "../operator-watch-blacklist";
 import { loadApiKeyExpiryWatchConditions } from "../operator-watch-api-keys";
 import { loadCanaryOperatorWatch, OPERATOR_CANARY_LABEL_MAX_CHARS } from "../operator-watch-canary";

@@ -189,7 +189,7 @@ vi.mock("../cron/telegram/dispatch/dispatch-telegram-alerts", () => ({ dispatchT
 vi.mock("../cron/telegram/maintenance/telegram-degradation-watchdog", () => ({
   runTelegramDegradationWatchdog: cronMocks.runTelegramDegradationWatchdog,
 }));
-vi.mock("../telegram/webhook/telegram-pulse", () => ({
+vi.mock("../telegram/ops/telegram-pulse", () => ({
   publishTelegramPulseSnapshotWithOutcome: cronMocks.publishTelegramPulseSnapshotWithOutcome,
 }));
 vi.mock("../handlers/scheduled/preflight-skip", () => ({
@@ -368,8 +368,8 @@ vi.mock("../lib/circuit-breaker", async (importOriginal) => {
   };
 });
 
-vi.mock("../telegram/webhook/webhook-registration", async (importOriginal) => {
-  const original = await importOriginal<typeof import("../telegram/webhook/webhook-registration")>();
+vi.mock("../telegram/ops/webhook-registration", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../telegram/ops/webhook-registration")>();
   return {
     ...original,
     reconcileTelegramCommandRegistration: cronMocks.reconcileTelegramCommandRegistration,

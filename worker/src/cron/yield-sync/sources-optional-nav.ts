@@ -1,4 +1,4 @@
-import { parseStrictFiniteDecimal } from "../dex-liquidity/direct-api-json";
+import { parseStrictFiniteDecimal } from "../../lib/dex-market-primitives/direct-api-json";
 import { z } from "zod";
 import { DAY_SECONDS, unixNowSec } from "@shared/lib/time-constants";
 import { getUsycNavFreshness, OPTIONAL_YIELD_SOURCES, USYC_NAV_FUTURE_SKEW_SEC } from "@shared/lib/yield-source-cadence";

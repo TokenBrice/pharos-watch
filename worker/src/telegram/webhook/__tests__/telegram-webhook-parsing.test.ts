@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCommand, parseStartPayload } from "../telegram-webhook-parsing";
+import { parseCommand, parseStartPayload } from "../../common/parsing";
 
 function expectBothPayloads(first: string, kind: string, second: string) {
   expect(parseStartPayload(first)).toEqual({ kind });

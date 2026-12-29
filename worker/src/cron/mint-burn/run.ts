@@ -35,7 +35,7 @@ import {
   resolveRotatedConfigs,
   updateMintBurnAttemptState,
 } from "./run-state";
-import { includeActiveTrackedIds } from "../shared/exclude-frozen";
+import { includeActiveTrackedIds } from "../../lib/exclude-frozen";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type { DwellirNativeCapability } from "../../lib/dwellir-native";

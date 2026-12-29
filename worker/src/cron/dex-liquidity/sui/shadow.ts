@@ -11,7 +11,7 @@ import { getCache, setCachesAt } from "../../../lib/db-cache";
 import { DWELLIR_SUI_ROLLBACK_ID, parseDwellirRoutingDisabledChains } from "../../../lib/env";
 import { loadDwellirBudgetState, recordDwellirCredits, type DwellirBudgetEnv } from "../../../lib/rpc-provider-budget";
 import { hasUsableStablecoinsPayload, loadStablecoinsCache } from "../../../lib/stablecoins-cache";
-import { readDexSourcePaginationState, writeDexSourcePaginationState } from "../source-pagination-state";
+import { readDexSourcePaginationState, writeDexSourcePaginationState } from "../../../lib/dex-market-primitives/source-pagination-state";
 import { createSuiTransactionCheckpointResolver } from "./archival-checkpoints";
 import { quoteSuiClmmExactIn } from "./clmm-quote";
 import { inspectSuiClmmQuotes } from "./independent-quote";

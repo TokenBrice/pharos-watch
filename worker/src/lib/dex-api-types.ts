@@ -134,3 +134,5 @@ export interface DexApiFetchResult {
     cursorPersistence?: DexPaginationPersistenceSummary;
   };
 }
+
+export type FluidSwapStatusIndex = NonNullable<DexApiFetchResult["fluidSwapStatuses"]>;

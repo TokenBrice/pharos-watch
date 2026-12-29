@@ -1,12 +1,11 @@
 import type { DexMeasuredExecutionProfile, DexMeasuredExecutionPublicProfile, DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import type { PoolEntry } from "../../dex-liquidity/types";
-import type { LoadedDexMeasuredQuoteEvidence } from "../evidence-reader";
+import type { LoadedDexMeasuredQuote as EvidenceEntry } from "../../../lib/dex-market-primitives/measured-quote";
 import { buildDexMeasuredExecutionProfile, type DexMeasuredRawQuotePoint } from "../profiles";
 import { getDexMeasuredExecutionDeployment } from "../registry";
 import { CURVE_3POOL_STABLESWAP_POLICY } from "../curve-stableswap";
 import { makeV3Target } from "./measured-execution.test-support";
 
-type EvidenceEntry = LoadedDexMeasuredQuoteEvidence["byTargetId"] extends Map<string, infer T> ? T : never;
 type ObservationHistory = NonNullable<EvidenceEntry["observationHistory"]>;
 
 /** A complete, failure-free observation window over `profile`'s capacity curve. */

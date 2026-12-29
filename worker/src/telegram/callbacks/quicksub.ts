@@ -2,9 +2,9 @@ import { WORKER_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/sta
 import { recordTelegramUsageEvent } from "../store/usage-analytics";
 import { classifyTelegramLogError, logTelegramEvent } from "../common/log";
 import { upsertSubscriberAndSubscriptions } from "../store/subscriptions";
-import { sendAuditedTelegramReply } from "../webhook/telegram-webhook-replies";
-import { buildMiniAppOnlyKeyboard } from "../webhook/telegram-webhook-messages";
-import { isGroupChatType } from "../webhook/telegram-webhook-auth";
+import { sendAuditedTelegramReply } from "../delivery/replies";
+import { buildMiniAppOnlyKeyboard } from "../presentation/messages";
+import { isGroupChatType } from "../common/chat";
 import {
   callbackChatType,
   hasExactParts,

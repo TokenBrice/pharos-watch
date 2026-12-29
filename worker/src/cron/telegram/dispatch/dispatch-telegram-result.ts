@@ -3,7 +3,7 @@ import type { PendingCapacitySnapshot, PendingDrainResult } from "../delivery/ty
 import {
   emptyPendingCapacitySnapshot,
   pendingCapacityProgressFields,
-} from "../../../telegram/outbox/pending-capacity";
+} from "../../../telegram/delivery/pending-capacity";
 
 import type { AlertSafetySourceAssessment } from "../../../lib/alert-safety-source-cache";
 import type { AlertReserveSourceAssessment } from "../../../lib/alert-reserve-source-cache";

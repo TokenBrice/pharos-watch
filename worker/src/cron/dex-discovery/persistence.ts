@@ -2,7 +2,7 @@ import { logWorkerEventArgs } from "../../lib/structured-log";
 import { batchExecute, D1_MAX_BOUND_PARAMETERS } from "../../lib/db";
 import { throwIfAborted } from "../../lib/abort";
 import { runWithOverloadRetry, type OverloadRetryOptions } from "../../lib/d1-overload-retry";
-import { runCappedPruneFamily } from "../shared/capped-delete";
+import { runCappedPruneFamily } from "../../lib/capped-delete";
 import { WORKER_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { HOUR_SECONDS } from "@shared/lib/time-constants";
 import {

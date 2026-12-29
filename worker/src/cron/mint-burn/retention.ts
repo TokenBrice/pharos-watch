@@ -3,13 +3,13 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../../lib/abort";
 import { mintBurnHourlyBucketAggregatesSql } from "../../lib/mint-burn-pipeline/materialization-debt";
 import { MINT_BURN_HOURLY_BUCKET_COLUMNS_SQL } from "../../lib/mint-burn-hourly-valuation";
-import { runCappedPruneFamily } from "../shared/capped-delete";
+import { runCappedPruneFamily } from "../../lib/capped-delete";
 import { tapeProjectorCursorKey } from "../../lib/tape-event-store";
 import { mintBurnTapeClaimSourceMismatchSql } from "../../lib/mint-burn-tape-claim";
 import { MINT_BURN_CONFIGS, type MintBurnContractConfig } from "../../lib/mint-burn-contracts";
 import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import { mintBurnScanFingerprint } from "../../lib/mint-burn-pipeline/scan-coverage";
-import { includeActiveTrackedIds } from "../shared/exclude-frozen";
+import { includeActiveTrackedIds } from "../../lib/exclude-frozen";
 import { D1_HEAVY_STATEMENT_IDLE_RATIO, D1_RESOURCE_WINDOW_MS, isD1ResourceWindowError, runWithOverloadRetry, type OverloadRetryOptions } from "../../lib/d1-overload-retry";
 import {
   mintBurnSupplyProofAcceptedSql,
