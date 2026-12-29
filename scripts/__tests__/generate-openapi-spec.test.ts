@@ -365,11 +365,14 @@ describe("OpenAPI field dictionary ratchet and header drift parity", () => {
       "SafetyScoreV9ControlComponent",
     ] as const) {
       const weightDesc = ((schemas[schemaName] as { properties: Record<string, { description?: string }> }).properties.effectiveScoringWeight.description) ?? "";
-      expect(weightDesc, schemaName).toMatch(/0.*excluded or not-applicable.*otherwise 1/i);
+      expect(weightDesc, schemaName).toMatch(/defaults to 0 for excluded or not-applicable .*otherwise 1/i);
     }
     const wholeWeightDesc = ((schemas.SafetyScoreV9BackingComponent as { properties: Record<string, { description?: string }> }).properties.wholeAssetWeight.description) ?? "";
-    expect(wholeWeightDesc).toContain("effectiveScoringWeight");
-    expect(wholeWeightDesc).toMatch(/null means unavailable/i);
+    expect(wholeWeightDesc).toMatch(/defaults to `effectiveScoringWeight` when omitted, while null means unavailable/i);
+    const pillarCausesDesc = ((schemas.SafetyScoreV9Pillar as { properties: Record<string, { description?: string }> }).properties.limitedEvidenceCauses.description) ?? "";
+    expect(pillarCausesDesc).toMatch(/defaults to empty when omitted/i);
+    const summaryReasonsDesc = ((schemas.SafetyScoreV9EvidenceResponsibilitySummary as { properties: Record<string, { description?: string }> }).properties.reasonCodes.description) ?? "";
+    expect(summaryReasonsDesc).toMatch(/defaults to empty when omitted/i);
 
     const mb = (schemas.HealthResponse as { properties: { mintBurn: { properties: Record<string, { description?: string }> } } }).properties.mintBurn.properties;
     expect(mb.latestEventTs.description).toContain("Deprecated (30-day notice started 2026-12-22");
