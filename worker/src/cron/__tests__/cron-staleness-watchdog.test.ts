@@ -709,6 +709,7 @@ describe("cron staleness watchdog", () => {
   });
 
   it("sends the alert to the operator chat and suppresses it when unconfigured", async () => {
+    startClock();
     mockCacheStatus({ stablecoins: 2_000 });
     await runCronStalenessWatchdog(fakeDb(), undefined, {
       operatorTelegramCreds: { botToken: "bot", chatId: "-1009999" },

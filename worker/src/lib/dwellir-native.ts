@@ -146,7 +146,7 @@ function classifyDwellirNativeEnvelope(
       }
       if (Array.isArray(result.constant_result)) {
         if (result.constant_result.length === 0 || result.constant_result[0] === "") return "neutral";
-        const first = result.constant_result[0];
+        const first: unknown = result.constant_result[0];
         return typeof first === "string" && HEX_EVEN_OR_NONEMPTY_RE.test(first) ? "success" : "failure";
       }
       return "failure";
