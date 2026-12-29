@@ -77,6 +77,9 @@ export const EXTRA_FALLBACK_RPC_URLS: Readonly<Record<string, readonly string[]>
   // Independent Monad operators verified 2026-11-24 supporting pinned-block
   // eth_getCode/eth_call batches and closing-header rechecks.
   monad: ["https://monad-mainnet.drpc.org", "https://rpc2.monad.xyz"],
+  // Public endpoint rate-limits Worker egress (HTTP 429, 2026-11-07); publicnode
+  // verified chain 4663 and ERC-4626 convertToAssets/totalAssets reads (2026-12-29).
+  robinhood: ["https://robinhood-rpc.publicnode.com"],
 };
 
 // Reviewed supply profile. These fallbacks intentionally differ from the Worker
@@ -127,7 +130,7 @@ export const SUPPLY_RPC_DEFAULTS = {
   "stable": { rpcUrl: "https://rpc.stable.xyz", fallbackRpcUrl: "https://stable.drpc.org" },
   "codex": { rpcUrl: "https://rpc.codex.xyz", fallbackRpcUrl: "https://81224.rpc.thirdweb.com" },
   // Public endpoint rate-limits Worker egress (HTTP 429, 2026-11-07); publicnode verified chain 4663 and totalSupply reads.
-  "robinhood": { rpcUrl: PUBLIC_RPC_URLS["robinhood"], fallbackRpcUrl: "https://robinhood-rpc.publicnode.com" },
+  "robinhood": { rpcUrl: PUBLIC_RPC_URLS["robinhood"], fallbackRpcUrl: EXTRA_FALLBACK_RPC_URLS["robinhood"][0] },
   "tempo": { rpcUrl: PUBLIC_RPC_URLS["tempo"] },
   // Official keyless endpoints, eth_chainId/totalSupply/decimals verified
   // 2026-10-03. Keep these latest-state supply profiles out of PUBLIC_RPC_URLS:

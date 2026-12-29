@@ -293,6 +293,68 @@ export const ON_CHAIN_RATE_CONFIGS: OnChainRateConfig[] = [
     inputAmount:
       "0x0000000000000000000000000000000000000000000000000000000000000000",
   },
+  // #2936 Yield Intelligence independence — verified live on-chain 2026-12-29:
+  // Steakhouse USDG Morpho V2 vault on Robinhood Chain: decimals=18, asset=USDG (6 dec),
+  // convertToAssets(1e18)=1017754, totalAssets=631.53M USDG.
+  erc4626Rate("steakusdg-steakhouse", "robinhood", "0xbeeff033f34c046626b8d0a041844c5d1a5409dd", 18, 6, 6),
+  // 3Jane USD3 on Ethereum: decimals=6, asset=USDC (6 dec), convertToAssets(1e6)=1199359
+  // (matches totalAssets/totalSupply=1.199360); reserve adapter is `3jane-usd3` so bind USDC explicitly.
+  erc4626Rate("usd3-3jane", "ethereum", "0x056b269eb1f75477a8666ae8c7fe01b64dd55ecc", 6, 6, 6, {
+    assetCoinId: "usdc-circle", expectedAssetAddress: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+  }),
+  // Dialectic DUSD via Makina Machine on Ethereum: convertToAssets(1e18)=1063232 (6-dec USDC);
+  // totalAssets() reverts on the Machine contract, so omit tvlRead and publish coin supply.
+  {
+    stablecoinId: "dusd-dialectic",
+    chain: "ethereum",
+    contract: "0x6b006870c83b1cd49e766ac9209f8d68763df721",
+    selector: "0x07a2d13a",
+    decimals: 6,
+    inputAmount: ONE_SHARE_INPUT[18],
+  },
+  // Reservoir srUSD via SavingModule on Ethereum: currentPrice() (0x9d1b464a) scaled 1e8;
+  // exact and padded calls both returned 117964927 (1.17964927 rUSD/srUSD).
+  {
+    stablecoinId: "srusd-reservoir",
+    chain: "ethereum",
+    contract: "0x5475611dffb8ef4d697ae39df9395513b6e947d7",
+    selector: "0x9d1b464a",
+    decimals: 8,
+    inputAmount:
+      "0x0000000000000000000000000000000000000000000000000000000000000000",
+  },
+  // Origin OUSD rebase index via wOUSD ERC-4626 wrapper on Ethereum (asset()===OUSD):
+  // convertToAssets(1e18)===previewRedeem(1e18)===1329519408332373471 (0 bps fee; monotonic,
+  // unlike OUSD.rebasingCreditsPerTokenHighres() which decreases as OUSD rebases).
+  // Omit tvlRead because wOUSD holds only the wrapped subset of OUSD supply.
+  {
+    stablecoinId: "ousd-origin-protocol",
+    chain: "ethereum",
+    contract: "0xd2af830e8cbdfed6cc11bab697bb25496ed6fa62",
+    selector: "0x07a2d13a",
+    decimals: 18,
+    inputAmount: ONE_SHARE_INPUT[18],
+  },
+  // OpenEden USDO rebase index via cUSDO ERC-4626 wrapper on Ethereum (asset()===USDO):
+  // convertToAssets(1e18)=1071440832792703747; omit tvlRead (wrapped subset only).
+  {
+    stablecoinId: "usdo-openeden",
+    chain: "ethereum",
+    contract: "0xad55aebc9b8c03fc43cd9f62260391c13c23e7c0",
+    selector: "0x07a2d13a",
+    decimals: 18,
+    inputAmount: ONE_SHARE_INPUT[18],
+  },
+  // Non-holder staking vaults verified live on Ethereum 2026-12-29 (#2936):
+  // Parallel sUSDp: asset()===USDp (18 dec), convertToAssets===previewRedeem===1.034921 (0 bps fee).
+  stakingVault("usdp-parallel", "ethereum", "0xd3a452b305c8285c0dd7b8537665c734d3d279ef",
+    "0x9b3a8f7cec208e247d97dee13313690977e24459", 18, "parallel-protocol-v3", "Parallel Savings (sUSDp)"),
+  // Monolith sinvUSD: asset()===invUSD (18 dec), convertToAssets===previewRedeem===1.055969 (0 bps fee).
+  stakingVault("invusd-inverse-finance", "ethereum", "0x3ff361197036ae1d24b939146d8a449a80f8427d",
+    "0x5377680b5986296aa4f9e684e5315a4f24832e56", 18, "monolith-market", "Monolith Market (sinvUSD)"),
+  // Yo Protocol yoGOLD: asset()===XAUT (6 dec), convertToAssets(1e6)=1.006878, totalAssets=29.81 XAUT.
+  stakingVault("xaut-tether", "ethereum", "0x586675a3a46b008d8408933cf42d8ff6c9cc61a1",
+    "0x68749665ff8d2d112fa859aa293f07a622782f38", 6, "yo-protocol", "Yo Protocol"),
 ];
 ON_CHAIN_RATE_CONFIGS.sort((a, b) => a.stablecoinId.localeCompare(b.stablecoinId));
 
@@ -301,12 +363,16 @@ export const PRICE_DERIVED_FALLBACK_IDS = new Set([
   // though navToken metadata also enables this lane. APY remains unavailable
   // until supply_history has the required 7-45 day priced comparison anchor.
   "earnusd-lido",
+  // Operator disposition (#2936, 2026-12-29): ONyc uses price-derived NAV appreciation
+  // independently of DefiLlama.
+  "onyc-onre",
 ]);
 
 export const RATE_DERIVED_CONFIGS: RateDerivedConfig[] = [
   { stablecoinId: "buidl-blackrock", spreadBps: 50, label: "Overnight USD proxy (net of 0.50% Ethereum fee)", benchmarkOverrideKey: "USD_EFFR" },
   { stablecoinId: "ylds-figure", spreadBps: 35, label: "Overnight USD proxy (net of 0.35% spread)", benchmarkOverrideKey: "USD_EFFR" },
   { stablecoinId: "wtgxx-wisdomtree", spreadBps: 25, label: "Overnight USD proxy (net of 0.25% fee)", benchmarkOverrideKey: "USD_EFFR" },
+  { stablecoinId: "vbill-vaneck", spreadBps: 25, label: "Overnight USD proxy (net of 0.25% fee)", benchmarkOverrideKey: "USD_EFFR" },
   { stablecoinId: "ustbl-spiko", spreadBps: 25, label: "Overnight USD proxy (net of 0.25% fee)", benchmarkOverrideKey: "USD_EFFR" },
   { stablecoinId: "eutbl-spiko", spreadBps: 25, label: "EUR T-bill proxy (net of 0.25% fee)", benchmarkCurrency: "EUR", benchmarkOverrideKey: "EUR" },
   { stablecoinId: "fusd-finchain", spreadBps: 25, label: "Overnight USD reserve-yield proxy (net of 0.25% MMF fee est.)", benchmarkOverrideKey: "USD_EFFR" },
@@ -345,6 +411,12 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
     code: "pre-launch",
     since: "2026-04-14",
     note: "pre-launch yield-bearing BRL asset with no reliable runtime yield source yet",
+  },
+  "busd0-usual": {
+    code: "issuer-distributed-yield",
+    since: "2026-12-29",
+    nextReviewAt: "2027-03-29",
+    note: "Operator disposition (#2936, 2026-12-29): Usual distributes bUSD0 holder yield daily in USUAL tokens rather than on-chain share appreciation; do not synthesize from price until a verified distribution reader is wired.",
   },
   "cgusd-cygnus-finance": {
     code: "accrual-ended",
@@ -398,6 +470,12 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
     since: "2026-11-27",
     nextReviewAt: "2027-01-26",
     note: "Launched, awaiting data: pre-launch stub pending active price lane, multi-chain perimeter, and Prime (formerly Democratized Prime) vs YLDS reserve deduplication",
+  },
+  "yusd-aegis": {
+    code: "issuer-distributed-yield",
+    since: "2026-12-29",
+    nextReviewAt: "2027-03-29",
+    note: "Operator disposition (#2936, 2026-12-29): Aegis YUSD holder yield is distributed via weekly issuer claims rather than on-chain share-price appreciation (staked sYUSD is tracked directly via ERC-4626).",
   },
 };
 

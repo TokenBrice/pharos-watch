@@ -50,7 +50,12 @@ import { logCronEvent } from "../../lib/cron-logger";
 import type { CronProgressUpdate } from "../../lib/cron-logger";
 import {
   auditExplicitYieldPools,
+  auditLifecycleReviews,
+  auditManifestAndRankingCompleteness,
+  auditOnchainAnchorHygiene,
+  auditSupplementalInventory,
   buildCoverageAuditOperatorQueue,
+  buildNonDlCoverageAuditSummary,
   identifyCoverageGaps,
   identifyDeadCuratedPins,
   identifyStaleAutoLendingOverrides,
@@ -1036,5 +1041,153 @@ describe("summarizeAdapterLifecycle", () => {
     );
 
     expect(buckets.reviewDueAdapters).toEqual([]);
+  });
+});
+
+describe("non-DL coverage audit detectors (#2936)", () => {
+  const nowSec = Math.floor(Date.parse("2026-12-29T12:00:00Z") / 1000);
+
+  it("suppresses DL-only missing-pool floods when dlSnapshotAvailable is false", () => {
+    expect(identifyDeadCuratedPins([], { dlSnapshotAvailable: false })).toEqual([]);
+    expect(identifyStaleAutoLendingOverrides([], { dlSnapshotAvailable: false })).toEqual([]);
+    expect(auditExplicitYieldPools([], new Map(), new Set(), undefined, { dlSnapshotAvailable: false })).toEqual({
+      eligible: new Set(),
+      failures: [],
+    });
+  });
+
+  it("audits supplemental family inventory for missing, stale, empty, and degraded snapshots", () => {
+    const audit = auditSupplementalInventory(
+      {
+        morpho: { updatedAt: nowSec - 600, candidateCount: 15, degraded: false },
+        pendle: { updatedAt: nowSec - 50 * 3600, candidateCount: 4, degraded: false }, // > 48h stale
+        yearnKong: { updatedAt: nowSec - 600, candidateCount: 0, degraded: false }, // empty
+        beefy: { updatedAt: nowSec - 600, candidateCount: 8, degraded: true }, // degraded
+        compoundV3: { updatedAt: nowSec - 600, candidateCount: 9, degraded: false },
+        // aaveV3 intentionally omitted -> missing-snapshot
+      },
+      nowSec,
+      ["morpho", "pendle", "yearnKong", "beefy", "compoundV3", "aaveV3"],
+    );
+
+    expect(audit.healthyCount).toBe(2);
+    expect(audit.findings).toEqual([
+      expect.objectContaining({ family: "pendle", reasons: ["stale-snapshot"] }),
+      expect.objectContaining({ family: "yearnKong", reasons: ["empty-inventory"] }),
+      expect.objectContaining({ family: "beefy", reasons: ["degraded-family"] }),
+      expect.objectContaining({ family: "aaveV3", reasons: ["missing-snapshot"] }),
+    ]);
+  });
+
+  it("audits manifest/ranking completeness, anchor hygiene, lifecycle reviews, and venue risk without DL pools", () => {
+    const summary = buildNonDlCoverageAuditSummary({
+      nowSec,
+      supplementalSnapshots: new Map([
+        ["morpho", { updatedAt: nowSec - 60, candidateCount: 10 }],
+        ["pendle", { updatedAt: nowSec - 60, candidateCount: 5 }],
+        ["yearnKong", { updatedAt: nowSec - 60, candidateCount: 4 }],
+        ["beefy", { updatedAt: nowSec - 60, candidateCount: 3 }],
+        ["compoundV3", { updatedAt: nowSec - 60, candidateCount: 9 }],
+        ["aaveV3", { updatedAt: nowSec - 60, candidateCount: 40 }],
+      ]),
+      activeYieldBearingIds: ["covered-ok", "missing-ranking", "missing-manifest", "gap-coin"],
+      manifestEntries: [
+        { stablecoinId: "covered-ok", status: "covered" },
+        { stablecoinId: "missing-ranking", status: "covered" },
+        { stablecoinId: "gap-coin", status: "intentional-gap" },
+      ],
+      publishedStablecoinIds: new Set(["covered-ok"]),
+      publishedVenueRows: [
+        { stablecoinId: "covered-ok", venueProtocol: "unreviewed-venue", sourceKey: "onchain:covered-ok", sourceTvlUsd: 12_000_000 },
+      ],
+      anchorRows: [
+        // Healthy standard on-chain row (1h old, 7d anchor)
+        {
+          stablecoinId: "covered-ok",
+          sourceKey: "onchain:covered-ok",
+          dataSource: "onchain",
+          observationKind: "full",
+          sourceObservedAt: nowSec - 3600,
+          comparisonAnchorObservedAt: nowSec - 7 * 86_400,
+        },
+        // Healthy monthly-epoch FalconX row (27d settled, 28d prior epoch -> within 45d bound)
+        {
+          stablecoinId: "aa-falconx-mev-capital",
+          sourceKey: "onchain:aa-falconx-mev-capital",
+          dataSource: "onchain",
+          observationKind: "full",
+          sourceObservedAt: nowSec - 27 * 86_400,
+          comparisonAnchorObservedAt: nowSec - 40 * 86_400,
+        },
+        // Stuck anchor-only row past 8d grace + stale observation
+        {
+          stablecoinId: "stuck-coin",
+          sourceKey: "onchain:stuck-coin",
+          dataSource: "onchain",
+          observationKind: "anchor-only",
+          sourceObservedAt: nowSec - 10 * 3600,
+          comparisonAnchorObservedAt: null,
+          firstObservedAt: nowSec - 10 * 86_400,
+        },
+        // Stale comparison anchor (>14d for standard on-chain)
+        {
+          stablecoinId: "old-anchor",
+          sourceKey: "onchain:old-anchor",
+          dataSource: "onchain",
+          observationKind: "full",
+          sourceObservedAt: nowSec - 600,
+          comparisonAnchorObservedAt: nowSec - 20 * 86_400,
+        },
+      ],
+      lifecycleRegistry: {
+        "due-coin": {
+          lifecycle: "intentional-gap",
+          reason: { code: "issuer-distributed-yield", since: "2026-10-01", nextReviewAt: "2026-12-20" },
+        },
+        "future-coin": {
+          lifecycle: "intentional-gap",
+          reason: { code: "issuer-distributed-yield", since: "2026-12-29", nextReviewAt: "2027-03-29" },
+        },
+      },
+      includeOpportunityExclusions: false,
+    });
+
+    expect(summary.supplementalInventory.findings).toEqual([]);
+    expect(summary.manifestAndRanking).toEqual({
+      activeYieldBearingCount: 4,
+      manifestCoveredCount: 2,
+      intentionalGapIds: ["gap-coin"],
+      manifestMissingIds: ["missing-manifest"],
+      yieldBearingMissingFromRankings: ["missing-ranking"],
+    });
+    expect(summary.anchorHygiene).toEqual([
+      expect.objectContaining({ stablecoinId: "old-anchor", reasons: ["stale-comparison-anchor"] }),
+      expect.objectContaining({ stablecoinId: "stuck-coin", reasons: ["stale-source-observation", "stuck-anchor-only"] }),
+    ]);
+    expect(summary.lifecycleReviews).toEqual([
+      expect.objectContaining({ id: "due-coin", reason: "review-due", overdueDays: 9 }),
+    ]);
+    expect(summary.venueRiskConfigMissing).toHaveLength(1);
+    expect(summary.venueRiskConfigMissing[0]!.project).toBe("unreviewed-venue");
+    expect(summary.operatorQueue.headlineGaps.map((item) => item.kind)).toEqual([
+      "manifest-missing",
+      "ranking-missing",
+    ]);
+    expect(summary.operatorQueue.recommendationCandidates.some((item) => item.kind === "venue-risk-config-missing")).toBe(true);
+  });
+
+  it("exposes standalone manifest/anchor/lifecycle helpers cleanly", () => {
+    expect(auditManifestAndRankingCompleteness({
+      manifestEntries: [{ stablecoinId: "a", status: "covered" }],
+      publishedStablecoinIds: new Set(["a"]),
+      activeYieldBearingIds: ["a"],
+    }).yieldBearingMissingFromRankings).toEqual([]);
+    expect(auditOnchainAnchorHygiene([], nowSec)).toEqual([]);
+    expect(auditLifecycleReviews(nowSec * 1000, {
+      lifecycleRegistry: {
+        bad: { lifecycle: "quarantined", reason: { code: "broken", since: "2026-01-01", nextReviewAt: "2026-02-29" } },
+      },
+      includeOpportunityExclusions: false,
+    })).toEqual([expect.objectContaining({ id: "bad", reason: "invalid-review-date" })]);
   });
 });

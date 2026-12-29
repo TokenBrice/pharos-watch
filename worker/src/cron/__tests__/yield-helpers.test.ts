@@ -72,8 +72,13 @@ describe("getRankingStaleThresholdMs and getComparisonAnchorStaleThresholdMs", (
       ["rate-derived", "rate-derived", RATE_DERIVED_STALE_THRESHOLD_MS],
       ["onchain", "onchain:sky-ssr", STALE_THRESHOLD_MS],
       ["onchain", "onchain:eutbl-spiko", BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC * 1000],
+      ["onchain", "onchain:ustb-superstate", BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC * 1000],
+      ["onchain", "onchain:earnusd-lido", SLOW_NAV_SOURCE_STALE_THRESHOLD_MS],
       ["onchain", "onchain:mglo-midas-fasanara", day45],
+      ["onchain", "onchain:aa-falconx-mev-capital", day45],
       ["onchain", "aave-v3-onchain:ethereum:0xasset", SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS],
+      ["onchain", "sparklend-onchain:ethereum:0xasset", SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS],
+      ["onchain", "hyperlend-onchain:hyperevm:0xasset", SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS],
       ["onchain", "compound-v3:ethereum:0xasset", SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS],
       ["protocol-api", "protocol-api:beefy:ethereum:0x1", SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS],
       ["protocol-api", "protocol-api:morpho-vault:ethereum:0x1", MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS],
@@ -93,7 +98,8 @@ describe("getRankingStaleThresholdMs and getComparisonAnchorStaleThresholdMs", (
       sourceAgeSeconds: BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC + 1 })).toBe("stale");
     for (const [src, key, expected] of [
       ["price-derived", "price-derived", day45], ["onchain", "onchain:test", 14 * 86_400_000],
-      ["onchain", "onchain:mglo-midas-fasanara", day45], ["onchain", "onchain:susdat-saturn", day45],
+      ["onchain", "onchain:mglo-midas-fasanara", day45], ["onchain", "onchain:aa-falconx-mev-capital", day45],
+      ["onchain", "onchain:susdat-saturn", day45],
     ] as const) expect(getComparisonAnchorStaleThresholdMs(src, key), `${src}:${key}`).toBe(expected);
   });
 });

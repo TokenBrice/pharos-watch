@@ -8,12 +8,13 @@ import { mapWithConcurrency } from "../../lib/concurrency";
 import { readFreshPinnedHead } from "../../lib/evm-pinned-head";
 import {
   fetchEvmBlockHeader,
-  fetchEvmCallHexAtBlock,
+  fetchEvmMulticall3Aggregate3AtBlock,
   fetchEvmRpcBatchDetailed,
-  fetchEvmUint256AtBlock,
   isHexBytes,
   parseUint256Hex,
   toBlockTag,
+  type EvmMulticall3Call,
+  type EvmMulticall3Result,
 } from "../../lib/evm-rpc";
 import { DECIMALS_SELECTOR, encodeAddress, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 import { logWorkerEvent } from "../../lib/structured-log";
@@ -71,6 +72,14 @@ function readAbiAddress(strippedHex: string, wordIndex: number): string | null {
     : null;
 }
 
+export interface AaveV3PoolVenue {
+  venueProtocol: string;
+  sourceKeyPrefix: string;
+  projectLabel: string;
+  poolAddress: string;
+  extraRpcUrls?: readonly string[];
+}
+
 interface PinnedReserveVenue {
   venueProtocol: string;
   sourceKeyPrefix: string;
@@ -82,6 +91,7 @@ interface PinnedReserveVenue {
 
 export interface AaveV3RateTarget {
   venue?: PinnedReserveVenue;
+  poolVenue?: AaveV3PoolVenue;
   stablecoinId: string;
   symbol: string;
   chain: string;
@@ -91,11 +101,13 @@ export interface AaveV3RateTarget {
 }
 
 function buildAaveTargetLabel(target: AaveV3RateTarget): string {
-  return `${target.chain}:${target.symbol}:${target.assetAddress.toLowerCase()}`;
+  const prefix = target.venue?.sourceKeyPrefix ?? target.poolVenue?.sourceKeyPrefix ?? "";
+  return `${prefix}${target.chain}:${target.symbol}:${target.assetAddress.toLowerCase()}`;
 }
 
 export interface AaveV3SupplyRateRow {
   venue?: PinnedReserveVenue;
+  poolVenue?: AaveV3PoolVenue;
   sourceObservedAt: number;
   stablecoinId: string;
   symbol: string;
@@ -174,83 +186,121 @@ export async function fetchAaveV3SupplyRates(
 
   const budget = createOptionalSourceBudget("Aave V3 supply rates", options?.budgetMs ?? AAVE_V3_RPC_BUDGET_MS, signal);
   const readHead = createOptionalRateHeadReader(budget.signal, 2);
-  const aaveBatchSize = options?.maxConcurrency ?? AAVE_V3_RPC_MAX_CONCURRENCY;
+  const aaveBatchSize = Math.min(options?.maxConcurrency ?? AAVE_V3_RPC_MAX_CONCURRENCY, AAVE_V3_RPC_MAX_CONCURRENCY);
+
+  const pinnedTargets: AaveV3RateTarget[] = [];
+  const multicallByChain = new Map<string, Array<{ target: AaveV3RateTarget; poolAddress: string; targetLabel: string }>>();
+
+  for (const target of targets) {
+    const targetLabel = buildAaveTargetLabel(target);
+    if (target.venue) {
+      pinnedTargets.push(target);
+      continue;
+    }
+    const poolAddress = target.poolVenue?.poolAddress ?? AAVE_V3_POOL_ADDRESSES[target.chain];
+    if (!poolAddress) {
+      recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "unsupported-pool-chain");
+      accountedTargets.add(targetLabel);
+      continue;
+    }
+    const group = multicallByChain.get(target.chain) ?? [];
+    group.push({ target, poolAddress, targetLabel });
+    multicallByChain.set(target.chain, group);
+  }
+
+  const chainEntries = [...multicallByChain.entries()];
+  const totalWorkUnits = chainEntries.length + pinnedTargets.length;
 
   try {
-    for (let i = 0; i < targets.length; i += aaveBatchSize) {
-      if (budget.budgetController.signal.aborted) {
-        telemetry.budgetExhausted = true;
-        break;
-      }
-      const batch = targets.slice(i, i + aaveBatchSize);
-      const batchDeadlineMs = Date.now() + computeOptionalRpcTargetBudgetMs(
-        budget.deadlineMs - Date.now(),
-        Math.ceil((targets.length - i) / aaveBatchSize),
-      );
-      await mapWithConcurrency(
-        batch,
-        aaveBatchSize,
-        async (target, batchIndex) => {
-          const targetLabel = buildAaveTargetLabel(target);
-          if (budget.budgetController.signal.aborted) {
-            telemetry.budgetExhausted = true;
-            return;
-          }
-          const { venue } = target;
-          const poolAddress = venue?.poolAddress ?? AAVE_V3_POOL_ADDRESSES[target.chain];
-          if (!poolAddress) {
-            recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "unsupported-pool-chain");
+    // Multicall3 chains: 1 `aggregate3` call per chain for getReserveData across
+    // every Aave-V3-ABI pool on that chain (e.g., Aave V3 + SparkLend on Ethereum),
+    // followed by 1 `aggregate3` call per chain for active aToken.totalSupply().
+    await mapWithConcurrency(
+      chainEntries,
+      aaveBatchSize,
+      async ([chain, entries], chainIndex) => {
+        if (budget.budgetController.signal.aborted) {
+          telemetry.budgetExhausted = true;
+          return;
+        }
+        const rpc = getChainRpc(chainRpcs, chain);
+        const extraChainUrls = entries.find((entry) => entry.target.poolVenue?.extraRpcUrls?.length)
+          ?.target.poolVenue?.extraRpcUrls;
+        const rpcUrls = extraChainUrls?.length
+          ? [...extraChainUrls]
+          : buildOptionalRpcUrls(rpc, chainIndex);
+        if (rpcUrls.length === 0) {
+          for (const { targetLabel } of entries) {
+            recordOptionalRpcMiss(telemetry, chain, targetLabel, "no-rpc-config");
             accountedTargets.add(targetLabel);
+          }
+          return;
+        }
+
+        const chainDeadlineMs = Date.now() + computeOptionalRpcTargetBudgetMs(
+          budget.deadlineMs - Date.now(),
+          Math.max(1, Math.ceil((totalWorkUnits - chainIndex) / aaveBatchSize)),
+        );
+
+        telemetry.attemptedCount += entries.length;
+        try {
+          const head = await readHead(chain, rpcUrls, chainDeadlineMs);
+          if (!head) {
+            for (const { targetLabel } of entries) {
+              recordOptionalRpcMiss(telemetry, chain, targetLabel, "block-header-unavailable");
+              accountedTargets.add(targetLabel);
+            }
             return;
           }
 
-          const rpc = getChainRpc(chainRpcs, target.chain);
-          const rpcUrls = venue ? [venue.rpcUrl] : buildOptionalRpcUrls(rpc, i + batchIndex);
-          if (rpcUrls.length === 0) {
-            recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "no-rpc-config");
-            accountedTargets.add(targetLabel);
+          const reserveCalls: EvmMulticall3Call[] = entries.map(({ target, poolAddress, targetLabel }) => ({
+            label: targetLabel,
+            target: poolAddress,
+            callData: `${AAVE_GET_RESERVE_DATA_SELECTOR}${encodeAddress(target.assetAddress)}`,
+            allowFailure: true,
+          }));
+          const reserveResults = await runOptionalRpcEndpointPasses<EvmMulticall3Result[]>(
+            rpcUrls,
+            chainDeadlineMs,
+            (attempt) =>
+              fetchEvmMulticall3Aggregate3AtBlock(chain, reserveCalls, head.number, {
+                observedHeadBlock: head.number,
+                extraRpcUrls: rpcUrls,
+                signal: budget.signal,
+                maxRetries: 0,
+                timeoutMs: attempt.timeoutMs,
+                deadlineMs: attempt.deadlineMs,
+              }),
+          );
+          if (!reserveResults || reserveResults.length !== entries.length) {
+            for (const { targetLabel } of entries) {
+              recordOptionalRpcMiss(telemetry, chain, targetLabel, "reserve-data-unavailable");
+              accountedTargets.add(targetLabel);
+            }
             return;
           }
 
-          const callData =
-            AAVE_GET_RESERVE_DATA_SELECTOR +
-            encodeAddress(target.assetAddress);
+          const activeReserves: Array<{
+            target: AaveV3RateTarget;
+            targetLabel: string;
+            apy: number;
+            aTokenAddress: string;
+          }> = [];
 
-          try {
-            telemetry.attemptedCount += 1;
-            const pin = venue ? await readPinnedReserve(target, venue, callData, budget.signal, batchDeadlineMs) : null;
-            const head = venue ? pin : await readHead(target.chain, rpcUrls, batchDeadlineMs);
-            if (!head) {
-              recordOptionalRpcMiss(telemetry, target.chain, targetLabel,
-                venue ? "pinned-reserve-unavailable" : "block-header-unavailable");
+          for (let idx = 0; idx < entries.length; idx += 1) {
+            const { target, targetLabel } = entries[idx]!;
+            const callResult = reserveResults[idx];
+            const hex = callResult?.success ? callResult.returnData : null;
+            if (!hex || hex.length < 2 || hex === "0x") {
+              recordOptionalRpcMiss(telemetry, chain, targetLabel, "reserve-data-unavailable");
               accountedTargets.add(targetLabel);
-              return;
+              continue;
             }
-            const hex = pin ? pin.hex : await runOptionalRpcEndpointPasses<`0x${string}`>(
-              rpcUrls,
-              batchDeadlineMs,
-              (attempt) =>
-                fetchEvmCallHexAtBlock(target.chain, poolAddress, callData, head.number, {
-                  observedHeadBlock: head.number,
-                  extraRpcUrls: rpcUrls,
-                  signal: budget.signal,
-                  maxRetries: 0,
-                  timeoutMs: attempt.timeoutMs,
-                  deadlineMs: attempt.deadlineMs,
-                }),
-            );
-
-            if (!hex || hex.length < 2) {
-              recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "reserve-data-unavailable");
-              accountedTargets.add(targetLabel);
-              return;
-            }
-
             const stripped = hex.slice(2);
             if (stripped.length < 9 * 64 || stripped.length % 64 !== 0 || !/^[0-9a-fA-F]+$/.test(stripped)) {
-              recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "reserve-data-short");
+              recordOptionalRpcMiss(telemetry, chain, targetLabel, "reserve-data-short");
               accountedTargets.add(targetLabel);
-              return;
+              continue;
             }
             const config = BigInt(hex.slice(0, 66));
             // ReserveConfigurationMap bits 56, 57 and 60 are active, frozen and paused.
@@ -259,79 +309,88 @@ export async function fetchAaveV3SupplyRates(
             const currentLiquidityRate = BigInt("0x" + stripped.slice(offset, offset + 64));
             const apy = rayToApy(currentLiquidityRate);
             // A verified ineligible reserve resolves the probe, allowing stale offers to leave the family cache.
-            if (!acceptsDeposits || currentLiquidityRate === 0n || (pin && apy < MIN_LENDING_POOL_APY)) {
+            if (!acceptsDeposits || currentLiquidityRate === 0n) {
               resolvedTargets.add(targetLabel);
               telemetry.resolvedTargetCount = resolvedTargets.size;
               accountedTargets.add(targetLabel);
-              return;
+              continue;
             }
             if (!Number.isFinite(apy) || apy <= 0) {
-              recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "non-positive-apy");
+              recordOptionalRpcMiss(telemetry, chain, targetLabel, "non-positive-apy");
               accountedTargets.add(targetLabel);
-              return;
+              continue;
             }
-
             const aTokenAddress = readAbiAddress(stripped, AAVE_RESERVE_DATA_ATOKEN_ADDRESS_WORD);
             if (!aTokenAddress) {
-              recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "atoken-address-unavailable");
+              recordOptionalRpcMiss(telemetry, chain, targetLabel, "atoken-address-unavailable");
               accountedTargets.add(targetLabel);
-              return;
+              continue;
             }
-            const aTokenSupplyRaw = pin ? pin.supply : await runOptionalRpcEndpointPasses<bigint>(
-              rpcUrls,
-              batchDeadlineMs,
-              (attempt) =>
-                fetchEvmUint256AtBlock(
-                  target.chain,
-                  aTokenAddress,
-                  TOTAL_SUPPLY_SELECTOR,
-                  head.number,
-                  {
-                    observedHeadBlock: head.number,
-                    extraRpcUrls: rpcUrls,
-                    signal: budget.signal,
-                    maxRetries: 0,
-                    timeoutMs: attempt.timeoutMs,
-                    deadlineMs: attempt.deadlineMs,
-                  },
-                ),
-            );
+            activeReserves.push({ target, targetLabel, apy, aTokenAddress });
+          }
+
+          if (activeReserves.length === 0) return;
+
+          const supplyCalls: EvmMulticall3Call[] = activeReserves.map(({ targetLabel, aTokenAddress }) => ({
+            label: targetLabel,
+            target: aTokenAddress,
+            callData: TOTAL_SUPPLY_SELECTOR,
+            allowFailure: true,
+          }));
+          const supplyResults = await runOptionalRpcEndpointPasses<EvmMulticall3Result[]>(
+            rpcUrls,
+            chainDeadlineMs,
+            (attempt) =>
+              fetchEvmMulticall3Aggregate3AtBlock(chain, supplyCalls, head.number, {
+                observedHeadBlock: head.number,
+                extraRpcUrls: rpcUrls,
+                signal: budget.signal,
+                maxRetries: 0,
+                timeoutMs: attempt.timeoutMs,
+                deadlineMs: attempt.deadlineMs,
+              }),
+          );
+
+          for (let idx = 0; idx < activeReserves.length; idx += 1) {
+            const { target, targetLabel, apy } = activeReserves[idx]!;
+            const supplyResult = supplyResults?.[idx];
+            const aTokenSupplyRaw = supplyResult?.success ? parseUint256Hex(supplyResult.returnData) : null;
             if (aTokenSupplyRaw == null || aTokenSupplyRaw === 0n) {
               recordOptionalRpcMiss(
                 telemetry,
-                target.chain,
+                chain,
                 targetLabel,
                 aTokenSupplyRaw === 0n ? "zero-tvl" : "tvl-unavailable",
               );
               accountedTargets.add(targetLabel);
-              return;
+              continue;
             }
-            const decimals = target.assetDecimals ?? deploymentFor(target.stablecoinId, target.chain)?.decimals;
+            const decimals = target.assetDecimals ?? deploymentFor(target.stablecoinId, chain)?.decimals;
             const underlyingQuantity = decimals == null ? null : finiteDecimalNumberFromBigInt(aTokenSupplyRaw, decimals);
             if (underlyingQuantity == null || underlyingQuantity <= 0) {
-              recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "invalid-tvl");
+              recordOptionalRpcMiss(telemetry, chain, targetLabel, "invalid-tvl");
               accountedTargets.add(targetLabel);
-              return;
+              continue;
             }
             const price = observedUsdPrice(target.usdPriceEvidence);
             if (price == null) {
-              recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "usd-price-unavailable");
+              recordOptionalRpcMiss(telemetry, chain, targetLabel, "usd-price-unavailable");
               accountedTargets.add(targetLabel);
-              return;
+              continue;
             }
             const sourceTvlUsd = underlyingQuantity * price;
             if (!Number.isFinite(sourceTvlUsd) || sourceTvlUsd <= 0) {
-              recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "invalid-usd-tvl");
+              recordOptionalRpcMiss(telemetry, chain, targetLabel, "invalid-usd-tvl");
               accountedTargets.add(targetLabel);
-              return;
+              continue;
             }
 
             results.push({
               stablecoinId: target.stablecoinId,
               symbol: target.symbol,
-              chain: target.chain,
+              chain,
               assetAddress: target.assetAddress,
-              ...(venue ? { venue } : {}),
+              ...(target.poolVenue ? { poolVenue: target.poolVenue } : {}),
               sourceObservedAt: head.timestamp,
               apy,
               sourceTvlUsd,
@@ -339,28 +398,128 @@ export async function fetchAaveV3SupplyRates(
             resolvedTargets.add(targetLabel);
             telemetry.resolvedTargetCount = resolvedTargets.size;
             accountedTargets.add(targetLabel);
-          } catch (err) {
-            if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
-            if (budget.budgetController.signal.aborted) {
-              telemetry.budgetExhausted = true;
-              return;
-            }
-            logWorkerEvent({
-              scope: "lib",
-              job: "sync-yield-data",
-              level: "warn",
-              event: "aave-v3-reserve-fetch-failed",
-              message: "Failed to fetch Aave V3 reserve data",
-              source: venue?.venueProtocol ?? "aave-v3",
-              metadata: { chain: target.chain, symbol: target.symbol },
-              error: toErrorMessage(err),
-            });
-            recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "rpc-exception");
+          }
+        } catch (err) {
+          if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
+          if (budget.budgetController.signal.aborted) {
+            telemetry.budgetExhausted = true;
+            return;
+          }
+          logWorkerEvent({
+            scope: "lib",
+            job: "sync-yield-data",
+            level: "warn",
+            event: "aave-v3-reserve-fetch-failed",
+            message: "Failed to fetch Aave V3 multicall reserve data",
+            source: "aave-v3",
+            metadata: { chain, targetCount: entries.length },
+            error: toErrorMessage(err),
+          });
+          for (const { targetLabel } of entries) {
+            if (accountedTargets.has(targetLabel)) continue;
+            recordOptionalRpcMiss(telemetry, chain, targetLabel, "rpc-exception");
             accountedTargets.add(targetLabel);
           }
-        },
-        { signal },
+        }
+      },
+      { signal },
+    );
+
+    // Pinned reserves (e.g. SomniaLend, where the chain lacks EIP-1898 and uses a bracketed batch).
+    for (let i = 0; i < pinnedTargets.length; i += 1) {
+      if (budget.budgetController.signal.aborted) {
+        telemetry.budgetExhausted = true;
+        break;
+      }
+      const target = pinnedTargets[i]!;
+      const venue = target.venue!;
+      const targetLabel = buildAaveTargetLabel(target);
+      const batchDeadlineMs = Date.now() + computeOptionalRpcTargetBudgetMs(
+        budget.deadlineMs - Date.now(),
+        pinnedTargets.length - i,
       );
+      const callData = AAVE_GET_RESERVE_DATA_SELECTOR + encodeAddress(target.assetAddress);
+      try {
+        telemetry.attemptedCount += 1;
+        const pin = await readPinnedReserve(target, venue, callData, budget.signal, batchDeadlineMs);
+        if (!pin) {
+          recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "pinned-reserve-unavailable");
+          accountedTargets.add(targetLabel);
+          continue;
+        }
+        const stripped = pin.hex.slice(2);
+        const config = BigInt(pin.hex.slice(0, 66));
+        const acceptsDeposits = ((config >> 56n) & 0x13n) === 1n;
+        const offset = AAVE_RESERVE_DATA_CURRENT_LIQUIDITY_RATE_WORD * 64;
+        const currentLiquidityRate = BigInt("0x" + stripped.slice(offset, offset + 64));
+        const apy = rayToApy(currentLiquidityRate);
+        if (!acceptsDeposits || currentLiquidityRate === 0n || apy < MIN_LENDING_POOL_APY) {
+          resolvedTargets.add(targetLabel);
+          telemetry.resolvedTargetCount = resolvedTargets.size;
+          accountedTargets.add(targetLabel);
+          continue;
+        }
+        if (!Number.isFinite(apy) || apy <= 0) {
+          recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "non-positive-apy");
+          accountedTargets.add(targetLabel);
+          continue;
+        }
+        if (pin.supply === 0n) {
+          recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "zero-tvl");
+          accountedTargets.add(targetLabel);
+          continue;
+        }
+        const decimals = target.assetDecimals ?? deploymentFor(target.stablecoinId, target.chain)?.decimals;
+        const underlyingQuantity = decimals == null ? null : finiteDecimalNumberFromBigInt(pin.supply, decimals);
+        if (underlyingQuantity == null || underlyingQuantity <= 0) {
+          recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "invalid-tvl");
+          accountedTargets.add(targetLabel);
+          continue;
+        }
+        const price = observedUsdPrice(target.usdPriceEvidence);
+        if (price == null) {
+          recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "usd-price-unavailable");
+          accountedTargets.add(targetLabel);
+          continue;
+        }
+        const sourceTvlUsd = underlyingQuantity * price;
+        if (!Number.isFinite(sourceTvlUsd) || sourceTvlUsd <= 0) {
+          recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "invalid-usd-tvl");
+          accountedTargets.add(targetLabel);
+          continue;
+        }
+        results.push({
+          stablecoinId: target.stablecoinId,
+          symbol: target.symbol,
+          chain: target.chain,
+          assetAddress: target.assetAddress,
+          venue,
+          sourceObservedAt: pin.timestamp,
+          apy,
+          sourceTvlUsd,
+        });
+        resolvedTargets.add(targetLabel);
+        telemetry.resolvedTargetCount = resolvedTargets.size;
+        accountedTargets.add(targetLabel);
+      } catch (err) {
+        if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));
+        if (budget.budgetController.signal.aborted) {
+          telemetry.budgetExhausted = true;
+          break;
+        }
+        logWorkerEvent({
+          scope: "lib",
+          job: "sync-yield-data",
+          level: "warn",
+          event: "aave-v3-reserve-fetch-failed",
+          message: "Failed to fetch pinned Aave V3 reserve data",
+          source: venue.venueProtocol,
+          metadata: { chain: target.chain, symbol: target.symbol },
+          error: toErrorMessage(err),
+        });
+        recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "rpc-exception");
+        accountedTargets.add(targetLabel);
+      }
     }
 
     finalizeOptionalRpcTelemetry(

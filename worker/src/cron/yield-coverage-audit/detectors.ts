@@ -1,4 +1,7 @@
+import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { DAY_SECONDS } from "@shared/lib/time-constants";
+import { isValidIsoDateOnly } from "@shared/types/date-primitives";
 import { MORPHO_NET_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { resolveChainId } from "@shared/types/chain-identity";
 import { ACTIVE_YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin-utils";
@@ -15,10 +18,21 @@ import type {
 import { AUTO_LENDING_POOL_MAP, LENDING_PROTOCOL_ALLOWLIST } from "../../lib/yield-config/yield-config-lending-protocols";
 import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../../lib/yield-config/yield-config-explicit-pools";
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
+import { YIELD_ADAPTER_LIFECYCLE } from "../../lib/yield-config/yield-config-rate-sources";
+import type { YieldAdapterLifecycleEntry, YieldAdapterManifestEntry } from "../../lib/yield-config/yield-config-registry";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
-import { findReviewedYieldSourceExclusion } from "../../lib/yield-config/yield-opportunity-exclusions";
+import { findReviewedYieldSourceExclusion, YIELD_OPPORTUNITY_EXCLUSIONS } from "../../lib/yield-config/yield-opportunity-exclusions";
+import {
+  getComparisonAnchorStaleThresholdMs,
+  getRankingStaleThresholdMs,
+} from "../../lib/yield-ranking-helpers";
 import { isBlockedYieldOpportunitySource, selectVariantDlPool } from "../yield-helpers";
-import { resolveYieldSourceKeyRoute } from "../../lib/yield-config/family-registry";
+import {
+  getSupplementalFamilyStaleThresholdSec,
+  REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
+  resolveYieldSourceKeyRoute,
+  type SupplementalSourceFamilyKey,
+} from "../../lib/yield-config/family-registry";
 import { explainExplicitYieldPoolEligibility, explainDeterministicAutoLendingEligibility, finalOpportunityTvlFloor, type AutoLendingEligibilityReasonCode } from "../yield-sync/resolve-pools";
 import type { DlPool } from "../yield-sync/types";
 
@@ -126,6 +140,11 @@ interface IdentifyStaleAutoLendingOverrideOptions {
    */
   rejectedPoolIds?: ReadonlySet<string>;
   overridePoolMap?: Readonly<Record<string, string>>;
+  /**
+   * Set false when auditing without a DeFiLlama snapshot (retired/empty DL feed)
+   * so DL-only override checks return no false-positive `missing-pool` findings.
+   */
+  dlSnapshotAvailable?: boolean;
 }
 
 /** Registry that pins a curated DeFiLlama yield surface for one asset (B20). */
@@ -165,6 +184,11 @@ export interface IdentifyDeadCuratedPinsOptions {
    */
   unavailablePoolIds?: ReadonlySet<string>;
   publishedVenueRows?: readonly PublishedYieldVenueRow[];
+  /**
+   * Set false when auditing without a DeFiLlama snapshot (retired/empty DL feed)
+   * so DL-only curated pin checks return no false-positive `missing-pool` findings.
+   */
+  dlSnapshotAvailable?: boolean;
 }
 
 const AUTO_LENDING_AUDIT_REASON: Record<AutoLendingEligibilityReasonCode, string> = {
@@ -967,6 +991,7 @@ export function identifyStaleAutoLendingOverrides(
   dlPools: DlPool[],
   options: IdentifyStaleAutoLendingOverrideOptions = {},
 ): StaleAutoLendingOverride[] {
+  if (options.dlSnapshotAvailable === false) return [];
   const poolById = new Map(dlPools.map((pool) => [pool.pool, pool] as const));
   const staleOverrides: StaleAutoLendingOverride[] = [];
   const stablecoinSupplyById = options.stablecoinSupplyById ?? new Map<string, number>();
@@ -1034,9 +1059,13 @@ export function auditExplicitYieldPools(
   supply: Map<string, number>,
   unavailable: ReadonlySet<string>,
   safetyScores?: ReadonlyMap<string, { score: number }>,
+  options?: { dlSnapshotAvailable?: boolean },
 ) {
   const eligible = new Set<string>();
   const failures: StaleAutoLendingOverride[] = [];
+  if (options?.dlSnapshotAvailable === false) {
+    return { eligible, failures };
+  }
   for (const [stablecoinId, configs] of Object.entries(EXPLICIT_YIELD_SOURCE_POOL_MAP)) {
     for (const config of configs) {
       const pool = pools.find((row) => row.pool === config.poolId);
@@ -1075,6 +1104,7 @@ export function identifyDeadCuratedPins(
   dlPools: DlPool[],
   options: IdentifyDeadCuratedPinsOptions = {},
 ): DeadCuratedPin[] {
+  if (options.dlSnapshotAvailable === false) return [];
   const snapshotPoolIds = new Set(dlPools.map((pool) => pool.pool));
   const publishedStablecoinIds = options.publishedStablecoinIds;
   const unavailablePoolIds = options.unavailablePoolIds;
@@ -1127,4 +1157,367 @@ export function identifyDeadCuratedPins(
 
   return pins.sort((a, b) =>
     a.stablecoinId.localeCompare(b.stablecoinId) || a.pin.localeCompare(b.pin));
+}
+
+// ── Non-DL Coverage Audit Detectors (#2936) ─────────────────────────────────
+// Self-contained detectors that audit Yield Intelligence health without any
+// DefiLlama `yields.llama.fi` pool snapshot: supplemental family inventory,
+// manifest/ranking completeness, on-chain anchor hygiene, lifecycle reviews,
+// and published venue risk coverage.
+
+export interface SupplementalInventorySnapshotInput {
+  updatedAt: number;
+  candidateCount: number;
+  degraded?: boolean;
+}
+
+export type SupplementalInventoryAuditReason =
+  | "missing-snapshot"
+  | "stale-snapshot"
+  | "empty-inventory"
+  | "degraded-family";
+
+export interface SupplementalInventoryAuditFinding {
+  family: SupplementalSourceFamilyKey;
+  reasons: SupplementalInventoryAuditReason[];
+  updatedAt: number | null;
+  ageSeconds: number | null;
+  staleThresholdSec: number;
+  candidateCount: number | null;
+}
+
+function isSnapshotMap(
+  value: ReadonlyMap<SupplementalSourceFamilyKey, SupplementalInventorySnapshotInput>
+    | Readonly<Partial<Record<SupplementalSourceFamilyKey, SupplementalInventorySnapshotInput>>>,
+): value is ReadonlyMap<SupplementalSourceFamilyKey, SupplementalInventorySnapshotInput> {
+  return value instanceof Map;
+}
+
+export function auditSupplementalInventory(
+  snapshots: ReadonlyMap<SupplementalSourceFamilyKey, SupplementalInventorySnapshotInput>
+    | Readonly<Partial<Record<SupplementalSourceFamilyKey, SupplementalInventorySnapshotInput>>>,
+  nowSec: number,
+  families: readonly SupplementalSourceFamilyKey[] = REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
+): { healthyCount: number; findings: SupplementalInventoryAuditFinding[] } {
+  const lookup = isSnapshotMap(snapshots)
+    ? (family: SupplementalSourceFamilyKey) => snapshots.get(family)
+    : (family: SupplementalSourceFamilyKey) => snapshots[family];
+  const findings: SupplementalInventoryAuditFinding[] = [];
+  let healthyCount = 0;
+
+  for (const family of families) {
+    const staleThresholdSec = getSupplementalFamilyStaleThresholdSec(family);
+    const snapshot = lookup(family);
+    if (!snapshot) {
+      findings.push({
+        family,
+        reasons: ["missing-snapshot"],
+        updatedAt: null,
+        ageSeconds: null,
+        staleThresholdSec,
+        candidateCount: null,
+      });
+      continue;
+    }
+
+    const reasons: SupplementalInventoryAuditReason[] = [];
+    const assessed = snapshot.updatedAt > 0
+      ? assessFreshnessTimestamp(nowSec, snapshot.updatedAt)
+      : { ageSeconds: null, reason: "invalid-timestamp" as const };
+    const ageSeconds = assessed.ageSeconds;
+    if (assessed.reason != null || ageSeconds == null || ageSeconds > staleThresholdSec) {
+      reasons.push("stale-snapshot");
+    }
+    if (snapshot.degraded === true) {
+      reasons.push("degraded-family");
+    }
+    if (!Number.isFinite(snapshot.candidateCount) || snapshot.candidateCount <= 0) {
+      reasons.push("empty-inventory");
+    }
+
+    if (reasons.length === 0) {
+      healthyCount += 1;
+    } else {
+      findings.push({
+        family,
+        reasons,
+        updatedAt: snapshot.updatedAt,
+        ageSeconds,
+        staleThresholdSec,
+        candidateCount: snapshot.candidateCount,
+      });
+    }
+  }
+
+  return { healthyCount, findings };
+}
+
+export interface ManifestAndRankingAuditResult {
+  activeYieldBearingCount: number;
+  manifestCoveredCount: number;
+  intentionalGapIds: string[];
+  manifestMissingIds: string[];
+  yieldBearingMissingFromRankings: string[];
+}
+
+export function auditManifestAndRankingCompleteness(params: {
+  manifestEntries: readonly Pick<YieldAdapterManifestEntry, "stablecoinId" | "status">[];
+  publishedStablecoinIds: ReadonlySet<string>;
+  activeYieldBearingIds?: readonly string[];
+}): ManifestAndRankingAuditResult {
+  const activeIds = [...new Set(
+    params.activeYieldBearingIds ?? ACTIVE_YIELD_BEARING_STABLECOINS.map((coin) => coin.id),
+  )].sort((a, b) => a.localeCompare(b));
+  const manifestById = new Map(
+    params.manifestEntries.map((entry) => [entry.stablecoinId, entry] as const),
+  );
+
+  const manifestMissingIds: string[] = [];
+  const yieldBearingMissingFromRankings: string[] = [];
+  const intentionalGapIds: string[] = [];
+  let manifestCoveredCount = 0;
+
+  for (const id of activeIds) {
+    const entry = manifestById.get(id);
+    if (!entry) {
+      manifestMissingIds.push(id);
+      continue;
+    }
+    if (entry.status === "intentional-gap") {
+      intentionalGapIds.push(id);
+      continue;
+    }
+    manifestCoveredCount += 1;
+    if (!params.publishedStablecoinIds.has(id)) {
+      yieldBearingMissingFromRankings.push(id);
+    }
+  }
+
+  return {
+    activeYieldBearingCount: activeIds.length,
+    manifestCoveredCount,
+    intentionalGapIds,
+    manifestMissingIds,
+    yieldBearingMissingFromRankings,
+  };
+}
+
+export interface OnchainAnchorHygieneRow {
+  stablecoinId: string;
+  sourceKey: string;
+  dataSource: string;
+  observationKind?: "full" | "anchor-only" | null;
+  sourceObservedAt: number | null;
+  comparisonAnchorObservedAt: number | null;
+  /** Earliest recorded observation timestamp for this `(stablecoinId, sourceKey)` series. */
+  firstObservedAt?: number | null;
+}
+
+export type OnchainAnchorHygieneReason =
+  | "stale-source-observation"
+  | "stuck-anchor-only"
+  | "stale-comparison-anchor";
+
+export interface OnchainAnchorHygieneFinding {
+  stablecoinId: string;
+  sourceKey: string;
+  reasons: OnchainAnchorHygieneReason[];
+  sourceAgeSeconds: number | null;
+  anchorAgeSeconds: number | null;
+}
+
+const ANCHOR_MATURATION_GRACE_SEC = 8 * DAY_SECONDS;
+
+export function auditOnchainAnchorHygiene(
+  rows: readonly OnchainAnchorHygieneRow[],
+  nowSec: number,
+): OnchainAnchorHygieneFinding[] {
+  const findings: OnchainAnchorHygieneFinding[] = [];
+
+  for (const row of rows) {
+    const reasons: OnchainAnchorHygieneReason[] = [];
+    const sourceThresholdSec = getRankingStaleThresholdMs(row.dataSource, row.sourceKey) / 1000;
+    const anchorThresholdSec = getComparisonAnchorStaleThresholdMs(row.dataSource, row.sourceKey) / 1000;
+
+    const sourceAgeSeconds = row.sourceObservedAt != null && Number.isFinite(row.sourceObservedAt)
+      ? Math.trunc(nowSec - row.sourceObservedAt)
+      : null;
+    if (sourceAgeSeconds == null || sourceAgeSeconds < -300 || sourceAgeSeconds > sourceThresholdSec) {
+      reasons.push("stale-source-observation");
+    }
+
+    const anchorAgeSeconds =
+      row.comparisonAnchorObservedAt != null && Number.isFinite(row.comparisonAnchorObservedAt)
+        ? Math.trunc(nowSec - row.comparisonAnchorObservedAt)
+        : null;
+
+    if (row.observationKind === "anchor-only" || anchorAgeSeconds == null) {
+      const seriesAgeSec = row.firstObservedAt != null && Number.isFinite(row.firstObservedAt)
+        ? Math.trunc(nowSec - row.firstObservedAt)
+        : null;
+      if (seriesAgeSec != null && seriesAgeSec > ANCHOR_MATURATION_GRACE_SEC) {
+        reasons.push("stuck-anchor-only");
+      }
+    } else if (anchorAgeSeconds < 0 || anchorAgeSeconds > anchorThresholdSec) {
+      reasons.push("stale-comparison-anchor");
+    }
+
+    if (reasons.length > 0) {
+      findings.push({
+        stablecoinId: row.stablecoinId,
+        sourceKey: row.sourceKey,
+        reasons,
+        sourceAgeSeconds,
+        anchorAgeSeconds,
+      });
+    }
+  }
+
+  return findings.sort(
+    (a, b) => a.stablecoinId.localeCompare(b.stablecoinId) || a.sourceKey.localeCompare(b.sourceKey),
+  );
+}
+
+export interface LifecycleReviewAuditFinding {
+  kind: "adapter-lifecycle" | "opportunity-exclusion";
+  id: string;
+  code: string;
+  nextReviewAt: string | null;
+  overdueDays: number | null;
+  reason: "review-due" | "invalid-review-date";
+}
+
+export function auditLifecycleReviews(
+  nowMs: number,
+  options?: {
+    lifecycleRegistry?: Readonly<Record<string, YieldAdapterLifecycleEntry>>;
+    includeOpportunityExclusions?: boolean;
+  },
+): LifecycleReviewAuditFinding[] {
+  const lifecycleRegistry = options?.lifecycleRegistry ?? YIELD_ADAPTER_LIFECYCLE;
+  const findings: LifecycleReviewAuditFinding[] = [];
+
+  for (const [stablecoinId, entry] of Object.entries(lifecycleRegistry).sort(([a], [b]) => a.localeCompare(b))) {
+    const nextReviewAt = entry.reason?.nextReviewAt;
+    if (!nextReviewAt) continue;
+    if (!isValidIsoDateOnly(nextReviewAt)) {
+      findings.push({
+        kind: "adapter-lifecycle",
+        id: stablecoinId,
+        code: entry.reason?.code ?? entry.lifecycle,
+        nextReviewAt,
+        overdueDays: null,
+        reason: "invalid-review-date",
+      });
+      continue;
+    }
+    const reviewMs = Date.parse(`${nextReviewAt}T00:00:00Z`);
+    if (reviewMs <= nowMs) {
+      findings.push({
+        kind: "adapter-lifecycle",
+        id: stablecoinId,
+        code: entry.reason?.code ?? entry.lifecycle,
+        nextReviewAt,
+        overdueDays: Math.floor((nowMs - reviewMs) / (DAY_SECONDS * 1000)),
+        reason: "review-due",
+      });
+    }
+  }
+
+  if (options?.includeOpportunityExclusions !== false) {
+    for (const exclusion of YIELD_OPPORTUNITY_EXCLUSIONS) {
+      if (exclusion.disposition === "terminal") continue;
+      const nextReviewAt = exclusion.nextReviewAt;
+      const id = exclusion.projects.join(",");
+      if (!isValidIsoDateOnly(nextReviewAt)) {
+        findings.push({
+          kind: "opportunity-exclusion",
+          id,
+          code: exclusion.disposition,
+          nextReviewAt,
+          overdueDays: null,
+          reason: "invalid-review-date",
+        });
+        continue;
+      }
+      const reviewMs = Date.parse(`${nextReviewAt}T00:00:00Z`);
+      if (reviewMs <= nowMs) {
+        findings.push({
+          kind: "opportunity-exclusion",
+          id,
+          code: exclusion.disposition,
+          nextReviewAt,
+          overdueDays: Math.floor((nowMs - reviewMs) / (DAY_SECONDS * 1000)),
+          reason: "review-due",
+        });
+      }
+    }
+  }
+
+  return findings.sort((a, b) => a.kind.localeCompare(b.kind) || a.id.localeCompare(b.id));
+}
+
+export interface NonDlCoverageAuditSummary {
+  supplementalInventory: ReturnType<typeof auditSupplementalInventory>;
+  manifestAndRanking: ManifestAndRankingAuditResult;
+  anchorHygiene: OnchainAnchorHygieneFinding[];
+  lifecycleReviews: LifecycleReviewAuditFinding[];
+  venueRiskConfigMissing: VenueRiskConfigMissing[];
+  staleVenueRiskScores: StaleVenueRiskScore[];
+  operatorQueue: CoverageAuditOperatorQueue;
+}
+
+/**
+ * Self-contained non-DL coverage audit composer for empty/retired `dlPools`.
+ * Audits supplemental family inventory, manifest/ranking completeness, on-chain
+ * anchor hygiene, lifecycle review deadlines, and published venue-risk coverage.
+ */
+export function buildNonDlCoverageAuditSummary(params: {
+  nowSec: number;
+  supplementalSnapshots: ReadonlyMap<SupplementalSourceFamilyKey, SupplementalInventorySnapshotInput>
+    | Readonly<Partial<Record<SupplementalSourceFamilyKey, SupplementalInventorySnapshotInput>>>;
+  manifestEntries: readonly Pick<YieldAdapterManifestEntry, "stablecoinId" | "status">[];
+  publishedStablecoinIds: ReadonlySet<string>;
+  publishedVenueRows: readonly PublishedYieldVenueRow[];
+  anchorRows?: readonly OnchainAnchorHygieneRow[];
+  activeYieldBearingIds?: readonly string[];
+  lifecycleRegistry?: Readonly<Record<string, YieldAdapterLifecycleEntry>>;
+  includeOpportunityExclusions?: boolean;
+}): NonDlCoverageAuditSummary {
+  const nowMs = params.nowSec * 1000;
+  const supplementalInventory = auditSupplementalInventory(params.supplementalSnapshots, params.nowSec);
+  const manifestAndRanking = auditManifestAndRankingCompleteness({
+    manifestEntries: params.manifestEntries,
+    publishedStablecoinIds: params.publishedStablecoinIds,
+    activeYieldBearingIds: params.activeYieldBearingIds,
+  });
+  const anchorHygiene = auditOnchainAnchorHygiene(params.anchorRows ?? [], params.nowSec);
+  const lifecycleReviews = auditLifecycleReviews(nowMs, {
+    lifecycleRegistry: params.lifecycleRegistry,
+    includeOpportunityExclusions: params.includeOpportunityExclusions,
+  });
+  const gaps = identifyCoverageGaps([], new Set(), LENDING_PROTOCOL_ALLOWLIST, new Map(), {
+    publishedVenueRows: params.publishedVenueRows,
+    publishedStablecoinIds: params.publishedStablecoinIds,
+  });
+  const staleVenueRiskScores = findStaleVenueRiskScores(nowMs);
+  const operatorQueue = buildCoverageAuditOperatorQueue({
+    gaps,
+    manifestMissingIds: manifestAndRanking.manifestMissingIds,
+    yieldBearingMissingFromRankings: manifestAndRanking.yieldBearingMissingFromRankings,
+    staleAutoLendingOverrides: [],
+    deadCuratedPins: [],
+    nowMs,
+    staleVenueRiskScores,
+  });
+
+  return {
+    supplementalInventory,
+    manifestAndRanking,
+    anchorHygiene,
+    lifecycleReviews,
+    venueRiskConfigMissing: gaps.venueRiskConfigMissing,
+    staleVenueRiskScores,
+    operatorQueue,
+  };
 }

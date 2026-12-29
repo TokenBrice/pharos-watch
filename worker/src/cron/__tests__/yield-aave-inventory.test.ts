@@ -90,10 +90,10 @@ import { fetchAaveV3SupplyRates } from "../yield-sync/sources-aave-v3";
 import { syncYieldSupplemental } from "../sync-yield-supplemental";
 import type { ResolvedYieldCandidate } from "../yield-sync/types";
 
-describe("Aave pinned inventory snapshots", () => {
+describe("Aave full Multicall3 inventory snapshots", () => {
   afterEach(() => { vi.useRealTimers(); vi.clearAllMocks(); });
 
-  it("refreshes verified majors every run while replacing rotating windows without renewing old observations", async () => {
+  it("refreshes the full Aave V3, SparkLend, and HyperLend inventory every run without stale rotating windows", async () => {
     vi.useFakeTimers();
     const now = Date.parse("2026-09-27T12:25:00Z") / 1000;
     const snapshots: ResolvedYieldCandidate[][] = [];
@@ -103,29 +103,34 @@ describe("Aave pinned inventory snapshots", () => {
         value: JSON.stringify({ peggedAssets: [
           { id: "usdc-circle", symbol: "USDC", price: 0.98, priceSource: "coingecko",
             priceObservedAt: time - 60, priceObservedAtMode: "upstream" },
+          { id: "usde-ethena", symbol: "USDe", price: 1.0, priceSource: "coingecko",
+            priceObservedAt: time - 60, priceObservedAtMode: "upstream" },
         ] }),
         updatedAt: time,
       });
       await syncYieldSupplemental({} as D1Database, undefined, new Map());
-      const usdcTargets = vi.mocked(fetchAaveV3SupplyRates).mock.calls.slice(-1)[0]![0]
-        .filter((target) => target.stablecoinId === "usdc-circle");
+      const targets = vi.mocked(fetchAaveV3SupplyRates).mock.calls.slice(-1)[0]![0];
+      const usdcTargets = targets.filter((target) => target.stablecoinId === "usdc-circle");
       expect(usdcTargets.length).toBeGreaterThan(0);
       expect(usdcTargets.every((target) => target.usdPriceEvidence?.price === 0.98 &&
         target.usdPriceEvidence.priceObservedAt === time - 60)).toBe(true);
+      expect(targets.some((target) => target.poolVenue?.venueProtocol === "sparklend")).toBe(true);
+      expect(targets.some((target) => target.poolVenue?.venueProtocol === "hyperlend-pooled")).toBe(true);
       const calls = vi.mocked(setCacheIfNewer).mock.calls.filter((call) => call[1] === "yield:supplemental-sources:v1:aaveV3");
       const snapshot = JSON.parse(String(calls[calls.length - 1]?.[2])) as { data: ResolvedYieldCandidate[] };
       snapshots.push(snapshot.data);
-      expect(snapshot.data).toHaveLength(6);
+      expect(snapshot.data.length).toBe(targets.length);
       for (const pin of AAVE_V3_PINNED_RESERVES) {
-        expect(snapshot.data.find((row) => row.stablecoinId === pin.stablecoinId && row.chain === pin.chain)?.yield)
+        expect(snapshot.data.find((row) => row.stablecoinId === pin.stablecoinId && row.chain === pin.chain && row.yield.sourceKey.startsWith("aave-v3-onchain:"))?.yield)
           .toMatchObject({ sourceKey: `aave-v3-onchain:${pin.chain}:${pin.assetAddress}`, sourceObservedAt: time - 10 });
       }
+      expect(snapshot.data.some((row) => row.yield.sourceKey.startsWith("sparklend-onchain:ethereum:") && row.yield.venueProtocol === "sparklend")).toBe(true);
+      expect(snapshot.data.some((row) => row.yield.sourceKey.startsWith("hyperlend-onchain:hyperevm:") && row.yield.venueProtocol === "hyperlend-pooled")).toBe(true);
     }
     const [first, second] = snapshots;
     const secondKeys = new Set(second!.map((row) => row.yield.sourceKey));
     const departed = first!.filter((row) => !secondKeys.has(row.yield.sourceKey));
-    expect(departed).toHaveLength(3);
-    expect(departed.every((row) => row.yield.sourceObservedAt === now - 10)).toBe(true);
+    expect(departed).toHaveLength(0);
     expect(second!.every((row) => row.yield.sourceObservedAt === now + 4 * 3600 - 10)).toBe(true);
   });
 

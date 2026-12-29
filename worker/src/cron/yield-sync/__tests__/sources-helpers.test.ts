@@ -5,7 +5,15 @@ import { CHAINLINK_NAV_YIELD_CONFIGS, CHAINLINK_NAV_YIELD_ENABLED_IDS, fetchChai
 import { ON_CHAIN_RATE_CONFIGS } from "../../../lib/yield-config/yield-config-rate-sources";
 import type { RpcEndpoint } from "../../../lib/chain-registry";
 import { makeChainRpcConfig, makeChainRpcs, registryRpcEndpoint } from "../../../test-helpers/chain-rpc-fixtures.test-support";
-import { fetchBprotocolLqtyOnlySource, fetchCurveScrvusdCurrentRateSource, fetchLiquityV2StabilityPoolSource, LIQUITY_V2_SP_CONFIG } from "../sources-optional-onchain";
+import {
+  fetchBprotocolLqtyOnlySource,
+  fetchCurveScrvusdCurrentRateSource,
+  fetchIdleCdoFalconxSource,
+  fetchLidoEarnUsdSource,
+  fetchLiquityV2StabilityPoolSource,
+  fetchMonetrixSusdmSource,
+  LIQUITY_V2_SP_CONFIG,
+} from "../sources-optional-onchain";
 import { createOptionalSourceBudget, loadYieldPriceEvidence, resolveRpcUrls, runTimedOptionalSource } from "../optional-source-runtime";
 import { fetchCompoundV3SupplyRates } from "../sources-compound-v3";
 import { fetchOnChainRates } from "../sources-onchain-rates";
@@ -180,9 +188,27 @@ it("requires a fresh cache clock independently of the quote", async () => {
 });
 
 it("values configured Compound decimals without symbol inference and rejects nominal quotes", async () => {
-  const targets = [{ stablecoinId: "usdc-circle", chain: "base", symbol: "alias", comet: "comet" }];
-  vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => Response.json(
-    JSON.parse(String(init?.body)).method === "eth_getBlockByNumber" ? header : word(2_000_000n)));
+  const targets = [{ stablecoinId: "usdc-circle", chain: "base", symbol: "alias", comet: "0x0000000000000000000000000000000000000001" }];
+  const padWord = (v: bigint) => v.toString(16).padStart(64, "0");
+  const encodeAggregate3Words = (values: bigint[]) => {
+    let offsetBytes = values.length * 32;
+    const offsets: string[] = [];
+    const tuples: string[] = [];
+    for (const v of values) {
+      offsets.push(padWord(BigInt(offsetBytes)));
+      const tuple = padWord(1n) + padWord(64n) + padWord(32n) + padWord(v);
+      tuples.push(tuple);
+      offsetBytes += tuple.length / 2;
+    }
+    return `0x${padWord(32n)}${padWord(BigInt(values.length))}${offsets.join("")}${tuples.join("")}`;
+  };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (_, init) => {
+    const body = JSON.parse(String(init?.body));
+    if (body.method === "eth_getBlockByNumber") return Response.json(header);
+    const data: string = body.params[0].data;
+    const count = parseInt(data.slice(10 + 64, 10 + 128), 16);
+    return Response.json({ id: 1, jsonrpc: "2.0", result: encodeAggregate3Words(Array(count).fill(2_000_000n)) });
+  });
   const read = (source: string) => fetchCompoundV3SupplyRates(targets, undefined, chains, prices("usdc-circle", 0.9, source));
   expect((await read("coingecko")).results[0].yield.sourceTvlUsd).toBe(1.8);
   expect((await read("protocol-par")).telemetry.missingReasonCounts).toEqual({ "usd-price-unavailable": 1 });
@@ -436,27 +462,39 @@ describe("fetchChainlinkNavReads", () => {
   const live: Record<string, Record<string, string>> = {
     "mglo-midas-fasanara": { latest: round(9, 102277588, at("2026-12-24T13:53")), "round-8": round(8, 101720039, at("2026-11-25T13:53")) },
     "mglobal-midas-fasanara": { latest: round(10, 103839618, at("2026-12-24T10:51")), "round-9": round(9, 103347058, at("2026-11-25T10:51")) },
+    "ustb-superstate": { latest: round((1n << 64n) + 12n, 11326271, at("2026-12-24T16:00")) },
   };
   const read = async (feeds = live, enabledIds: ReadonlySet<string> = all) => {
     const multicall = vi.fn(async ({ calls }: { chain?: string; calls: readonly { label: string }[] }) => calls.map(({ label }) => {
       const [id, kind] = label.split(":");
       const answers = feeds[id] ?? { latest: round((1n << 64n) + 5n, 106601200, at("2026-12-24T14:56")) };
-      const returnData = kind === "feed-decimals" ? words(8) : answers[kind === "feed-latest-round-data" ? "latest" : kind];
+      const returnData = kind === "feed-decimals"
+        ? words(id === "ustb-superstate" ? 6 : 8)
+        : answers[kind === "feed-latest-round-data" ? "latest" : kind];
       return { label, success: returnData != null, returnData: returnData ?? "0x" };
     }));
     return { multicall, reads: await fetchChainlinkNavReads({ nowSec, enabledIds, multicall: multicall as never }) };
   };
 
-  it("stays dormant: no coin is enabled and no request is sent", async () => {
+  it("enables all nine Operator-approved Chainlink NAV feeds including ustb-superstate", async () => {
     const { multicall, reads } = await read(live, CHAINLINK_NAV_YIELD_ENABLED_IDS);
-    expect([CHAINLINK_NAV_YIELD_ENABLED_IDS.size, reads.size, multicall.mock.calls.length]).toEqual([0, 0, 0]);
+    expect([CHAINLINK_NAV_YIELD_ENABLED_IDS.size, reads.size, multicall.mock.calls.length]).toEqual([9, 9, 2]);
+    expect(reads.get("ustb-superstate")).toEqual({
+      rate: 11.326271,
+      sourceObservedAt: at("2026-12-24T16:00"),
+      venueProtocol: "invesco-ustb",
+    });
+    // Offline callers without chainRpcs or a multicall harness do not issue live RPC calls.
+    const offline = await fetchChainlinkNavReads({ nowSec });
+    expect(offline.size).toBe(0);
   });
 
-  it("reads all eight feeds in one batch per chain and settles monthly funds on their own epoch", async () => {
+  it("reads all nine feeds in one batch per chain and settles monthly funds on their own epoch", async () => {
     const { multicall, reads } = await read();
     expect(multicall.mock.calls.map(([call]) => call.chain).sort()).toEqual(["base", "ethereum"]);
     expect([...reads.keys()].sort()).toEqual([...all].sort());
     expect(reads.get("eutbl-spiko")).toEqual({ rate: 1.066012, sourceObservedAt: at("2026-12-24T14:56"), returnDenomination: "EUR", venueProtocol: "spiko" });
+    expect(reads.get("ustb-superstate")).toEqual({ rate: 11.326271, sourceObservedAt: at("2026-12-24T16:00"), venueProtocol: "invesco-ustb" });
     expect(reads.get("mglo-midas-fasanara")).toMatchObject({
       rate: 1.02277588, previousEpoch: { exchangeRate: 1.01720039, recordedAt: at("2026-11-25T13:53") },
     });
@@ -470,5 +508,121 @@ describe("fetchChainlinkNavReads", () => {
   ])("omits a monthly fund on %s and keeps the others", async (_case, latest, rounds) => {
     const { reads } = await read({ ...live, "mglo-midas-fasanara": { latest: round(9, 102277588, at(latest)), ...rounds } });
     expect([reads.has("mglo-midas-fasanara"), reads.size]).toEqual([false, all.size - 1]);
+  });
+});
+
+describe("on-chain optional readers (#2936)", () => {
+  const now = 1_798_541_000;
+  const addrWord = (addr: string, id: number) => ({ id, jsonrpc: "2.0", result: "0x" + addr.replace(/^0x/, "").toLowerCase().padStart(64, "0") });
+  const u256Word = (val: bigint, id: number) => ({ id, jsonrpc: "2.0", result: "0x" + val.toString(16).padStart(64, "0") });
+
+  it("inverts Lido Mellow Oracle priceD18, uses report timestamp, and fails closed on isSuspicious", async () => {
+    const reportHex = (priceD18: bigint, ts: number, suspicious: boolean) =>
+      "0x"
+      + priceD18.toString(16).padStart(64, "0")
+      + BigInt(ts).toString(16).padStart(64, "0")
+      + (suspicious ? 1n : 0n).toString(16).padStart(64, "0");
+    const reportTs = now - 3600;
+    const priceD18 = 953998358948196190144010325358n; // ~1.048220 USDC/earnUSD
+    const shares = 51_440_372_510_369_879_990_888_729n; // 51.44M shares
+    const stubBatch = (suspicious: boolean, ts = reportTs) =>
+      vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json([
+        addrWord("0x014e6da8f283c4af65b2aa0f201438680a004452", 1),
+        { id: 2, jsonrpc: "2.0", result: reportHex(priceD18, ts, suspicious) },
+        u256Word(shares, 3),
+      ]));
+
+    // Fail-closed when isSuspicious === true or timestamp is stale (>72h).
+    stubBatch(true);
+    expect(await fetchLidoEarnUsdSource(now, undefined, chains, prices("usdc-circle", 1), mockD1([]))).toBeNull();
+    stubBatch(false, now - 4 * 86_400);
+    expect(await fetchLidoEarnUsdSource(now, undefined, chains, prices("usdc-circle", 1), mockD1([]))).toBeNull();
+
+    // Anchor-only seed when no 7d anchor exists yet.
+    stubBatch(false);
+    const seed = await fetchLidoEarnUsdSource(
+      now,
+      undefined,
+      chains,
+      prices("usdc-circle", 1),
+      mockD1([{ match: "FROM yield_history", rows: [] }]),
+    );
+    expect(seed).toMatchObject({
+      observationKind: "anchor-only",
+      sourceKey: "onchain:earnusd-lido",
+      sourceObservedAt: reportTs,
+      venueProtocol: "mellow-core",
+    });
+    expect(seed?.exchangeRate).toBeCloseTo(1.04822, 4);
+    expect(seed?.sourceTvlUsd).toBeGreaterThan(50_000_000);
+
+    // Full APY when a prior 7d anchor exists.
+    stubBatch(false);
+    const anchorTs = reportTs - 10 * 86_400;
+    const db = mockD1([{ match: "FROM yield_history", rows: [{ exchange_rate: 1.0466, observed_at: anchorTs }] }]);
+    const full = await fetchLidoEarnUsdSource(now, undefined, chains, prices("usdc-circle", 1), db);
+    expect(full?.observationKind).toBeUndefined();
+    expect(full?.comparisonAnchorObservedAt).toBe(anchorTs);
+    expect(full?.currentApy).toBeGreaterThan(5);
+    expect(full?.currentApy).toBeLessThan(7);
+  });
+
+  it("reads IdleCDO FalconX virtualPrice(AA), anchors across 15-45d epochs, and fails closed on default", async () => {
+    const epochDuration = 2_462_400n; // 28.5d
+    const epochEnd = BigInt(now + 86_400); // settles tomorrow -> current epoch started 27.5d ago
+    const settledAt = Number(epochEnd - epochDuration);
+    const stubBatch = (defaulted: bigint) =>
+      vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json([
+        u256Word(1_129_544n, 1), // virtualPrice = 1.129544
+        addrWord("0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", 2), // token() = USDC
+        addrWord("0xc26a6fa2c37b38e549a4a1807543801db684f99c", 3), // AATranche()
+        u256Word(defaulted, 4), // defaulted()
+        u256Word(142_720_296_062_875n, 5), // getContractValue() = 142.72M
+        u256Word(epochDuration, 6),
+        u256Word(epochEnd, 7),
+        u256Word(1n, 8), // isEpochRunning()
+      ]));
+
+    stubBatch(1n);
+    expect(await fetchIdleCdoFalconxSource(now, undefined, chains, prices("usdc-circle", 1), mockD1([]))).toBeNull();
+
+    stubBatch(0n);
+    const priorEpochAt = settledAt - 28 * 86_400;
+    const db = mockD1([{ match: "FROM yield_history", rows: [{ exchange_rate: 1.121, observed_at: priorEpochAt }] }]);
+    const full = await fetchIdleCdoFalconxSource(now, undefined, chains, prices("usdc-circle", 1), db);
+    expect(full).toMatchObject({
+      sourceKey: "onchain:aa-falconx-mev-capital",
+      venueProtocol: "pareto-credit",
+      sourceObservedAt: settledAt,
+      comparisonAnchorObservedAt: priorEpochAt,
+      exchangeRate: 1.129544,
+    });
+    expect(full?.currentApy).toBeGreaterThan(8);
+    expect(full?.currentApy).toBeLessThan(15);
+    expect(full?.sourceTvlUsd).toBeCloseTo(142_720_296.06, 0);
+  });
+
+  it("reads Monetrix sUSDM on HyperEVM with 12 share / 6 asset decimals and enforces safety gate", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json([
+      addrWord("0xe2d2959f89b6389deb624bf076fe7d9e5401f377", 1), // asset() = USDM
+      u256Word(1_047_360n, 2), // convertToAssets(1e12) = 1.047360
+      u256Word(1_597_276_573_900n, 3), // totalAssets = 1.597M USDM
+    ]));
+    expect(await fetchMonetrixSusdmSource(now, undefined, prices("usdm-monetrix", 1), 49, mockD1([]))).toBeNull();
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    const anchorTs = now - 7 * 86_400;
+    const db = mockD1([{ match: "FROM yield_history", rows: [{ exchange_rate: 1.0455, observed_at: anchorTs }] }]);
+    const full = await fetchMonetrixSusdmSource(now, undefined, prices("usdm-monetrix", 1), 60, db);
+    expect(full).toMatchObject({
+      sourceKey: "onchain:usdm-monetrix",
+      chain: "hyperevm",
+      venueProtocol: "monetrix-usdm",
+      yieldType: "lending-opportunity",
+      exchangeRate: 1.04736,
+      comparisonAnchorObservedAt: anchorTs,
+    });
+    expect(full?.currentApy).toBeGreaterThan(8);
+    expect(full?.sourceTvlUsd).toBeCloseTo(1_597_276.57, 1);
   });
 });

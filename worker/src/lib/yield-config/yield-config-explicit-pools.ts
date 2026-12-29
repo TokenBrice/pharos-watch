@@ -66,6 +66,9 @@ export const EXPLICIT_YIELD_SOURCE_POOL_MAP: Record<string, ExplicitYieldPoolCon
       expectedChain: "hyperevm",
     },
   ],
+  // Kept until PR 4 DL pin retirement (identity-ownership.test.ts exercises this
+  // explicit Ethereum pin label alongside Gnosis; svzchf-frankencoin linked-variant
+  // projection already covers ZCHF with reviewed "frankencoin" venue attribution).
   "zchf-frankencoin": [
     {
       poolId: "8b427366-7bfb-4c61-88be-8dc004fdc3da",
@@ -78,8 +81,9 @@ export const EXPLICIT_YIELD_SOURCE_POOL_MAP: Record<string, ExplicitYieldPoolCon
   "ftusd-flying-tulip": [
     {
       // Flying Tulip staked ftUSD (sftUSD) EpochRewardsVault on Ethereum.
-      // ftUSD stays non-yield-bearing; staking publishes as an explicit opportunity
-      // (DeFiLlama lists the ftUSD deposit token as single underlying).
+      // Verified live 2026-12-29: convertToAssets(1e6)===1000000 (1:1 non-compounding;
+      // yield is paid in external FT token rewards, not share appreciation), so
+      // stakingVault conversion does not apply; ftUSD stays non-yield-bearing.
       poolId: "2b01f4a8-bd84-457f-ace5-02ca502c141d",
       yieldSource: "Flying Tulip staking (sftUSD)",
       yieldType: "lending-opportunity",

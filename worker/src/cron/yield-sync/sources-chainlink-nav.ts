@@ -24,27 +24,35 @@ interface ChainlinkNavYieldConfig {
   venueProtocol: string;
 }
 
-/** Chain, oracle address and age bound stay owned by each coin's `chainlink-nav` reserve config. */
+/** Chain, oracle address and age bound stay owned by each coin's `chainlink-nav` or `superstate-liquidity` reserve config. */
 export const CHAINLINK_NAV_YIELD_CONFIGS: readonly ChainlinkNavYieldConfig[] = [
   { stablecoinId: "eutbl-spiko", cadence: "business-day", returnDenomination: "EUR", venueProtocol: "spiko" },
   { stablecoinId: "jaaa-janus-henderson-anemoy", cadence: "business-day", venueProtocol: "centrifuge" },
   { stablecoinId: "jtrsy-anemoy", cadence: "business-day", venueProtocol: "centrifuge" },
   { stablecoinId: "mf-one-midas", cadence: "business-day", venueProtocol: "midas-rwa" },
-  { stablecoinId: "mglo-midas-fasanara", cadence: "monthly-epoch", venueProtocol: "midas-rwa" },
   { stablecoinId: "mglobal-midas-fasanara", cadence: "monthly-epoch", venueProtocol: "midas-rwa" },
+  { stablecoinId: "mglo-midas-fasanara", cadence: "monthly-epoch", venueProtocol: "midas-rwa" },
   { stablecoinId: "tbill-openeden", cadence: "business-day", venueProtocol: "openeden-tbill" },
+  { stablecoinId: "ustb-superstate", cadence: "business-day", venueProtocol: "invesco-ustb" },
   { stablecoinId: "ustbl-spiko", cadence: "business-day", venueProtocol: "spiko" },
 ];
 
 /**
- * Coins whose NAV rate publishes. Empty until the Operator approves the change
- * of headline source, so the reader makes no request and writes no row.
- *
- * Enabling a coin also needs its `onchain:<id>` key on the slow-NAV freshness
- * clock: the 6-hour on-chain clock rejects a weekend NAV, and a monthly feed
- * outlives both the 4-day NAV clock and the 14-day comparison-anchor budget.
+ * Operator-approved Chainlink NAV headline feeds (#2936, 2026-12-29).
+ * Every enabled coin carries its matching business-day or monthly-epoch
+ * `onchain:<id>` freshness entry in `shared/lib/yield-source-cadence.ts`.
  */
-export const CHAINLINK_NAV_YIELD_ENABLED_IDS: ReadonlySet<string> = new Set();
+export const CHAINLINK_NAV_YIELD_ENABLED_IDS: ReadonlySet<string> = new Set([
+  "eutbl-spiko",
+  "jaaa-janus-henderson-anemoy",
+  "jtrsy-anemoy",
+  "mf-one-midas",
+  "mglobal-midas-fasanara",
+  "mglo-midas-fasanara",
+  "tbill-openeden",
+  "ustb-superstate",
+  "ustbl-spiko",
+]);
 
 export interface ChainlinkNavRead {
   rate: number;
@@ -67,11 +75,16 @@ const MONTHLY_EPOCH_MAX_SEC = 45 * DAY_SECONDS;
 
 function resolveFeed(config: ChainlinkNavYieldConfig) {
   const reserves = WORKER_TRACKED_META_BY_ID.get(config.stablecoinId)?.liveReservesConfig;
-  if (reserves?.adapter !== "chainlink-nav") throw new Error("chainlink-nav: coin has no chainlink-nav reserve config");
+  if (reserves?.adapter !== "chainlink-nav" && reserves?.adapter !== "superstate-liquidity") {
+    throw new Error("chainlink-nav: coin has no chainlink-nav or superstate-liquidity reserve config");
+  }
+  const params = reserves.adapter === "superstate-liquidity"
+    ? parseLiveReserveAdapterParams("superstate-liquidity", reserves.params)
+    : parseLiveReserveAdapterParams("chainlink-nav", reserves.params);
   return {
     config,
     chain: requireOnchainInput(reserves.inputs.primary, "chainlink-nav").chain,
-    params: parseLiveReserveAdapterParams("chainlink-nav", reserves.params),
+    params,
   };
 }
 
@@ -121,6 +134,10 @@ export async function fetchChainlinkNavReads(options: {
   const { nowSec, enabledIds = CHAINLINK_NAV_YIELD_ENABLED_IDS, multicall = fetchOnchainMulticall3 } = options;
   const signal = options.signal ?? new AbortController().signal;
   const reads = new Map<string, ChainlinkNavRead>();
+  // Match `fetchOnChainRates`: callers that omit both `chainRpcs` and a custom
+  // `multicall` harness (offline tests or unconfigured environments) do not
+  // attempt live public-RPC calls.
+  if (!options.chainRpcs && !options.multicall) return reads;
   const warn = (scope: string, error: unknown) => logWorkerEvent({
     scope: "lib", job: "sync-yield-data", level: "warn", event: "chainlink-nav-yield-read-failed",
     message: `Chainlink NAV yield read failed for ${scope}`,

@@ -1,10 +1,14 @@
 import { finiteDecimalNumberFromBigInt } from "../../lib/bigint";
 import { getChainRpc, type ChainRpcConfig } from "../../lib/chain-registry";
-import { fetchEvmUint256AtBlock } from "../../lib/evm-rpc";
+import {
+  fetchEvmMulticall3Aggregate3AtBlock,
+  parseUint256Hex,
+  type EvmMulticall3Call,
+  type EvmMulticall3Result,
+} from "../../lib/evm-rpc";
 import { encodeUint256, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 import { logWorkerEvent } from "../../lib/structured-log";
 import {
-  buildOptionalRpcTargetLabel,
   buildOptionalRpcUrls,
   computeOptionalRpcTargetBudgetMs,
   createOptionalRateHeadReader,
@@ -26,6 +30,17 @@ const COMPOUND_V3_GET_UTILIZATION = "0x7eb71131";
 const COMPOUND_V3_GET_SUPPLY_RATE = "0xd955759d";
 const SECONDS_PER_YEAR = 31_536_000;
 
+interface CompoundV3Target {
+  stablecoinId: string;
+  chain: string;
+  comet: string;
+  symbol: string;
+}
+
+function buildCompoundTargetLabel(target: CompoundV3Target): string {
+  return `${target.chain}:${target.symbol}:${target.comet.toLowerCase()}`;
+}
+
 export interface CompoundV3SupplyRateResult {
   results: Array<{
     stablecoinId: string;
@@ -38,7 +53,7 @@ export interface CompoundV3SupplyRateResult {
 }
 
 export async function fetchCompoundV3SupplyRates(
-  targets: Array<{ stablecoinId: string; chain: string; comet: string; symbol: string }>,
+  targets: CompoundV3Target[],
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
   prices?: YieldPriceMap,
@@ -48,36 +63,71 @@ export async function fetchCompoundV3SupplyRates(
   const accountedTargets = new Set<string>();
   const budget = createOptionalSourceBudget("Compound V3 supply rates", OPTIONAL_PROTOCOL_RPC_BUDGET_MS, signal);
   const readHead = createOptionalRateHeadReader(budget.signal, 3);
+
+  const targetsByChain = new Map<string, Array<{ target: CompoundV3Target; targetLabel: string }>>();
+  for (const target of targets) {
+    const group = targetsByChain.get(target.chain) ?? [];
+    group.push({ target, targetLabel: buildCompoundTargetLabel(target) });
+    targetsByChain.set(target.chain, group);
+  }
+  const chainEntries = [...targetsByChain.entries()];
+
   try {
-    for (const [index, target] of targets.entries()) {
-      const targetLabel = buildOptionalRpcTargetLabel(target.chain, target.symbol);
+    // Process one chain at a time (serial within `sync-yield-supplemental`'s
+    // connection budget), batching all Comets on each chain into Multicall3.
+    for (let chainIndex = 0; chainIndex < chainEntries.length; chainIndex += 1) {
+      const [chain, entries] = chainEntries[chainIndex]!;
       if (budget.budgetController.signal.aborted) {
         telemetry.budgetExhausted = true;
         break;
       }
-      try {
-        const rpc = getChainRpc(chainRpcs ?? new Map<string, ChainRpcConfig>(), target.chain);
-        const extraRpcUrls = buildOptionalRpcUrls(rpc, index);
-        if (extraRpcUrls.length === 0) {
-          recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "no-rpc-config");
+
+      const rpc = getChainRpc(chainRpcs ?? new Map<string, ChainRpcConfig>(), chain);
+      const extraRpcUrls = buildOptionalRpcUrls(rpc, chainIndex);
+      if (extraRpcUrls.length === 0) {
+        for (const { targetLabel } of entries) {
+          recordOptionalRpcMiss(telemetry, chain, targetLabel, "no-rpc-config");
           accountedTargets.add(targetLabel);
+        }
+        continue;
+      }
+
+      telemetry.attemptedCount += entries.length;
+      const chainDeadlineMs = Date.now() + computeOptionalRpcTargetBudgetMs(
+        budget.deadlineMs - Date.now(),
+        chainEntries.length - chainIndex,
+      );
+
+      try {
+        const head = await readHead(chain, extraRpcUrls, chainDeadlineMs);
+        if (!head) {
+          for (const { targetLabel } of entries) {
+            recordOptionalRpcMiss(telemetry, chain, targetLabel, "block-header-unavailable");
+            accountedTargets.add(targetLabel);
+          }
           continue;
         }
 
-        telemetry.attemptedCount += 1;
-        const targetDeadlineMs = Date.now() + computeOptionalRpcTargetBudgetMs(
-          budget.deadlineMs - Date.now(),
-          targets.length - index,
-        );
-        const head = await readHead(target.chain, extraRpcUrls, targetDeadlineMs);
-        if (!head) {
-          recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "block-header-unavailable");
-          accountedTargets.add(targetLabel);
-          continue;
-        }
-        const fetchCompoundWord = (data: string) =>
-          runOptionalRpcEndpointPasses<bigint>(extraRpcUrls, targetDeadlineMs, (attempt) =>
-            fetchEvmUint256AtBlock(target.chain, target.comet, data, head.number, {
+        // Multicall3 pass 1: read getUtilization() + totalSupply() for every Comet on this chain.
+        const firstPassCalls: EvmMulticall3Call[] = entries.flatMap(({ target, targetLabel }) => [
+          {
+            label: `${targetLabel}:util`,
+            target: target.comet,
+            callData: COMPOUND_V3_GET_UTILIZATION,
+            allowFailure: true,
+          },
+          {
+            label: `${targetLabel}:supply`,
+            target: target.comet,
+            callData: TOTAL_SUPPLY_SELECTOR,
+            allowFailure: true,
+          },
+        ]);
+        const firstPassResults = await runOptionalRpcEndpointPasses<EvmMulticall3Result[]>(
+          extraRpcUrls,
+          chainDeadlineMs,
+          (attempt) =>
+            fetchEvmMulticall3Aggregate3AtBlock(chain, firstPassCalls, head.number, {
               observedHeadBlock: head.number,
               extraRpcUrls,
               signal: budget.signal,
@@ -85,78 +135,122 @@ export async function fetchCompoundV3SupplyRates(
               timeoutMs: attempt.timeoutMs,
               deadlineMs: attempt.deadlineMs,
             }),
-          );
-
-        const utilization = await fetchCompoundWord(COMPOUND_V3_GET_UTILIZATION);
-        if (utilization == null) {
-          recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "utilization-unavailable");
-          accountedTargets.add(targetLabel);
+        );
+        if (!firstPassResults || firstPassResults.length !== firstPassCalls.length) {
+          for (const { targetLabel } of entries) {
+            recordOptionalRpcMiss(telemetry, chain, targetLabel, "utilization-unavailable");
+            accountedTargets.add(targetLabel);
+          }
           continue;
         }
 
-        const supplyRateData = COMPOUND_V3_GET_SUPPLY_RATE + encodeUint256(utilization);
-        const perSecondRate = await fetchCompoundWord(supplyRateData);
-        if (perSecondRate == null || perSecondRate === 0n) {
-          recordOptionalRpcMiss(
-            telemetry,
-            target.chain,
-            targetLabel,
-            perSecondRate === 0n ? "zero-supply-rate" : "supply-rate-unavailable",
-          );
-          accountedTargets.add(targetLabel);
-          continue;
+        const withUtilization: Array<{
+          target: CompoundV3Target;
+          targetLabel: string;
+          utilization: bigint;
+          totalSupplyRaw: bigint | null;
+        }> = [];
+        for (let idx = 0; idx < entries.length; idx += 1) {
+          const { target, targetLabel } = entries[idx]!;
+          const utilRes = firstPassResults[idx * 2];
+          const supplyRes = firstPassResults[idx * 2 + 1];
+          const utilization = utilRes?.success ? parseUint256Hex(utilRes.returnData) : null;
+          if (utilization == null) {
+            recordOptionalRpcMiss(telemetry, chain, targetLabel, "utilization-unavailable");
+            accountedTargets.add(targetLabel);
+            continue;
+          }
+          const totalSupplyRaw = supplyRes?.success ? parseUint256Hex(supplyRes.returnData) : null;
+          withUtilization.push({ target, targetLabel, utilization, totalSupplyRaw });
         }
+        if (withUtilization.length === 0) continue;
 
-        const ratePerSecond = finiteDecimalNumberFromBigInt(perSecondRate, 18);
-        if (ratePerSecond == null) {
-          recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "supply-rate-overflow");
-          accountedTargets.add(targetLabel);
-          continue;
-        }
-        const apy = (Math.pow(1 + ratePerSecond, SECONDS_PER_YEAR) - 1) * 100;
-        if (!Number.isFinite(apy) || apy <= 0) {
-          recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "non-positive-apy");
-          accountedTargets.add(targetLabel);
-          continue;
-        }
+        // Multicall3 pass 2: read getSupplyRate(utilization) for every Comet with valid utilization.
+        const rateCalls: EvmMulticall3Call[] = withUtilization.map(({ target, targetLabel, utilization }) => ({
+          label: `${targetLabel}:rate`,
+          target: target.comet,
+          callData: COMPOUND_V3_GET_SUPPLY_RATE + encodeUint256(utilization),
+          allowFailure: true,
+        }));
+        const rateResults = await runOptionalRpcEndpointPasses<EvmMulticall3Result[]>(
+          extraRpcUrls,
+          chainDeadlineMs,
+          (attempt) =>
+            fetchEvmMulticall3Aggregate3AtBlock(chain, rateCalls, head.number, {
+              observedHeadBlock: head.number,
+              extraRpcUrls,
+              signal: budget.signal,
+              maxRetries: 0,
+              timeoutMs: attempt.timeoutMs,
+              deadlineMs: attempt.deadlineMs,
+            }),
+        );
 
-        const totalSupplyRaw = await fetchCompoundWord(TOTAL_SUPPLY_SELECTOR);
-        if (totalSupplyRaw == null || totalSupplyRaw === 0n) {
-          recordOptionalRpcMiss(
-            telemetry,
-            target.chain,
-            targetLabel,
-            totalSupplyRaw === 0n ? "zero-tvl" : "tvl-unavailable",
-          );
-          accountedTargets.add(targetLabel);
-          continue;
-        }
-        const deployment = deploymentFor(target.stablecoinId, target.chain);
-        const evidence = prices?.get(target.stablecoinId);
-        const sourceTvlUsd = deployment ? yieldTokenTvlUsd(totalSupplyRaw, deployment.decimals, evidence) : null;
-        if (sourceTvlUsd == null) {
-          const reason = !deployment ? "asset-decimals-unavailable"
-            : observedUsdPrice(evidence) == null ? "usd-price-unavailable" : "invalid-usd-tvl";
-          recordOptionalRpcMiss(telemetry, target.chain, targetLabel, reason);
-          accountedTargets.add(targetLabel);
-          continue;
-        }
+        for (let idx = 0; idx < withUtilization.length; idx += 1) {
+          const { target, targetLabel, totalSupplyRaw } = withUtilization[idx]!;
+          const rateRes = rateResults?.[idx];
+          const perSecondRate = rateRes?.success ? parseUint256Hex(rateRes.returnData) : null;
+          if (perSecondRate == null || perSecondRate === 0n) {
+            recordOptionalRpcMiss(
+              telemetry,
+              chain,
+              targetLabel,
+              perSecondRate === 0n ? "zero-supply-rate" : "supply-rate-unavailable",
+            );
+            accountedTargets.add(targetLabel);
+            continue;
+          }
 
-        results.push({
-          ...target,
-          yield: {
-            currentApy: apy, apyBase: apy, apyReward: null,
-            sourcePool: target.comet, sourceTvlUsd, dataSource: "protocol-api",
-            exchangeRate: null,
-            sourceKey: `protocol-api:compound-v3-supply:${target.chain}:${target.comet.toLowerCase()}`,
-            yieldSource: `Compound V3 (${target.chain})`,
-            yieldType: "lending-opportunity",
-            sourceObservedAt: head.timestamp,
-            comparisonAnchorObservedAt: null,
-          },
-        });
-        telemetry.resolvedTargetCount += 1;
-        accountedTargets.add(targetLabel);
+          const ratePerSecond = finiteDecimalNumberFromBigInt(perSecondRate, 18);
+          if (ratePerSecond == null) {
+            recordOptionalRpcMiss(telemetry, chain, targetLabel, "supply-rate-overflow");
+            accountedTargets.add(targetLabel);
+            continue;
+          }
+          const apy = (Math.pow(1 + ratePerSecond, SECONDS_PER_YEAR) - 1) * 100;
+          if (!Number.isFinite(apy) || apy <= 0) {
+            recordOptionalRpcMiss(telemetry, chain, targetLabel, "non-positive-apy");
+            accountedTargets.add(targetLabel);
+            continue;
+          }
+
+          if (totalSupplyRaw == null || totalSupplyRaw === 0n) {
+            recordOptionalRpcMiss(
+              telemetry,
+              chain,
+              targetLabel,
+              totalSupplyRaw === 0n ? "zero-tvl" : "tvl-unavailable",
+            );
+            accountedTargets.add(targetLabel);
+            continue;
+          }
+          const deployment = deploymentFor(target.stablecoinId, chain);
+          const evidence = prices?.get(target.stablecoinId);
+          const sourceTvlUsd = deployment ? yieldTokenTvlUsd(totalSupplyRaw, deployment.decimals, evidence) : null;
+          if (sourceTvlUsd == null) {
+            const reason = !deployment ? "asset-decimals-unavailable"
+              : observedUsdPrice(evidence) == null ? "usd-price-unavailable" : "invalid-usd-tvl";
+            recordOptionalRpcMiss(telemetry, chain, targetLabel, reason);
+            accountedTargets.add(targetLabel);
+            continue;
+          }
+
+          results.push({
+            ...target,
+            yield: {
+              currentApy: apy, apyBase: apy, apyReward: null,
+              sourcePool: target.comet, sourceTvlUsd, dataSource: "protocol-api",
+              exchangeRate: null,
+              sourceKey: `protocol-api:compound-v3-supply:${chain}:${target.comet.toLowerCase()}`,
+              yieldSource: `Compound V3 (${chain})`,
+              yieldType: "lending-opportunity",
+              sourceObservedAt: head.timestamp,
+              comparisonAnchorObservedAt: null,
+            },
+          });
+          telemetry.resolvedTargetCount += 1;
+          accountedTargets.add(targetLabel);
+        }
       } catch (error) {
         if (signal?.aborted) throw error instanceof Error ? error : new Error(String(error));
         if (budget.budgetController.signal.aborted) {
@@ -176,12 +270,15 @@ export async function fetchCompoundV3SupplyRates(
           job: "sync-yield-data",
           level: "warn",
           event: "compound-v3-target-failed",
-          message: "Compound V3 target failed",
-          metadata: { chain: target.chain, symbol: target.symbol },
+          message: "Compound V3 chain batch failed",
+          metadata: { chain, targetCount: entries.length },
           error,
         });
-        recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "rpc-exception");
-        accountedTargets.add(targetLabel);
+        for (const { targetLabel } of entries) {
+          if (accountedTargets.has(targetLabel)) continue;
+          recordOptionalRpcMiss(telemetry, chain, targetLabel, "rpc-exception");
+          accountedTargets.add(targetLabel);
+        }
       }
     }
 
@@ -192,6 +289,7 @@ export async function fetchCompoundV3SupplyRates(
       accountedTargets,
       results.length,
       budget.budgetController.signal.aborted,
+      buildCompoundTargetLabel,
     );
     return { results, telemetry };
   } finally {

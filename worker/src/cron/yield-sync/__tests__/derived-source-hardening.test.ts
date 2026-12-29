@@ -160,6 +160,8 @@ describe("derived source admission", () => {
       expect(YIELD_ADAPTER_MANIFEST.find((e) => e.stablecoinId === id)).toBeUndefined();
     }
     expect(resolved.find((e) => e.id === "earnusd-lido" && e.yield?.dataSource === "price-derived")?.yield?.currentApy).toBeCloseTo((Math.pow(price, 365.25 / 30) - 1) * 100);
+    expect(resolved.find((e) => e.id === "onyc-onre" && e.yield?.dataSource === "price-derived")?.yield?.currentApy).toBeCloseTo((Math.pow(price, 365.25 / 30) - 1) * 100);
+    expect(resolved.some((e) => e.id === "vbill-vaneck" && e.yield?.dataSource === "rate-derived")).toBe(true);
     expect(resolved.some((e) => e.id === "stusd-stoneyield")).toBe(false);
     expect(YIELD_ADAPTER_MANIFEST.find((e) => e.stablecoinId === "stusd-stoneyield")).toBeUndefined();
     expect(isPriceDerivedYieldEligible("usda-avalon")).toBe(false);

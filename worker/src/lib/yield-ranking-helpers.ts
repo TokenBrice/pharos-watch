@@ -197,7 +197,11 @@ export function getRankingStaleThresholdMs(dataSource: string, sourceKey?: strin
   if (dataSource === "protocol-api" && baseKey === OPTIONAL_YIELD_SOURCES.jltxx.sourceKey) {
     return BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC * 1000;
   }
-  if (dataSource === "protocol-api" && baseKey != null && SLOW_NAV_SOURCE_KEYS.has(baseKey)) {
+  if (
+    (dataSource === "protocol-api" || dataSource === "onchain")
+    && baseKey != null
+    && SLOW_NAV_SOURCE_KEYS.has(baseKey)
+  ) {
     return SLOW_NAV_SOURCE_STALE_THRESHOLD_MS;
   }
   if (dataSource === "protocol-api" && baseKey?.startsWith("protocol-api:pendle:") === true) {

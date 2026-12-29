@@ -16,7 +16,10 @@ import {
   ENOSYS_SP_CONFIG,
   fetchBprotocolLqtyOnlySource,
   fetchCurveScrvusdCurrentRateSource,
+  fetchIdleCdoFalconxSource,
+  fetchLidoEarnUsdSource,
   fetchLiquityV2StabilityPoolSource,
+  fetchMonetrixSusdmSource,
   LIQUITY_V2_SP_CONFIG,
 } from "./sources-optional-onchain";
 import { fetchMorphoNetVaultSource } from "./sources-morpho-rest";
@@ -48,6 +51,8 @@ interface TrackedOptionalSourceEntry {
 const OPTIONAL_SOURCE_READERS = {
   jltxx: (signal) => fetchJpmorganJltxxSource(OPTIONAL_YIELD_SOURCES.jltxx, signal),
   hbd: (signal) => fetchHiveHbdSavingsSource(OPTIONAL_YIELD_SOURCES.hbd, signal),
+  earnusd: (signal, context) => fetchLidoEarnUsdSource(context.startSec, signal, context.chainRpcs, context.prices, context.db),
+  falconx: (signal, context) => fetchIdleCdoFalconxSource(context.startSec, signal, context.chainRpcs, context.prices, context.db),
   scrvusd: (signal, context) => fetchCurveScrvusdCurrentRateSource(context.startSec, signal, context.chainRpcs, context.prices),
   lusd: (signal, context) => fetchBprotocolLqtyOnlySource(context.startSec, signal, context.chainRpcs, context.coingeckoApiKey, context.prices),
   bold: (signal, context) => fetchLiquityV2StabilityPoolSource(context.startSec, LIQUITY_V2_SP_CONFIG, signal, context.chainRpcs, context.prices),
@@ -59,6 +64,11 @@ const OPTIONAL_SOURCE_READERS = {
   hermetica: (signal, context) => (
     meetsYieldSafetyFloor(context.safetyScore)
       ? fetchHermeticaStakingSource(context.startSec, signal, context.prices, context.safetyScore, context.db)
+      : Promise.resolve(null)
+  ),
+  monetrix: (signal, context) => (
+    meetsYieldSafetyFloor(context.safetyScore)
+      ? fetchMonetrixSusdmSource(context.startSec, signal, context.prices, context.safetyScore, context.db)
       : Promise.resolve(null)
   ),
   metalX: (signal, context) => fetchMetalXSource(context.startSec, signal, context.prices, context.safetyScore),

@@ -45,12 +45,51 @@ function buildAaveReserveDataHex(): string {
   return `0x${words.join("")}`;
 }
 
+function decodeAggregate3CallDatas(hex: string): string[] {
+  const body = hex.slice(10); // strip 0x82ad56cb
+  const arrayStart = parseInt(body.slice(0, 64), 16) * 2;
+  const count = parseInt(body.slice(arrayStart, arrayStart + 64), 16);
+  const itemsBase = arrayStart + 64;
+  const out: string[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const relOffset = parseInt(body.slice(itemsBase + i * 64, itemsBase + (i + 1) * 64), 16) * 2;
+    const elemStart = itemsBase + relOffset;
+    const dataOffset = parseInt(body.slice(elemStart + 128, elemStart + 192), 16) * 2;
+    const dataLen = parseInt(body.slice(elemStart + dataOffset, elemStart + dataOffset + 64), 16);
+    const dataHex = body.slice(elemStart + dataOffset + 64, elemStart + dataOffset + 64 + dataLen * 2);
+    out.push(`0x${dataHex}`);
+  }
+  return out;
+}
+
+function encodeAggregate3Return(returnDatas: readonly string[]): string {
+  const count = returnDatas.length;
+  let offsetBytes = count * 32;
+  const offsets: string[] = [];
+  const tuples: string[] = [];
+  for (const raw of returnDatas) {
+    offsets.push(uint256Word(BigInt(offsetBytes)));
+    const stripped = raw.startsWith("0x") ? raw.slice(2) : raw;
+    const byteLen = stripped.length / 2;
+    const padded = stripped.padEnd(Math.ceil(stripped.length / 64) * 64, "0");
+    const tuple = uint256Word(1n) + uint256Word(64n) + uint256Word(BigInt(byteLen)) + padded;
+    tuples.push(tuple);
+    offsetBytes += tuple.length / 2;
+  }
+  return `0x${uint256Word(32n)}${uint256Word(BigInt(count))}${offsets.join("")}${tuples.join("")}`;
+}
+
 const headTime = Math.floor(Date.now() / 1000) - 12;
 function rpcResponse(init: RequestInit | undefined, resolve: (data: string) => string, timestamp = headTime) {
   const { method, params } = JSON.parse(String(init?.body));
+  const callData: string | undefined = params?.[0]?.data;
   const result = method === "eth_getBlockByNumber"
     ? { number: "0x2a", timestamp: "0x" + timestamp.toString(16), hash: "0x" + "ab".repeat(32) }
-    : params[1] === "0x2a" ? resolve(params[0].data) : null;
+    : params[1] === "0x2a" && callData
+      ? (callData.startsWith("0x82ad56cb")
+        ? encodeAggregate3Return(decodeAggregate3CallDatas(callData).map(resolve))
+        : resolve(callData))
+      : null;
   return jsonResponse({ jsonrpc: "2.0", id: 1, result });
 }
 
@@ -241,22 +280,23 @@ describe("optional RPC family endpoint pacing", () => {
   });
 
   it("fails over to the alternate endpoint when the first endpoint stalls, and still probes every other target", async () => {
+    const chains = ["ethereum", "base", "arbitrum", "optimism"];
     const { calls, callsByUrl } = installRpcFetchStub({
-      // Target 0 (ethereum:USDC, even rotation seed) tries the fallback URL first.
+      // Chain 0 (ethereum, even rotation seed) tries the fallback URL first.
       hangUrls: ["https://fallback.ethereum.example.com"],
       resolveResult: resolveCompoundResult,
     });
     const { value: { results, telemetry }, elapsedMs } = await settleWithinBudget(
       fetchCompoundV3SupplyRates(
-        [...COMPOUND_V3_COMETS], undefined, makeChainRpcs(["ethereum", "base", "arbitrum"]),
+        [...COMPOUND_V3_COMETS], undefined, makeChainRpcs(chains),
         new Map(COMPOUND_V3_COMETS.map(({ stablecoinId }) => [stablecoinId, priceEvidence()])),
       ),
       FAMILY_BUDGET_MS,
     );
 
-    expect(results).toHaveLength(4);
-    expect(telemetry.attemptedCount).toBe(4);
-    expect(telemetry.resolvedTargetCount).toBe(4);
+    expect(results).toHaveLength(COMPOUND_V3_COMETS.length);
+    expect(telemetry.attemptedCount).toBe(COMPOUND_V3_COMETS.length);
+    expect(telemetry.resolvedTargetCount).toBe(COMPOUND_V3_COMETS.length);
     expect(telemetry.missingTargetCount).toBe(0);
     expect(telemetry.budgetExhausted).toBe(false);
     // Failover precedes any retry: the stalled endpoint is followed by the
@@ -266,13 +306,13 @@ describe("optional RPC family endpoint pacing", () => {
     expect(ethereumCalls[1]).toBe("https://rpc.ethereum.example.com");
     expect((callsByUrl.get("https://rpc.ethereum.example.com") ?? 0))
       .toBeGreaterThanOrEqual(callsByUrl.get("https://fallback.ethereum.example.com") ?? 0);
-    expect(callsByUrl.has("https://fallback.base.example.com")).toBe(true);
-    expect(callsByUrl.has("https://rpc.arbitrum.example.com")).toBe(true);
+    expect(callsByUrl.has("https://rpc.base.example.com")).toBe(true);
+    expect(callsByUrl.has("https://fallback.arbitrum.example.com")).toBe(true);
     expect(elapsedMs).toBeLessThan(FAMILY_BUDGET_MS);
   });
 
   it("caps a stalled target at its share of the family budget so the remaining targets are still attempted", async () => {
-    const chains = ["ethereum", "base", "arbitrum"];
+    const chains = ["ethereum", "base", "arbitrum", "optimism"];
     const { callsByUrl } = installRpcFetchStub({
       hangUrls: chains.flatMap((chain) => [
         `https://rpc.${chain}.example.com`,
@@ -286,13 +326,13 @@ describe("optional RPC family endpoint pacing", () => {
     );
 
     expect(results).toEqual([]);
-    // Every target was probed; no single stalled target consumed the budget.
-    expect(telemetry.attemptedCount).toBe(4);
-    expect(telemetry.missingTargetCount).toBe(4);
+    // Every target was probed; no single stalled chain consumed the budget.
+    expect(telemetry.attemptedCount).toBe(COMPOUND_V3_COMETS.length);
+    expect(telemetry.missingTargetCount).toBe(COMPOUND_V3_COMETS.length);
     const stallMisses =
       (telemetry.missingReasonCounts["block-header-unavailable"] ?? 0)
       + (telemetry.missingReasonCounts["budget-exhausted"] ?? 0);
-    expect(stallMisses).toBe(4);
+    expect(stallMisses).toBe(COMPOUND_V3_COMETS.length);
     expect(elapsedMs).toBeLessThanOrEqual(FAMILY_BUDGET_MS + 1_000);
     for (const calls of callsByUrl.values()) {
       expect(calls).toBeGreaterThan(0);

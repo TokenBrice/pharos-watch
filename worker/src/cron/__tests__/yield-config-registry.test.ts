@@ -152,6 +152,50 @@ describe("yield config registry", () => {
         // ysyBOLD stakes yBOLD (flat 1.0 PPS); expectedAssetAddress pins yBOLD.
         expect(config.contract).toBe("0x23346b04a7f55b8760e5860aa5a77383d63491cd");
         expect(config.tvlRead?.expectedAssetAddress).toBe(coin.contracts?.[0]?.address.toLowerCase());
+      } else if (config.stablecoinId === "dusd-dialectic") {
+        // Makina Machine contract (separate from tracked DUSD token); totalAssets() reverts.
+        const params = coin.liveReservesConfig?.params as { machineAddress?: string } | undefined;
+        expect(params?.machineAddress?.toLowerCase()).toBe(config.contract.toLowerCase());
+        expect(config).toEqual({
+          stablecoinId: "dusd-dialectic",
+          chain: "ethereum",
+          contract: "0x6b006870c83b1cd49e766ac9209f8d68763df721",
+          selector: "0x07a2d13a",
+          decimals: 6,
+          inputAmount: `0x${(10n ** 18n).toString(16).padStart(64, "0")}`,
+        });
+      } else if (config.stablecoinId === "srusd-reservoir") {
+        // Reservoir SavingModule currentPrice() scaled 1e8 (separate from share token).
+        expect(config).toEqual({
+          stablecoinId: "srusd-reservoir",
+          chain: "ethereum",
+          contract: "0x5475611dffb8ef4d697ae39df9395513b6e947d7",
+          selector: "0x9d1b464a",
+          decimals: 8,
+          inputAmount: `0x${"0".repeat(64)}`,
+        });
+      } else if (config.stablecoinId === "ousd-origin-protocol") {
+        // wOUSD ERC-4626 wrapper tracks the monotonic OUSD rebase index (no subset tvlRead).
+        expect(config).toEqual({
+          stablecoinId: "ousd-origin-protocol",
+          chain: "ethereum",
+          contract: "0xd2af830e8cbdfed6cc11bab697bb25496ed6fa62",
+          selector: "0x07a2d13a",
+          decimals: 18,
+          inputAmount: `0x${(10n ** 18n).toString(16).padStart(64, "0")}`,
+        });
+      } else if (config.stablecoinId === "usdo-openeden") {
+        // cUSDO ERC-4626 wrapper derives the USDO rebase index (no subset tvlRead).
+        const cusdo = ON_CHAIN_RATE_CONFIGS.find((entry) => entry.stablecoinId === "cusdo-openeden");
+        expect(config.contract.toLowerCase()).toBe(cusdo?.contract.toLowerCase());
+        expect(config).toEqual({
+          stablecoinId: "usdo-openeden",
+          chain: "ethereum",
+          contract: "0xad55aebc9b8c03fc43cd9f62260391c13c23e7c0",
+          selector: "0x07a2d13a",
+          decimals: 18,
+          inputAmount: `0x${(10n ** 18n).toString(16).padStart(64, "0")}`,
+        });
       } else {
         const contract = coin.contracts?.find(
           (entry) => entry.chain === config.chain
@@ -395,10 +439,13 @@ describe("yield config registry", () => {
     expect(YIELD_POOL_MAP["sbold-k3-capital"]).toBeUndefined();
     // ff2a68af is the legacy stkGHO Safety Module ($7.8M), not the sGHO vault ($204M).
     expect(YIELD_POOL_MAP["sgho-aave"]).toBeUndefined();
-    // The FalconX NAV moves only at monthly settlements, so no 7-day or price window measures it.
+    // The FalconX NAV moves only at monthly settlements, so it uses the dedicated
+    // IdleCDO epoch-spanning reader (`protocol-api` manifest lane) rather than the 7d generic reader.
     expect(onChainIds.has("aa-falconx-mev-capital")).toBe(false);
     expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "aa-falconx-mev-capital")?.strategies
-      .map((strategy) => strategy.kind)).toEqual(["native-pool"]);
+      .map((strategy) => strategy.kind)).toEqual(["native-pool", "protocol-api"]);
+    expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "earnusd-lido")?.strategies
+      .map((strategy) => strategy.kind)).toEqual(["native-pool", "protocol-api", "price-derived"]);
     expect(EXPLICIT_YIELD_SOURCE_POOL_MAP["sbold-k3-capital"]).toBeUndefined();
     for (const id of ["stbt-matrixdock", "usdn-smardex"]) {
       expect(INTENTIONAL_GAP_REASONS[id]).toBeUndefined();
@@ -430,13 +477,19 @@ describe("yield config registry", () => {
   it("aligns USD rate-derived configs on USD_EFFR and records quarantined gaps", () => {
     const usdConfigs = RATE_DERIVED_CONFIGS.filter((entry) => entry.benchmarkOverrideKey === "USD_EFFR");
     expect(usdConfigs.map((c) => [c.stablecoinId, c.spreadBps])).toEqual([
-      ["buidl-blackrock", 50], ["fusd-finchain", 25], ["ustbl-spiko", 25], ["wtgxx-wisdomtree", 25], ["ylds-figure", 35],
+      ["buidl-blackrock", 50], ["fusd-finchain", 25], ["ustbl-spiko", 25], ["vbill-vaneck", 25], ["wtgxx-wisdomtree", 25], ["ylds-figure", 35],
     ]);
     expect(RATE_DERIVED_CONFIGS.find((c) => c.stablecoinId === "eutbl-spiko")?.spreadBps).toBe(25);
     for (const id of ["cgusd-cygnus-finance", "hbusdt-hyperbeat"]) {
       expect(YIELD_ADAPTER_LIFECYCLE[id]?.reason?.code, id).toBe("accrual-ended");
       expect(isPriceDerivedYieldEligible(id, INTENTIONAL_GAP_REASONS[id]), id).toBe(false);
     }
+    for (const id of ["busd0-usual", "yusd-aegis"]) {
+      expect(YIELD_ADAPTER_LIFECYCLE[id]?.reason?.code, id).toBe("issuer-distributed-yield");
+      expect(isPriceDerivedYieldEligible(id, INTENTIONAL_GAP_REASONS[id]), id).toBe(false);
+    }
+    expect(PRICE_DERIVED_FALLBACK_IDS.has("onyc-onre")).toBe(true);
+    expect(isPriceDerivedYieldEligible("onyc-onre")).toBe(true);
   });
 
   it("uses the return reference rather than benchmark availability for USD-price fallback eligibility", () => {

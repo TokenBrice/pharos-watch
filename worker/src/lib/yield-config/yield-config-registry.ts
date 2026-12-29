@@ -13,6 +13,11 @@ import { findReviewedYieldSourceExclusion } from "./yield-opportunity-exclusions
 // overstate it. Their return needs a source that spans whole epochs.
 const EPOCH_SETTLED_NAV_IDS = new Set(["aa-falconx-mev-capital"]);
 
+/**
+ * USD NAV/lending-vault tokens whose `price-derived` lane is eligible without
+ * DeFiLlama (e.g. Operator-approved #2936 disposition for `onyc-onre`, plus
+ * `earnusd-lido` fallback during on-chain anchor maturation).
+ */
 export function isPriceDerivedYieldEligible(stablecoinId: string, intentionalGapReason?: string): boolean {
   const meta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
   const yieldType = meta?.yieldConfig?.yieldType;
@@ -95,6 +100,9 @@ export const NON_HOLDER_YIELD_SOURCES = {
   "deterministic-onchain:usg-tangent": "standalone-opportunity",
   "deterministic-onchain:deuro-deuro": "standalone-opportunity",
   "deterministic-onchain:usdu-unitas": "standalone-opportunity",
+  "deterministic-onchain:usdp-parallel": "standalone-opportunity",
+  "deterministic-onchain:invusd-inverse-finance": "standalone-opportunity",
+  "deterministic-onchain:xaut-tether": "standalone-opportunity",
 } as const satisfies Record<`${YieldStrategyKind}:${string}`, "standalone-opportunity">;
 
 export function isStandaloneYieldOpportunity(id: string, kind: "deterministic-onchain" | "variant-pool"): boolean {
