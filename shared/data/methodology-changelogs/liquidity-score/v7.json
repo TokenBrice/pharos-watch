@@ -2,8 +2,8 @@
   {
     "version": "7.76",
     "title": "Pool balances come directly from exchanges and discovery services",
-    "date": "2027-01-05",
-    "effectiveAt": 1799161200,
+    "date": "2026-12-29",
+    "effectiveAt": 1798567200,
     "summary": "Pharos now measures Curve and Uniswap V3 and V4 pools directly, alongside other exchanges and independent pool discovery services. It no longer counts pools from DefiLlama Yields, including previously saved balances.",
     "impact": [
       "A pool needs at least $50,000 of trading in 24 hours if it holds more than $50 million. A pool worth $10 million or more also needs at least $10,000 of trading if Pharos cannot independently verify its reserves.",

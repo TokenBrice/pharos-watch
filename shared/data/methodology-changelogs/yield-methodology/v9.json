@@ -2,8 +2,8 @@
   {
     "version": "9.0",
     "title": "Direct on-chain and protocol-native yield sourcing",
-    "date": "2027-01-05",
-    "effectiveAt": 1799161200,
+    "date": "2026-12-29",
+    "effectiveAt": 1798567200,
     "summary": "Yield Intelligence now resolves live yields exclusively from direct on-chain reads, Chainlink NAV feeds, protocol-native APIs, price-derived and benchmark-derived fallbacks, and direct lending and structured-tranche integrations, retiring live DefiLlama Yields pool ingestion while keeping historical observations readable.",
     "impact": [
       "Live yield collection no longer reads the DefiLlama Yields pool feed; every active yield-bearing stablecoin resolves from on-chain vault and oracle readers, protocol APIs, or benchmark and price fallbacks, and lending opportunities come directly from protocol-native adapters.",

@@ -131,7 +131,7 @@ describe("Safety Score methodology head entry", () => {
 describe("generated methodology projections", () => {
   it.each([["yield", "8.76", "9.0"], ["liquidity-score", "7.75", "7.76"]] as const)(
     "keeps %s events on the previous methodology until the native cutover", (lane, previous, next) => {
-      const cutover = Date.parse("2027-01-05T15:00:00Z") / 1000;
+      const cutover = Date.parse("2026-12-29T18:00:00Z") / 1000;
       expect(getMethodologyVersionAt(lane, cutover - 1)).toBe(previous);
       expect(getMethodologyVersionAt(lane, cutover)).toBe(next);
     },
