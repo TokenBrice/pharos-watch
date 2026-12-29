@@ -1,0 +1,67 @@
+{
+  "reviews": [
+    {
+      "assetId": "senpyusdpst-sentora",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Pharos batch-64 review (Rev_SenpyusdpstSentora)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x8381a156958711e230f325428b5eb4b6555c75d9",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26197000 (2026-10-15T09:24:59Z), sendSharesGate, receiveSharesGate and receiveAssetsGate were zero and their three setters permanently abdicated. The unchanged immutable VaultV2 runtime transfers shares through ordinary balances/allowances and these local gates; mutable sendAssetsGate only governs deposits. This exact native Ethereum share is the sole evidenced holder deployment. Parent PYUSD freeze exposure remains inherited, and no whole-book financial reconciliation is asserted.",
+          "sources": [
+            {
+              "label": "Exact Sentora vault",
+              "url": "https://app.morpho.org/ethereum/vault/0x8381a156958711e230f325428b5eb4b6555c75d9"
+            },
+            {
+              "label": "Pinned RPC identity, accounting and controls",
+              "url": "https://eth-mainnet.g.alchemy.com/v2"
+            },
+            {
+              "label": "Morpho Vault V2 documentation",
+              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+            },
+            {
+              "label": "Exact VaultV2 source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8381a156958711e230f325428b5eb4b6555c75d9"
+            },
+            {
+              "label": "MorphoMarketV1AdapterV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+            },
+            {
+              "label": "Paxos USD stablecoin terms, section 3.5",
+              "url": "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions"
+            },
+            {
+              "label": "Dwellir Ethereum block 26197000, 2026-10-15T09:24:59Z: exact accounting, roles and gates",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-29",
+        "expiresAt": "2027-01-27",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-10-29 (rscope4 wave-0)",
+        "deploymentKey": "ethereum:0x8381a156958711e230f325428b5eb4b6555c75d9",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at Ethereum block 26299900 (2026-10-29T17:29:23.000Z; hash 0xa2c5afac766488431b1a9f5f0d09f19d5018e1bb0316df1b1a19497e41613eef), re-read 2026-10-29: sendSharesGate, receiveSharesGate, receiveAssetsGate zero with those setters abdicated; deposit-only sendAssetsGate zero with setSendAssetsGate not abdicated; totalSupply raw 71816312708827383002727423 at 18 decimals; share asset 0x6c3ea9036406852006290770bedfcaba0e23a0e8; runtime code keccak 0xd40a644ba3984c98bcffa15709271ecedf2ff7632d763fad84d7f924bd4f6acd",
+            "url": "https://etherscan.io/block/26299900"
+          },
+          {
+            "label": "Blockscout verified VaultV2 source (verified 2026-08-15T13:23:46.086578Z, solc v0.8.28+commit.7893614a, partial verification) reports runtime bytecode byte-identical to the pinned code with no proxy implementation; retrieved 2026-10-29",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8381a156958711e230f325428b5eb4b6555c75d9"
+          }
+        ]
+      }
+    }
+  ]
+}

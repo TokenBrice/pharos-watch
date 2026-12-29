@@ -16,6 +16,8 @@ import {
   V9AttributedNegativeIncidentReviewSchema, V9AuthoredIncidentRegistryEnvelopeSchema,
   V9ProviderIncidentReviewSchema, V9ReviewedIncidentSchema,
 } from "@shared/types/safety-score-v9-incidents";
+import { ReserveBoundedFactSchema } from "@shared/types/reserve-bounded-facts";
+import { SafetyScoreV9ReviewedTransferFileSchema } from "@shared/types/safety-score-v9-transfer-overlays";
 import { SafetyScoreV9MechanismReviewOverlayFileSchema } from "@shared/types/safety-score-v9-mechanism-overlays";
 import { parseStrictCliArgs, runDirectCli, writeCliHelpIfRequested } from "../lib/cli-args.mjs";
 import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
@@ -26,21 +28,25 @@ export const REGISTRIES = {
   "incident-reviews": ["incidents", "negativeReviews", ...Object.values(TABLES)],
   "evidence-gap-classifications": ["entries", ...Object.values(TABLES)],
   "mechanism-review-overlays": ["overlays"],
+  "transfer-review-overlays": ["reviews"],
+  "reserve-bound-facts": ["facts"],
 } as const;
 export const NATURAL_KEY_FIELDS = {
   incidents: "incidentId",
   negativeReviews: "reviewId",
   entries: "id",
   overlays: "assetId",
+  reviews: "assetId",
+  facts: "factKey",
   sourceObservations: "id",
   searchedSurfaceObservations: "id",
 } as const;
 export type RegistryField = keyof typeof NATURAL_KEY_FIELDS;
 /** Registries materialized as `-v1.json`; `incident-reviews` compiles directly into `incident-runtime-v1.generated.json`. */
-const COMPILED_REGISTRIES = ["evidence-gap-classifications", "mechanism-review-overlays"] as const;
+const COMPILED_REGISTRIES = ["evidence-gap-classifications", "mechanism-review-overlays", "transfer-review-overlays", "reserve-bound-facts"] as const;
 export type Registry = keyof typeof REGISTRIES;
 export type Row = Record<string, unknown>;
-export type Shard = { note?: string; [field: string]: Row[] | string | undefined };
+export type Shard = Record<string, unknown>;
 export type Shards = Map<string, Shard>;
 
 export function naturalKeyOf(field: RegistryField, row: Row): string {
@@ -118,9 +124,85 @@ function validate(name: Registry, aggregate: Row) {
   }
 }
 
+// V1 pins transfer array order and reserve fact positions. Freeze the original
+// asset prefix only. New assets sort by ID without editing the shared envelope.
+function orderedAssets(shards: Shards, legacyAssetOrder: string[]) {
+  const legacy = new Set(legacyAssetOrder);
+  if (legacy.size !== legacyAssetOrder.length || legacy.has("global")) throw new Error("Invalid legacy asset order");
+  for (const id of legacy) if (!shards.has(id)) throw new Error(`Missing legacy shard ${id}`);
+  return [...legacy, ...[...shards.keys()].filter(id => id !== "global" && !legacy.has(id)).sort(compareText)];
+}
+
+const legacyAssetOrder = z.array(z.string());
+function compileTransfers(shards: Shards): Row {
+  const global = z.strictObject({ note: z.string(), legacyAssetOrder }).parse(shards.get("global"));
+  const reviews = orderedAssets(shards, global.legacyAssetOrder).map(id => {
+    const shard = shards.get(id)!;
+    const rows = rowsOf(shard, "reviews");
+    if (Object.keys(shard).length !== 1 || rows.length !== 1 || rows[0]?.assetId !== id) {
+      throw new Error(`Expected one matching transfer review in ${id}.json`);
+    }
+    return rows[0];
+  });
+  const result = { schemaVersion: 1, note: global.note, reviews };
+  SafetyScoreV9ReviewedTransferFileSchema.parse(result);
+  return result;
+}
+
+const reserveShardSchema = z.strictObject({
+  assetId: z.string(),
+  facts: z.array(ReserveBoundedFactSchema),
+  maturityPresentation: z.strictObject({
+    aggregate: z.string().min(1),
+    previousAggregate: z.string().min(1).optional(),
+    positions: z.array(z.string().min(1)).min(2),
+  }).optional(),
+});
+
+function compileReserveBounds(shards: Shards): Row {
+  const global = z.strictObject({ legacyAssetOrder }).parse(shards.get("global"));
+  const assets: Record<string, Row[]> = {};
+  const maturityPresentations: Row = {};
+  for (const id of orderedAssets(shards, global.legacyAssetOrder)) {
+    const shard = shards.get(id)!;
+    const parsed = reserveShardSchema.parse(shard);
+    if (parsed.assetId !== id) throw new Error(`Wrong reserve asset in ${id}.json`);
+    unique(parsed.facts, "factKey");
+    if (parsed.maturityPresentation) {
+      const { aggregate, previousAggregate, positions } = parsed.maturityPresentation;
+      const keys = [aggregate, ...positions];
+      if (new Set(keys).size !== keys.length) {
+        throw new Error(`Invalid reserve maturity presentation for ${id}: duplicate fact key`);
+      }
+      const group = parsed.facts.filter((fact) => keys.includes(fact.factKey));
+      const total = group.find((fact) => fact.factKey === aggregate);
+      if (!total || total.scope.kind !== "exposure" || group.length !== keys.length
+        || group.some((fact) => fact.kind !== "maturity-applicability" || fact.conclusion !== "open-ended"
+          || !fact.allInScope || fact.scope.kind !== "exposure" || fact.contentDigest !== total.contentDigest
+          || fact.asOfSec !== total.asOfSec)) {
+        throw new Error(`Invalid reserve maturity presentation for ${id}`);
+      }
+      if (previousAggregate) {
+        const previous = parsed.facts.find((fact) => fact.factKey === previousAggregate);
+        if (!previous || previous.scope.kind !== "exposure" || previous.kind !== "maturity-applicability"
+          || previous.conclusion !== "open-ended" || !previous.allInScope
+          || previous.asOfSec >= total.asOfSec || previous.provenance.kind !== "reviewed-research") {
+          throw new Error(`Invalid prior aggregate maturity evidence for ${id}`);
+        }
+      }
+      maturityPresentations[id] = shard.maturityPresentation;
+    }
+    // Parsing normalizes URLs and instruments. Preserve authored bytes here.
+    assets[id] = rowsOf(shard, "facts");
+  }
+  return { schemaVersion: 1, maturityPresentations, assets };
+}
+
 // Deterministic natural-key ordering makes shard compilation independent of
 // edit history and eliminates synthetic `_order` counter collisions.
 export function compileRegistry(name: Registry, shards: Shards): Row {
+  if (name === "transfer-review-overlays") return compileTransfers(shards);
+  if (name === "reserve-bound-facts") return compileReserveBounds(shards);
   const fields: readonly RegistryField[] = REGISTRIES[name];
   const result: Row = { schemaVersion: 1 };
   if (name === "mechanism-review-overlays") result.note = shards.get("global")?.note;
@@ -209,8 +291,10 @@ export function buildRegistries(root = V9_ROOT) {
     const shards = loadShards(name, root);
     const compiled = compileRegistry(name, shards);
     const contents = JSON.stringify(compiled, null, 2) + "\n";
+    const aggregate = { path: join(root, name + "-v1.json"), contents, shards: shards.size };
+    if (name === "transfer-review-overlays" || name === "reserve-bound-facts") return [aggregate];
     return [
-      { path: join(root, name + "-v1.json"), contents, shards: shards.size },
+      aggregate,
       { path: join(root, name + "-runtime.generated.json"), contents: renderBrotliRuntime(name, compiled), shards: 0 },
     ];
   });

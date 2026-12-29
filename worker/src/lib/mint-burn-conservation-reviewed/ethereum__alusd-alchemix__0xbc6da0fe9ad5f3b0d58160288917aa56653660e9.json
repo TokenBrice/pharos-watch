@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "alusd-alchemix",
+  "address": "0xbc6da0fe9ad5f3b0d58160288917aa56653660e9",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xbc6da0fe9ad5f3b0d58160288917aa56653660e9?tab=contract",
+    "sourceVerified": true,
+    "contractName": "AlToken",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "alchemix-usd",
+        "value": "0xbc6da0fe9ad5f3b0d58160288917aa56653660e9",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035728,
+      "blockHash": "0x13f6b0820817a9d57346f89ed29acb2b5c687dec43142414a851a31693983826",
+      "decimals": 18,
+      "symbol": "alUSD",
+      "totalSupplyRaw": "10408215090403448960140979",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint (OZ v3)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "whitelisted alchemist only, per-address ceiling; _mint emits Transfer(0,_recipient,_amount) (AlToken.sol:64-71; ERC20.sol:228-235)"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn (OZ v3)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "burns caller tokens; emits Transfer(msg.sender,0,amount) (AlToken.sol:120-122; ERC20.sol:249-256)"
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_burn (OZ v3)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "allowance-deducted burn; emits Transfer(account,0,amount) (AlToken.sol:135-140)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v3 ERC20.totalSupply() returns _totalSupply (ERC20.sol:96)"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Direct (non-proxy) contract; EIP-1967 slot zero at pinned block. Alchemix v1 token (OZ v3 base). OZ v3 _transfer requires sender/recipient != 0 (ERC20.sol:208-210). lowerHasMinted(uint256) only decrements the per-alchemist ceiling counter, not supply. Alchemix v1 mints synthetic alUSD via whitelisted Alchemist contracts; repays burn through burn().",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "2277358827000000000000",
+      "supplyDeltaRaw": "-2277358827000000000000",
+      "residualRaw": "0",
+      "logCount": 2,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA33"
+}

@@ -1,0 +1,32 @@
+{
+  "assetId": "jltxx-jpmorgan",
+  "facts": [
+    {
+      "factKey": "jltxx-jpmorgan:46655R119:open-ended-maturity",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "jpmorgan-nav:class:4397"
+      },
+      "asOfSec": 1795392000,
+      "publisher": "JPMorgan Trust IV / J.P. Morgan Asset Management",
+      "sourceUrls": [
+        "https://www.sec.gov/Archives/edgar/data/1659326/000119312526470983/d154824d497.htm",
+        "https://www.sec.gov/Archives/edgar/data/1659326/000119312526217424/d44657d485bpos.htm",
+        "https://am.jpmorgan.com/FundsMarketingHandler/slim/product.md?cusip=46655r119&country=us&role=adv&language=en"
+      ],
+      "assertion": "The SAI identifies the open-end trust, fund series and Token Class. The prospectus provides for continuing purchase and shareholder-initiated redemption of fund shares. The entire direct class 4397 claim is open-ended. Neither the 93-day Treasury purchase limit nor the redemption process sets a share maturity. The digest pins the issuer class snapshot generated December 12, 2026 at 03:54:46 UTC.",
+      "contentDigest": "dbf4bf408527af2b9b540dfe2836206ff368516fe34b31eeef04099524d4b643",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-12-12",
+        "reviewer": "Pharos Safety Score reserve maturity review",
+        "confidence": "high"
+      },
+      "claimId": "JPMorgan OnChain Liquidity-Token Money Market Fund, Token Class 4397, JLTXX, CUSIP 46655R119",
+      "conclusion": "open-ended",
+      "governingInstrument": "JPMorgan Trust IV SAI, The Trust and the Fund, Part I p. 1, and JLTXX Token Class prospectus supplemented November 23, 2026, pp. 1 and 23-24",
+      "allInScope": true
+    }
+  ]
+}

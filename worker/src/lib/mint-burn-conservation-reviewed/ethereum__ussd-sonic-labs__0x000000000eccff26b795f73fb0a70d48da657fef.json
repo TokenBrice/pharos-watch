@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "ussd-sonic-labs",
+  "address": "0x000000000eccff26b795f73fb0a70d48da657fef",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x000000000eccff26b795f73fb0a70d48da657fef?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x155384be16fa171e6d97e4136643a9ac31678d04",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "us-sonic-dollar",
+        "value": null,
+        "matches": false,
+        "decimalPlace": null
+      }
+    ],
+    "onChain": {
+      "block": 26035722,
+      "blockHash": "0xa423087aab9a09b8b7934dab02fe57f966446296dcde2fa76e48fef5438632f9",
+      "decimals": 18,
+      "symbol": "USSD",
+      "totalSupplyRaw": "10011223000000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "GeniusDollar.sol:47-49 (onlyRole(MINTER_ROLE)) -> OZ v5 ERC20Upgradeable._mint -> _update(from=0): $._totalSupply += value, emit Transfer(0,account,value) (bundled node_modules/_openzeppelin/.../ERC20Upgradeable.sol:206-234,245-248); _mint reverts on account==address(0) (:247)"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "inherited ERC20BurnableUpgradeable.burn -> _burn(_msgSender()) (ERC20BurnableUpgradeable.sol:26-28) -> _update(to=0): $._totalSupply -= value, emit Transfer(account,0,value) — paired, permissionless"
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "inherited ERC20BurnableUpgradeable.burnFrom (ERC20BurnableUpgradeable.sol:41-43) -> _burn paired"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v5 totalSupply() returns $._totalSupply (ERC20Upgradeable.sol:105-107); no override"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": "no-external-match: coingecko platforms for us-sonic-dollar have no ethereum entry (only sonic, at the byte-identical address 0x000000000eccff26b795f73fb0a70d48da657fef). Ethereum on-chain name \"US Sonic Dollar\" and symbol \"USSD\" match the coingecko asset name/symbol exactly, and the identical deployer-derived address on ethereum binds this deployment to the same controller as the coingecko-listed sonic deployment. Ethereum contract created 2026-03-03 (tx 0xa0fc73df5bda39f9739a8903f5f51fb096dd06fec0e8578ecba151c3a25054b8, deployer 0x63e89638743a409e2389f06a3f778a4570314d7d), after the sonic launch — a canonical multichain expansion, not an impersonation.",
+  "notes": "Implementation contract is named \"GeniusDollar\" (Frax \"BrandedStablecoin\" framework fork; freeze storage slot \"frax.storage.FreezeThawModule\") but was initialized with name \"US Sonic Dollar\"/\"USSD\" for the Sonic Labs deployment. freeze/freezeMany/thaw/thawMany only toggle the frozen set (FreezeThawModule.sol:30-64); there is no seize/wipe/clawback. _update override adds pause/freeze checks only and defers to OZ super._update (GeniusDollar.sol:55-61). EIP3009 __transfer routes through OZ _transfer (GeniusDollar.sol:101-104) which reverts on zero from/to (ERC20Upgradeable.sol:189-195).",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "150000000000000000000",
+      "burnRaw": "150000000000000000000",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 2,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "183290000000000000000",
+      "burnRaw": "183290000000000000000",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 2,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA24"
+}

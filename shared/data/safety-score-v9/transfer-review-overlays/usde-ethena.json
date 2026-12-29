@@ -1,0 +1,117 @@
+{
+  "reviews": [
+    {
+      "assetId": "usde-ethena",
+      "reviewedAt": "2026-07-17",
+      "reviewer": "Codex TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Sourcify exact-matches this non-proxy USDe deployment to USDe.sol: owner authority is limited to setting the minter, while holder transfers use the unmodified ERC-20 path with no pause, blacklist, or allowlist hook.",
+          "sources": [
+            {
+              "label": "Sourcify exact-matched Ethereum USDe source",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x4c9edd5852cd905f086c759e8383e09bff1e68b3?fields=all"
+            }
+          ]
+        },
+        {
+          "chainId": "plasma",
+          "contractOrTokenId": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Reviewed 2026-09-21 at Plasma block 33042050 (09:24:03 UTC; hash 0x51f33ca98394e28f65d931b794ddb669fe114953a792d6888590a015429d3f13). PlasmaScan and Routescan exact-match verify the direct, non-proxy USDeOFT deployment. USDeOFT inherits the ordinary OFT/OpenZeppelin ERC-20 transfer and transferFrom paths; its _debit override applies rate limiting only to cross-chain send, not local holder transfers, and the verified source has no local pause, blacklist, allowlist, seizure or upgrade path. Official Plasma RPC reads pinned to this block returned owner() = 0x2c57434603f21f580c91a3bdc0cc5f3f20278632, a zero EIP-1967 implementation slot, and reverted paused() and isBlacklisted(address) probes. Source review, rather than those absent-selector probes alone, establishes unrestricted local transfers; owner rate-limit and LayerZero configuration authority concerns bridge access instead. The asset-level reviewedAt remains the older existing review date and does not refresh Ethereum or Solana evidence.",
+          "sources": [
+            {
+              "label": "Plasma USDe exact-match verified USDeOFT source",
+              "url": "https://plasmascan.to/address/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34#code"
+            },
+            {
+              "label": "Routescan exact Plasma deployment source",
+              "url": "https://api.routescan.io/v2/network/mainnet/evm/9745/etherscan/api?module=contract&action=getsourcecode&address=0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34"
+            },
+            {
+              "label": "Official Plasma RPC used for block-pinned access probes",
+              "url": "https://rpc.plasma.to"
+            },
+            {
+              "label": "Plasma observation block 33042050",
+              "url": "https://plasmascan.to/block/33042050"
+            }
+          ]
+        },
+        {
+          "chainId": "solana",
+          "contractOrTokenId": "DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Solana getAccountInfo at finalized slot 433469655 identified an initialized 82-byte SPL Token mint owned by Tokenkeg with freezeAuthority null; its mint authority cannot block holder transfers.",
+          "sources": [
+            {
+              "label": "Solana mainnet finalized JSON-RPC",
+              "url": "https://api.mainnet-beta.solana.com"
+            },
+            {
+              "label": "Solana explorer USDe mint",
+              "url": "https://explorer.solana.com/address/DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT"
+            }
+          ]
+        },
+        {
+          "chainId": "ink",
+          "contractOrTokenId": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Reviewed 2026-12-25 at Ink blocks 64728391 (hash 0x70f58497075444db9631bd1fcba24d2db8c1211d7bdc6f9e850772e2bd302270, 2026-12-25T19:26:42.000Z) and 64728572 (hash 0x86b5a5f6938a1971b82b8cbc735f6e12fa6fdac260192430cad2f4a426e29413, 2026-12-25T19:29:43.000Z) via pinned https://rpc-gel.inkonchain.com reads (header hash matched before and after). Direct non-proxy contract (EIP-1967 implementation/admin/beacon slots all zero, owner()=0x8114a138a81e62ba5ae4afd543c40ec84b79ebb7, endpoint()=0xca29f3a6f966cb2fc0de625f8f325c0c46dbe958, totalSupply=562570424310745000000000000 at 18 decimals). Full 13639-byte runtime (keccak256 0xd73acf7e6cdc3d083b8dc3540a7eba3d4d1581f50e77fd14833501ef2026cd62) matches Sourcify exact-match Avalanche USDeOFT 0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34 with 0 non-immutable byte differences (all 160 differing bytes lie inside compiler-declared immutableReferences). USDeOFT inherits unmodified OpenZeppelin ERC-20 transfer/transferFrom with no pause, blacklist, allowlist, or upgradeability. Asset-level reviewedAt remains 2026-07-17 and does not refresh Ethereum, Plasma, or Solana.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match reference USDeOFT source and immutableReferences (Avalanche chain 43114)",
+              "url": "https://sourcify.dev/server/v2/contract/43114/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34?fields=all"
+            },
+            {
+              "label": "Ink official pinned RPC reads at blocks 64728391 and 64728572",
+              "url": "https://rpc-gel.inkonchain.com"
+            }
+          ]
+        },
+        {
+          "chainId": "avalanche",
+          "contractOrTokenId": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Reviewed 2026-12-25 at Avalanche C-Chain block 104085073 (hash 0x10baf91c2eed69a589edc923b4c1dd30450e4994d6c7f30f8ea89acdcafd5103, 2026-12-25T19:28:30.000Z) via pinned https://avalanche-c-chain-rpc.publicnode.com reads (header hash matched before and after). Direct non-proxy contract (13639 bytes, EIP-1967 implementation slot zero, owner()=0x33038a97ed7e407914e23b67234728a965645cd4, totalSupply=339669000333121000000000000 at 18 decimals). Sourcify exact-match verifies USDeOFT, which inherits unmodified OpenZeppelin ERC-20 transfer/transferFrom with no local pause, blacklist, allowlist, or upgrade path.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Avalanche USDeOFT source",
+              "url": "https://sourcify.dev/server/v2/contract/43114/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34?fields=all"
+            },
+            {
+              "label": "Avalanche C-Chain PublicNode pinned RPC reads at block 104085073",
+              "url": "https://avalanche-c-chain-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Reviewed 2026-12-25 at Base block 75182145 (hash 0x1b2ae49ff98ca16addb95cde7ba97f21796016ee8c23db733834029912821bf0, 2026-12-25T19:26:44.000Z) via pinned https://mainnet.base.org reads (header hash matched before and after). Direct non-proxy contract (13886 bytes, EIP-1967 implementation/admin/beacon slots zero, owner()=0xd896f26f76ed089a1711284a00af497b19d65171, totalSupply=261891256001765000000000000 at 18 decimals). Sourcify exact-match verifies USDeOFT, which inherits unmodified OpenZeppelin ERC-20 transfer/transferFrom with no local pause, blacklist, allowlist, or upgrade path.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Base USDeOFT source",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34?fields=all"
+            },
+            {
+              "label": "Base official pinned RPC reads at block 75182145",
+              "url": "https://mainnet.base.org"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

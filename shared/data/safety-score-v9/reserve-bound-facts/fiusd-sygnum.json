@@ -1,0 +1,31 @@
+{
+  "assetId": "fiusd-sygnum",
+  "facts": [
+    {
+      "factKey": "fiusd-sygnum:chainlink-nav:token:0x2ab105a3ead22731082b790ca9a00d9a3a7627f9:maturity-applicability-20261106",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "chainlink-nav:token:0x2ab105a3ead22731082b790ca9a00d9a3a7627f9"
+      },
+      "asOfSec": 1788480000,
+      "publisher": "FIL Investment Management (Luxembourg) S.à r.l. Ireland Branch",
+      "sourceUrls": [
+        "https://fidelity.priips-document.com/Fidelity-International/IE00BNKLND78/en/eu/",
+        "https://forum.arbitrum.foundation/t/sygnum-bank-ag-fidelity-international-fiusd-step-2-application/28779"
+      ],
+      "assertion": "The September 4, 2026 Key Information Document identifies The United States Dollar Fund Class G Accumulating Shares, ISIN IE00BNKLND78. Its Term section states that the fund is open-ended; the management company cannot unilaterally terminate it, while the fund board may liquidate or merge it. Sygnum's March 20, 2025 issuer application identifies FIUSD as Fidelity ILF USD Fund Class G Acc and links the zkSync token 0x2ab105a3ead22731082b790ca9a00d9a3a7627f9. The exact native-fund-share reserve claim has no scheduled contractual repayment maturity. Portfolio WAM, recommended holding period and optional redemption are not share-maturity maxima.",
+      "contentDigest": "478950e6844513d9debb7f2871244eb5be00f14058b23cf02151f365adbca10f",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-11-06",
+        "reviewer": "Safety unknowns campaign 2026-11-06 — c-resv",
+        "confidence": "high"
+      },
+      "claimId": "Fidelity ILF United States Dollar Fund Class G Accumulating Shares, ISIN IE00BNKLND78",
+      "conclusion": "open-ended",
+      "governingInstrument": "Fidelity PRIIPs Key Information Document, publication date September 4, 2026, page 1, Product and Term",
+      "allInScope": true
+    }
+  ]
+}

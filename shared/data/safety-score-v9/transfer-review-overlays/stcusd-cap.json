@@ -1,0 +1,75 @@
+{
+  "reviews": [
+    {
+      "assetId": "stcusd-cap",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Swarm #3 Wave 4 Track 3C-1b Shard 1 (2026-12-25)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x88887be419578051ff9f4eb6c858a951921d8888",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum blocks 26709446 (hash 0x85cd5c0236fe20f07bc790b56a20e18e09b8e10d6322ddee44ebf254f8d352cb, 2026-12-25T19:26:11.000Z) and 26709466 (hash 0xbdb63d2a5421191fa82dc029a5fa5e340eadcac3a317a1ab295eb1912377432a, 2026-12-25T19:30:11.000Z), pinned https://ethereum-rpc.publicnode.com reads (header hash matched before and after) confirm ERC-1967 proxy 0x88887be419578051ff9f4eb6c858a951921d8888 (totalSupply=43990381612240432121965560 at 18 decimals) resolves to Sourcify exact-match StakedCap 0x42c0e0ef7c2f35de073f4d6f9c0e4483429c3d31. StakedCap does not override share transfers, but is UUPS with _authorizeUpgrade gated by checkAccess(bytes4(0)); Access proxy 0x7731129a10d51e18cde607c5c115f26503d2c683 returns true for Cap Timelock 0xd8236031d8279d82e615af2bfab5fc0127a329ab (getMinDelay()=86400), establishing live upgradeability.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Ethereum StakedCap implementation",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x42c0e0ef7c2f35de073f4d6f9c0e4483429c3d31?fields=all"
+            },
+            {
+              "label": "Ethereum PublicNode pinned RPC reads at blocks 26709446 and 26709466",
+              "url": "https://ethereum-rpc.publicnode.com"
+            },
+            {
+              "label": "Ethereum observation block 26709466",
+              "url": "https://etherscan.io/block/26709466"
+            }
+          ]
+        },
+        {
+          "chainId": "megaeth",
+          "contractOrTokenId": "0x88887be419578051ff9f4eb6c858a951921d8888",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At MegaETH blocks 35429791 (hash 0xcbb728ceb8ffb59d542b357a15a46f7702e0e014c0ba3fa55e33533f751f5b7b, 2026-12-25T19:26:42.000Z), 35429973 (hash 0xc230d21f37542aa494ec4ef955a0e075196c191e1229304fa44e4b35dbafdfd1), and 35430031, pinned https://mainnet.megaeth.com/rpc reads (header hash matched before and after) bind EIP-1967 proxy 0x88887be419578051ff9f4eb6c858a951921d8888 (totalSupply=3741468435000000000000 at 18 decimals) to UUPS implementation 0x3b2bf0834130878e0568b8047061a77e234ef37b (proxiableUUID()=0x360894a1...bbc, UPGRADE_INTERFACE_VERSION()=5.0.0) with owner()=0x0000000035a7744f94e6949431ce20ea77312a55 (timelock getMinDelay()=86400). Read-only eth_call upgradeToAndCall(impl, 0x) succeeds from owner and reverts from 0x0000000000000000000000000000000000000001, establishing live UUPS upgradeability.",
+          "sources": [
+            {
+              "label": "MegaETH official pinned RPC reads at blocks 35429791, 35429973, 35430031",
+              "url": "https://mainnet.megaeth.com/rpc"
+            }
+          ]
+        },
+        {
+          "chainId": "katana",
+          "contractOrTokenId": "0x88887be419578051ff9f4eb6c858a951921d8888",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Katana blocks 51483992 (hash 0xd60b477c04856b227b8391a7d7f6bbeff152a28344614119195f81cdd7266a1c, 2026-12-25T19:26:43.000Z), 51484176 (hash 0xfae1687a1967d17864ada03233efff3820f7d58670d23d360800a985121f479e), and 51484232, pinned https://rpc.katana.network reads (header hash matched before and after) bind EIP-1967 proxy 0x88887be419578051ff9f4eb6c858a951921d8888 (totalSupply=89950971683000000000000 at 18 decimals) to UUPS implementation 0xdf784f64f0498e5d671cd6c50d2ded402959d306 (proxiableUUID()=0x360894a1...bbc, UPGRADE_INTERFACE_VERSION()=5.0.0) with owner()=0x0000000035a7744f94e6949431ce20ea77312a55 (timelock getMinDelay()=86400). Read-only eth_call upgradeToAndCall(impl, 0x) succeeds from owner and reverts from 0x0000000000000000000000000000000000000001, establishing live UUPS upgradeability.",
+          "sources": [
+            {
+              "label": "Katana official pinned RPC reads at blocks 51483992, 51484176, 51484232",
+              "url": "https://rpc.katana.network"
+            }
+          ]
+        },
+        {
+          "chainId": "tempo",
+          "contractOrTokenId": "0x20c0000000000000000000008ee4fcff88888888",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Tempo blocks 55624690 (hash 0x237dc160eede1248fca98a37d08b9ba52d7f62f6addaf32f28292a601f6af0b3, 2026-12-25T19:26:43.000Z), 55624896 (hash 0x2712991144991c0115c657ae0bc1dafdfce3fb8c71f4bfa45b2decf3be1c7b7a), and 55625037, pinned https://rpc.tempo.xyz reads (header hash matched before and after) show native TIP-20 token 0x20c0000000000000000000008ee4fcff88888888 (symbol stcUSD, decimals 6, totalSupply=267026522) is unpaused (paused()=false) with transferPolicyId()=1 (always-allow). Live DEFAULT_ADMIN_ROLE check hasRole(0x0000000035a7744f94e6949431ce20ea77312a55, 0x00...00) returns true, establishing live admin authority to replace the TIP-403 transfer policy or grant PAUSE_ROLE/BURN_BLOCKED_ROLE.",
+          "sources": [
+            {
+              "label": "Tempo official pinned RPC reads at blocks 55624690, 55624896, 55625037",
+              "url": "https://rpc.tempo.xyz"
+            },
+            {
+              "label": "Tempo TIP-20 holder controls specification",
+              "url": "https://docs.tempo.xyz/protocol/tip20/spec"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

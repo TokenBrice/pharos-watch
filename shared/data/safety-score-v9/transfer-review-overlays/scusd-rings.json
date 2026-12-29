@@ -1,0 +1,53 @@
+{
+  "reviews": [
+    {
+      "assetId": "scusd-rings",
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Codex TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "The verified BoringVault overrides transfer and transferFrom to call BeforeTransferHook. A nonzero RolesAuthority controls setBeforeTransferHook through requiresAuth, and its current owner is nonzero; that authority can install a hook that rejects selected or all holder transfers.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Ethereum scUSD BoringVault source",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae?fields=all"
+            },
+            {
+              "label": "Ethereum Blockscout verified scUSD RolesAuthority source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7d5f6108e23c0cb2cfd744e5c46f1aaffc30a348"
+            },
+            {
+              "label": "Ethereum public RPC observation",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "sonic",
+          "contractOrTokenId": "0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "SonicScan exact-match verifies this material contract as BoringVault and exposes setBeforeTransferHook in its ABI. Its current authority is the same nonzero RolesAuthority as Ethereum, whose owner can grant the requiresAuth capability; that authority can install a transfer-rejecting hook.",
+          "sources": [
+            {
+              "label": "SonicScan exact-match scUSD BoringVault source",
+              "url": "https://sonicscan.org/address/0xd3dce716f3ef535c5ff8d041c1a41c3bd89b97ae#code"
+            },
+            {
+              "label": "Veda BoringVault hook implementation",
+              "url": "https://github.com/Veda-Labs/boring-vault/blob/f5ab09de989adb5d682312c7f205d928b67d57f2/src/base/BoringVault.sol"
+            },
+            {
+              "label": "Sonic public RPC observation",
+              "url": "https://rpc.soniclabs.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

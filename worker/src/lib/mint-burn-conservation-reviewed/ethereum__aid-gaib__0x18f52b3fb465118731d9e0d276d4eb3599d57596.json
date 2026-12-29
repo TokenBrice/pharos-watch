@@ -1,0 +1,129 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "aid-gaib",
+  "address": "0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x18f52b3fb465118731d9e0d276d4eb3599d57596?tab=contract",
+    "sourceVerified": true,
+    "contractName": "AID (proxy: ERC1967Proxy)",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x2db74834f556e1f19ed397e5f935a983e4c2f38b",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "gaib-aid",
+        "value": "0x18f52b3fb465118731d9e0d276d4eb3599d57596",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035753,
+      "blockHash": "0xaff07ee75e5cf463d938f429351cb45d5c5b7f155b40ae329769aaa5c8eb605d",
+      "decimals": 18,
+      "symbol": "AID",
+      "totalSupplyRaw": "18901266761779888386344214",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "AID.mint onlyRole(MINTER_ROLE) whenNotPaused -> OZ v5 _mint: Transfer(address(0),to,amount), $._totalSupply += amount."
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "_burn->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "AID.burn onlyRole(REDEEMER_ROLE), allowance spent when from!=msg.sender -> _burn: Transfer(from,address(0),amount), supply -= amount."
+    },
+    {
+      "function": "bridgeMint(address,uint256)",
+      "internal": "_mint->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyRole(BRIDGE_MINTER_ROLE); paired zero-address mint."
+    },
+    {
+      "function": "bridgeBurn(address,uint256)",
+      "internal": "_burn->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyRole(BRIDGE_MINTER_ROLE); paired zero-address burn."
+    },
+    {
+      "function": "adminMint(address,uint256)",
+      "internal": "_mint->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyRole(DEFAULT_ADMIN_ROLE), works while paused; still a paired mint."
+    },
+    {
+      "function": "adminBurn(address,uint256)",
+      "internal": "_burn->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyRole(DEFAULT_ADMIN_ROLE), works while paused; still a paired burn."
+    },
+    {
+      "function": "flashMint(address,uint256,bytes)",
+      "internal": "_mint/_burn->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Atomically _mint(to,amount) ... fee paid from receiver's pre-existing balance via _transfer (no supply effect) ... _burn(to,amount) in the same tx. Both zero-address Transfers carry the exact `amount`; net supply delta of a completed flash mint is 0 and the event pair cancels in any range. Reverts (FlashMintFailed) if the callback does not burn."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v5 ERC20Upgradeable.totalSupply() returns $._totalSupply; the only writer is _update. AID._update override adds pause gating (non-zero sides only) and a deny-list revert on `from`; it never mutates amounts. Deny list is revert-only (roles), no wipe/seize of balances."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Verified impl 0x2db74834f556e1f19ed397e5f935a983e4c2f38b (is_fully_verified=true). No direct 'emit Transfer' or _totalSupply writes outside OZ _update in src/AID.sol. OZ v5 _transfer reverts on zero recipient (ERC20InvalidReceiver) and _mint/_burn reject zero accounts -> no zero-address Transfer without the matching supply change. Admin execute() is arbitrary-call but can only move balances/supply through the public paired functions (all balance writes funnel through _update). UUPS gated by DEFAULT_ADMIN_ROLE (recorded, non-blocking). CoinGecko address + decimal_place 18 match; symbol AID, decimals 18 == configDecimals.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA35"
+}

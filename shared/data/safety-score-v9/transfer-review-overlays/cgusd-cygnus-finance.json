@@ -1,0 +1,51 @@
+{
+  "reviews": [
+    {
+      "assetId": "cgusd-cygnus-finance",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "FD38 bottom-up refinement 2026-10-21",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-20",
+        "expiresAt": "2027-10-20",
+        "reviewer": "FD38 bottom-up refinement 2026-10-21",
+        "deploymentKey": "base:0xca72827a3d211cfd8f6b00ac98824872b72cab49",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Cygnus mint documentation: cgUSD exists solely on Base; cross-chain assets are deposit inputs",
+            "url": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/protocol-mechanics/mint"
+          },
+          {
+            "label": "Pinned Base block 52872668: exact token runtime, six decimals and native total supply",
+            "url": "https://api-base-mainnet-archive.n.dwellir.com"
+          }
+        ]
+      },
+      "deployments": [
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0xca72827a3d211cfd8f6b00ac98824872b72cab49",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Base block 52872668, hash 0x9b5c797ecc4650379bd143f643165265312188f8777df74c603ee159ff75a898, timestamp 2026-10-20T22:18:03Z, the direct cgUSD runtime exactly matches Blockscout's verified CgUSD/StToken deployed bytecode. CgUSD.pause() and resume() are onlyOwner; inherited StToken._transferShares() calls _requireNotPaused(), so ordinary token and share transfers can be blocked globally. Pinned paused() is false, owner() is TimelockController 0xfecab866b450b97db38500898e9272c1d18918b7 and getMinDelay() is 10 seconds. Total supply is 76259038572192 raw units at six decimals. This establishes restriction capability, not an active suspension or individual-holder blacklist. Issuer mint documentation says cgUSD exists solely on Base; cross-chain deposits and the separate wcgUSD wrapper do not establish an additional native cgUSD deployment.",
+          "sources": [
+            {
+              "label": "Exact verified Base CgUSD and inherited StToken source",
+              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xca72827a3d211cfd8f6b00ac98824872b72cab49"
+            },
+            {
+              "label": "Pinned Base block 52872668 source/runtime and pause/owner observations",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
+            },
+            {
+              "label": "Cygnus Base-only cgUSD mint identity",
+              "url": "https://wiki.cygnus.finance/whitepaper/cygnus-omnichain-liquidity-validation-system-lvs/cygnus-lvs-integration/cgusd-v1/protocol-mechanics/mint"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

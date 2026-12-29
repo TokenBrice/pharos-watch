@@ -1,0 +1,28 @@
+{
+  "reviews": [
+    {
+      "assetId": "cdxusd-cod3x",
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Claude ACCESS acc-A",
+      "deployments": [
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0xc0d3700000987c99b3c9009069e4f8413fd22330",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Sourcify verifies the runtime at Base block 48888009 as CdxUSD, which extends OFTExtended, OFTCore, ERC20 and ERC20Permit; the address holds direct non-proxy code and both EIP-1967 implementation and admin slots are zero, so there is no upgrade path. Neither CdxUSD nor OFTExtended overrides _update or _beforeTokenTransfer, and neither declares a blacklist, freeze, allowlist or seizure path, so same-chain holder transfer and transferFrom are unmodified OpenZeppelin ERC20. The onlyGuardian pauseBridge, hourly limit and balance limit controls constrain the LayerZero cross-chain rail only.",
+          "sources": [
+            {
+              "label": "Sourcify verified Base CdxUSD sources",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xc0d3700000987c99b3c9009069e4f8413fd22330?fields=sources,compilation"
+            },
+            {
+              "label": "Basescan cdxUSD contract",
+              "url": "https://basescan.org/address/0xc0d3700000987c99b3c9009069e4f8413fd22330#code"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "frxusd-frax",
+  "address": "0xcacd6fd266af91b8aed52accc382b4e165586e29",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xcacd6fd266af91b8aed52accc382b4e165586e29?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeabilityProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x0000000048d2c8baf31742f6765383278bada4d5",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "frax-usd",
+        "value": "0xcacd6fd266af91b8aed52accc382b4e165586e29",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035720,
+      "blockHash": "0xb68d70afabb5d7847874e5e2e520bd417f0cf26b1225926e6307682166599053",
+      "decimals": 18,
+      "symbol": "frxUSD",
+      "totalSupplyRaw": "93855235610412892667769007",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "minter_mint(address,uint256)",
+      "internal": "_mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FrxUSD2.sol:65-68 onlyMinters -> OZ 5.3.0 _mint -> _update(address(0), to, value): _totalSupply += value; emit Transfer(address(0), to, value) (ERC20.sol:182-210,220-225)"
+    },
+    {
+      "function": "minter_burn_from(address,uint256)",
+      "internal": "_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FrxUSD2.sol:57-60 onlyMinters -> ERC20Burnable.burnFrom -> _burn -> _update(from, address(0), value): _totalSupply -= value; emit Transfer(from, address(0), value)"
+    },
+    {
+      "function": "burn(address,uint256) / burnMany(address[],uint256[])",
+      "internal": "_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FrxUSD2.sol:152-168 onlyOwner confiscation burns (amount 0 = whole balance) -> OZ _burn, paired with exact amount"
+    },
+    {
+      "function": "burn(uint256) / burnFrom(address,uint256) [ERC20Burnable]",
+      "internal": "_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "public self-burn paths, paired"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ 5.3.0 ERC20.totalSupply() returns _totalSupply; the only writer is _update via _mint/_burn and zero-side _transfer cases which all carry the paired event"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Proxy: OZ TransparentUpgradeabilityProxy, EIP-1967 impl slot verified on-chain at pinned block -> FrxUSD (FrxUSD3/FrxUSD2, OZ contracts 5.3.0), verified. OZ 5.3.0 _transfer reverts on both zero sides (ERC20.sol:165-173); _mint/_burn revert on zero account (ERC20.sol:220-238); even a hypothetical zero-side _update would change supply together with the event, so no event-without-supply-change path exists. FrxUSD2._update override only adds pause/freeze gates before super._update. EIP-3009/Permit modules (FrxUSD3) route through ERC20._transfer/_approve.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "2893802749267000000000000",
+      "burnRaw": "2440607713374946883538554",
+      "supplyDeltaRaw": "453195035892053116461446",
+      "residualRaw": "0",
+      "logCount": 394,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "3608541945021000000000000",
+      "burnRaw": "1885108488250226182151917",
+      "supplyDeltaRaw": "1723433456770773817848083",
+      "residualRaw": "0",
+      "logCount": 432,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA11"
+}

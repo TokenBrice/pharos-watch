@@ -1,0 +1,40 @@
+{
+  "reviews": [
+    {
+      "assetId": "hbd-hive",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "C12 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "hive",
+          "contractOrTokenId": "HBD",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "HBD is the native Hive consensus asset, not an ERC20 or bridge representation. The current node reports Hive 1.28.8, revision 274384a8adddf54b69965a7fd43d8eb0ddda7701. Its transfer_evaluator moves HBD from the signing owner's balance to the recipient without an issuer allowlist, live address blacklist or token-pause check; the HIVE-to-treasury conversion branch does not apply to HBD. Native block 110948374, ID 069cf01671e459519e074270c9e430f14b9cea05, timestamp 2026-10-20T20:59:00Z, was read identically on api.hive.blog and api.openhive.network during this review. This is the ordinary native transfer posture only. The shipped HF23 clear_accounts/clear_account holder intervention remains the separate Possible freeze finding; neither permanent censorship immunity nor absence of consensus-governance powers is asserted. No bridged HBD wrapper is included.",
+          "sources": [
+            {
+              "label": "Hive 1.28.8 deployed-revision native transfer evaluator",
+              "url": "https://github.com/openhive-network/hive/blob/274384a8adddf54b69965a7fd43d8eb0ddda7701/libraries/chain/hive_evaluator_transfer.cpp#L271-L311"
+            },
+            {
+              "label": "Hive official native HBD description and wallet access",
+              "url": "https://hive.io/hbd/"
+            },
+            {
+              "label": "Hive mainnet version and numbered native block source",
+              "url": "https://api.hive.blog"
+            },
+            {
+              "label": "Independent exact numbered Hive block corroboration",
+              "url": "https://api.openhive.network"
+            },
+            {
+              "label": "Hive shipped hardfork intervention retained separately from ordinary transfers",
+              "url": "https://github.com/openhive-network/hive/blob/274384a8adddf54b69965a7fd43d8eb0ddda7701/libraries/chain/database_hardfork.cpp"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdcx-movement",
+      "reviewedAt": "2026-10-09",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane15Securitize)",
+      "deployments": [
+        {
+          "chainId": "movement",
+          "contractOrTokenId": "0xba11833544a2f99eec743f41a228ca6ffa7f13c3b6b04681d5a79a8b75ff225e",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Re-observed 2026-10-09T10:36:29Z at the unchanged Movement ledger pin 220370475 (block height 97379184): exact USDCx metadata 0xba11833544a2f99eec743f41a228ca6ffa7f13c3b6b04681d5a79a8b75ff225e stores a live TransferRef; Roles.admin and package ObjectCore.owner bind to 0x98ebb7985c84a89972022edf391bdaa7d95f061d9742efb3703de368413431e1. Its MultisigAccount requires 3 signatures from 6 owners, replacing the older overlay 4-of-6 observation. PackageRegistry has compatible upgrade policy 1 and upgrade_number 0. The deployed module ABI exposes no holder-selective freeze entry point; live TransferRef plus compatible package replacement retains restrictable holder-transfer posture without asserting an active freeze or source-to-bytecode equivalence. Aptos documents TransferRef as able to freeze or bypass frozen stores. No material supply share, exclusive liability attestation, current supply or independent-human signer claim is authored.",
+          "sources": [
+            {
+              "label": "USDCx exact TransferRef/admin, ledger 220370475",
+              "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0xba11833544a2f99eec743f41a228ca6ffa7f13c3b6b04681d5a79a8b75ff225e/resources?ledger_version=220370475"
+            },
+            {
+              "label": "USDCx exact compatible package owner/policy, ledger 220370475",
+              "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0x4989d2b05833820092401455cb689460b861e7f34b761f58b07a4910bd847f83/resources?ledger_version=220370475"
+            },
+            {
+              "label": "USDCx exact 3-of-6 admin, ledger 220370475",
+              "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0x98ebb7985c84a89972022edf391bdaa7d95f061d9742efb3703de368413431e1/resources?ledger_version=220370475"
+            },
+            {
+              "label": "USDCx deployed ABI, ledger 220370475",
+              "url": "https://mainnet.movementnetwork.xyz/v1/accounts/0x4989d2b05833820092401455cb689460b861e7f34b761f58b07a4910bd847f83/module/usdcx?ledger_version=220370475"
+            },
+            {
+              "label": "Aptos TransferRef capabilities",
+              "url": "https://aptos.dev/build/smart-contracts/fungible-asset"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

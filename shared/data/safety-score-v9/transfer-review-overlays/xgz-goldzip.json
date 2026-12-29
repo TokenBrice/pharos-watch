@@ -1,0 +1,51 @@
+{
+  "reviews": [
+    {
+      "assetId": "xgz-goldzip",
+      "reviewedAt": "2026-10-27",
+      "reviewer": "D03 evidence renewal 2026-10-27 (d03-l7)",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-12-16",
+        "expiresAt": "2027-01-15",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-12-16 (#945 Wave B)",
+        "deploymentKey": "ethereum:0x69af64f409c08e9076bf7f3ed9db3a7409717161",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at finalized Ethereum block 26644213 (2026-12-16T16:54:47Z; hash 0x4e8a61638a1da4ac2c401990d0d000279ce26788c3a2af7dbed4174cac9befa2), re-read 2026-12-16: EIP-1967 implementation 0x29ed41cb1013a4df63d87b82346b384847db7511, owner, paused state and proxy runtime keccak unchanged from the 2026-11-22 attestation; no other liability deployment",
+            "url": "https://etherscan.io/block/26644213"
+          },
+          {
+            "label": "Sourcify exact runtime match for the reviewed HKGXToken implementation (matchId 9672084, verified 2025-10-28T02:30:27Z); retrieved 2026-10-29",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x29ed41cb1013a4df63d87b82346b384847db7511?fields=compilation"
+          }
+        ]
+      },
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x69af64f409c08e9076bf7f3ed9db3a7409717161",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Ethereum block 26286557 (2026-10-27T20:51:35Z), hash 0x548d4694af8ba834b86fe9075f83ab773d4f74d72c2030647358ba0278ceef33, re-read on 2026-10-27: the EIP-1967 implementation slot still binds the proxy to verified HKGXToken 0x29ed41cb1013a4df63d87b82346b384847db7511, owner()=0xd173e69192b9ff22069aa913ef6e6e94b19f0778, paused()=false and totalSupply=39,000 tokens at 8 decimals, all unchanged from the 2026-10-15 review at block 26197360. The unchanged implementation's _update rejects frozen sender/recipient and blocks all token updates when paused; FREEZE_ROLE freezes accounts, BURN_ROLE force-burns frozen balances, and the owner can pause/upgrade. Role membership was not re-enumerated on 2026-10-27; the restrictable posture rests on that code. Official Product Facts (fetched 2026-10-27) and CoinGecko goldzip-gold platforms identify only the canonical Ethereum ERC-20. Native circulation is not a reserve attestation.",
+          "sources": [
+            {
+              "label": "Exact HKGXToken full verified implementation",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x29ed41cb1013a4df63d87b82346b384847db7511?fields=sources,abi"
+            },
+            {
+              "label": "Current issuer canonical Ethereum identity",
+              "url": "https://goldzip.io/"
+            },
+            {
+              "label": "Pinned Ethereum block 26286557 (2026-10-27T20:51:35Z), current implementation, owner, paused state and totalSupply",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

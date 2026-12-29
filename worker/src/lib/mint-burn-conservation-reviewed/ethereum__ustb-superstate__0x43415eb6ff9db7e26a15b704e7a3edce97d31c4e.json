@@ -1,0 +1,150 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "ustb-superstate",
+  "address": "0x43415eb6ff9db7e26a15b704e7a3edce97d31c4e",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x43415eb6ff9db7e26a15b704e7a3edce97d31c4e?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xb3ac55dd09aa70e9bfbb12f45cd38a1f1597588c",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "superstate-short-duration-us-government-securities-fund-ustb",
+        "value": "0x43415eb6ff9db7e26a15b704e7a3edce97d31c4e",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035736,
+      "blockHash": "0x5a0260f2b3dc7d05c716870e17bfb5b725961394808f1d18360c1654dddc79d4",
+      "decimals": 6,
+      "symbol": "USTB",
+      "totalSupplyRaw": "47862680139612",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint -> ERC20Upgradeable._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FundTokenV1_3_0.sol:4541-4546 owner mint; overridden _mint L4705-4708 checks allowlist then pairs supply/events in OZ L3160-3173."
+    },
+    {
+      "function": "bulkMint(address[],uint256[])",
+      "internal": "_mint -> ERC20Upgradeable._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "L4564-4574 invokes paired _mint separately for each destination/amount."
+    },
+    {
+      "function": "subscribe(address,uint256,address)",
+      "internal": "_subscribe -> _mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "L3930-3932 and L3977-4014 mint the NAV-calculated share quantity at L3995, paired by OZ _mint."
+    },
+    {
+      "function": "subscribe(uint256,address)",
+      "internal": "_subscribe -> _mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "L3939-3941 uses caller as recipient; identical paired subscription path."
+    },
+    {
+      "function": "adminBurn(address,uint256)",
+      "internal": "_burn -> ERC20Upgradeable._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "L4594-4600 administrative correction/redemption subtracts amount through OZ L3186-3202; extra AdminBurn event is not a substitute for Transfer."
+    },
+    {
+      "function": "offchainRedeem(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Redeemable L1950-1955 calls paired _burn then emits OffchainRedeem."
+    },
+    {
+      "function": "bridge(uint256,address,string,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Bridgeable L1468-1498 calls paired _burn(msg.sender,amount) L1489 before Bridge event."
+    },
+    {
+      "function": "bridgeToBookEntry(uint256)",
+      "internal": "bridge -> _burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "L1505-1511 invokes bridge with chainId=0 and empty destination; identical paired burn."
+    },
+    {
+      "function": "transfer(address,uint256)",
+      "internal": "_burn when destination is address(this)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FundToken L4467-4480 burns via _burn only when destination equals the token contract. Otherwise _transfer rejects zero endpoints and preserves supply."
+    },
+    {
+      "function": "transferFrom(address,address,uint256)",
+      "internal": "_burn when destination is address(this)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FundToken L4501-4520 spends allowance and burns when destination equals token contract. Otherwise inherited transferFrom/_transfer rejects zero endpoints."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "Flattened FundTokenV1_3_0.sol ERC20Upgradeable.totalSupply L3003-3005 returns stored _totalSupply (slot 53, documented at L4052). Only OZ _mint L3165 and _burn L3196 write it."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "FundToken VERSION 1.3.0, stored NAV-share quantities. Subscription fees are applied to the incoming stablecoin amount in _calculateSuperstateTokenOut L3895-3921, then the calculated fund shares are minted with matching Transfer; no periodic management-fee inflation or index-based balances exist. The full inAmount is swept in _subscribe L3990-3993; this is not a transfer fee on USTB itself. Transfer-to-token-address redemption is an explicit paired burn. Zero-address transfer recipient instead reaches OZ _transfer L3131-3133 and reverts (or fails allowlisting first). initializeV1_2_0 L4251-4300 migrates ancillary configuration, not supply. Transparent upgradeable proxy; implementation verified and EIP-1967-slot confirmed. Verified implementation/source: https://eth.blockscout.com/address/0xb3ac55dd09aa70e9bfbb12f45cd38a1f1597588c?tab=contract (FundToken). Source bundle captured via https://eth.blockscout.com/api/v2/smart-contracts/0xb3ac55dd09aa70e9bfbb12f45cd38a1f1597588c; response SHA-256 1873506ac00eba3227e051af4c458c4672057910763566988da37eb0d8f72414. Local evidence: admission/research-A42/ustb-superstate/ and bs_0xb3ac55dd09aa70e9bfbb12f45cd38a1f1597588c.json; CoinGecko response cg_ustb-superstate.json. On-chain identity reads were eth_call pinned to blockHash; code was confirmed with eth_getCode at the same hash and block-number header hash rechecked successfully. No claim of historical two-window conservation is made by this semantic-only review.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "665183569900",
+      "burnRaw": "149885192244",
+      "supplyDeltaRaw": "515298377656",
+      "residualRaw": "0",
+      "logCount": 33,
+      "journalSha256": "9d19142d8aae5f0a1d12dc222d4bc873afe2be5d0e63930bfc0096fd14d48791"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "677661709340",
+      "burnRaw": "1457277479167",
+      "supplyDeltaRaw": "-779615769827",
+      "residualRaw": "0",
+      "logCount": 17,
+      "journalSha256": "9d19142d8aae5f0a1d12dc222d4bc873afe2be5d0e63930bfc0096fd14d48791"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA42"
+}

@@ -1,0 +1,137 @@
+{
+  "reviews": [
+    {
+      "assetId": "wclp-ripio",
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Claude ACCESS acc-A",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At ethereum block 25575158 the EIP-1967 implementation slot resolves to 0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba, whose runtime code hash 9f4f8ca1bbcac4be is byte-identical to the Sourcify exact-match LatamStable implementations verified on the sibling chains at the same address. LatamStable is UUPSUpgradeable and ERC20PausableUpgradeable and overrides _update with the ERC20Pausable path, so PAUSER_ROLE can halt every holder transfer and UPGRADER_ROLE can replace the implementation. paused() read false at the observed block.",
+          "sources": [
+            {
+              "label": "Sourcify LatamStable implementation on ethereum",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba?fields=sources,compilation"
+            },
+            {
+              "label": "Sourcify exact-match Base LatamStable reference implementation",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba?fields=sources,compilation"
+            },
+            {
+              "label": "wCLP proxy on ethereum",
+              "url": "https://etherscan.io/address/0x61d450a098b6a7f69fc4b98ce68198fe59768651#code"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At base block 48888020 the EIP-1967 implementation slot resolves to 0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba (runtime code hash 9f4f8ca1bbcac4be), Sourcify exact-matched as LatamStable. LatamStable is UUPSUpgradeable and ERC20PausableUpgradeable and overrides _update with the ERC20Pausable path, so PAUSER_ROLE can halt every holder transfer; UPGRADER_ROLE can additionally replace the implementation. paused() read false at the observed block, so transfers are currently open but discretionarily restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify LatamStable implementation on base",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba?fields=sources,compilation"
+            },
+            {
+              "label": "Sourcify exact-match Base LatamStable reference implementation",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba?fields=sources,compilation"
+            },
+            {
+              "label": "wCLP proxy on base",
+              "url": "https://basescan.org/address/0x61d450a098b6a7f69fc4b98ce68198fe59768651#code"
+            }
+          ]
+        },
+        {
+          "chainId": "worldchain",
+          "contractOrTokenId": "0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At worldchain block 32614874 the EIP-1967 implementation slot resolves to 0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba, whose runtime code hash 9f4f8ca1bbcac4be is byte-identical to the Sourcify exact-match LatamStable implementations verified on the sibling chains at the same address. LatamStable is UUPSUpgradeable and ERC20PausableUpgradeable and overrides _update with the ERC20Pausable path, so PAUSER_ROLE can halt every holder transfer and UPGRADER_ROLE can replace the implementation. paused() read false at the observed block.",
+          "sources": [
+            {
+              "label": "Sourcify LatamStable implementation on worldchain",
+              "url": "https://sourcify.dev/server/v2/contract/480/0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba?fields=sources,compilation"
+            },
+            {
+              "label": "Sourcify exact-match Base LatamStable reference implementation",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba?fields=sources,compilation"
+            },
+            {
+              "label": "wCLP proxy on worldchain",
+              "url": "https://worldscan.org/address/0x61d450a098b6a7f69fc4b98ce68198fe59768651#code"
+            }
+          ]
+        },
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At bsc block 111124200 the EIP-1967 implementation slot resolves to 0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba (runtime code hash b177fbfc7b82b27b), Sourcify exact-matched as LatamStable. LatamStable is UUPSUpgradeable and ERC20PausableUpgradeable and overrides _update with the ERC20Pausable path, so PAUSER_ROLE can halt every holder transfer; UPGRADER_ROLE can additionally replace the implementation. paused() read false at the observed block, so transfers are currently open but discretionarily restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify LatamStable implementation on bsc",
+              "url": "https://sourcify.dev/server/v2/contract/56/0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba?fields=sources,compilation"
+            },
+            {
+              "label": "Sourcify exact-match Base LatamStable reference implementation",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba?fields=sources,compilation"
+            },
+            {
+              "label": "wCLP proxy on bsc",
+              "url": "https://bscscan.com/address/0x61d450a098b6a7f69fc4b98ce68198fe59768651#code"
+            }
+          ]
+        },
+        {
+          "chainId": "polygon",
+          "contractOrTokenId": "0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At polygon block 90573595 the EIP-1967 implementation slot resolves to 0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba (runtime code hash b177fbfc7b82b27b), Sourcify exact-matched as LatamStable. LatamStable is UUPSUpgradeable and ERC20PausableUpgradeable and overrides _update with the ERC20Pausable path, so PAUSER_ROLE can halt every holder transfer; UPGRADER_ROLE can additionally replace the implementation. paused() read false at the observed block, so transfers are currently open but discretionarily restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify LatamStable implementation on polygon",
+              "url": "https://sourcify.dev/server/v2/contract/137/0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba?fields=sources,compilation"
+            },
+            {
+              "label": "Sourcify exact-match Base LatamStable reference implementation",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba?fields=sources,compilation"
+            },
+            {
+              "label": "wCLP proxy on polygon",
+              "url": "https://polygonscan.com/address/0x61d450a098b6a7f69fc4b98ce68198fe59768651#code"
+            }
+          ]
+        },
+        {
+          "chainId": "gnosis",
+          "contractOrTokenId": "0x61d450a098b6a7f69fc4b98ce68198fe59768651",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At gnosis block 47302407 the EIP-1967 implementation slot resolves to 0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba, whose runtime code hash b177fbfc7b82b27b is byte-identical to the Sourcify exact-match LatamStable implementations verified on the sibling chains at the same address. LatamStable is UUPSUpgradeable and ERC20PausableUpgradeable and overrides _update with the ERC20Pausable path, so PAUSER_ROLE can halt every holder transfer and UPGRADER_ROLE can replace the implementation. paused() read false at the observed block.",
+          "sources": [
+            {
+              "label": "Sourcify LatamStable implementation on gnosis",
+              "url": "https://sourcify.dev/server/v2/contract/100/0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba?fields=sources,compilation"
+            },
+            {
+              "label": "Sourcify exact-match Base LatamStable reference implementation",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x8898786f1e1e9ed77def940a2ecb7cf07af8d6ba?fields=sources,compilation"
+            },
+            {
+              "label": "wCLP proxy on gnosis",
+              "url": "https://gnosisscan.io/address/0x61d450a098b6a7f69fc4b98ce68198fe59768651#code"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,308 @@
+{
+  "reviews": [
+    {
+      "assetId": "wbrl-ripio",
+      "reviewedAt": "2026-11-06",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — F-ACCESS",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Historical evidence retained verbatim (original review 2026-10-20): At Ethereum block 26236717 (0x4a29e1be2ad1fd71dd4728efeb764474c8f2f4c2c37f98003e1768fda80aacfb, 2026-10-20T22:14:35Z), this wBRL proxy resolves to LatamStable 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d, paused() is false, and issuer EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b holds PAUSER_ROLE. The verified ERC20Pausable _update path lets that role halt holder transfers. Current runtime matches the Base/World Chain pause-only revision. Observed 2026-10-20T22:15:32Z.\n\nCurrent 2026-11-06 observation: At ethereum block 26358133 (hash 0x7109c9be11b2564b2d755a8c7672140cce4a1f50e929ed0b63260efe54195955, timestamp 2026-11-06T20:15:11.000Z), observedAt 2026-11-06T20:22:50.996Z, 0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0 has exact verified ERC1967Proxy runtime and its EIP-1967 implementation slot resolves to 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d. The implementation runtime exactly matches the source-verified Ethereum pause-only LatamStable revision (source verified_at 2026-02-12T21:03:38.540961Z); paused()=false and hasRole(PAUSER_ROLE, controller) is true for 0x466c02e2cc67b81a696af5afdb61605c41fe247b. The verified pause() function requires PAUSER_ROLE, and inherited ERC20PausableUpgradeable._update enforces whenNotPaused, so the named controller can stop all holder transfers. This establishes restrictable access, not a current global pause or absence of holder-specific restrictions. A separate read at this same block, observedAt 2026-11-06T20:30:49.749Z, confirms the same named controller also holds the token's direct MINTER_ROLE. The verified mint(address,uint256) entry point is role-gated rather than restricted to a bridge adapter. This records local mint capability, without establishing independent economic-liability attribution. The issuer also lists Tempo wBRL 0x20c000000000000000000000300f15a4e574af99; at tempo block 47759691 (hash 0x70d0d25762a36158e945bd8a185747b15a8cae7b33bcd2114c859122be1a972a, timestamp 2026-11-06T20:21:26.000Z), observedAt 2026-11-06T20:24:54.820Z its totalSupply() is exactly 0 with six decimals. This zero is an observed balance at that pin, not an assumed missing deployment or a permanent exemption.",
+          "sources": [
+            {
+              "label": "Blockscout verified LatamStable implementation",
+              "url": "https://eth.blockscout.com/address/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d?tab=contract"
+            },
+            {
+              "label": "Ethereum pinned RPC observation at block 26236717",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Verified exact LatamStable source and complete inheritance; verified_at 2026-02-12T21:03:38.540961Z",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d"
+            },
+            {
+              "label": "Verified exact ERC1967Proxy source; verified_at 2026-03-27T17:29:41.005104Z",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+            },
+            {
+              "label": "Pinned ethereum code, implementation, paused and role reads at block 26358133",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Ripio wFIAT whitepaper v1.0, October 2025, sections 4 and 7 (role-gated global transfer pause)",
+              "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf"
+            },
+            {
+              "label": "Issuer-published exact WBRL deployment identities (read 2026-11-06)",
+              "url": "https://www.ripio.com/en/cryptos/local-stablecoins"
+            },
+            {
+              "label": "Pinned issuer-listed Tempo wBRL zero supply at block 47759691",
+              "url": "https://api-tempo-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Historical evidence retained verbatim (original review 2026-10-20): At Base block 52872566 (0x5fc10a6d5956aeeabedd27196a7f33f2d3c2a7c9062e963d0648cf85b315abec, 2026-10-20T22:14:39Z), wBRL resolves to LatamStable 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d, paused() is false, and issuer EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b holds PAUSER_ROLE. Its runtime exactly matches the pinned Ethereum pause-only revision, whose ERC20Pausable _update allows a global transfer halt. Observed 2026-10-20T22:15:32Z.\n\nCurrent 2026-11-06 observation: At base block 54030624 (hash 0x2953948399457322e3c9fdb6d167c26e2aab21370f871a7e2e805b24fa96096e, timestamp 2026-11-06T20:21:40.000Z), observedAt 2026-11-06T20:22:51.114Z, 0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0 has exact verified ERC1967Proxy runtime and its EIP-1967 implementation slot resolves to 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d. The implementation runtime exactly matches the source-verified Ethereum pause-only LatamStable revision (source verified_at 2026-02-12T21:03:38.540961Z); paused()=false and hasRole(PAUSER_ROLE, controller) is true for 0x466c02e2cc67b81a696af5afdb61605c41fe247b. The verified pause() function requires PAUSER_ROLE, and inherited ERC20PausableUpgradeable._update enforces whenNotPaused, so the named controller can stop all holder transfers. This establishes restrictable access, not a current global pause or absence of holder-specific restrictions. A separate read at this same block, observedAt 2026-11-06T20:30:49.653Z, confirms the same named controller also holds the token's direct MINTER_ROLE. The verified mint(address,uint256) entry point is role-gated rather than restricted to a bridge adapter. This records local mint capability, without establishing independent economic-liability attribution.",
+          "sources": [
+            {
+              "label": "Blockscout verified LatamStable implementation reference",
+              "url": "https://eth.blockscout.com/address/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d?tab=contract"
+            },
+            {
+              "label": "Base pinned RPC observation at block 52872566",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
+            },
+            {
+              "label": "Verified exact LatamStable source and complete inheritance; verified_at 2026-02-12T21:03:38.540961Z",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d"
+            },
+            {
+              "label": "Verified exact ERC1967Proxy source; verified_at 2026-03-27T17:29:41.005104Z",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+            },
+            {
+              "label": "Pinned base code, implementation, paused and role reads at block 54030624",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
+            },
+            {
+              "label": "Ripio wFIAT whitepaper v1.0, October 2025, sections 4 and 7 (role-gated global transfer pause)",
+              "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf"
+            }
+          ]
+        },
+        {
+          "chainId": "worldchain",
+          "contractOrTokenId": "0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Historical evidence retained verbatim (original review 2026-10-20): At World Chain block 36599420 (0x4cb5e530b4409f3722158db5132d15e54ecef3fb099f2895b77e45a043dd2399, 2026-10-20T22:14:39Z), wBRL resolves to LatamStable 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d, paused() is false, and issuer EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b holds PAUSER_ROLE. Its runtime exactly matches the pinned Ethereum pause-only revision, whose ERC20Pausable _update allows a global transfer halt. Observed 2026-10-20T22:15:32Z.\n\nCurrent 2026-11-06 observation: At worldchain block 37330402 (hash 0x4b8bea40624e6cdfdc050df9a614be8a96652168d7fd5c9f8645d0301cc2e520, timestamp 2026-11-06T20:20:43.000Z), observedAt 2026-11-06T20:22:50.972Z, 0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0 has exact verified ERC1967Proxy runtime and its EIP-1967 implementation slot resolves to 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d. The implementation runtime exactly matches the source-verified Ethereum pause-only LatamStable revision (source verified_at 2026-02-12T21:03:38.540961Z); paused()=false and hasRole(PAUSER_ROLE, controller) is true for 0x466c02e2cc67b81a696af5afdb61605c41fe247b. The verified pause() function requires PAUSER_ROLE, and inherited ERC20PausableUpgradeable._update enforces whenNotPaused, so the named controller can stop all holder transfers. This establishes restrictable access, not a current global pause or absence of holder-specific restrictions. A separate read at this same block, observedAt 2026-11-06T20:30:49.654Z, confirms the same named controller also holds the token's direct MINTER_ROLE. The verified mint(address,uint256) entry point is role-gated rather than restricted to a bridge adapter. This records local mint capability, without establishing independent economic-liability attribution.",
+          "sources": [
+            {
+              "label": "Blockscout verified LatamStable implementation reference",
+              "url": "https://eth.blockscout.com/address/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d?tab=contract"
+            },
+            {
+              "label": "World Chain pinned RPC observation at block 36599420",
+              "url": "https://api-worldchain-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Verified exact LatamStable source and complete inheritance; verified_at 2026-02-12T21:03:38.540961Z",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d"
+            },
+            {
+              "label": "Verified exact ERC1967Proxy source; verified_at 2026-03-27T17:29:41.005104Z",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0"
+            },
+            {
+              "label": "Pinned worldchain code, implementation, paused and role reads at block 37330402",
+              "url": "https://api-worldchain-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Ripio wFIAT whitepaper v1.0, October 2025, sections 4 and 7 (role-gated global transfer pause)",
+              "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf"
+            }
+          ]
+        },
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Historical evidence retained verbatim (original review 2026-10-20): At BSC block 128824263 (0x1dcb797b6cd9f97a093de923b695d461996a31f7418093fe3d23f183d86d9dcc, 2026-10-20T22:14:39Z), wBRL resolves to LatamStable 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d, paused() is false, and issuer EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b holds PAUSER_ROLE. Its runtime exactly matches the pinned Polygon compliance revision with ERC20Pausable transfer restrictions. Observed 2026-10-20T22:15:38Z.\n\nCurrent 2026-11-06 observation: At bsc block 132071790 (hash 0x64c7028c6b31fca989bfc6b67d5201ecd937258b30d4ca26beb3dea1664eeb9c, timestamp 2026-11-06T20:21:32.000Z), observedAt 2026-11-06T20:24:03.019Z, 0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0 has exact verified ERC1967Proxy runtime and its EIP-1967 implementation slot resolves to 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d. The implementation runtime exactly matches the source-verified Celo compliance-bearing LatamStable revision (source verified_at 2026-06-01T18:08:48.173639Z); paused()=false and hasRole(PAUSER_ROLE, controller) is true for 0x466c02e2cc67b81a696af5afdb61605c41fe247b. The verified pause() function requires PAUSER_ROLE, and inherited ERC20PausableUpgradeable._update enforces whenNotPaused, so the named controller can stop all holder transfers. This establishes restrictable access, not a current global pause or absence of holder-specific restrictions. The Dwellir full-node request at this same numeric pin returned historical-state-unavailable and contributed no result; this observation is the separately requested successful Alchemy read. A separate read at this same block, observedAt 2026-11-06T20:30:50.445Z, confirms the same named controller also holds the token's direct MINTER_ROLE. The verified mint(address,uint256) entry point is role-gated rather than restricted to a bridge adapter. This records local mint capability, without establishing independent economic-liability attribution.",
+          "sources": [
+            {
+              "label": "Sourcify verified LatamStable implementation reference (chain 137)",
+              "url": "https://sourcify.dev/server/v2/contract/137/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d"
+            },
+            {
+              "label": "BSC pinned RPC observation at block 128824263",
+              "url": "https://api-bsc-mainnet-full.n.dwellir.com"
+            },
+            {
+              "label": "Verified exact LatamStable source and complete inheritance; verified_at 2026-06-01T18:08:48.173639Z",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d"
+            },
+            {
+              "label": "Verified exact ERC1967Proxy source; verified_at 2026-04-30T15:49:00.151284Z",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
+            },
+            {
+              "label": "Pinned bsc code, implementation, paused and role reads at block 132071790",
+              "url": "https://bnb-mainnet.g.alchemy.com/v2/"
+            },
+            {
+              "label": "Ripio wFIAT whitepaper v1.0, October 2025, sections 4 and 7 (role-gated global transfer pause)",
+              "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf"
+            }
+          ]
+        },
+        {
+          "chainId": "polygon",
+          "contractOrTokenId": "0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Historical evidence retained verbatim (original review 2026-10-20): At Polygon block 95886075 (0x588146dddf66b692ccba2c9aec2134f6222516b3c7df139245c35550e9e53d71, 2026-10-20T22:14:41Z), wBRL resolves to LatamStable 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d, paused() is false, and issuer EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b holds PAUSER_ROLE. The exact-match compliance revision retains ERC20Pausable and its current runtime matches BSC, Gnosis, Celo and HyperEVM. This proves restrictable transfer access without asserting any currently blocked holder. Observed 2026-10-20T22:15:38Z.\n\nCurrent 2026-11-06 observation: At polygon block 96860669 (hash 0x58bae39347fcbefae70a342e8b90e6d4c3f425426b842a1f0507e83b4a2104bd, timestamp 2026-11-06T20:21:00.000Z), observedAt 2026-11-06T20:22:54.550Z, 0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0 has exact verified ERC1967Proxy runtime and its EIP-1967 implementation slot resolves to 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d. The implementation runtime exactly matches the source-verified Celo compliance-bearing LatamStable revision (source verified_at 2026-06-01T18:08:48.173639Z); paused()=false and hasRole(PAUSER_ROLE, controller) is true for 0x466c02e2cc67b81a696af5afdb61605c41fe247b. The verified pause() function requires PAUSER_ROLE, and inherited ERC20PausableUpgradeable._update enforces whenNotPaused, so the named controller can stop all holder transfers. This establishes restrictable access, not a current global pause or absence of holder-specific restrictions. A separate read at this same block, observedAt 2026-11-06T20:30:50.528Z, confirms the same named controller also holds the token's direct MINTER_ROLE. The verified mint(address,uint256) entry point is role-gated rather than restricted to a bridge adapter. This records local mint capability, without establishing independent economic-liability attribution.",
+          "sources": [
+            {
+              "label": "Sourcify verified LatamStable implementation (chain 137)",
+              "url": "https://sourcify.dev/server/v2/contract/137/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d"
+            },
+            {
+              "label": "Polygon pinned RPC observation at block 95886075",
+              "url": "https://api-polygon-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Verified exact LatamStable source and complete inheritance; verified_at 2026-06-01T18:08:48.173639Z",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d"
+            },
+            {
+              "label": "Verified exact ERC1967Proxy source; verified_at 2026-04-30T15:49:00.151284Z",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
+            },
+            {
+              "label": "Pinned polygon code, implementation, paused and role reads at block 96860669",
+              "url": "https://api-polygon-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Ripio wFIAT whitepaper v1.0, October 2025, sections 4 and 7 (role-gated global transfer pause)",
+              "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf"
+            }
+          ]
+        },
+        {
+          "chainId": "gnosis",
+          "contractOrTokenId": "0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Historical evidence retained verbatim (original review 2026-10-20): At Gnosis block 48858330 (0xd6fa6003a37a0c58adb61eee2806246740136d055e1be9af33047b7eaa6ca316, 2026-10-20T22:14:40Z), wBRL resolves to LatamStable 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d, paused() is false, and issuer EOA 0x466c02e2cc67b81a696af5afdb61605c41fe247b holds PAUSER_ROLE. Its runtime exactly matches the pinned Polygon compliance revision with ERC20Pausable transfer restrictions. Observed 2026-10-20T22:15:38Z.\n\nCurrent 2026-11-06 observation: At gnosis block 49144849 (hash 0xd1cf3668bb2b3dca19bdd86a648d3bad2087ee4fa9b0d745ce96b43e578d0c54, timestamp 2026-11-06T20:19:05.000Z), observedAt 2026-11-06T20:22:54.464Z, 0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0 has exact verified ERC1967Proxy runtime and its EIP-1967 implementation slot resolves to 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d. The implementation runtime exactly matches the source-verified Celo compliance-bearing LatamStable revision (source verified_at 2026-06-01T18:08:48.173639Z); paused()=false and hasRole(PAUSER_ROLE, controller) is true for 0x466c02e2cc67b81a696af5afdb61605c41fe247b. The verified pause() function requires PAUSER_ROLE, and inherited ERC20PausableUpgradeable._update enforces whenNotPaused, so the named controller can stop all holder transfers. This establishes restrictable access, not a current global pause or absence of holder-specific restrictions. A separate read at this same block, observedAt 2026-11-06T20:30:50.521Z, confirms the same named controller also holds the token's direct MINTER_ROLE. The verified mint(address,uint256) entry point is role-gated rather than restricted to a bridge adapter. This records local mint capability, without establishing independent economic-liability attribution.",
+          "sources": [
+            {
+              "label": "Sourcify verified LatamStable implementation reference (chain 137)",
+              "url": "https://sourcify.dev/server/v2/contract/137/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d"
+            },
+            {
+              "label": "Gnosis pinned RPC observation at block 48858330",
+              "url": "https://api-gnosis-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Verified exact LatamStable source and complete inheritance; verified_at 2026-06-01T18:08:48.173639Z",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d"
+            },
+            {
+              "label": "Verified exact ERC1967Proxy source; verified_at 2026-04-30T15:49:00.151284Z",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
+            },
+            {
+              "label": "Pinned gnosis code, implementation, paused and role reads at block 49144849",
+              "url": "https://api-gnosis-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Ripio wFIAT whitepaper v1.0, October 2025, sections 4 and 7 (role-gated global transfer pause)",
+              "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf"
+            }
+          ]
+        },
+        {
+          "chainId": "celo",
+          "contractOrTokenId": "0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Historical evidence retained verbatim (original review 2026-10-20): At Celo block 80633721 (0xe878cd9fca784ee5aa6c4c851bfe8938f04f1617e7e6fa968e07c50a2697f184, 2026-10-20T22:14:39Z), the wBRL proxy resolves to verified compliance-bearing LatamStable 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d; paused() is false and Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 holds PAUSER_ROLE. The verified ERC20Pausable _update path permits a global halt; compliance blocklisting is an additional power. No supply-share or incident-absence credit is inferred. Observed 2026-10-20T22:15:45Z.\n\nCurrent 2026-11-06 observation: At celo block 82095717 (hash 0x6eca562b97d9e21bec7725adbf42d583f50dbb73c7c592c69f695d1649377dec, timestamp 2026-11-06T20:21:15.000Z), observedAt 2026-11-06T20:22:57.735Z, 0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0 has exact verified ERC1967Proxy runtime and its EIP-1967 implementation slot resolves to 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d. The implementation runtime exactly matches the source-verified Celo compliance-bearing LatamStable revision (source verified_at 2026-06-01T18:08:48.173639Z); paused()=false and hasRole(PAUSER_ROLE, controller) is true for 0x2b839174fe62466067c22e2a4c8054071f9d8d68. The verified pause() function requires PAUSER_ROLE, and inherited ERC20PausableUpgradeable._update enforces whenNotPaused, so the named controller can stop all holder transfers. This establishes restrictable access, not a current global pause or absence of holder-specific restrictions. A separate read at this same block, observedAt 2026-11-06T20:30:51.340Z, confirms the same named controller also holds the token's direct MINTER_ROLE. The verified mint(address,uint256) entry point is role-gated rather than restricted to a bridge adapter. This records local mint capability, without establishing independent economic-liability attribution. Additional token-specific reads at that same block, observedAt 2026-11-06T20:32:29.438Z, return enforceBlocklist()=false, hasRole(COMPLIANCE_ROLE,0x466c02e2cc67b81a696af5afdb61605c41fe247b)=false, and hasRole(COMPLIANCE_ROLE,0x2b839174fe62466067c22e2a4c8054071f9d8d68)=true. The exact verified source permits this same controller to enable enforcement and set named sender/recipient blocklist flags; the current _update path checks those flags only when enforcement is enabled. This reproduces the previously reviewed disabled-enforcement state and asserts no currently blocked holder.",
+          "sources": [
+            {
+              "label": "Celo verified compliance-bearing LatamStable implementation",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d"
+            },
+            {
+              "label": "Celo pinned RPC observation at block 80633721",
+              "url": "https://api-celo-mainnet-archive.n.dwellir.com"
+            },
+            {
+              "label": "Verified exact LatamStable source and complete inheritance; verified_at 2026-06-01T18:08:48.173639Z",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d"
+            },
+            {
+              "label": "Verified exact ERC1967Proxy source; verified_at 2026-04-30T15:49:00.151284Z",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
+            },
+            {
+              "label": "Pinned celo code, implementation, paused and role reads at block 82095717",
+              "url": "https://api-celo-mainnet-archive.n.dwellir.com"
+            },
+            {
+              "label": "Ripio wFIAT whitepaper v1.0, October 2025, sections 4 and 7 (role-gated global transfer pause)",
+              "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf"
+            }
+          ]
+        },
+        {
+          "chainId": "hyperevm",
+          "contractOrTokenId": "0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Historical evidence retained verbatim (original review 2026-10-20): At HyperEVM block 49082437 (0x7e3c40d4a4e034106503ef07970ca529583d0291d44e5c63ff117f79cfae49a0, 2026-10-20T22:14:40Z), wBRL resolves to LatamStable 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d, paused() is false and Ripio Safe 0x2b839174fe62466067c22e2a4c8054071f9d8d68 holds PAUSER_ROLE. Its runtime exactly matches the pinned Celo verified compliance revision, whose ERC20Pausable _update permits a global transfer halt. No zero-supply or materiality exemption is used. Observed 2026-10-20T22:15:45Z.\n\nCurrent 2026-11-06 observation: At hyperevm block 50568687 (hash 0xa7899215278fab35431ce195129535179e9916b5c799020039a07d432821dc3e, timestamp 2026-11-06T20:21:15.000Z), observedAt 2026-11-06T20:22:57.032Z, 0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0 has exact verified ERC1967Proxy runtime and its EIP-1967 implementation slot resolves to 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d. The implementation runtime exactly matches the source-verified Celo compliance-bearing LatamStable revision (source verified_at 2026-06-01T18:08:48.173639Z); paused()=false and hasRole(PAUSER_ROLE, controller) is true for 0x2b839174fe62466067c22e2a4c8054071f9d8d68. The verified pause() function requires PAUSER_ROLE, and inherited ERC20PausableUpgradeable._update enforces whenNotPaused, so the named controller can stop all holder transfers. This establishes restrictable access, not a current global pause or absence of holder-specific restrictions. A separate read at this same block, observedAt 2026-11-06T20:30:51.338Z, confirms the same named controller also holds the token's direct MINTER_ROLE. The verified mint(address,uint256) entry point is role-gated rather than restricted to a bridge adapter. This records local mint capability, without establishing independent economic-liability attribution. Additional token-specific reads at that same block, observedAt 2026-11-06T20:32:30.111Z, return enforceBlocklist()=false, hasRole(COMPLIANCE_ROLE,0x466c02e2cc67b81a696af5afdb61605c41fe247b)=false, and hasRole(COMPLIANCE_ROLE,0x2b839174fe62466067c22e2a4c8054071f9d8d68)=true. The exact verified source permits this same controller to enable enforcement and set named sender/recipient blocklist flags; the current _update path checks those flags only when enforcement is enabled. This reproduces the previously reviewed disabled-enforcement state and asserts no currently blocked holder.",
+          "sources": [
+            {
+              "label": "Celo verified compliance-bearing LatamStable implementation; exact pinned HyperEVM runtime match",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d"
+            },
+            {
+              "label": "HyperEVM pinned RPC observation at block 49082437",
+              "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
+            },
+            {
+              "label": "Verified exact LatamStable source and complete inheritance; verified_at 2026-06-01T18:08:48.173639Z",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d"
+            },
+            {
+              "label": "Verified exact ERC1967Proxy source; verified_at 2026-04-30T15:49:00.151284Z",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
+            },
+            {
+              "label": "Pinned hyperevm code, implementation, paused and role reads at block 50568687",
+              "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
+            },
+            {
+              "label": "Ripio wFIAT whitepaper v1.0, October 2025, sections 4 and 7 (role-gated global transfer pause)",
+              "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf"
+            }
+          ]
+        },
+        {
+          "chainId": "arc",
+          "contractOrTokenId": "0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At arc block 29893330 (hash 0x841b1b75a01833da4804628d0c4c83376f8cda78345cfb1cf1e1bb32df4d3ba1, timestamp 2026-11-06T20:21:31.000Z), observedAt 2026-11-06T20:22:56.290Z, 0xd76f5faf6888e24d9f04bf92a0c8b921fe4390e0 has exact verified ERC1967Proxy runtime and its EIP-1967 implementation slot resolves to 0xfbab5dcb1647787ec8402a6509add256fa6c7f9d. The implementation runtime exactly matches the source-verified Celo compliance-bearing LatamStable revision (source verified_at 2026-06-01T18:08:48.173639Z); paused()=false and hasRole(PAUSER_ROLE, controller) is true for 0x2b839174fe62466067c22e2a4c8054071f9d8d68. The verified pause() function requires PAUSER_ROLE, and inherited ERC20PausableUpgradeable._update enforces whenNotPaused, so the named controller can stop all holder transfers. This establishes restrictable access, not a current global pause or absence of holder-specific restrictions. A separate read at this same block, observedAt 2026-11-06T20:30:51.319Z, confirms the same named controller also holds the token's direct MINTER_ROLE. The verified mint(address,uint256) entry point is role-gated rather than restricted to a bridge adapter. This records local mint capability, without establishing independent economic-liability attribution.",
+          "sources": [
+            {
+              "label": "Verified exact LatamStable source and complete inheritance; verified_at 2026-06-01T18:08:48.173639Z",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xfbab5dcb1647787ec8402a6509add256fa6c7f9d"
+            },
+            {
+              "label": "Verified exact ERC1967Proxy source; verified_at 2026-04-30T15:49:00.151284Z",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe"
+            },
+            {
+              "label": "Pinned arc code, implementation, paused and role reads at block 29893330",
+              "url": "https://arc.drpc.org"
+            },
+            {
+              "label": "Ripio wFIAT whitepaper v1.0, October 2025, sections 4 and 7 (role-gated global transfer pause)",
+              "url": "https://cdn.prod.website-files.com/5f17344acf2c6d3c3a1d6238/691c742cb3658e24e24f7a3f_wFIAT%20-%20Whitepaper.pdf"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

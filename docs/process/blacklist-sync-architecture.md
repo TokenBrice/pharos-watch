@@ -110,7 +110,7 @@ the exposure the reviewer had measured.
 
 The transfer half of the branch has its own structural case. `resolveSafetyScoreV9ReviewedTransferFact()`
 in `worker/src/lib/safety-score-v9/extension-transfer.ts` normally requires the curated
-`transfer-review-overlays-v1.json` entry to cover every material *contract* deployment, which a
+`transfer-review-overlays/<id>.json` shard (compiled into `transfer-review-overlays-v1.json`) to cover every material *contract* deployment, which a
 chain-native asset with no `contracts[]` by design (fUSD on Zano, the Zephyr protocol assets) can
 never satisfy. When the registry offers nothing contract-addressable — no supported-chain contract
 and no material supported-chain supply — **and** every reviewed deployment sits on a chain outside

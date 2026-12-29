@@ -1,0 +1,100 @@
+{
+  "reviews": [
+    {
+      "assetId": "susds-sky",
+      "reviewedAt": "2026-10-09",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane11Sky)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Pinned current implementation 0x4e7991e5c547ce825bdeb665ee14a3274f9f61e0 contains unrestricted holder transfer/transferFrom subject only to balance, allowance and invalid-address checks; no transfer blacklist, whitelist, pause or administrative hook. The proxy retains a ward-gated UUPS upgrade path that can replace this unrestricted transfer logic with holder-transfer restrictions, so the deployment is restrictable. Mint/burn authorities and parent reserve freezing remain separate risks.",
+          "sources": [
+            {
+              "label": "Exact verified current implementation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x4e7991e5c547ce825bdeb665ee14a3274f9f61e0"
+            },
+            {
+              "label": "Pinned deployment RPC",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x5875eee11cf8398102fdad704c9e96607675467a",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "Pinned current implementation 0x982f2df63fe38ab8d55f4b1464e8cfdc8ea5dec8 contains unrestricted holder transfer/transferFrom subject only to balance, allowance and invalid-address checks; no transfer blacklist, whitelist, pause or administrative hook. The proxy retains a ward-gated UUPS upgrade path that can replace this unrestricted transfer logic with holder-transfer restrictions, so the deployment is restrictable. Mint/burn authorities and parent reserve freezing remain separate risks.",
+          "sources": [
+            {
+              "label": "Exact verified current implementation",
+              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x982f2df63fe38ab8d55f4b1464e8cfdc8ea5dec8"
+            },
+            {
+              "label": "Pinned deployment RPC",
+              "url": "https://base-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "optimism",
+          "contractOrTokenId": "0xb5b2dc7fd34c249f4be7fb1fcea07950784229e0",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "Pinned current implementation 0x6f0888dda6a5e35451d5be0fabb20171715788b3 contains unrestricted holder transfer/transferFrom subject only to balance, allowance and invalid-address checks; no transfer blacklist, whitelist, pause or administrative hook. The proxy retains a ward-gated UUPS upgrade path that can replace this unrestricted transfer logic with holder-transfer restrictions, so the deployment is restrictable. Mint/burn authorities and parent reserve freezing remain separate risks.",
+          "sources": [
+            {
+              "label": "Exact verified current implementation",
+              "url": "https://optimism.blockscout.com/api/v2/smart-contracts/0x6f0888dda6a5e35451d5be0fabb20171715788b3"
+            },
+            {
+              "label": "Pinned deployment RPC",
+              "url": "https://optimism-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0xddb46999f8891663a8f2828d25298f70416d7610",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "Pinned current implementation 0x5aee6b37d6e31860804575aee3e2f368a0a428e7 contains unrestricted holder transfer/transferFrom subject only to balance, allowance and invalid-address checks; no transfer blacklist, whitelist, pause or administrative hook. The proxy retains a ward-gated UUPS upgrade path that can replace this unrestricted transfer logic with holder-transfer restrictions, so the deployment is restrictable. Mint/burn authorities and parent reserve freezing remain separate risks.",
+          "sources": [
+            {
+              "label": "Exact verified current implementation",
+              "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x5aee6b37d6e31860804575aee3e2f368a0a428e7"
+            },
+            {
+              "label": "Pinned deployment RPC",
+              "url": "https://arbitrum-one-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "unichain",
+          "contractOrTokenId": "0xa06b10db9f390990364a3984c04fadf1c13691b5",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Unichain block 60518930, hash 0xbf80e4f4bcaf5b5d4a2dcfa878d63d6a11365675faefe388d7e9253c77d9e234, timestamp 2026-10-06T06:14:49Z, EIP-1967 implementation resolved to 0x15c2a564b987470fafcab0b036029532bd168e10; observed 2026-10-09T10:40:44.018Z. The verified implementation exposes ordinary holder transfer/transferFrom with invalid-address, balance and allowance checks, no transfer permissioning or freeze hook, and ward-gated _authorizeUpgrade/rely/deny. The holder-transfer path is currently unrestricted but restrictable through UUPS upgrades. This does not certify the full ward/execution inventory or negate inherited USDS freeze exposure.",
+          "sources": [
+            {
+              "label": "Exact verified ERC-1967 proxy and implementation identity",
+              "url": "https://unichain.blockscout.com/api/v2/smart-contracts/0xa06b10db9f390990364a3984c04fadf1c13691b5"
+            },
+            {
+              "label": "Exact verified Unichain SUsds implementation",
+              "url": "https://unichain.blockscout.com/api/v2/smart-contracts/0x15c2a564b987470fafcab0b036029532bd168e10"
+            },
+            {
+              "label": "Pinned Unichain implementation read",
+              "url": "https://api-unichain-mainnet.n.dwellir.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

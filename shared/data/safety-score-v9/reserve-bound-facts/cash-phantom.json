@@ -1,0 +1,36 @@
+{
+  "assetId": "cash-phantom",
+  "facts": [
+    {
+      "factKey": "cash-phantom:direct-treasury-bills:contractual-three-calendar-months",
+      "kind": "contractual-maturity-maximum",
+      "scope": {
+        "kind": "sub-instrument",
+        "exposureKey": "bridge-transparency:treasury",
+        "instrumentId": "bridge-building-inc-reserve:section-02-a:direct-us-treasury-bills",
+        "coveredShare": null,
+        "coverageAsOfSec": 1790896838
+      },
+      "asOfSec": 1790896838,
+      "publisher": "Bridge Building Inc",
+      "sourceUrls": [
+        "https://www.bridge.xyz/legal/bridge-stablecoin-terms/bridge-building-inc"
+      ],
+      "assertion": "BBI Stablecoin Terms section 02(a) permits U.S. Treasury bills three months or less from their respective maturities. This covenant covers direct Treasury bills only; the CASH mixed Treasury/MMF bucket has no disclosed bill subweight, so coveredShare is null and this fact is diagnostic.",
+      "contentDigest": "9702ae9b43e0f13a993e447f82ee915484ac997fba9debf529ab2890b240bcb7",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-02",
+        "reviewer": "Pharos V10 wave B (DataBBMisc01)",
+        "confidence": "high"
+      },
+      "claimId": "bridge-building-inc-stablecoin-terms:section-02-a",
+      "legallyBinding": true,
+      "allInScope": true,
+      "maximumTerm": {
+        "value": 3,
+        "unit": "calendar-months"
+      }
+    }
+  ]
+}

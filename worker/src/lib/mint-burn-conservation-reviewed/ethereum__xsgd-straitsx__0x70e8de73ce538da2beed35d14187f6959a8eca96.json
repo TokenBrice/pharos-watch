@@ -1,0 +1,109 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "xsgd-straitsx",
+  "address": "0x70e8de73ce538da2beed35d14187f6959a8eca96",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x70e8de73ce538da2beed35d14187f6959a8eca96?tab=contract",
+    "sourceVerified": true,
+    "contractName": "FiatTokenProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "custom",
+      "implementation": "0x256bf13787d308fe15b4297369ea00006b638fbf",
+      "implementationSourceVerified": true,
+      "implementationName": "FiatTokenV2_2"
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "xsgd",
+        "value": "0x70e8de73ce538da2beed35d14187f6959a8eca96",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035727,
+      "blockHash": "0xe91be16ddd07584f81809b18577202301ed2a31d80a94302a8cd50b061dc3056",
+      "decimals": 6,
+      "symbol": "XSGD",
+      "totalSupplyRaw": "11542890960568",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "totalSupply_",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyMinters (FiatTokenV1 additional_6.sol:122-146); require(_to != 0) (:130); totalSupply_ += _amount (:136) with emit Transfer(address(0),_to,_amount) (:144)"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "totalSupply_",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyMinters (:418-432); totalSupply_ -= _amount (:428) with emit Transfer(msg.sender,address(0),_amount) (:431)"
+    },
+    {
+      "function": "lawEnforcementWipingBurn(address)",
+      "internal": "totalSupply_",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyBlacklister, V2_2 override with packed balanceAndBlacklistStates (FiatTokenV2_2.sol:76-95); totalSupply_ -= balance (:87) with emit Transfer(_from,address(0),balance) (:93)"
+    },
+    {
+      "function": "batchLawEnforcementWipingBurn(address[])",
+      "internal": "totalSupply_",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "loops lawEnforcementWipingBurn (FiatTokenV2_2.sol:101-108) — each iteration paired"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": ""
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Proxy: Centre/Xfers FiatTokenProxy (zeppelin_os UpgradeabilityProxy; Blockscout labels proxy_type eip1967_oz). Implementation address lives in the zeppelin_os slot keccak256(\"org.zeppelinos.proxy.implementation\") = 0x7050c9e0...3f8c3 (read via Alchemy, matches Blockscout-reported FiatTokenV2_2 impl); hence proxy.kind = custom, not the EIP-1967 slot (which reads zero). Impl: FiatTokenV2_2 → V2_1 → V2 → V1 (Xfers variant with packed balances). totalSupply_ is written at exactly 4 sites (additional_6.sol:136/:428/:452, FiatTokenV2_2.sol:87), each with a paired zero-address Transfer of the identical amount; totalSupply() (additional_6.sol:170-172) returns stored totalSupply_. _transfer (:353-367) requires from != 0 and to != 0 → zero-recipient transfer reverts. Proxy is delegate-only, no token logic.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA22"
+}

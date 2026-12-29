@@ -1,0 +1,78 @@
+{
+  "reviews": [
+    {
+      "assetId": "susdc-spark",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "C15 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x28b3a8fb53b741a8fd78c0fb9a6b2393d896a43d",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Retrieved 2026-10-20 at Ethereum block 26224762 (hash 0xef45b71f129dac5f794f4506dee4ca47f3cdd7e41c6e75f53d66512c8c505fc5, 2026-10-19T06:14:35Z): name/symbol/decimals identify Spark Savings USDC/spUSDC/6, asset is native USDC and getImplementation() is verified SparkVault 0x1b992302652a92611dcd5090d1cb388c6377f455. Source transfer/transferFrom performs recipient-validity, balance and holder-allowance checks without a privileged transfer gate or external call. This is the ordinary current local share-transfer posture, not permanent immunity: sole admin SubProxy 0x3300f198988e4c9c63f75df86de36421f06af8c4 can replace UUPS logic. Existing direct Possible freeze and inherited Circle exposure remain unchanged.",
+          "sources": [
+            {
+              "label": "Official exact native V2 identity and share mechanics, retrieved 2026-10-20",
+              "url": "https://docs.spark.finance/dev/savings/spark-vaults-v2"
+            },
+            {
+              "label": "Exact verified Ethereum SparkVault source, retrieved 2026-10-20",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x1b992302652a92611dcd5090d1cb388c6377f455"
+            },
+            {
+              "label": "Ethereum block 26224762 pinned identity and implementation, observed 2026-10-20",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "avalanche",
+          "contractOrTokenId": "0x28b3a8fb53b741a8fd78c0fb9a6b2393d896a43d",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Retrieved 2026-10-20 at Avalanche block 97944254 (hash 0x4d85f4f62409d5d39698edcf1e3d1d6920761e7d981b872136f1cc4b04a3eb94, 2026-10-19T06:14:41Z): name/symbol/decimals identify Spark Savings USDC/spUSDC/6, asset is Avalanche native USDC 0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e and implementation is exact-match SparkVault 0xc2c0582d1cce30449cf561c7b9c4d6d527547f12. Its exact source transfer/transferFrom paths use recipient-validity, balance and holder-allowance checks only. Sole admin Executor 0x7566debc906c17338524a414343fa61bca26a843 can replace the UUPS implementation. This current local share-transfer fact does not clear direct Possible freeze, Circle restrictions or redemption-liquidity constraints.",
+          "sources": [
+            {
+              "label": "Official exact Avalanche V2 deployment, retrieved 2026-10-20",
+              "url": "https://docs.spark.finance/dev/savings/spark-vaults-v2"
+            },
+            {
+              "label": "Exact-match Avalanche SparkVault source, retrieved 2026-10-20",
+              "url": "https://sourcify.dev/server/v2/contract/43114/0xc2c0582d1cce30449cf561c7b9c4d6d527547f12?fields=all"
+            },
+            {
+              "label": "Avalanche block 97944254 pinned identity and implementation, observed 2026-10-20",
+              "url": "https://api.avax.network/ext/bc/C/rpc"
+            }
+          ]
+        },
+        {
+          "chainId": "xlayer",
+          "contractOrTokenId": "0xf90e63079d97a0a1f479b2b168457f420caff6ba",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Retrieved 2026-10-20 at X Layer block 73621689 (hash 0xc9b913e415700edec90708aeacc6b06ef6454535784a9a626be7720cfb820cbc, 2026-10-19T06:18:45Z): official Spark deployment inventory and name/symbol/decimals identify Spark Savings USDC/spUSDC/6, asset is X Layer USDC 0xb6ceceab302e2e4948951ee7843fc24e92933061 and implementation is exact-match SparkVault 0xdce929a335c75a1676ef5957a4d7a3b928c48820. Source transfer/transferFrom checks recipient validity, balance and allowance only, with no role/blacklist check or external call. Sole admin Executor 0xcf5af6f53cec74b791cb4182ac778ca9cd323510 can replace native share logic. Direct Possible freeze remains. This closes the omitted deployment's local transfer research only, not bridge materiality or executable exit capacity.",
+          "sources": [
+            {
+              "label": "Official exact X Layer V2 identity and underlying, retrieved 2026-10-20",
+              "url": "https://docs.spark.finance/dev/savings/spark-vaults-v2"
+            },
+            {
+              "label": "Official X Layer native deployment registry, retrieved 2026-10-20",
+              "url": "https://raw.githubusercontent.com/sparkdotfi/spark-address-registry/master/src/XLayer.sol"
+            },
+            {
+              "label": "Exact-match X Layer SparkVault source, retrieved 2026-10-20",
+              "url": "https://sourcify.dev/server/v2/contract/196/0xdce929a335c75a1676ef5957a4d7a3b928c48820?fields=abi,sources"
+            },
+            {
+              "label": "X Layer block 73621689 pinned identity and implementation, observed 2026-10-20",
+              "url": "https://rpc.xlayer.tech"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdm-monetrix",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "NR9 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "hyperevm",
+          "contractOrTokenId": "0xe2d2959f89b6389deb624bf076fe7d9e5401f377",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At HyperEVM block 49080365 (hash 0x381a38992f2231b7bc57a911fedccbaae2d9a0dc37aed37e2e19c06ade38accd, timestamp 2026-10-20T21:40:42Z), observed 2026-10-20T22:16:11.220Z, the sole issuer-listed USDM deployment resolves to exact-match verified implementation 0x05faf9cfa7143804e7fb0db423fde8330cd586df, ACL 0x301024e319191495146ab3627fe3fc1ffe586595 and vault 0x5586c2c8223c73ec0b41d6352748e6c173372e11; paused() is false. Verified USDM._update enforces whenNotPaused on transfers, mint and burn, while pause/unpause require the ACL guardian. Its UUPS authorization checks the ACL UPGRADER role. At the same pin, role and implementation reads observed 2026-10-20T22:17:11.017Z and membership observed 2026-10-20T22:18:17.150Z establish that timelock 0xde54e1f99752062ef448dcc6c7636f90214c789e holds that role and getMinDelay() is 172800 seconds. Current ordinary ERC-20 transfers are not allowlisted, but global pause and live implementation replacement make the deployment restrictable. This is a control capability, not an observed freeze, holder seizure or independent key-custody claim.",
+          "sources": [
+            {
+              "label": "Issuer USDM and protocol deployment registry",
+              "url": "https://doc.monetrix.xyz/risk-and-security/audits-and-contracts.md"
+            },
+            {
+              "label": "Exact-match USDM implementation, including guardian pause and transfer update guard",
+              "url": "https://hyperevmscan.io/address/0x05faf9cfa7143804e7fb0db423fde8330cd586df#code"
+            },
+            {
+              "label": "Exact-match MonetrixAccessController implementation",
+              "url": "https://hyperevmscan.io/address/0x91f9e952cec0dd3902d7bb75de94921d62174bb9#code"
+            },
+            {
+              "label": "Pinned HyperEVM block 49080365 token, implementation, ACL and timelock reads",
+              "url": "https://api-hyperliquid-mainnet-evm.n.dwellir.com"
+            },
+            {
+              "label": "HyperEVM block 49080365 identity and timestamp",
+              "url": "https://hyperevmscan.io/block/49080365"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

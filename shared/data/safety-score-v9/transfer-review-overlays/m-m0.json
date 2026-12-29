@@ -1,0 +1,40 @@
+{
+  "reviews": [
+    {
+      "assetId": "m-m0",
+      "reviewedAt": "2026-11-06",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — F-ACCESS",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26358156, hash 0x66a06c3bc40b4d64ac4422c710cd68816526ed1609f1a619a5243be03106937b, timestamp 2026-11-06T20:19:47Z, pinned eth_getCode and eth_call reads through https://api-ethereum-mainnet.n.dwellir.com observed 2026-11-06T20:23:09.200Z bind canonical MToken 0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b to immutable minterGateway 0xf7f9638cb444d65e5a40bf5ff98ebe4ff319f04e and ttgRegistrar 0x119fbeedd4f4f4298fb59b720d5654442b81ae2c. Both token and gateway runtimes exactly match their separately verified Blockscout source bundles. MToken.transfer, transferFrom and the signed authorization paths reach the same _transfer, which checks the nonzero recipient and balances/allowances, converts earning balances as applicable, and has no holder allowlist, blacklist, pause or upgrade dispatcher. TTG-approved earner status governs startEarning and loss of earning status, not permission to transfer. Token mint/burn is callable only by the immutable gateway; the gateway's only MToken burn call burns msg.sender, not an arbitrary holder. This is a local canonical holder-transfer review, not a claim that minting, primary redemption, off-chain collateral custody or every cross-chain representation is permissionless. The inherited collateral exposure and other deployments' unreviewed local restrictions retain their own evidence and scope; no supply share or all-chain freeze absence is authored here.",
+          "sources": [
+            {
+              "label": "Exact verified canonical Ethereum MToken and inheritance, retrieved 2026-11-06 (verification 2024-05-16)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b"
+            },
+            {
+              "label": "Exact verified immutable MinterGateway burn path, retrieved 2026-11-06 (verification 2024-05-16)",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf7f9638cb444d65e5a40bf5ff98ebe4ff319f04e"
+            },
+            {
+              "label": "Issuer MToken technical specification, undated; read 2026-11-06",
+              "url": "https://docs.m0.org/protocol/m-token"
+            },
+            {
+              "label": "Issuer exact Ethereum token, gateway and registrar deployment registry, undated; read 2026-11-06",
+              "url": "https://docs.m0.org/resources/addresses/m0-platform"
+            },
+            {
+              "label": "Ethereum numeric state pin 26358156 (2026-11-06T20:19:47Z)",
+              "url": "https://etherscan.io/block/26358156"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

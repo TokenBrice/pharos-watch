@@ -1,0 +1,34 @@
+{
+  "assetId": "ousd-origin-protocol",
+  "facts": [
+    {
+      "factKey": "idle-native:origin-vault-balances:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "kind": "currently-liquid-fraction",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "origin-vault-balances:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+      },
+      "asOfSec": 1793296163,
+      "publisher": "Origin OUSD Ethereum vault (pinned public RPC)",
+      "sourceUrls": [
+        "https://etherscan.io/address/0xe75d77b1865ae93c7eaa3040b038d7aa7bc02f70",
+        "https://etherscan.io/token/0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"
+      ],
+      "assertion": "Ethereum block 26300000 (0xfeb02dce39436b4d1f400d128fa774891b94451859a56e6c9d548b8574629b56): idle USDC balanceOf(OUSD vault) 14.114277 divided by same-block vault checkBalance(USDC) 6491534.213503; only native idle availability, with no Morpho liquidity, stressed realization or exit execution claim. contentDigest hashes the exact retrieved pinned RPC response.",
+      "contentDigest": "e5357b35f182877a2b653bfd44f47e71ec8577b610bd1227657acd80baec3c8a",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-29",
+        "reviewer": "Pharos W0 renewal 2026-10-29 (R-RESB-1)",
+        "confidence": "high"
+      },
+      "assetId": "usdc-circle",
+      "unit": "USDC",
+      "chain": "ethereum",
+      "currentlyWithdrawable": 14.114277,
+      "totalHeld": 6491534.213503,
+      "snapshotAtSec": 1793296163,
+      "availabilityMeaning": "currently-withdrawable-native-asset"
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "yusd-aegis",
+  "address": "0x4274cd7277c7bb0806bd5fe84b9adae466a8da0a",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x4274cd7277c7bb0806bd5fe84b9adae466a8da0a?tab=contract",
+    "sourceVerified": true,
+    "contractName": "YUSD",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "aegis-yusd",
+        "value": "0x4274cd7277c7bb0806bd5fe84b9adae466a8da0a",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035728,
+      "blockHash": "0x13f6b0820817a9d57346f89ed29acb2b5c687dec43142414a851a31693983826",
+      "decimals": 18,
+      "symbol": "YUSD",
+      "totalSupplyRaw": "33172923958404021724848552",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint/_update (OZ v5)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyMinter; _mint -> _update(address(0),to,value) adds to _totalSupply and emits Transfer(0,to,value) (YUSD.sol:51-53; ERC20.sol:226+)"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn/_update (ERC20Burnable, OZ v5)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "burns from caller; emits Transfer(from,0,value)"
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_burn/_update (ERC20Burnable, OZ v5)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "allowance-deducted burn; emits Transfer(from,0,value)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v5 ERC20.totalSupply() returns _totalSupply (ERC20.sol:90-91)"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Direct (non-proxy) contract; EIP-1967 slot zero at pinned block. OZ v5 _transfer reverts ERC20InvalidReceiver for to == 0 (ERC20.sol:171-176); YUSD._update override adds only blacklist checks (YUSD.sol:55-63). USDT-style blacklist (addBlackList/removeBlackList) blocks transfers but never zeroes balances or touches supply.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "95485278000000000000",
+      "supplyDeltaRaw": "-95485278000000000000",
+      "residualRaw": "0",
+      "logCount": 2,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "131189744000000000000",
+      "supplyDeltaRaw": "-131189744000000000000",
+      "residualRaw": "0",
+      "logCount": 2,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA33"
+}

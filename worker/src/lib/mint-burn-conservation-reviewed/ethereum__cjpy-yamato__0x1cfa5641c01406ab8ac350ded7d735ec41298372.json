@@ -1,0 +1,94 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "cjpy-yamato",
+  "address": "0x1cfa5641c01406ab8ac350ded7d735ec41298372",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x1cfa5641c01406ab8ac350ded7d735ec41298372?tab=contract",
+    "sourceVerified": true,
+    "contractName": "CJPY",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": false
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "convertible-jpy-token",
+        "value": "0x1cfa5641c01406ab8ac350ded7d735ec41298372",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035727,
+      "blockHash": "0xe91be16ddd07584f81809b18577202301ed2a31d80a94302a8cd50b061dc3056",
+      "decimals": 18,
+      "symbol": "CJPY",
+      "totalSupplyRaw": "92289497846108735138871593",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Currency.sol L44-46 calls ERC20._mint L251-261: supply += amount, Transfer(0,account,amount)."
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Currency.sol L48-50 calls ERC20._burn L274-289: supply -= amount, Transfer(account,0,amount)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "ERC20.totalSupply L93-95 returns private _totalSupply directly; only _mint L256 and _burn L284 mutate it."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "CJPY.sol L19-21 merely invokes Currency constructor; no proxy. onlyCurrencyOS restricts mint/burn. ERC20._transfer L220-240 rejects zero sender/recipient; _beforeTokenTransfer L330-334 and _afterTokenTransfer L350-354 are empty, with no child override. No fees or indexed supply. Sources: Blockscout API v2 smart-contracts/0x1cfa5641c01406ab8ac350ded7d735ec41298372 (verified non-proxy source). Verified source response SHA-256 55b45c0c8b8eded687a37076260805f4d45b604aa7c25bf8bd6f177f228533a1. Full source responses and numbered extracted Solidity files retained in admission/research-A2-5; pinned RPC reads in onchain.json and external metadata in coingecko.json. CoinGecko /coins/convertible-jpy-token ethereum address and decimal_place match. Semantic review covers current code, not future upgrades; quantitative conservation windows are outside this assignment.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA25"
+}

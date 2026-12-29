@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdq-quill",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C11 access review",
+      "deployments": [
+        {
+          "chainId": "scroll",
+          "contractOrTokenId": "0xdb9e8f82d6d45fff803161f2a5f75543972b229a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Scroll block 34599130, USDQ proxy 0xdb9e8f82d6d45fff803161f2a5f75543972b229a still used verified BoldToken implementation 0x4103155fb2dcf8b6138c8eb4be0542facc9a7523 and AccessManager authority 0xbe589551397d0f28255e429ddb478620b1c2f08a. Registered core components retain allowance-free burn(address,uint256) over holder balances, and upgradeToAndCall remains role 2 with a 300-second Safe delay; the deployment is restrictable.",
+          "sources": [
+            {
+              "label": "Scroll Blockscout verified USDQ ERC-1967 proxy",
+              "url": "https://scroll.blockscout.com/api/v2/smart-contracts/0xdb9e8f82d6d45fff803161f2a5f75543972b229a"
+            },
+            {
+              "label": "Sourcify exact-match USDQ BoldToken UUPS implementation",
+              "url": "https://sourcify.dev/server/v2/contract/534352/0x4103155fb2dcf8b6138c8eb4be0542facc9a7523?fields=all"
+            },
+            {
+              "label": "Sourcify exact-match Quill AccessManager implementation",
+              "url": "https://sourcify.dev/server/v2/contract/534352/0x3e5462da8e6c3971d445d717c389a8bec036b719?fields=all"
+            },
+            {
+              "label": "Scroll public RPC observation",
+              "url": "https://rpc.scroll.io"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

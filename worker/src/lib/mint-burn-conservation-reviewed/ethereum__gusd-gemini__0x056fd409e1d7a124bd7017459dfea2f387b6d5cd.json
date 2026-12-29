@@ -1,0 +1,87 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "gusd-gemini",
+  "address": "0x056fd409e1d7a124bd7017459dfea2f387b6d5cd",
+  "decimals": 2,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x056fd409e1d7a124bd7017459dfea2f387b6d5cd?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC20Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "custom",
+      "implementation": "0x6704ba24b8640bccee6bf2fd276a6a1b8edf4ade",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "gemini-dollar",
+        "value": "0x056fd409e1d7a124bd7017459dfea2f387b6d5cd",
+        "matches": true,
+        "decimalPlace": 2
+      }
+    ],
+    "onChain": {
+      "block": 26035732,
+      "blockHash": "0xd662c971725666d0ac625b01601301e6847d6de85ccd6232cbb6b9032a8a397c",
+      "decimals": 2,
+      "symbol": "GUSD",
+      "totalSupplyRaw": "3941101839",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "confirmPrint(bytes32)",
+      "internal": "ERC20Store.setTotalSupply -> ERC20Proxy.emitTransfer",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Verified flattened source:650-670. New supply = old supply + pending value; overflow produces neither write nor event. Successful branch adds same balance and calls configured proxy.emitTransfer(0,receiver,value)."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "ERC20Store.setTotalSupply -> ERC20Proxy.emitTransfer",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Verified flattened source:680-690. Burns caller balance, subtracts exact _value from store supply, then proxy.emitTransfer(caller,0,_value)."
+    },
+    {
+      "function": "ERC20Store.setTotalSupply(uint256)",
+      "internal": "onlyImpl setter",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Store source:959-966. Setter itself emits no event but is callable only by active ERC20Impl; all current implementation callers are the paired confirmPrint/burn above. Constructor initializes 0 without a nonzero supply delta."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "Proxy.totalSupply (344-346) -> ERC20Impl.totalSupply (895-897) -> ERC20Store.totalSupply public stored uint256 (934). This is the SAME token canonical ledger, not forwarding to a different token; accepted under Main clarification of rule 4."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Custom external-call proxy, not delegatecall. Pinned erc20Impl() = 0x6704ba24b8640bccee6bf2fd276a6a1b8edf4ade; implementation.erc20Proxy() = configured 0x056fd409e1d7a124bd7017459dfea2f387b6d5cd; implementation.erc20Store() = 0xc42b14e49744538e3c239f8ae48a1eaaf35e68a0. Verified store.erc20Impl() equals same implementation and store.totalSupply equals proxy.totalSupply at pinned hash. Proxy emitTransfer onlyImpl, store setters onlyImpl. Token/implementation/store verified flattened sources have identical SHA256 8febf101e18db2d733ace0c88528c293482655dc0d4e49a917dc2411b678ad48. Custodians can update each implementation pointer via request/confirm; upgradeability is not a current unpaired path. transferWithSender:880, transferFromWithSender:843, batchTransfer:718, enableSweep:753, replaySweep:798 reject zero recipients. Sweep functions only move balances and emit ordinary Transfers; no supply mutation. Print receiver guarded at 628 and 656. Pinned on-chain name: Gemini dollar. All on-chain reads use EIP-1898 blockHash 0xd662c971725666d0ac625b01601301e6847d6de85ccd6232cbb6b9032a8a397c at block 26035732. Implementation source: https://eth.blockscout.com/api/v2/smart-contracts/0x6704ba24b8640bccee6bf2fd276a6a1b8edf4ade; main verified source SHA256 8febf101e18db2d733ace0c88528c293482655dc0d4e49a917dc2411b678ad48. CoinGecko source: https://pro-api.coingecko.com/api/v3/coins/gemini-dollar (successful authenticated detail response). Prior quantitative evidence: agents/2026-09-15-mint-burn-remaining/REPORT.md and research-notes.json entry gusd-gemini: The source current snapshot lagged the burn; refreshed source supply matches closing on-chain supply. Stored 351,647.71 native burn is valued at $355,199.71 using the recorded historical price. Frozen exact-conservation window 25971066 (0x0ad68470026bc954490e77f87922af2e2b4698d30a8705b9c4ec003af4d8919b) to 25978240 (0x2313d1c447b050feda8f4f23d1f6f27482a202592a291e4203bcf1f59871b9db). Prior equality is supporting evidence, not a substitute for this supply-path review. Unknowns: none in current semantic/identity review. Read-only eth_call transfer(0,0) from 0x0000000000000000000000000000000000000001 reverted at pinned hash. Local source captures and pinned evidence: admission/scratch-SemExisting2/. No tracked edits or repo checks.",
+  "windows": [
+    {
+      "fromBlock": 26028653,
+      "fromBlockHash": "0x8d9c3764e5a764a025f3c91dce6466043bb03a6f0c9e299d812006b917a84f0b",
+      "fromTimestamp": 1790027219,
+      "toBlock": 26035803,
+      "toBlockHash": "0x691ea160ca9517b881cbc0121d386379596efacdcdef01a69d6ab8cef8130644",
+      "toTimestamp": 1790113619,
+      "mintRaw": "6315436",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "6315436",
+      "residualRaw": "0",
+      "logCount": 2,
+      "journalSha256": "a7d1173d884af968109db02e1bc79fb6c11a59e986d1cb08ac4e9a14ad4eafef"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemExisting2"
+}

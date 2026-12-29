@@ -1,0 +1,32 @@
+{
+  "assetId": "syusd-aegis",
+  "facts": [
+    {
+      "factKey": "syusd-aegis:native-staking-claim:open-ended-maturity",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:8cc906906fee2a579214a119"
+      },
+      "asOfSec": 1792670255,
+      "publisher": "Aegis sYUSD verified active implementation",
+      "sourceUrls": [
+        "https://sourcify.dev/server/v2/contract/1/0xb0c63bb1667b6e9215aee562af2957739b2676fe?fields=sources",
+        "https://etherscan.io/block/26248000",
+        "https://api-ethereum-mainnet.n.dwellir.com"
+      ],
+      "assertion": "At Ethereum block 26248000, sYUSD proxy 0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64 delegates to verified implementation 0xb0c63bb1667b6e9215aee562af2957739b2676fe, holds YUSD 0x4274cd7277c7bb0806bd5fe84b9adae466a8da0a, and has a 604800-second cooldown. contracts/sYUSD.sol and contracts/sYUSDSilo.sol define reusable ERC-4626 deposit/redeem and holder-initiated cooldown/unstake claims, with no scheduled fixed maturity or share expiry. The full native-YUSD staking-share exposure is open-ended. A cooldown after an owner elects to exit, and the implementation bound MAX_COOLDOWN_DURATION of 90 days, are withdrawal mechanics, not a contractual maximum investment maturity. No parent YUSD hedge, perpetual, credit, fiat realization or stress duration is resolved by this fact.",
+      "contentDigest": "a29b5dfe23fd46cf6d0133a3d9883121fc46207e61c75636d389dfa76e33bf18",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-22",
+        "reviewer": "Pharos RESEARCH-BACKING primary-source review",
+        "confidence": "high"
+      },
+      "claimId": "sYUSD native YUSD staking shares / Ethereum 0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64",
+      "conclusion": "open-ended",
+      "governingInstrument": "Verified active contracts/sYUSD.sol and contracts/sYUSDSilo.sol, ERC-4626 share/totalAssets/cooldownShares/unstake/native transfer provisions; active implementation and asset identity pinned at block 26248000",
+      "allInScope": true
+    }
+  ]
+}

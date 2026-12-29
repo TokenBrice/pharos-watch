@@ -1,0 +1,94 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "jpyc-jpyc",
+  "address": "0xe7c3d8c9a439fede00d2600032d5db0be71c3c29",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xe7c3d8c9a439fede00d2600032d5db0be71c3c29?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xafac17fc3936a29ca2d2787ced3c5d1c52007d2e",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "jpycoin",
+        "value": "0xe7c3d8c9a439fede00d2600032d5db0be71c3c29",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035726,
+      "blockHash": "0x486ff375d89fd9eb82a4c0479da96b9e587d7b1625a306a785176fdfb22561c4",
+      "decimals": 18,
+      "symbol": "JPYC",
+      "totalSupplyRaw": "4803038691184669020000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "totalSupply_ (direct)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FiatTokenV1.mint (onlyMinters, whenNotPaused, notBlocklisted both sides, minterAllowed): totalSupply_ = totalSupply_ + _amount; balances[_to] += _amount; emit Transfer(address(0), _to, _amount); requires _to != address(0) and _amount > 0 - exact same amount, only writer that increases totalSupply_"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "totalSupply_ (direct)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FiatTokenV1.burn (onlyMinters, whenNotPaused, notBlocklisted): totalSupply_ = totalSupply_ - _amount; balances[msg.sender] -= _amount; emit Transfer(msg.sender, address(0), _amount) - exact same amount, only writer that decreases totalSupply_"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "FiatTokenV1.totalSupply() returns stored totalSupply_, mutated only in mint() and burn()"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Custom Centre-lineage FiatTokenV1 (not OZ): verified the two direct totalSupply_ writers pair exactly with Transfer(0,to,amount) / Transfer(msg.sender,0,amount). transfer, transferFrom and EIP-3009 transferWithAuthorization/receiveWithAuthorization all route through _transfer which requires from != address(0) and to != address(0) - no zero-address transfer without supply change exists. Blocklist/pause fail closed; initialize() guarded by initializedVersion; Rescuable only moves third-party ERC20s. EIP-1967 slot matches Blockscout implementation (FiatTokenV1, verified); UUPS upgrade gated by onlyOwner (recorded only).",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA34"
+}

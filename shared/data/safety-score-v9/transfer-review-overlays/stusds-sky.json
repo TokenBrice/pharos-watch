@@ -1,0 +1,47 @@
+{
+  "reviews": [
+    {
+      "assetId": "stusds-sky",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-09-21",
+        "expiresAt": "2027-09-21",
+        "reviewer": "Claude curation campaign 2026-09-21 (ChainSupplyAttribution)",
+        "deploymentKey": "ethereum:0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Pinned contract code, totalSupply and decimals at block 26025950 (0x802cead23edbf6891cc98d260b56b35c3d7164a5b0e390a0807a67a56cb495ce); reviewed sole registry liability deployment, no representation routes",
+            "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "Exact deployed liability token",
+            "url": "https://etherscan.io/address/0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9"
+          }
+        ]
+      },
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C02 control review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 25712115, the proxy still used StUsds implementation 0x7a61b7adcfd493f7cf0f86dfcecb94b72c227f22, asset() returned USDS, and wards(Sky Pause Proxy) returned 1. Current transfers have no blacklist, pause, or freeze, but wards can authorize a UUPS upgrade that changes transfer behavior, so the deployment remains restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify verified ethereum StUsds implementation",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x7a61b7adcfd493f7cf0f86dfcecb94b72c227f22?fields=sources,compilation"
+            },
+            {
+              "label": "stusds-sky proxy on explorer",
+              "url": "https://etherscan.io/address/0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9#code"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

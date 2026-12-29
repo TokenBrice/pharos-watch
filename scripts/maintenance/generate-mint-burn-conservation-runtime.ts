@@ -3,24 +3,55 @@
 /**
  * Worker runtime lookup for mint/burn raw-token conservation eligibility.
  *
- * The committed evidence sidecar (`worker/src/lib/mint-burn-conservation-reviewed.json`)
- * carries the full reviewer evidence — identity proof, supply-path review, audited
- * windows — and grows with every admission wave. The Worker must not parse it at
+ * The committed shards in `worker/src/lib/mint-burn-conservation-reviewed/`
+ * carry the full reviewer evidence — identity proof, supply-path review, audited
+ * windows — and grow with every admission wave. The Worker must not parse it at
  * isolate startup on the mint/burn lane (ADR-23/24/25 CPU/memory history, 128 MB
  * limit), so this generator projects it down to the identity and eligibility
  * fields and writes `worker/src/lib/mint-burn-conservation-runtime.generated.json`,
  * the only conservation file the Worker imports. Tests, the admission CLI, and
- * docs keep reading the sidecar directly.
+ * docs keep reading the reviewed shards directly.
  */
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { compareCodeUnits } from "@shared/lib/compare";
+import { validateReviewedConservationEntry } from "@shared/lib/mint-burn-conservation-admission";
+import type { ReviewedConservationEntry } from "@shared/lib/mint-burn-conservation-primitives";
 import { runGeneratorCli } from "../lib/generated-artifacts";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const SIDECAR_REL = "worker/src/lib/mint-burn-conservation-reviewed.json";
+const SIDECAR_REL = "worker/src/lib/mint-burn-conservation-reviewed";
 const OUTPUT_REL = "worker/src/lib/mint-burn-conservation-runtime.generated.json";
+
+type ConservationIdentity = Pick<MintBurnConservationRuntimeEntry, "chainId" | "stablecoinId" | "address">;
+
+// Decimals are reviewed attributes. A correction replaces the same address shard.
+export function conservationShardName({ chainId, stablecoinId, address }: ConservationIdentity): string {
+  if (![chainId, stablecoinId].every(id => typeof id === "string" && /^[a-z0-9-]+$/.test(id)) ||
+      typeof address !== "string" || !(chainId === "tron" ? /^T[1-9A-HJ-NP-Za-km-z]{33}$/ : /^0x[0-9a-f]{40}$/).test(address)) {
+    throw new Error(`${SIDECAR_REL}: invalid conservation shard identity`);
+  }
+  return `${chainId}__${stablecoinId}__${address}.json`;
+}
+
+export function assembleConservationReviews<T extends ConservationIdentity>(entries: T[]) {
+  // Sort fields separately so a shorter ID precedes its longer variants.
+  entries.sort((a, b) => compareCodeUnits(a.chainId, b.chainId) ||
+    compareCodeUnits(a.stablecoinId, b.stablecoinId) || compareCodeUnits(a.address, b.address));
+  return { version: 1, entries };
+}
+
+export function loadConservationReviews<T extends ConservationIdentity = ConservationIdentity>(directory = resolve(REPO_ROOT, SIDECAR_REL)) {
+  const entries = readdirSync(directory).map(file => {
+    const entry = JSON.parse(readFileSync(resolve(directory, file), "utf8")) as T;
+    if (conservationShardName(entry) !== file) throw new Error(`${SIDECAR_REL}/${file}: identity mismatch`);
+    return entry;
+  });
+  if (!entries.length) throw new Error(`${SIDECAR_REL}: no reviewed identities`);
+  return assembleConservationReviews(entries);
+}
 
 /** Identity and eligibility fields only; every other sidecar key is evidence. */
 const RUNTIME_ENTRY_KEYS = [
@@ -155,6 +186,10 @@ export function projectMintBurnConservationRuntime(sidecar: unknown): MintBurnCo
       typeof decimals !== "number" || (disposition !== "admitted" && disposition !== "unsupported")) {
       throw new Error(`${SIDECAR_REL}: entry ${index} is missing its identity/disposition core`);
     }
+    const admissionProblems = validateReviewedConservationEntry(source as unknown as ReviewedConservationEntry);
+    if (admissionProblems.length > 0) {
+      throw new Error(`${SIDECAR_REL}: entry ${index} failed admission validation: ${admissionProblems.join("; ")}`);
+    }
     const entry: MintBurnConservationRuntimeEntry = { chainId, stablecoinId, address, decimals, disposition };
     const runtimeEntry = entry as unknown as Record<string, unknown>;
     for (const key of RUNTIME_ENTRY_KEYS) {
@@ -174,8 +209,8 @@ export function renderMintBurnConservationRuntime(sidecar: unknown): string {
 }
 
 runGeneratorCli(import.meta.url, () => {
-  const sidecar: unknown = JSON.parse(readFileSync(resolve(REPO_ROOT, SIDECAR_REL), "utf8"));
-  const entryCount = projectMintBurnConservationRuntime(sidecar).entries.length;
+  const sidecar = loadConservationReviews();
+  const entryCount = sidecar.entries.length;
   return {
     artifacts: [{ path: resolve(REPO_ROOT, OUTPUT_REL), contents: renderMintBurnConservationRuntime(sidecar) }],
     staleMessage: `${OUTPUT_REL} is stale. Run \`tsx scripts/maintenance/generate-mint-burn-conservation-runtime.ts\`.`,

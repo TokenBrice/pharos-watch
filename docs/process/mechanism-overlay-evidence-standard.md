@@ -364,7 +364,7 @@ compiler fact.
 ## Bounded reserve maturity and liquidity facts
 
 Active methodology V10 admits bounded reserve facts through `ReserveBoundedFactSchema` and the
-asset-keyed `reserve-bound-facts-v1.json` registry, or the same
+asset-keyed `reserve-bound-facts/<id>.json` registry shards (compiled into `reserve-bound-facts-v1.json`), or the same
 payload on a live reserve slice's `boundedFacts`. These are independent scoped
 facts, not reserve composition, dependency weights, supply or Exit capacity.
 Keep the original category intact; use an exact source/exposure key or a named

@@ -1,0 +1,94 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "mxnb-juno",
+  "address": "0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xf197ffc28c23e0309b5559e7a166f2c6164c80aa?tab=contract",
+    "sourceVerified": true,
+    "contractName": "FiatTokenProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "custom",
+      "implementation": "0x72beddf7032eec58f199857b79a8e37020c14e42",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "mxnb",
+        "value": "0xf197ffc28c23e0309b5559e7a166f2c6164c80aa",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035727,
+      "blockHash": "0xe91be16ddd07584f81809b18577202301ed2a31d80a94302a8cd50b061dc3056",
+      "decimals": 6,
+      "symbol": "MXNB",
+      "totalSupplyRaw": "1532175959143",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "direct totalSupply_ add",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FiatTokenV1.sol L121-144 adds _amount to totalSupply_ at L138 and emits Transfer(0,_to,_amount) at L142."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "direct totalSupply_ sub",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FiatTokenV1.sol L360-374 subtracts _amount at L370 and emits Transfer(msg.sender,0,_amount) at L373."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "FiatTokenV1.totalSupply L195-197 returns totalSupply_; its only nonzero writes are mint L138 and burn L370."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "FiatTokenV1._transfer L303-318 rejects zero from/to and only moves balances. FiatTokenV2_2._setBlacklistState L196-203 preserves low-255-bit balance, _setBalance L214-225 is reached by ordinary paired accounting. initializeV2_1 L34-45 moves stranded funds through _transfer, not a burn; initializeV2_2 L41-65 migrates blacklist/symbol only. Blockscout labels proxy eip1967_oz, but verified UpgradeabilityProxy.sol L40-69 uses legacy org.zeppelinos.proxy.implementation slot 0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3; schema kind is therefore custom, not EIP-1967. Sources: Blockscout API v2 smart-contracts/0xf197ffc28c23e0309b5559e7a166f2c6164c80aa and implementation 0x72beddf7032eec58f199857b79a8e37020c14e42; implementation slot confirmed at the same pinned on-chain block (research-A2-5/proxy-slots.json). Verified source response SHA-256 094658d18735496225376a0a3901e580fbc5bedba5d715833a9132dfc07e5295. Full source responses and numbered extracted Solidity files retained in admission/research-A2-5; pinned RPC reads in onchain.json and external metadata in coingecko.json. CoinGecko /coins/mxnb ethereum address and decimal_place match. Semantic review covers current code, not future upgrades; quantitative conservation windows are outside this assignment.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA25"
+}

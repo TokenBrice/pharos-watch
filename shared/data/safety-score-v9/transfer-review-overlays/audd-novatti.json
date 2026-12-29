@@ -1,0 +1,70 @@
+{
+  "reviews": [
+    {
+      "assetId": "audd-novatti",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Swarm #3 Wave 4 Track 3C-1b Shard 1 (2026-12-25)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x4cce605ed955295432958d8951d0b176c10720d5",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 26709446, hash 0x85cd5c0236fe20f07bc790b56a20e18e09b8e10d6322ddee44ebf254f8d352cb, timestamp 2026-12-25T19:26:11.000Z, pinned https://ethereum-rpc.publicnode.com reads (header hash matched before and after, observed 2026-12-25T19:26:49.899Z) bind AdminUpgradeabilityProxy 0x4cce605ed955295432958d8951d0b176c10720d5 to Sourcify-verified StableCoin implementation 0xc6114a25f69c8115b1778c1c301efa9bd7154e72 and ProxyAdmin 0x0ac6d3de693072bc9a3e46ea2ac3bb554619598b (owner 0x0cc2ecc9b227f98c1628c1dbfb73bdfcab0623f2). StableCoin._beforeTokenTransfer enforces whenNotPaused via ERC20PausableUpgradeable (paused()=false, owner()=0x59a50cbd643347296e2cf5573b40eda3099d0c54, totalSupply=3904601041043 at 6 decimals), so live global pause and proxy upgradeability make holder transfers restrictable; no address blacklist exists.",
+          "sources": [
+            {
+              "label": "Sourcify verified Ethereum AUDD StableCoin implementation",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xc6114a25f69c8115b1778c1c301efa9bd7154e72?fields=all"
+            },
+            {
+              "label": "Ethereum PublicNode pinned RPC reads at block 26709446",
+              "url": "https://ethereum-rpc.publicnode.com"
+            },
+            {
+              "label": "Ethereum observation block 26709446",
+              "url": "https://etherscan.io/block/26709446"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x449b3317a6d1efb1bc3ba0700c9eaa4ffff4ae65",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Base block 75182145, hash 0x1b2ae49ff98ca16addb95cde7ba97f21796016ee8c23db733834029912821bf0, timestamp 2026-12-25T19:26:44.000Z, pinned https://mainnet.base.org reads (header hash matched before and after, observed 2026-12-25T19:26:53.756Z) bind AdminUpgradeabilityProxy 0x449b3317a6d1efb1bc3ba0700c9eaa4ffff4ae65 to Sourcify-verified StableCoin implementation 0x3c9ead9ac7732b76beac828ea4ab92d8b758383b and ProxyAdmin 0x0bc67421c729b8cd22a725e40d1c4f5ca3d32f9f (owner 0x31c9cf32b2e33e1a5561c1dcf3889f574f2977fa). StableCoin._beforeTokenTransfer enforces whenNotPaused (paused()=false, owner()=0xa375adbc3b5497f1c3eb20cbe986e115bd2b9127, totalSupply=3158444300000 at 6 decimals), so live global pause and proxy upgradeability make holder transfers restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify verified Base AUDD StableCoin implementation",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x3c9ead9ac7732b76beac828ea4ab92d8b758383b?fields=all"
+            },
+            {
+              "label": "Base official RPC pinned reads at block 75182145",
+              "url": "https://mainnet.base.org"
+            },
+            {
+              "label": "Base observation block 75182145",
+              "url": "https://basescan.org/block/75182145"
+            }
+          ]
+        },
+        {
+          "chainId": "stellar",
+          "contractOrTokenId": "AUDD-GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Stellar Horizon ledger 66187067 (matched before and after reads, hash 025c6dfcf038534ccc9aa7999e7c0e02787e4837024529a5e35e328fe37fea89, closed_at 2026-12-25T19:26:19Z), issuer account GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU (last_modified_ledger 66151359) reports flags auth_required=false, auth_revocable=false, auth_clawback_enabled=false, and auth_immutable=false, with thresholds 3/3/3 across seven weight-1 ed25519 signers (authorized supply 2691261.3270125 AUDD). Because auth_immutable is false, the active 3-of-7 issuer multisig retains protocol capability to enable authorization, revocation, or clawback flags on future ledgers, making transfers restrictable.",
+          "sources": [
+            {
+              "label": "Stellar Horizon AUDD issuer account state at ledger 66187067",
+              "url": "https://horizon.stellar.org/accounts/GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU"
+            },
+            {
+              "label": "Stellar Horizon AUDD asset state at ledger 66187067",
+              "url": "https://horizon.stellar.org/assets?asset_code=AUDD&asset_issuer=GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

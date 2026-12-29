@@ -1,0 +1,108 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "stusds-sky",
+  "address": "0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x99cd4ec3f88a45940936f469e4bb72a2a701eeb9?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x7a61b7adcfd493f7cf0f86dfcecb94b72c227f22",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": null,
+        "value": null,
+        "matches": false,
+        "decimalPlace": null
+      }
+    ],
+    "onChain": {
+      "block": 26035742,
+      "blockHash": "0xf725c3627c5419a1b02b8bbb64cdd21f60e79aaa43a37946a1c443a608a6008d",
+      "decimals": 18,
+      "symbol": "stUSDS",
+      "totalSupplyRaw": "176384863449241656553333905",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "deposit(uint256,address); deposit(uint256,address,uint16)",
+      "internal": "StUsds._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StUsds.sol:433-440 -> _mint:347-363. Adds shares to totalSupply at L357 and emits Transfer(0,receiver,shares) L362."
+    },
+    {
+      "function": "mint(uint256,address); mint(uint256,address,uint16)",
+      "internal": "StUsds._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StUsds.sol:460-468 -> _mint:347-363; same share units, not underlying USDS units."
+    },
+    {
+      "function": "withdraw(uint256,address,address)",
+      "internal": "StUsds._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StUsds.sol:488-491 -> _burn:365-395. Subtracts shares at L386, emits Transfer(owner,0,shares) L393."
+    },
+    {
+      "function": "redeem(uint256,address,address)",
+      "internal": "StUsds._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StUsds.sol:511-515 -> same _burn."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "StUsds.sol:69 public uint256 totalSupply is the stored share count; only _mint and _burn write it. balanceOf also stores shares."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": "no-external-match: config has no CoinGecko geckoId; verified implementation and pinned on-chain name/symbol identify Staked USDS (stUSDS).",
+  "notes": "Source: https://eth.blockscout.com/api/v2/smart-contracts/0x7a61b7adcfd493f7cf0f86dfcecb94b72c227f22; source_code SHA-256 004adbcb70f68d20c54c1dd7917c5b247d51df2b90fff101b9648f2857305bbb. Raw responses and extracted source retained under admission/scratch/SemA41/. All identity calls use EIP-1898 blockHash 0xf725c3627c5419a1b02b8bbb64cdd21f60e79aaa43a37946a1c443a608a6008d at block 26035742. Proxy implementation 0x7a61b7adcfd493f7cf0f86dfcecb94b72c227f22 confirmed by the pinned EIP-1967 implementation storage slot. StUsds._drip (L272-287) grows chi and underlying USDS, not share supply; cut (L250-260) reduces chi/assets, not shares. convertToAssets/convertToShares apply chi only to NAV conversions, so rebaseOrIndex=false refers to token balances/supply, not the asset conversion rate. No fee-share inflation or unpaired treasury mint. transfer L296-308 and transferFrom L311-335 reject zero recipient. UUPS _authorizeUpgrade is ward-authorized (L156); upgradeability is not an admission blocker.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "85316157959148809094849",
+      "burnRaw": "2062377499874320269698199",
+      "supplyDeltaRaw": "-1977061341915171460603350",
+      "residualRaw": "0",
+      "logCount": 21,
+      "journalSha256": "9d19142d8aae5f0a1d12dc222d4bc873afe2be5d0e63930bfc0096fd14d48791"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "1065439166810317402889411",
+      "burnRaw": "2185203483378688988552251",
+      "supplyDeltaRaw": "-1119764316568371585662840",
+      "residualRaw": "0",
+      "logCount": 22,
+      "journalSha256": "9d19142d8aae5f0a1d12dc222d4bc873afe2be5d0e63930bfc0096fd14d48791"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA41"
+}

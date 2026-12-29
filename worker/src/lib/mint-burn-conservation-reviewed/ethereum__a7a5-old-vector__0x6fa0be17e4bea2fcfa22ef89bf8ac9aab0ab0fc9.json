@@ -1,0 +1,89 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "a7a5-old-vector",
+  "address": "0x6fa0be17e4bea2fcfa22ef89bf8ac9aab0ab0fc9",
+  "decimals": 6,
+  "disposition": "unsupported",
+  "unsupportedReason": "rebasing-supply-without-events",
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x6fa0be17e4bea2fcfa22ef89bf8ac9aab0ab0fc9?tab=contract",
+    "sourceVerified": true,
+    "contractName": "A7A5",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": false
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "a7a5",
+        "value": "0x6fa0be17e4bea2fcfa22ef89bf8ac9aab0ab0fc9",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035728,
+      "blockHash": "0x13f6b0820817a9d57346f89ed29acb2b5c687dec43142414a851a31693983826",
+      "decimals": 6,
+      "symbol": "A7A5",
+      "totalSupplyRaw": "579132175210000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "issue(address,uint256)",
+      "internal": "direct _totalSupply/_totalLiquidity writes",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "contracts/A7A5.sol:158-167: adds scaledAmount shares and amount liquidity; Transfer(0,account,amount) pairs the reported liquidity delta, not the scaled share delta."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "direct _totalSupply/_totalLiquidity writes",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "contracts/A7A5.sol:169-176 subtracts scaled shares and amount liquidity; Transfer(owner,0,amount) pairs reported supply delta."
+    },
+    {
+      "function": "distributeInterest(int256)",
+      "internal": "direct _totalLiquidity write",
+      "emitsZeroTransfer": false,
+      "sameAmount": false,
+      "note": "contracts/A7A5.sol:256-270 changes totalSupply-returned _totalLiquidity and emits only TotalLiquidityUpdated."
+    },
+    {
+      "function": "destroyBlackFunds(address)",
+      "internal": "direct _totalSupply share write",
+      "emitsZeroTransfer": false,
+      "sameAmount": false,
+      "note": "contracts/A7A5.sol:301-307 removes dirtyShares and emits only DestroyedBlackFunds. _totalLiquidity (reported supply) is unchanged but shares/index accounting changes."
+    }
+  ],
+  "unpairedPaths": [
+    {
+      "function": "distributeInterest(int256)",
+      "reason": "A7A5.sol:256-270 changes _totalLiquidity returned by totalSupply() and emits only TotalLiquidityUpdated, not zero-address Transfer."
+    },
+    {
+      "function": "destroyBlackFunds(address)",
+      "reason": "A7A5.sol:301-307 directly reduces total shares (_totalSupply) without Transfer; only DestroyedBlackFunds is emitted. It leaves reported _totalLiquidity unchanged and changes the liquidity/share ratio."
+    }
+  ],
+  "totalSupplyView": {
+    "isStoredSum": false,
+    "note": "contracts/A7A5.sol:128-137 totalSupply() returns _totalLiquidity, whereas totalShares() returns _totalSupply. balanceOf/getLiquidityAmount (:113-115,:147-151) compute shares times the liquidity/share ratio. _totalLiquidity is independently rebased by distributeInterest:256-270, not conserved by zero-address Transfers."
+  },
+  "zeroRecipientTransferReverts": true,
+  "zeroRecipientTransferBurns": null,
+  "identityIssue": null,
+  "notes": "Custom share/liquidity accounting, not plain ERC20 supply. transfer/transferFrom/transferScaled/transferScaledFrom all call _transferShares:309-323, which requires _to != address(0) at :314. Zero-source positive transfers cannot be funded because issue rejects zero recipients and _transferShares rejects zero destinations. Fee-on-transfer (basisPointsRate) moves shares to immutable nonzero owner with ordinary Transfer events (:178-253), not a fee burn. destroyBlackFunds changes underlying total shares without a Transfer and redistributes value through the share ratio; it does not directly change the totalSupply() liquidity result. Evidence: scratch/SemA21/blockscout/eth-0x6fa0be17e4bea2fcfa22ef89bf8ac9aab0ab0fc9.json SHA-256 5808eb10e6c8c406b5da69b34fb0573493265766985c8e8dab5aa14996f6d1a1. Alchemy chain reads pinned to the block hash in identity.onChain; raw responses in scratch/SemA21/alchemy/0x6fa0be17e4bea2fcfa22ef89bf8ac9aab0ab0fc9.json. CoinGecko platforms.ethereum address and detail_platforms.ethereum.decimal_place both match; response in scratch/SemA21/coingecko/a7a5.json.",
+  "windows": [],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA21"
+}

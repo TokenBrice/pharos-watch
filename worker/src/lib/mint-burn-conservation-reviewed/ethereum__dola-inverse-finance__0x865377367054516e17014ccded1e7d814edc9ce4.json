@@ -1,0 +1,87 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "dola-inverse-finance",
+  "address": "0x865377367054516e17014ccded1e7d814edc9ce4",
+  "decimals": 18,
+  "disposition": "unsupported",
+  "unsupportedReason": "zero-address-transfer-without-supply-change:transfer",
+  "supplyBurnProof": {
+    "range": {
+      "law": "paired-supply-zero-transfers-v1",
+      "mintEvidence": "source-only"
+    },
+    "directCalls": [
+      {
+        "signature": "burn(uint256)",
+        "selector": "0x42966c68",
+        "dataWords": 1,
+        "amountSlot": 0,
+        "account": "sender"
+      }
+    ]
+  },
+  "supplyBurnProofEvidence": "contracts/ERC20.sol:80-94 burn(value) calls _burn(msg.sender,value), decreases totalSupply, and emits the matching Transfer; no external calls. Validate direct transaction destination, sender, exact calldata, successful receipt and event identity.",
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x865377367054516e17014ccded1e7d814edc9ce4?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC20",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": false
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "dola-usd",
+        "value": "0x865377367054516e17014ccded1e7d814edc9ce4",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035723,
+      "blockHash": "0x960f5196be746d474f9b8d4aab315781745c7a5db9e7d3849e6b288e8d1e14ff",
+      "decimals": 18,
+      "symbol": "DOLA",
+      "totalSupplyRaw": "103868118240939048310629383",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "contracts/ERC20.sol:75-78 minter/operator authorization -> _mint:84-88 adds value to totalSupply and emits Transfer(0,to,value)."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "contracts/ERC20.sol:80-82 -> _burn:90-94 subtracts value from totalSupply and emits Transfer(from,0,value)."
+    }
+  ],
+  "unpairedPaths": [
+    {
+      "function": "transfer(address,uint256)",
+      "reason": "ERC20._transfer:101-105 debits balanceOf[from], credits balanceOf[to], emits Transfer(from,to,value), but never checks to!=0 and never changes totalSupply. transfer:112-115 and transferFrom:117-123 both reach this code."
+    }
+  ],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "uint public totalSupply at contracts/ERC20.sol:11 is the stored sum; _mint:85 and _burn:92 are its only writes."
+  },
+  "zeroRecipientTransferReverts": false,
+  "zeroRecipientTransferBurns": null,
+  "identityIssue": null,
+  "notes": "Nonproxy custom ERC20. privileged-zero-to-zero-mint-possible: mint(address,uint256) allows to=0, but the ordinary transfer-to-zero false burn is the actual admission blocker. No fee or rebasing machinery. Sources: Blockscout API v2 verified proxy/token and current implementation including inherited source bundle; Sorted verified-source bundle SHA-256 (JSON of file_path/source_code): a86db4927bd00491879b723acf319e8b2648a5e192d8b6793c9dc46027aa5c99. CoinGecko pro /coins/dola-usd matched Ethereum address and decimal_place=18. Alchemy identity calls pinned by blockHash 0x960f5196be746d474f9b8d4aab315781745c7a5db9e7d3849e6b288e8d1e14ff at block 26035723; hasCode and implementation resolution rechecked with requireCanonical=true. Pinned transfer(0,0) succeeded. Positive raw-unit eth_call transfer(0,1) from funded holder 0x31a9dd66772a59e253ec55a526627eae65155bce (balance 511790971836975306326, holder discovered from transaction 0xc908e1da2f2d55d7866dcec0ea5b402706a5c4a928303c84e44361d93f5db940) returned ABI true at that same hash. No transaction was sent. Source proves the event is emitted without changing supply. Evidence retained under admission/scratch-A31/{blockscout,src,alchemy,coingecko}. Current-implementation review only; historical implementation eras and numerical conservation windows are not asserted here.",
+  "windows": [],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA31"
+}

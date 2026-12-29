@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "iusd-indigo-protocol",
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Codex P2 access acc-2",
+      "deployments": [
+        {
+          "chainId": "cardano",
+          "contractOrTokenId": "f66d78b4a3cb3d37afa0ec36461e51ecbde00f26c8f0a68f94b6988069555344",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Koios identifies this exact policy ID and 0x69555344 asset name as iUSD; Indigo documents iUSD as an iAsset created on Cardano. On Cardano, an ordinary transfer spends the holder's UTxO and does not execute the asset minting policy; that policy governs minting and burning only. Indigo's governed PSM and redemption controls do not create a protocol surface that can freeze a holder's already-held native iUSD during a ledger transfer.",
+          "sources": [
+            {
+              "label": "Koios iUSD policy and asset record",
+              "url": "https://api.koios.rest/api/v1/asset_info?_asset_policy=f66d78b4a3cb3d37afa0ec36461e51ecbde00f26c8f0a68f94b69880&_asset_name=69555344"
+            },
+            {
+              "label": "Cardano native-token transfer model",
+              "url": "https://developers.cardano.org/docs/build/smart-contracts/lessons/theory/native-tokens/"
+            },
+            {
+              "label": "Indigo Protocol V3 documentation",
+              "url": "https://docs.indigoprotocol.io/readme/indigo-protocol-v3.md"
+            },
+            {
+              "label": "Indigo official iUSD and Cardano overview",
+              "url": "https://docs.indigoprotocol.io/readme/about-indigo"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

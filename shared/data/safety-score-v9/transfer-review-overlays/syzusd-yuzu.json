@@ -1,0 +1,240 @@
+{
+  "reviews": [
+    {
+      "assetId": "syzusd-yuzu",
+      "reviewedAt": "2026-11-06",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — F-ACCESS",
+      "deployments": [
+        {
+          "chainId": "plasma",
+          "contractOrTokenId": "0xc8a8df9b210243c55d31c73090f06787ad0a1bf6",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Historical observation retained from review 2026-07-30: At Plasma block 28507453 the transparent-proxy ERC-4626 'Staked Yuzu USD' vault (implementation 0xa3982582016375a0b25cb7d572379d3d49e5e9c8) reverts on blacklist(address) probes, reads paused() = false, and resolves asset() to yzUSD 0x6695c0f8706c5ace3bdf8995073179cca47926dc; the 2026-07-22 verified-source review found the vault pause scoped to mint and redemption with no holder blacklist or transfer hook, so current share transfers are unrestricted. The EIP-1967 ProxyAdmin 0x7392751a860a51694231c7a0b4a9c853f8169cf0 is owned by the live 4-of-5 Safe 0xa2a9700407934e913c840556b3d29f19cf6f203d, which can replace the implementation and introduce holder-transfer restrictions, so the deployment is restrictable. Current observation reviewed 2026-11-06: At plasma block 37053102, hash 0x024a35319d656ce5ea0052357f868fd208bbd592e98a05b4699f33df382dcce0, timestamp 2026-11-06T20:20:04.000Z, pinned https://rpc.plasma.to eth_getStorageAt/eth_getCode/eth_call reads bind syzUSD 0xc8a8df9b210243c55d31c73090f06787ad0a1bf6 to implementation 0x4ad9f1db810146b660eb863cc6f56649e0824a6e and ProxyAdmin 0x7392751a860a51694231c7a0b4a9c853f8169cf0. ProxyAdmin.owner() is TimelockController 0x2130457539612ae9838e0314cda1a8abbdb7cfbc; getMinDelay() is 172800 seconds. The verified StakedYuzuUSDV3 implementation and inherited ERC4626/ERC20 source leave share transfer and allowance-authorized transferFrom open. Its _update records received shares for a same-block redemption guard; YuzuV3RestrictedShares.update contains no holder transfer denial, and pause gates issuance/redemption rather than ordinary share transfers. Verified proxy and ProxyAdmin source expose an owner-controlled implementation replacement path, so the deployment is restrictable even though its current implementation has no holder transfer gate. This transfer review does not renew freeze, parent-claim or reserve-access evidence. Header-checked observations completed 2026-11-06T20:25:08.576Z.",
+          "sources": [
+            {
+              "label": "syzUSD vault on Plasmascan",
+              "url": "https://plasmascan.to/address/0xc8a8df9b210243c55d31c73090f06787ad0a1bf6"
+            },
+            {
+              "label": "Yuzu syzUSD documentation",
+              "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/staked-yzusd-syzusd"
+            },
+            {
+              "label": "Official Yuzu deployment address roster (read 2026-11-06)",
+              "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/key-addresses"
+            },
+            {
+              "label": "plasma verified proxy source (read 2026-11-06)",
+              "url": "https://api.etherscan.io/v2/api?chainid=9745&module=contract&action=getsourcecode&address=0xc8a8df9b210243c55d31c73090f06787ad0a1bf6"
+            },
+            {
+              "label": "plasma verified implementation source (read 2026-11-06)",
+              "url": "https://api.etherscan.io/v2/api?chainid=9745&module=contract&action=getsourcecode&address=0x4ad9f1db810146b660eb863cc6f56649e0824a6e"
+            },
+            {
+              "label": "plasma verified ProxyAdmin source (read 2026-11-06)",
+              "url": "https://api.etherscan.io/v2/api?chainid=9745&module=contract&action=getsourcecode&address=0x7392751a860a51694231c7a0b4a9c853f8169cf0"
+            },
+            {
+              "label": "plasma verified TimelockController source (read 2026-11-06)",
+              "url": "https://api.etherscan.io/v2/api?chainid=9745&module=contract&action=getsourcecode&address=0x2130457539612ae9838e0314cda1a8abbdb7cfbc"
+            },
+            {
+              "label": "plasma pinned RPC block 37053102 (2026-11-06T20:20:04.000Z)",
+              "url": "https://rpc.plasma.to"
+            }
+          ]
+        },
+        {
+          "chainId": "monad",
+          "contractOrTokenId": "0x484be0540ad49f351eaa04eeb35df0f937d4e73f",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "Historical observation retained from review 2026-07-30: At Monad block 91740218 the transparent-proxy ERC-4626 'Staked Yuzu USD' vault (implementation 0xe536b80e7f859e72ad095d769da1da45b7312d53) reverts on blacklist(address) and paused() probes (no freeze selectors exposed) and share transfers are ordinary unrestricted ERC-20 movements. The ProxyAdmin 0x7040b88de8a8e63b9dffe2250f8062dcc1ca7331 is owned by contract 0xd32ab76a165f1a716986ba8c58344e3df4397f5e, which can replace the implementation and introduce holder-transfer restrictions, so the deployment is restrictable. Current observation reviewed 2026-11-06: At monad block 119987965, hash 0xa68a5a7ca05273702c9c6b7922840182064c62081be96d5680f3eb1038ba7380, timestamp 2026-11-06T20:21:14.000Z, pinned https://rpc.monad.xyz eth_getStorageAt/eth_getCode/eth_call reads bind syzUSD 0x484be0540ad49f351eaa04eeb35df0f937d4e73f to implementation 0xe536b80e7f859e72ad095d769da1da45b7312d53 and ProxyAdmin 0x7040b88de8a8e63b9dffe2250f8062dcc1ca7331. ProxyAdmin.owner() is TimelockController 0xd32ab76a165f1a716986ba8c58344e3df4397f5e; getMinDelay() is 43200 seconds. The verified BridgeableTokenUpgradeable/MyOFTUpgradeable/OFTUpgradeable inheritance leaves transfer and allowance-authorized transferFrom as ordinary ERC20 movements, without a holder blacklist or transfer-pause hook. CCIP mint is role-gated and burn(uint256) burns the caller's balance. Verified proxy and ProxyAdmin source expose an owner-controlled implementation replacement path, so the deployment is restrictable even though its current implementation has no holder transfer gate. This transfer review does not renew freeze, parent-claim or reserve-access evidence. Header-checked observations completed 2026-11-06T20:25:09.490Z.",
+          "sources": [
+            {
+              "label": "syzUSD vault on Monadexplorer",
+              "url": "https://monadexplorer.com/address/0x484be0540ad49f351eaa04eeb35df0f937d4e73f"
+            },
+            {
+              "label": "Yuzu syzUSD documentation",
+              "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/staked-yzusd-syzusd"
+            },
+            {
+              "label": "Official Yuzu deployment address roster (read 2026-11-06)",
+              "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/key-addresses"
+            },
+            {
+              "label": "monad verified proxy source (read 2026-11-06)",
+              "url": "https://api.etherscan.io/v2/api?chainid=143&module=contract&action=getsourcecode&address=0x484be0540ad49f351eaa04eeb35df0f937d4e73f"
+            },
+            {
+              "label": "monad verified implementation source (read 2026-11-06)",
+              "url": "https://api.etherscan.io/v2/api?chainid=143&module=contract&action=getsourcecode&address=0xe536b80e7f859e72ad095d769da1da45b7312d53"
+            },
+            {
+              "label": "monad verified ProxyAdmin source (read 2026-11-06)",
+              "url": "https://api.etherscan.io/v2/api?chainid=143&module=contract&action=getsourcecode&address=0x7040b88de8a8e63b9dffe2250f8062dcc1ca7331"
+            },
+            {
+              "label": "monad verified TimelockController source (read 2026-11-06)",
+              "url": "https://api.etherscan.io/v2/api?chainid=143&module=contract&action=getsourcecode&address=0xd32ab76a165f1a716986ba8c58344e3df4397f5e"
+            },
+            {
+              "label": "monad pinned RPC block 119987965 (2026-11-06T20:21:14.000Z)",
+              "url": "https://rpc.monad.xyz"
+            }
+          ]
+        },
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x6dff69eb720986e98bb3e8b26cb9e02ec1a35d12",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "Historical observation retained from review 2026-07-30: The third registry deployment, previously unreviewed. At Ethereum block 25881805 this is a transparent proxy: EIP-1967 implementation 0x692d91e94b55ec1360f20970010538263ce29b58, admin 0xab08de77a15ae9dc675eeeb89b3bd558069341a9, beacon slot zero. name() returned 'Staked Yuzu USD', symbol() 'syzUSD', decimals() 18 and totalSupply() 809,744.18 syzUSD. Sourcify holds an exact creation-and-runtime match for the implementation as BridgeableTokenUpgradeable (solc 0.8.22), a LayerZero OFT built on OpenZeppelin ERC20Upgradeable, OwnableUpgradeable and AccessControlUpgradeable: it does not override _update or _beforeTokenTransfer, so holder transfer and allowance-gated transferFrom are unmodified ERC-20, and its only privileged supply entry points are mint(address,uint256) behind CCIP_MINTER_ROLE and burn(uint256), which burns the caller's own balance. Live probes at the same block confirm the absence of a restriction surface: paused(), isBlacklisted(address), isBlackListed(address), frozen(address), isFrozen(address), wards(address), PAUSER_ROLE() and MINTER_ROLE() all revert; owner() is the live EOA 0x4ea00dc0c2b3933b9b41c6cc372832fe844a89ae, which holds only OFT rail authority (setPeer, setDelegate, setEnforcedOptions, setMsgInspector, setPreCrime). The deployment is restrictable because the ProxyAdmin can replace the implementation with one that does restrict holders: it is owned by 0xd48ea6df9d3cdb6e3a68fb12fa6c62f66e2d9a38, a Sourcify exact-match OpenZeppelin TimelockController whose getMinDelay() returned 300 seconds, so an upgrade is gated by five minutes rather than by a meaningful holder exit window. This matches the restrictable posture already recorded for the Plasma and Monad vaults. Current observation reviewed 2026-11-06: At ethereum block 26358065, hash 0xab69f84db991c61e7ffeb05611d783e78c8cd3a5b7d666e7b3777318862e8fa2, timestamp 2026-11-06T20:01:35.000Z, pinned https://api-ethereum-mainnet.n.dwellir.com eth_getStorageAt/eth_getCode/eth_call reads bind syzUSD 0x6dff69eb720986e98bb3e8b26cb9e02ec1a35d12 to implementation 0x692d91e94b55ec1360f20970010538263ce29b58 and ProxyAdmin 0xab08de77a15ae9dc675eeeb89b3bd558069341a9. ProxyAdmin.owner() is TimelockController 0xd48ea6df9d3cdb6e3a68fb12fa6c62f66e2d9a38; getMinDelay() is 43200 seconds. The verified BridgeableTokenUpgradeable/MyOFTUpgradeable/OFTUpgradeable inheritance leaves transfer and allowance-authorized transferFrom as ordinary ERC20 movements, without a holder blacklist or transfer-pause hook. CCIP mint is role-gated and burn(uint256) burns the caller's balance. Verified proxy and ProxyAdmin source expose an owner-controlled implementation replacement path, so the deployment is restrictable even though its current implementation has no holder transfer gate. This transfer review does not renew freeze, parent-claim or reserve-access evidence. Header-checked observations completed 2026-11-06T20:25:13.989Z.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match BridgeableTokenUpgradeable implementation (chain 1)",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x692d91e94b55ec1360f20970010538263ce29b58"
+            },
+            {
+              "label": "Sourcify exact-match TimelockController owning the syzUSD ProxyAdmin (chain 1)",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xd48ea6df9d3cdb6e3a68fb12fa6c62f66e2d9a38"
+            },
+            {
+              "label": "syzUSD on Etherscan",
+              "url": "https://etherscan.io/address/0x6dff69eb720986e98bb3e8b26cb9e02ec1a35d12"
+            },
+            {
+              "label": "Ethereum public RPC used for the block 25881805 reads",
+              "url": "https://ethereum-rpc.publicnode.com"
+            },
+            {
+              "label": "Official Yuzu syzUSD identity and wrapper terms (read 2026-11-06)",
+              "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/staked-yzusd-syzusd"
+            },
+            {
+              "label": "Official Yuzu deployment address roster (read 2026-11-06)",
+              "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/key-addresses"
+            },
+            {
+              "label": "ethereum verified proxy source (read 2026-11-06)",
+              "url": "https://api.etherscan.io/v2/api?chainid=1&module=contract&action=getsourcecode&address=0x6dff69eb720986e98bb3e8b26cb9e02ec1a35d12"
+            },
+            {
+              "label": "ethereum verified implementation source (read 2026-11-06)",
+              "url": "https://api.etherscan.io/v2/api?chainid=1&module=contract&action=getsourcecode&address=0x692d91e94b55ec1360f20970010538263ce29b58"
+            },
+            {
+              "label": "ethereum verified ProxyAdmin source (read 2026-11-06)",
+              "url": "https://api.etherscan.io/v2/api?chainid=1&module=contract&action=getsourcecode&address=0xab08de77a15ae9dc675eeeb89b3bd558069341a9"
+            },
+            {
+              "label": "ethereum verified TimelockController source (read 2026-11-06)",
+              "url": "https://api.etherscan.io/v2/api?chainid=1&module=contract&action=getsourcecode&address=0xd48ea6df9d3cdb6e3a68fb12fa6c62f66e2d9a38"
+            },
+            {
+              "label": "ethereum pinned RPC block 26358065 (2026-11-06T20:01:35.000Z)",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "sei",
+          "contractOrTokenId": "0xb98b14d316d13f012d52f30a3d46641092ac6944",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "Historical observation retained from review 2026-07-30: Reviewed 2026-09-21 at Sei block 233262650 (09:21:59 UTC). SeiScan exact-match verifies the OptimizedTransparentUpgradeableProxy and BridgeableTokenUpgradeable implementation 0x78b57cc8dacd63c16290f136c60b403163b8d89e. Block-pinned implementation()/admin() calls and EIP-1967 slots agree on that implementation and effective immutable ProxyAdmin 0xd25d45c640e25f90d3ab70f69856f5494e9415cd. The verified implementation exposes ordinary ERC-20 transfers, role-gated mint and holder-self burn; paused() and isBlacklisted(address) probes revert. ProxyAdmin owner() is verified TimelockController 0xd08472b9b2e6c3633d9872863e3fde0daad1ef13; getMinDelay() is 43200 seconds, proposer 0x4ea00dc0c2b3933b9b41c6cc372832fe844a89ae has PROPOSER_ROLE, and EXECUTOR_ROLE is open after the delay. The live timelock can replace transfer logic through the only-owner upgrade path, so this deployment is restrictable even though current transfers are open. The asset-level reviewedAt remains the older existing review date; this new deployment observation does not refresh the other deployments. Current observation reviewed 2026-11-06: At sei block 241884493, hash 0x1442447b2fa9cccafdd591826feafbcec8ebc0e1229bedfefb54cde93d3ce523, timestamp 2026-11-06T20:20:56.000Z, pinned https://evm-rpc.sei-apis.com eth_getStorageAt/eth_getCode/eth_call reads bind syzUSD 0xb98b14d316d13f012d52f30a3d46641092ac6944 to implementation 0x78b57cc8dacd63c16290f136c60b403163b8d89e and ProxyAdmin 0xd25d45c640e25f90d3ab70f69856f5494e9415cd. ProxyAdmin.owner() is TimelockController 0xd08472b9b2e6c3633d9872863e3fde0daad1ef13; getMinDelay() is 43200 seconds. The verified BridgeableTokenUpgradeable/MyOFTUpgradeable/OFTUpgradeable inheritance leaves transfer and allowance-authorized transferFrom as ordinary ERC20 movements, without a holder blacklist or transfer-pause hook. CCIP mint is role-gated and burn(uint256) burns the caller's balance. Verified proxy and ProxyAdmin source expose an owner-controlled implementation replacement path, so the deployment is restrictable even though its current implementation has no holder transfer gate. This transfer review does not renew freeze, parent-claim or reserve-access evidence. Header-checked observations completed 2026-11-06T20:25:10.598Z.",
+          "sources": [
+            {
+              "label": "Sei syzUSD verified proxy",
+              "url": "https://seiscan.io/address/0xb98b14d316d13f012d52f30a3d46641092ac6944#code"
+            },
+            {
+              "label": "Sei syzUSD verified BridgeableTokenUpgradeable implementation",
+              "url": "https://seiscan.io/address/0x78b57cc8dacd63c16290f136c60b403163b8d89e#code"
+            },
+            {
+              "label": "Sei syzUSD verified ProxyAdmin",
+              "url": "https://seiscan.io/address/0xd25d45c640e25f90d3ab70f69856f5494e9415cd#code"
+            },
+            {
+              "label": "Sei syzUSD verified upgrade TimelockController",
+              "url": "https://seiscan.io/address/0xd08472b9b2e6c3633d9872863e3fde0daad1ef13#code"
+            },
+            {
+              "label": "Sei observation block 233262650",
+              "url": "https://seiscan.io/block/233262650"
+            },
+            {
+              "label": "Official Yuzu syzUSD identity and wrapper terms (read 2026-11-06)",
+              "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/staked-yzusd-syzusd"
+            },
+            {
+              "label": "Official Yuzu deployment address roster (read 2026-11-06)",
+              "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/key-addresses"
+            },
+            {
+              "label": "sei verified proxy source (read 2026-11-06)",
+              "url": "https://api.etherscan.io/v2/api?chainid=1329&module=contract&action=getsourcecode&address=0xb98b14d316d13f012d52f30a3d46641092ac6944"
+            },
+            {
+              "label": "sei verified implementation source (read 2026-11-06)",
+              "url": "https://api.etherscan.io/v2/api?chainid=1329&module=contract&action=getsourcecode&address=0x78b57cc8dacd63c16290f136c60b403163b8d89e"
+            },
+            {
+              "label": "sei verified ProxyAdmin source (read 2026-11-06)",
+              "url": "https://api.etherscan.io/v2/api?chainid=1329&module=contract&action=getsourcecode&address=0xd25d45c640e25f90d3ab70f69856f5494e9415cd"
+            },
+            {
+              "label": "sei verified TimelockController source (read 2026-11-06)",
+              "url": "https://api.etherscan.io/v2/api?chainid=1329&module=contract&action=getsourcecode&address=0xd08472b9b2e6c3633d9872863e3fde0daad1ef13"
+            },
+            {
+              "label": "sei pinned RPC block 241884493 (2026-11-06T20:20:56.000Z)",
+              "url": "https://evm-rpc.sei-apis.com"
+            }
+          ]
+        },
+        {
+          "chainId": "pharos",
+          "contractOrTokenId": "0x54df79d8edf36d15cd83fbedbdd90807fc828934",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At pharos block 22310395, hash 0xf57a92cb5daf0289e4dee6b635b65de6b61bd64ebf77689c88f3c3593843f5f2, timestamp 2026-11-06T20:20:03.000Z, pinned https://api.zan.top/public/pharos-mainnet eth_getStorageAt/eth_getCode/eth_call reads bind syzUSD 0x54df79d8edf36d15cd83fbedbdd90807fc828934 to implementation 0x7cc8c6fb97139dc884342561ad5d6d671bb0e0fa and ProxyAdmin 0xd48ea6df9d3cdb6e3a68fb12fa6c62f66e2d9a38. ProxyAdmin.owner() is TimelockController 0xb1c0ddd38502147086ed9efb4c20bd8edf1a7a37; getMinDelay() is 43200 seconds. The verified BridgeableTokenUpgradeable/MyOFTUpgradeable/OFTUpgradeable inheritance leaves transfer and allowance-authorized transferFrom as ordinary ERC20 movements, without a holder blacklist or transfer-pause hook. CCIP mint is role-gated and burn(uint256) burns the caller's balance. Pharosscan's verified source metadata deployed_code_hash matches SHA-256 of the pinned runtime bytes separately for the proxy, implementation, ProxyAdmin and TimelockController. Verified proxy and ProxyAdmin source expose an owner-controlled implementation replacement path, so the deployment is restrictable even though its current implementation has no holder transfer gate. This transfer review does not renew freeze, parent-claim or reserve-access evidence. Header-checked observations completed 2026-11-06T20:25:12.787Z.",
+          "sources": [
+            {
+              "label": "Official Yuzu syzUSD identity and wrapper terms (read 2026-11-06)",
+              "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/staked-yzusd-syzusd"
+            },
+            {
+              "label": "Official Yuzu deployment address roster (read 2026-11-06)",
+              "url": "https://yuzu-money.gitbook.io/yuzu-money/yuzu-alpha/key-addresses"
+            },
+            {
+              "label": "pharos verified proxy source (read 2026-11-06)",
+              "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/contract/0x54df79d8edf36d15cd83fbedbdd90807fc828934/code"
+            },
+            {
+              "label": "pharos verified implementation source (read 2026-11-06)",
+              "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/contract/0x7cc8c6fb97139dc884342561ad5d6d671bb0e0fa/code"
+            },
+            {
+              "label": "pharos verified ProxyAdmin source (read 2026-11-06)",
+              "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/contract/0xd48ea6df9d3cdb6e3a68fb12fa6c62f66e2d9a38/code"
+            },
+            {
+              "label": "pharos verified TimelockController source (read 2026-11-06)",
+              "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/contract/0xb1c0ddd38502147086ed9efb4c20bd8edf1a7a37/code"
+            },
+            {
+              "label": "pharos pinned RPC block 22310395 (2026-11-06T20:20:03.000Z)",
+              "url": "https://api.zan.top/public/pharos-mainnet"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "reviews": [
+    {
+      "assetId": "sgho-aave",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-09-21",
+        "expiresAt": "2027-09-21",
+        "reviewer": "Claude curation campaign 2026-09-21 (ChainSupplyAttribution)",
+        "deploymentKey": "ethereum:0xe1753f2e00940cc31213dd92013cf019dfe4ca1d",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Pinned contract code, totalSupply and decimals at block 26025950 (0x802cead23edbf6891cc98d260b56b35c3d7164a5b0e390a0807a67a56cb495ce); reviewed sole registry liability deployment, no representation routes",
+            "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "Exact deployed liability token",
+            "url": "https://etherscan.io/address/0xe1753f2e00940cc31213dd92013cf019dfe4ca1d"
+          }
+        ]
+      },
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C03 control review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xe1753f2e00940cc31213dd92013cf019dfe4ca1d",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 25712116 the EIP-1967 implementation slot still resolved to Sourcify-verified sGho 0xff229a0bbb614a284de8ae0e41e5974878fd7c04. Its role-gated pause() sets the state checked by the whenNotPaused ERC-20 _update override, blocking all holder transfers while paused. paused() was false and Aave Governance V3 Level-1 Executor 0x5300a1a15135ea4dc7ad5a167152c01efc9b192a held PAUSE_GUARDIAN_ROLE, so the deployment is restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify verified Ethereum sGho implementation",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xff229a0bbb614a284de8ae0e41e5974878fd7c04?fields=sources,compilation"
+            },
+            {
+              "label": "Etherscan sGHO proxy",
+              "url": "https://etherscan.io/address/0xe1753f2e00940cc31213dd92013cf019dfe4ca1d#code"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

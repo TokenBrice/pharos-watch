@@ -1,0 +1,51 @@
+{
+  "reviews": [
+    {
+      "assetId": "bbqusdc-steakhouse",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-09-21",
+        "expiresAt": "2027-09-21",
+        "reviewer": "Claude curation campaign 2026-09-21 (ChainSupplyAttribution)",
+        "deploymentKey": "ethereum:0xbeefff209270748ddd194831b3fa287a5386f5bc",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Pinned contract code, totalSupply and decimals at block 26025950 (0x802cead23edbf6891cc98d260b56b35c3d7164a5b0e390a0807a67a56cb495ce); reviewed sole registry liability deployment, no representation routes",
+            "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "Exact deployed liability token",
+            "url": "https://etherscan.io/address/0xbeefff209270748ddd194831b3fa287a5386f5bc"
+          }
+        ]
+      },
+      "reviewedAt": "2026-07-30",
+      "reviewer": "Grok T55 ACCESS",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xbeefff209270748ddd194831b3fa287a5386f5bc",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 25648449 the Smokehouse USDC address holds direct non-proxy code (EIP-1967 implementation and admin slots zero). Official MetaMorpho source and bytecode lack pause, blacklist, allowlist, freeze, seizure, and transfer-hook paths; owner is Steakhouse Safe for vault curation/fees only. asset() is USDC. Sole catalogued deployment; share transfer is ordinary ERC-20/ERC-4626.",
+          "sources": [
+            {
+              "label": "Official MetaMorpho source",
+              "url": "https://github.com/morpho-org/metamorpho/blob/main/src/MetaMorpho.sol"
+            },
+            {
+              "label": "Sourcify exact-match Ethereum MetaMorpho vault",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xbeefff209270748ddd194831b3fa287a5386f5bc?fields=sources,compilation"
+            },
+            {
+              "label": "Ethereum 1rpc observation block 25648449",
+              "url": "https://1rpc.io/eth"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

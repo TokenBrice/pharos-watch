@@ -1,0 +1,120 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdz-anzen",
+      "reviewedAt": "2026-11-06",
+      "reviewer": "Safety unknowns campaign 2026-11-06 — F-ACCESS",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xa469b7ee9ee773642b3e93e842e5d9b5baa10067",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Issuer's Smart Contracts registry identifies this exact USDz liability deployment. At ethereum block 26358162 (hash 0x393b24cc0cc874707a0e9b6ca3c189845923191964e533a286a1d3ca4ddd4084, 2026-11-06T20:20:59.000Z), pinned https://api-ethereum-mainnet.n.dwellir.com reads identify symbol USDz and owner 0xc88729a8f57cd88fda7f94478985e5df108fd679; EIP-1967 implementation and admin slots are zero. Verified source runtime equals eth_getCode at the same numeric pin, observed 2026-11-06T20:28:48.471Z. The non-proxy USDz source applies sender and recipient blacklist checks in _update. addToBlacklist/addBatchToBlacklist require POOL_MANAGER_ROLE; the owner currently has DEFAULT_ADMIN_ROLE, does not itself have POOL_MANAGER_ROLE, and getRoleAdmin(POOL_MANAGER_ROLE) is DEFAULT_ADMIN_ROLE. The admin can grant that role, so ordinary holder transfers are restrictable; no complete operating-role-holder census or currently blacklisted-address census is asserted. paused() is false; the pause gates deposit/redemption and bridge operations rather than _update. The source terms distinguish the interface from the protocol; their autonomy wording does not override these verified controls. Existing SPCT reserve/custody exposure remains separate.",
+          "sources": [
+            {
+              "label": "Verified ethereum USDz source and inheritance, retrieved 2026-11-06",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa469b7ee9ee773642b3e93e842e5d9b5baa10067"
+            },
+            {
+              "label": "Anzen issuer deployment registry, read 2026-11-06 (undated)",
+              "url": "https://docs.anzen.finance/developer-resources/smart-contracts.md"
+            },
+            {
+              "label": "Pinned ethereum identity, controller and runtime observations at block 26358162",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Anzen interface terms, read 2026-11-06 (no revision date displayed)",
+              "url": "https://app.anzen.finance/terms"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Issuer's Smart Contracts registry identifies this exact USDz liability deployment. At base block 54031492 (hash 0xb50d319c1ef84517e783e6e898ebf3e9a82da2f7db2fb7f00e90a83f885b32ec, 2026-11-06T20:24:34.000Z), pinned https://api-base-mainnet-archive.n.dwellir.com reads identify symbol USDz and owner 0x0e5ec65ea055937646ab029ef3644de3de67766a; EIP-1967 implementation and admin slots are zero. Verified source runtime equals eth_getCode at the same numeric pin, observed 2026-11-06T20:29:00.743Z. Verified immutable ChildUSDz inherits ordinary ERC20 transfers with no blacklist, holder allowlist or transfer pause hook. The owner can pause OFT _debit/_credit, but those modifiers do not guard local ERC20 transfers. No token-logic upgrade dispatcher or privileged arbitrary-holder burn is present. Bridge delivery and underlying SPCT issuer/custody exposure remain separate; permissionless describes local transfers only.",
+          "sources": [
+            {
+              "label": "Verified base USDz source and inheritance, retrieved 2026-11-06",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x04d5ddf5f3a8939889f11e97f8c4bb48317f1938?fields=all"
+            },
+            {
+              "label": "Anzen issuer deployment registry, read 2026-11-06 (undated)",
+              "url": "https://docs.anzen.finance/developer-resources/smart-contracts.md"
+            },
+            {
+              "label": "Pinned base identity, controller and runtime observations at block 54031492",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x5018609ab477cc502e170a5accf5312b86a4b94f",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Issuer's Smart Contracts registry identifies this exact USDz liability deployment. At arbitrum block 521892772 (hash 0x96144aabcdb95e99fc3f34e7cdf799b75609c9cff23a61a27dd37d3cc4cd688a, 2026-11-06T20:24:33.000Z), pinned https://api-arbitrum-mainnet-archive.n.dwellir.com reads identify symbol USDz and owner 0x0e5ec65ea055937646ab029ef3644de3de67766a; EIP-1967 implementation and admin slots are zero. Verified source runtime equals eth_getCode at the same numeric pin, observed 2026-11-06T20:29:01.344Z. Verified immutable ChildUSDzV2 inherits OpStackBurnMintERC677/BurnMintERC677 and ordinary ERC20 transfers, with no blacklist, holder allowlist, transfer pause or upgrade dispatcher. The only transfer-specific extra check rejects the token contract itself as recipient. Owner-managed mint/burn roles are separate: burnFrom still spends the holder allowance through ERC20Burnable, so a burner role alone cannot seize an arbitrary holder balance. Bridge mint/delivery and underlying SPCT issuer/custody exposure remain separate; permissionless describes local transfers only.",
+          "sources": [
+            {
+              "label": "Verified arbitrum USDz source and inheritance, retrieved 2026-11-06",
+              "url": "https://sourcify.dev/server/v2/contract/42161/0x5018609ab477cc502e170a5accf5312b86a4b94f?fields=all"
+            },
+            {
+              "label": "Anzen issuer deployment registry, read 2026-11-06 (undated)",
+              "url": "https://docs.anzen.finance/developer-resources/smart-contracts.md"
+            },
+            {
+              "label": "Pinned arbitrum identity, controller and runtime observations at block 521892772",
+              "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "blast",
+          "contractOrTokenId": "0x52056ed29fe015f4ba2e3b079d10c0b87f46e8c6",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Issuer's Smart Contracts registry identifies this exact USDz liability deployment. At blast block 42571733 (hash 0xc6d8ece7a05974f117b1fe9a98baf74a8e8cea514bacb3433e60d29a2dc60cd5, 2026-11-06T08:21:21.000Z), pinned https://api-blast-mainnet-archive.n.dwellir.com reads identify symbol USDz and owner 0x9076e336e9d0901a3aca0d559124884e114d7b48; EIP-1967 implementation and admin slots are zero. Verified source runtime equals eth_getCode at the same numeric pin, observed 2026-11-06T20:28:49.427Z. Verified immutable ChildUSDzV2 inherits OpStackBurnMintERC677/BurnMintERC677 and ordinary ERC20 transfers, with no blacklist, holder allowlist, transfer pause or upgrade dispatcher. The only transfer-specific extra check rejects the token contract itself as recipient. Owner-managed mint/burn roles are separate: burnFrom still spends the holder allowance through ERC20Burnable, so a burner role alone cannot seize an arbitrary holder balance. Bridge mint/delivery and underlying SPCT issuer/custody exposure remain separate; permissionless describes local transfers only.",
+          "sources": [
+            {
+              "label": "Verified blast USDz source and inheritance, retrieved 2026-11-06",
+              "url": "https://sourcify.dev/server/v2/contract/81457/0x52056ed29fe015f4ba2e3b079d10c0b87f46e8c6?fields=all"
+            },
+            {
+              "label": "Anzen issuer deployment registry, read 2026-11-06 (undated)",
+              "url": "https://docs.anzen.finance/developer-resources/smart-contracts.md"
+            },
+            {
+              "label": "Pinned blast identity, controller and runtime observations at block 42571733",
+              "url": "https://api-blast-mainnet-archive.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "manta",
+          "contractOrTokenId": "0x73d23f3778a90be8846e172354a115543df2a7e4",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Issuer's Smart Contracts registry identifies this exact USDz liability deployment. At manta block 9977271 (hash 0xf2c9fb26fe9ea17c3c2a676b5dfe240ef6d36addb31598150679e124142aede0, 2026-11-06T20:24:29.000Z), pinned https://api-manta-pacific-archive.n.dwellir.com reads identify symbol USDz and owner 0x349d4b7580abc27cd9fba78c0e7a62865ef51da6; EIP-1967 implementation and admin slots are zero. Verified source runtime equals eth_getCode at the same numeric pin, observed 2026-11-06T20:28:48.953Z. Verified immutable ChildUSDzV2 inherits OpStackBurnMintERC677/BurnMintERC677 and ordinary ERC20 transfers, with no blacklist, holder allowlist, transfer pause or upgrade dispatcher. The only transfer-specific extra check rejects the token contract itself as recipient. Owner-managed mint/burn roles are separate: burnFrom still spends the holder allowance through ERC20Burnable, so a burner role alone cannot seize an arbitrary holder balance. Bridge mint/delivery and underlying SPCT issuer/custody exposure remain separate; permissionless describes local transfers only.",
+          "sources": [
+            {
+              "label": "Verified manta USDz source and inheritance, retrieved 2026-11-06",
+              "url": "https://pacific-explorer.manta.network/api/v2/smart-contracts/0x73d23f3778a90be8846e172354a115543df2a7e4"
+            },
+            {
+              "label": "Anzen issuer deployment registry, read 2026-11-06 (undated)",
+              "url": "https://docs.anzen.finance/developer-resources/smart-contracts.md"
+            },
+            {
+              "label": "Pinned manta identity, controller and runtime observations at block 9977271",
+              "url": "https://api-manta-pacific-archive.n.dwellir.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

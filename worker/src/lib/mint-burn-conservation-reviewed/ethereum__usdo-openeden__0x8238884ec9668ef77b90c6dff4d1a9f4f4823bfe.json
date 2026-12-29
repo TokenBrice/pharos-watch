@@ -1,0 +1,152 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usdo-openeden",
+  "address": "0x8238884ec9668ef77b90c6dff4d1a9f4f4823bfe",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "usdo-bonus-multiplier-shares",
+  "conservationOnlyEvents": [
+    {
+      "signature": "BonusMultiplier(uint256)",
+      "topicHash": "0x4b7ac0698dfdcfd64b5836a7035abedc13637e97b8be52f30736b0644c669ab0",
+      "role": "guard",
+      "topicArity": 2,
+      "note": "Value is the absolute new multiplier in 1e18 fixed-point units, indexed in topics[1]; data is empty. Consumed by the ordered shares fold, not summed as an amount."
+    },
+    {
+      "signature": "Upgraded(address)",
+      "topicHash": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b",
+      "role": "guard",
+      "topicArity": 2,
+      "note": "UUPS upgradeTo/upgradeToAndCall (UPGRADE_ROLE); a window containing an upgrade fails closed unless the new implementation is separately reviewed."
+    }
+  ],
+  "invariantParams": {
+    "supplySelector": "0x3a98ef39",
+    "boundaryViews": [
+      {
+        "name": "bonusMultiplier",
+        "address": "0x8238884ec9668ef77b90c6dff4d1a9f4f4823bfe",
+        "call": {
+          "kind": "eth_call",
+          "selector": "0xa8b973a1"
+        }
+      },
+      {
+        "name": "totalSupply",
+        "address": "0x8238884ec9668ef77b90c6dff4d1a9f4f4823bfe",
+        "call": {
+          "kind": "eth_call",
+          "selector": "0x18160ddd"
+        }
+      },
+      {
+        "name": "implementation",
+        "address": "0x8238884ec9668ef77b90c6dff4d1a9f4f4823bfe",
+        "call": {
+          "kind": "eth_getStorageAt",
+          "slot": "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc"
+        },
+        "expect": "0x87e3ba929c71c0e28fc1c817d107a888a59c523e"
+      }
+    ]
+  },
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x8238884ec9668ef77b90c6dff4d1a9f4f4823bfe?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x87e3ba929c71c0e28fc1c817d107a888a59c523e",
+      "implementationName": "USDO",
+      "implementationSourceVerified": true,
+      "implementationCompiler": "v0.8.18+commit.87f61d96"
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "openeden-open-dollar",
+        "value": "0x8238884ec9668ef77b90c6dff4d1a9f4f4823bfe",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035968,
+      "blockHash": "0xba6ce8f31811af6bcc673d9d768014392e6eae34c3be16de461590f4df918b98",
+      "decimals": 18,
+      "symbol": "USDO",
+      "totalSupplyRaw": "14376908149474724323875351",
+      "hasCode": true,
+      "eip1967ImplementationSlot": "0x87e3ba929c71c0e28fc1c817d107a888a59c523e"
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_totalShares += floor(amount*1e18/bonusMultiplier)",
+      "emitsZeroTransfer": true,
+      "sameAmount": false,
+      "note": "USDO.sol L227-255, MINTER_ROLE; the emitted Transfer(0,to,amount) and Mint(to,amount) carry the original ASSET amount, while the share delta is floor(amount*1e18/M) at the multiplier effective at the event. The audited units are raw shares; the Mint event is a redundant observation and is never summed in addition to the Transfer."
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "_totalShares -= floor(amount*1e18/bonusMultiplier)",
+      "emitsZeroTransfer": true,
+      "sameAmount": false,
+      "note": "USDO.sol L271-303, BURNER_ROLE; same asset-vs-share distinction. A sub-share input may convert to zero shares — exactly captured by floor conversion."
+    },
+    {
+      "function": "_updateBonusMultiplier(uint256)",
+      "internal": "bonusMultiplier = newM (>= 1e18)",
+      "emitsZeroTransfer": false,
+      "sameAmount": false,
+      "accountedByInvariant": true,
+      "note": "USDO.sol L490-520 via updateBonusMultiplier (DEFAULT_ADMIN_ROLE, may decrease while >= 1e18) and addBonusMultiplier (MULTIPLIER_ROLE, strictly positive increment); emits BonusMultiplier(newM) with the absolute new value indexed in topics[1]. Replaces the fold multiplier before subsequent events in (blockNumber, logIndex) order."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": false,
+    "note": "totalSupply() = convertToTokens(_totalShares) = floor(totalShares*bonusMultiplier/1e18) (USDO.sol L186-188) — computed, not stored. The audited supply view is totalShares() (0x3a98ef39), the stored uint256 sum whose only writers are _mint L235 and _burn L288; invariantParams.supplySelector pins that read. The floor(S*M/1e18) == totalSupply() identity is checked at both boundaries, and ordinary _transfer moves equal shares between accounts (L375-387) without changing the total."
+  },
+  "zeroRecipientTransferReverts": true,
+  "zeroRecipientTransferBurns": null,
+  "identityIssue": null,
+  "notes": "Exact stateful integer invariant in raw shares: seed M from the pinned opening bonusMultiplier, replace M with every BonusMultiplier value in (blockNumber, logIndex) order, convert each zero-address Transfer amount A to q = floor(A*1e18/M_at_event); then totalShares(to) − totalShares(from) == Σq_mint − Σq_burn exactly. The replayed multiplier must equal the pinned closing view, and floor(S*M/1e18) must equal totalSupply() at both boundaries; record arithmetic fields (mintRaw, burnRaw, supplyDeltaRaw, residualRaw) are raw shares (units raw-shares). Two eventful 7200-block rehearsals (real mint + six burns + two rebases) have zero share, supply and multiplier residuals, while the plain Transfer law fails by the rebase and rounding dust (P6 report). No continuous accrual or timestamp term exists. Evidence: agents/2026-09-22-mint-burn-conservation-expansion/admission/p6-usdo-openeden/ (REPORT.md, invariant.json, rehearsal.json, rpc-journal.json) and p56-identity/probe-result.json.",
+  "windows": [
+    {
+      "fromBlock": 26028860,
+      "fromBlockHash": "0xea587516f942e167c951cf5e9494b3db678457009db4ffc679e964fa52b0d5e8",
+      "fromTimestamp": 1790029727,
+      "toBlock": 26036011,
+      "toBlockHash": "0xaeae9001613882d0d0cdf9cb2acfe6e7ee30559dec43f37953ad17d63f46711c",
+      "toTimestamp": 1790116127,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "64cccc5cdd25bf57b76000d4fe1a7b1f15e2a08ee72d9792ff493ecce64956db"
+    },
+    {
+      "fromBlock": 26021716,
+      "fromBlockHash": "0x7b703bfa68d8037d86fa903eedeb383eb3dc097599fb4bef0dedc487f8299bb9",
+      "fromTimestamp": 1789943327,
+      "toBlock": 26028860,
+      "toBlockHash": "0xea587516f942e167c951cf5e9494b3db678457009db4ffc679e964fa52b0d5e8",
+      "toTimestamp": 1790029727,
+      "mintRaw": "0",
+      "burnRaw": "471031945728039883094262",
+      "supplyDeltaRaw": "-471031945728039883094262",
+      "residualRaw": "0",
+      "logCount": 2,
+      "journalSha256": "64cccc5cdd25bf57b76000d4fe1a7b1f15e2a08ee72d9792ff493ecce64956db"
+    }
+  ],
+  "reviewedAt": "2026-09-23",
+  "reviewer": "P56Invariants"
+}

@@ -1,0 +1,112 @@
+{
+  "chainId": "arbitrum",
+  "stablecoinId": "usdg-paxos",
+  "address": "0x004b506865409877c9fa29bfb1eba929984b9bbc",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/42161/0x031610e2d186d78d3defbf907f56d1eac843d9de?fields=sources,compilation",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy -> USDG (PaxosTokenClaimableRewards)",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x031610e2d186d78d3defbf907f56d1eac843d9de",
+      "implementationSourceVerified": true,
+      "note": "EIP-1967 UUPS proxy (ERC1967Proxy, Sourcify exact_match on Arbitrum chain 42161, solc 0.8.29) pointing to USDG implementation 0x031610e2d186d78d3defbf907f56d1eac843d9de (PaxosTokenClaimableRewards, Sourcify exact_match, solc 0.8.28). Fallback delegates 60 registered selectors across 3 active facets enumerated via FacetUpdate logs from deploy block 431365605 to finalized block 536665375 (296 logs), all Sourcify exact_match: PayoutGroupFacet (0x94b7de346afaff550f393335acaf4a2b9ffee72b), TokenAdminFacet (0x83442a9b6d51d8a125aa91f44787f16b311aca27), TokenExtensionsFacet (0xce517f3b818d7552b4bd5944fbfaab9a07afc0b6)."
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "global-dollar",
+        "value": "0x004b506865409877c9fa29bfb1eba929984b9bbc",
+        "matches": true,
+        "decimalPlace": 6,
+        "detail": "CoinGecko /coins/global-dollar platforms['arbitrum-one'] and detail_platforms['arbitrum-one'].decimal_place == 6"
+      },
+      {
+        "source": "issuer",
+        "value": "0x004b506865409877c9fa29bfb1eba929984b9bbc",
+        "matches": true,
+        "detail": "Paxos native USDG Arbitrum deployment (https://docs.paxos.com/guides/stablecoin/usdg/mainnet); reviewed native-issuance route in shared/data/stablecoins/domains/risk-review/usdg-paxos.json"
+      }
+    ],
+    "onChain": {
+      "block": 536665375,
+      "blockHash": "0x12513834a85dc118039329531457abc7d11e8e90c08323cb126a6bf5a798e947",
+      "timestamp": 1798225529,
+      "decimals": 6,
+      "symbol": "USDG",
+      "name": "Global Dollar",
+      "totalSupplyRaw": "69189854395374",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "increaseSupplyToAddress(uint256,address)",
+      "internal": "direct totalSupply_ write",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "PaxosTokenClaimableRewards.sol:267,278: totalSupply_ += value and emit Transfer(address(0), mintToAddress, value) (+ SupplyIncreased); gated by SupplyControl 0x359a1ee087abd3042151b93ec8ea462d6b27bcb6. mint()/increaseSupply() wrap this path."
+    },
+    {
+      "function": "decreaseSupplyFromAddress(uint256,address)",
+      "internal": "direct totalSupply_ write",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "PaxosTokenClaimableRewards.sol:313,324: totalSupply_ -= value and emit Transfer(burnFromAddress, address(0), value) (+ SupplyDecreased); balance-checked and gated by SupplyControl. burn()/decreaseSupply() wrap this path."
+    },
+    {
+      "function": "wipeFrozenAddress(address)",
+      "internal": "direct totalSupply_ write",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "TokenAdminFacet.sol:243-257 (0x83442a9b6d51d8a125aa91f44787f16b311aca27, ASSET_PROTECTION_ROLE): zeroes frozen account balance, totalSupply_ -= balance, emit Transfer(addr, address(0), balance) (+ FrozenAddressWiped, SupplyDecreased)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "PaxosTokenClaimableRewards.sol:131-133 totalSupply() returns stored totalSupply_. Only writers across implementation and all 3 active facets are increaseSupplyToAddress, decreaseSupplyFromAddress, wipeFrozenAddress, and one-time _initializeV1 (line 440). Claimable rewards transfer from claimSource with non-zero Transfer (ClaimableRewardsBase.sol:456) and never alter totalSupply_."
+  },
+  "zeroRecipientTransferReverts": true,
+  "zeroRecipientTransferBurns": false,
+  "identityIssue": null,
+  "notes": "Archive eth_getCode bisection verified deployment at Arbitrum block 431365605 (2026-02-12T16:05:18Z, tx 0x3c13174e7627b702bd8a20b49a2448e883d5f5b3d473b93545dd6eaf45efc052, empty at block 431365604). ClaimableRewardsBase._transfer reverts on to == address(0) (line 475); claimSource != address(0) enforced (line 167). privileged-zero-to-zero-mint-possible: increaseSupplyToAddress does not explicitly reject mintToAddress == address(0) (runtime fails closed on ambiguous-zero-transfer). Two disjoint 24h windows ending at finalized-64 (536665311) both pass with residualRaw == '0' (W1: 26 logs, +232,197.249602 USDG; W2: 43 logs, -3,700,952.165072 USDG). Bridge rails: SupplyControl 0x359a1ee0... authorizes TWO active burn-mint bridges: (1) LayerZero V2 OFTWrapper proxy 0xc3274ec3f772d8534575eaad5231cf250a48b6b6 (debitMode='direct', 19/19 48h receipts match classifyLayerZeroOftTx) and (2) Paxos PATH CrossChainBridgeMessenger 0x9db353112a0b78cc12aead618f792c826d5c679a (50/69 48h txs, $6.74M of $9.68M 48h volume; 438 mints / 244 burns over 30d; composite layerzero-oft + paxos-path (assetDomainId=3, maxFeeRaw=1000000) bridge detection enabled before pinning forward startBlock 536672939).",
+  "windows": [
+    {
+      "fromBlock": 536371108,
+      "fromBlockHash": "0xf72505c181040d68394e042205917b4b096186c2a91d584cfd787295841eae3e",
+      "fromTimestamp": 1798139110,
+      "toBlock": 536665311,
+      "toBlockHash": "0xebf9b2459251dac4ca38e1e22676c7191734220f4fe991d3494c3a420ca57e06",
+      "toTimestamp": 1798225510,
+      "mintRaw": "882882805319",
+      "burnRaw": "650685555717",
+      "supplyDeltaRaw": "232197249602",
+      "residualRaw": "0",
+      "logCount": 26,
+      "journalSha256": "927d5a8cadda0302f553429e271f9c605d6edaa07ff010062a65240540aa8747"
+    },
+    {
+      "fromBlock": 536061559,
+      "fromBlockHash": "0x2cdfcf1ad00c5b51530d16b808d9b0d5f748437db0989fd4d2e3aefb98f46735",
+      "fromTimestamp": 1798052710,
+      "toBlock": 536371108,
+      "toBlockHash": "0xf72505c181040d68394e042205917b4b096186c2a91d584cfd787295841eae3e",
+      "toTimestamp": 1798139110,
+      "mintRaw": "2224562136419",
+      "burnRaw": "5925514301491",
+      "supplyDeltaRaw": "-3700952165072",
+      "residualRaw": "0",
+      "logCount": 43,
+      "journalSha256": "927d5a8cadda0302f553429e271f9c605d6edaa07ff010062a65240540aa8747"
+    }
+  ],
+  "reviewedAt": "2026-12-25",
+  "reviewer": "sw4-mb1"
+}

@@ -1,0 +1,30 @@
+{
+  "assetId": "eursafo-spiko",
+  "facts": [
+    {
+      "factKey": "eursafo-spiko:eurSAFO:open-ended-maturity",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:602e299779e194c1e9d4c440"
+      },
+      "asOfSec": 1788220800,
+      "publisher": "SPIKO SICAV",
+      "sourceUrls": [
+        "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+      ],
+      "assertion": "SPIKO SICAV prospectus published September 1, 2026, title page and Articles 5 and 28: \"Open-Ended Investment Company with Sub-Funds\"; \"The Company's term is ninety-nine (99) years ... except in the event of early dissolution or extension\"; the Board may propose \"extension or early dissolution or liquidation\" of the SICAV or sub-funds. Section 3.2.4 identifies EUR shares FR0014015LD3 and Ethereum register 0x0990b149e915cb08e2143a5c6f669c907eddc8b0. The entire immediate EURSAFO reserve is this open-ended share claim, not dated debt. Extendable company life and underlying overnight swap tenor are not a finite contractual maximum. No liquidity assertion.",
+      "contentDigest": "5a1edbc97ca47a94a2db6de94a726534e584fd67fd0c75e62681f26ded5cb205",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-07",
+        "reviewer": "Sol unknown-resolver wave 2026-10-07 (RESERVE_8)",
+        "confidence": "high"
+      },
+      "claimId": "Spiko Amundi Overnight Swap Fund EUR shares / FR0014015LD3 / Ethereum 0x0990b149e915cb08e2143a5c6f669c907eddc8b0",
+      "conclusion": "open-ended",
+      "governingInstrument": "SPIKO SICAV prospectus published September 1, 2026, title page, section 3.2.4 and Articles 5 and 28",
+      "allInScope": true
+    }
+  ]
+}

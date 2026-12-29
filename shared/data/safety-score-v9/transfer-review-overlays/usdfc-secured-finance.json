@@ -1,0 +1,75 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdfc-secured-finance",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Rev_UsdfcSecuredFinance",
+      "deployments": [
+        {
+          "chainId": "filecoin",
+          "contractOrTokenId": "0x80b98d3aa09ffff255c3ba4a241111ff1262f045",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Filecoin block 6458485 (2026-10-15T10:42:30Z) confirms the same DebtToken implementation, transparent-proxy administrator, token/ProxyAdmin-owner 2-of-3 Safe, owner roster, empty modules and zero guard. Sourcify reports an executable-runtime match for implementation 0x584c1fa4ab299ae8f7154fce5b1bea7bddacfd0b, so partial Blockscout verification does not leave token executable correspondence unresolved. The matched implementation has fixed invalid-recipient checks and protocol-only burn/pool-transfer callers, not an arbitrary holder denylist. Immediate Safe-controlled upgrades can replace transfer logic, retaining restrictable posture. This does not establish exact metadata equality, independent signers or a core incident verdict. The advertised Squid bridge was separately reviewed: the issuer describes cross-chain swaps, including Ethereum USDC into Filecoin FIL, and Filecoin's primary documentation describes swapping other tokens into Filecoin USDFC. The official USDFC contract inventory, CoinGecko platforms and DefiLlama chain inventory identify Filecoin only; the Axelar canonical registry returned 141 assets with no USDFC entry. No additional USDFC representation contract was identified, so no deployment or bridge-risk row is invented. Squid's current token API requires an integrator ID and rejected the unauthenticated request; this failure is not evidence of absent routes. The retained single-production-liability attestation relies on the explicit issuer deployment inventory, not a claim that third-party representations cannot exist.",
+          "sources": [
+            {
+              "label": "Secured Finance FIL-only CDP overview",
+              "url": "https://docs.secured.finance/usdfc-stablecoin/overview"
+            },
+            {
+              "label": "Filecoin mainnet contract graph",
+              "url": "https://docs.secured.finance/usdfc-stablecoin/deployed-contracts"
+            },
+            {
+              "label": "Filecoin GLIF RPC pinned block 6458485 (2026-10-15T10:42:30Z)",
+              "url": "https://api.node.glif.io/rpc/v1"
+            },
+            {
+              "label": "USDFC DebtToken source",
+              "url": "https://raw.githubusercontent.com/Secured-Finance/stablecoin-contracts/develop/contracts/DebtToken.sol"
+            },
+            {
+              "label": "Hexens core protocol audit (2024-12-30 to 2025-01-20)",
+              "url": "https://github.com/Secured-Finance/stablecoin-contracts/blob/develop/audits/2025-01-Hexens.pdf"
+            },
+            {
+              "label": "Decurity core protocol audit (2025-02-19 to 2025-03-05)",
+              "url": "https://github.com/Secured-Finance/stablecoin-contracts/blob/develop/audits/2025-03-Decurity.pdf"
+            },
+            {
+              "label": "Hexens EIP-2612/EIP-3009 token audit (2025-08-20 to 2025-08-28)",
+              "url": "https://github.com/Secured-Finance/stablecoin-contracts/blob/develop/audits/2025-08-Hexens.pdf"
+            },
+            {
+              "label": "Published contract upgrade history",
+              "url": "https://docs.secured.finance/usdfc-stablecoin/deployed-contracts/contract-upgrade-history.md"
+            },
+            {
+              "label": "Sourcify executable DebtToken runtime match",
+              "url": "https://sourcify.dev/server/v2/contract/314/0x584c1fa4ab299ae8f7154fce5b1bea7bddacfd0b?fields=compilation,sources,proxyResolution"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-29",
+        "expiresAt": "2027-01-14",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-10-29 (rscope4 wave-0)",
+        "deploymentKey": "filecoin:0x80b98d3aa09ffff255c3ba4a241111ff1262f045",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at Filecoin block 6470000 (2026-10-19T10:40:00.000Z; hash 0xb14137b23c9b8b8c5112658d3a9ceb58910cbdcd637f1ef419e170e938896a10), re-read 2026-10-29: EIP-1967 implementation slot still binds 0x584c1fa4ab299ae8f7154fce5b1bea7bddacfd0b; totalSupply raw 204544676450956625545631 at 18 decimals; proxy runtime keccak 0x4d9be648c5bf39973670d9f8b481d5d0b971e6a2db2deccc6b98cde21c5dd83e; later tipsets failed EVM block conversion at read time",
+            "url": "https://api.node.glif.io/rpc/v1"
+          },
+          {
+            "label": "Sourcify runtime match for the exact reviewed DebtToken implementation (matchId 11586794, verified 2025-12-23T05:37:28Z); retrieved 2026-10-29",
+            "url": "https://sourcify.dev/server/v2/contract/314/0x584c1fa4ab299ae8f7154fce5b1bea7bddacfd0b?fields=compilation"
+          }
+        ]
+      }
+    }
+  ]
+}

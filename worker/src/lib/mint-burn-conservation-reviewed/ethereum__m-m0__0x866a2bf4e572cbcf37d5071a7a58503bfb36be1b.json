@@ -1,0 +1,67 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "m-m0",
+  "address": "0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b",
+  "decimals": 6,
+  "disposition": "unsupported",
+  "unsupportedReason": "rebasing-supply-without-events",
+  "eventSet": "transfer",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b?tab=contract",
+    "sourceVerified": true,
+    "contractName": "MToken",
+    "compiler": "v0.8.23+commit.f704f362",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": true
+    },
+    "onChain": {
+      "block": 26035985,
+      "blockHash": "0xc89c33d4e01809328448d529c9b0d8260b51b113ba1d6b24e2d4ba31ee658d14",
+      "decimals": 6,
+      "symbol": "M",
+      "totalSupplyRaw": "195689777666111",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "emitsZeroTransfer": true,
+      "sameAmount": false,
+      "note": "MToken.sol L236-265; non-earning recipients add exactly amt to totalNonEarningSupply, earning recipients add floor(amt*1e12/index) principal — per-op dust makes the Transfer amount inexact for supply."
+    },
+    {
+      "function": "burn(address,uint256)",
+      "emitsZeroTransfer": true,
+      "sameAmount": false,
+      "note": "MToken.sol L217-229; earning burns subtract ceil(amt*1e12/index) principal."
+    }
+  ],
+  "unpairedPaths": [
+    {
+      "function": "startEarning()",
+      "reason": "StartedEarning(address) carries no amount; moves the account's whole balance between the non-earning and principal buckets (N -= rawBalance, P += floor(raw*1e12/i)) with no Transfer event."
+    },
+    {
+      "function": "stopEarning()/stopEarning(address)",
+      "reason": "StoppedEarning(address) carries no amount; moves floor(p*i/1e12) from P into N with no Transfer event."
+    },
+    {
+      "function": "updateIndex()",
+      "reason": "Continuous index accrual: totalSupply() = N + floor(P*currentIndex()/1e12) grows with block.timestamp between IndexUpdated snapshots with zero events."
+    }
+  ],
+  "totalSupplyView": {
+    "isStoredSum": false,
+    "note": "totalSupply() is computed from shares x index (MToken.sol L132-141): N + floor(P*currentIndex()/1e12); currentIndex() is a pure function of wall-clock time since the last updateIndex()."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "No exact windowed event-sum invariant exists (exactInvariantFound: false, P6 report): plain-law residual over two disjoint 24h windows is 16,723,486,234 and 16,593,385,346 base units from time accrual with zero events, plus unbounded start/stopEarning bucket moves whose events carry no amounts. A zero-residual identity exists only as a seeded per-account state fold (boundary views for every account in the window logs plus index state), which is not the conservation producer's shape; per plan P6 stop condition no tolerance is admitted. The wrapper wm-m0 is a separate wave-A1 identity. Evidence: agents/2026-09-22-mint-burn-conservation-expansion/admission/p6-m-m0/ (REPORT.md, invariant.json, artifact-rehearsal.json, rehearse.mjs).",
+  "windows": [],
+  "reviewedAt": "2026-09-23",
+  "reviewer": "P56Invariants"
+}

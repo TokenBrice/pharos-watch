@@ -1,0 +1,82 @@
+{
+  "assetId": "usdgo-osl",
+  "facts": [
+    {
+      "factKey": "usdgo:38151N205:governing-share-open-ended-maturity",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:982888a963b7e7f1156c100c"
+      },
+      "asOfSec": 1790812799,
+      "publisher": "Goldman Sachs Stablecoin Reserves Fund",
+      "sourceUrls": [
+        "https://learn.anchorage.com/09.30.26_USDGO-Stablecoin-Attestation-Report-signed.pdf",
+        "https://www.sec.gov/Archives/edgar/data/822977/000119312525255744/d29492d485bpos.htm"
+      ],
+      "assertion": "USDGO September 30, 2026 Reserve Report, Schedule II section 3 page 6, identifies STBXX CUSIP 38151N205 at NAV. Goldman Sachs Trust Form N-1A prospectus filed October 29, 2025 identifies the Stablecoin Reserves Fund as an open-end management investment company and STBXX institutional shares as redeemable at NAV on business days. The exact held claim is an open-ended fund share without a finite contractual repayment maturity; the underlying Treasury eligibility and WAM are not share maturity. No liquidity or stressed final-cash guarantee is asserted.",
+      "contentDigest": "d2469907d26ab77e877722511cdf561e80114f37bbf00721953f6517dd298b28",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-30",
+        "reviewer": "Armada curation 2026-10-30 (USDGO September attestation)",
+        "confidence": "high"
+      },
+      "claimId": "USDGO Schedule II money market fund CUSIP 38151N205",
+      "conclusion": "open-ended",
+      "governingInstrument": "Goldman Sachs Trust October 29, 2025 Form N-1A prospectus, Stablecoin Reserves Fund / Institutional Shares STBXX CUSIP 38151N205",
+      "allInScope": true
+    },
+    {
+      "factKey": "usdgo:46655R119:governing-share-open-ended-maturity",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:574770005a05f4f65f9db412"
+      },
+      "asOfSec": 1790812799,
+      "publisher": "JPMorgan Trust IV",
+      "sourceUrls": [
+        "https://learn.anchorage.com/09.30.26_USDGO-Stablecoin-Attestation-Report-signed.pdf",
+        "https://www.sec.gov/Archives/edgar/data/1659326/000119312526353379/d127628d497.htm"
+      ],
+      "assertion": "USDGO September 30, 2026 Reserve Report, Schedule II section 3 page 6, identifies JLTXX CUSIP 46655R119 at NAV. JPMorgan OnChain Liquidity-Token Money Market Fund prospectus dated May 13, 2026 and supplemented August 17, 2026 identifies the Token Class fund shares and continuing redemption through Morgan Money or the designated on-chain burn-address process. The exact held claim is an open-ended redeemable fund share without a finite contractual repayment maturity; underlying debt maturity and ordinary redemption mechanics are not share maturity or stressed final-cash guarantees.",
+      "contentDigest": "5a83e8d57bccd77e33c911a22bfe1579573a8247573eb07f74017ffb996e496c",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-30",
+        "reviewer": "Armada curation 2026-10-30 (USDGO September attestation)",
+        "confidence": "high"
+      },
+      "claimId": "USDGO Schedule II money market fund CUSIP 46655R119",
+      "conclusion": "open-ended",
+      "governingInstrument": "JPMorgan OnChain Liquidity-Token Money Market Fund Token Class prospectus dated May 13, 2026, supplemented August 17, 2026, JLTXX CUSIP 46655R119",
+      "allInScope": true
+    },
+    {
+      "factKey": "usdgo:cash-demand-deposits:2026-09-30:maturity-applicability",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:b4e71849e8a3fe183e4d5308"
+      },
+      "asOfSec": 1790812799,
+      "publisher": "Anchorage Digital Bank, National Association / Deloitte & Touche LLP",
+      "sourceUrls": [
+        "https://learn.anchorage.com/09.30.26_USDGO-Stablecoin-Attestation-Report-signed.pdf"
+      ],
+      "assertion": "USDGO Reserve Report as of September 30, 2026 23:59:59 UTC, examined by Deloitte and signed October 26, Schedule II page 5 identifies the entire $50,997,715 cash exposure as demand deposit accounts at FDIC-insured depository institutions, held directly in the United States. The exact exposure is therefore on-demand bank balances, not dated term deposits with a contractual repayment maturity. This structural maturity disposition does not establish bank identity, deposit-insurance coverage, stressed liquidity or completed USDGO holder redemption timing; the report separately identifies $50,747,715 as uninsured.",
+      "contentDigest": "503a33d90e8b9179ceb487320ddd5141ac671db0dc518cfcfc1750930265b989",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-30",
+        "reviewer": "Armada curation 2026-10-30 (USDGO September attestation)",
+        "confidence": "high"
+      },
+      "claimId": "USDGO September 30, 2026 Schedule II: all cash held directly in demand deposit accounts",
+      "conclusion": "not-applicable",
+      "governingInstrument": "Deloitte-examined USDGO Reserve Report, September 30, 2026, Schedule II section 1, page 5: demand deposit accounts",
+      "allInScope": true
+    }
+  ]
+}

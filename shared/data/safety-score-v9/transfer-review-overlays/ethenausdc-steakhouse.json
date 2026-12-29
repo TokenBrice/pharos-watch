@@ -1,0 +1,71 @@
+{
+  "reviews": [
+    {
+      "assetId": "ethenausdc-steakhouse",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Batch-64 primary-source review (Rev_EthenausdcSteakhouse)",
+      "deployments": [
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0xbeeff0be997cca5b1c13a7433c2004637975739e",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Base block 52635700 (2026-10-15T10:39:07.000Z), receiveSharesGate, sendSharesGate and receiveAssetsGate were zero and all three setters were irreversibly abdicated. sendAssetsGate was zero; its setter remains mutable with a 604800-second selector delay. Verified VaultV2 transfer/transferFrom and withdraw/redeem check the first three gates; deposit/mint checks sendAssetsGate. Deposit-dependent in-kind exits can still be constrained. USDC freeze exposure is inherited from usdc-circle, not a direct share blacklist. Raw deployed runtime remains byte-identical to the earlier functional-compiler-correspondence pin. The retained proof masks only declared immutable occurrences and the 11-byte compiler tag; it is not financial assurance or full creation-bytecode identity.",
+          "sources": [
+            {
+              "label": "Exact Morpho Vault V2 deployment",
+              "url": "https://app.morpho.org/base/vault/0xbeeff0be997cca5b1c13a7433c2004637975739e"
+            },
+            {
+              "label": "Partially verified VaultV2 source; deployed bytes match pinned RPC, not complete compiler verification",
+              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbeeff0be997cca5b1c13a7433c2004637975739e"
+            },
+            {
+              "label": "Base block 52635700, 2026-10-15T10:39:07.000Z; exact vault, market, gates, timelocks and Safe reads",
+              "url": "https://basescan.org/block/52635700"
+            },
+            {
+              "label": "Morpho complete current vault inventory",
+              "url": "https://api.morpho.org/graphql"
+            },
+            {
+              "label": "Morpho Vault V2 gates",
+              "url": "https://docs.morpho.org/curate/concepts/gates.md"
+            },
+            {
+              "label": "Morpho share accounting and loss realization",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+            },
+            {
+              "label": "Exact Morpho lending adapter",
+              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x8c47e3c9a99b819222e37b91635bb9fed29c5319"
+            },
+            {
+              "label": "Sourcify functional VaultV2 runtime match (matchId 30034094); independent exact-deployment equality after only declared immutable/CBOR masks; immutables checked via getters",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c?fields=sources,compilation,runtimeBytecode"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-29",
+        "expiresAt": "2027-01-27",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-10-29 (rscope4 wave-0)",
+        "deploymentKey": "base:0xbeeff0be997cca5b1c13a7433c2004637975739e",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at Base block 53253000 (2026-10-29T17:35:47.000Z; hash 0x6321d9e3089c8ae1b5043ca22f66f5194bfbf0a01ea6a0ed91504cf3d67f9357), re-read 2026-10-29: sendSharesGate, receiveSharesGate, receiveAssetsGate zero with those setters abdicated; deposit-only sendAssetsGate zero with setSendAssetsGate not abdicated; totalSupply raw 104683319898599259243137 at 18 decimals; share asset 0x833589fcd6edb6e08f4c7c32d4f71b54bda02913; runtime code keccak 0xdca73595ea3b313421c213ffa221484947367e07df717dc8bef18fad43b2f8a3",
+            "url": "https://basescan.org/block/53253000"
+          },
+          {
+            "label": "Sourcify runtime match for the exact deployed runtime (matchId 55831816, verified 2026-10-09T16:34:58Z); retrieved 2026-10-29",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0xbeeff0be997cca5b1c13a7433c2004637975739e?fields=compilation"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "hollar-hydrated",
+      "reviewedAt": "2026-07-22",
+      "reviewer": "GPT SOL-TRANSFER wave6",
+      "deployments": [
+        {
+          "chainId": "hydration",
+          "contractOrTokenId": "0x531a654d1696ed52e7275a8cede955e82620f99a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Hydration block 13274679, DEFAULT_ADMIN_ROLE was held by 0xaa7e0000000000000000000000000000000aa7e0. Official source lets that role call setDelegatedToken(address); transferFrom then accepts allowance from the selected delegated token instead of HOLLAR. A pinned eth_call confirmed the role holder can retarget delegatedToken and an outsider cannot. The admin can therefore select an allowance-returning contract that permits transfers from HOLLAR holders without HOLLAR approval.",
+          "sources": [
+            {
+              "label": "Official Hydration deployment artifact",
+              "url": "https://github.com/galacticcouncil/hollar/blob/7bbf3e1dc03313db72c1ad488aaa56c55b6e299c/deployments/hydration/GhoToken.json"
+            },
+            {
+              "label": "Pinned official GhoToken source",
+              "url": "https://github.com/galacticcouncil/hollar/blob/7bbf3e1dc03313db72c1ad488aaa56c55b6e299c/src/contracts/gho/GhoToken.sol"
+            },
+            {
+              "label": "Pinned official delegated-transfer source",
+              "url": "https://github.com/galacticcouncil/hollar/blob/7bbf3e1dc03313db72c1ad488aaa56c55b6e299c/src/contracts/gho/ERC20.sol"
+            },
+            {
+              "label": "Official Hydration EVM RPC documentation",
+              "url": "https://docs.hydration.net/devs/evm/"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

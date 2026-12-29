@@ -1,0 +1,75 @@
+{
+  "reviews": [
+    {
+      "assetId": "gusdcq-galaxy",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Batch64 exact-vault review (Rev_GusdcqGalaxy)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x91600e31fbedc72433d4a57f16639cfe661be7d8",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26197000 (2026-10-15T09:24:59Z), all four gate addresses are zero and all four setter selectors are permanently abdicated. VaultV2 transfer checks sendSharesGate and receiveSharesGate; withdrawals check sendSharesGate and receiveAssetsGate. sendAssetsGate controls deposits. No local transfer blacklist can be enabled through these abdicated setters. Underlying USDC freeze exposure remains inherited. The exact reviewed immutable runtime is unchanged; functional source correspondence does not assert full compiler metadata identity.",
+          "sources": [
+            {
+              "label": "Exact Galaxy USDC Quality Morpho Vault V2 deployment",
+              "url": "https://app.morpho.org/ethereum/vault/0x91600e31fbedc72433d4a57f16639cfe661be7d8"
+            },
+            {
+              "label": "Partially verified VaultV2 source; explorer deployed bytecode matches pinned RPC",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x91600e31fbedc72433d4a57f16639cfe661be7d8"
+            },
+            {
+              "label": "Historical Ethereum RPC pin at block 26107704, observed 2026-10-02T22:44:52.884200+00:00",
+              "url": "https://eth-mainnet.g.alchemy.com"
+            },
+            {
+              "label": "Morpho itemized vault and adapter data observed 2026-10-02T22:44:52.884200+00:00",
+              "url": "https://api.morpho.org/graphql"
+            },
+            {
+              "label": "Morpho gate semantics and irreversible abdication",
+              "url": "https://docs.morpho.org/curate/concepts/gates.md"
+            },
+            {
+              "label": "Exact current MorphoMarketV1AdapterV2 source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7df529c92b5744b13be10f06e0c0846186a24f79"
+            },
+            {
+              "label": "Independent exact singleton share deployment read: ethereum block 26107704, totalSupply=10004999210318959713616421 raw, decimals=18; no representation route in reviewed source inventory",
+              "url": "https://etherscan.io/block/26107704"
+            },
+            {
+              "label": "Sourcify functional VaultV2 runtime match (matchId 30034094); independent exact-deployment equality after only declared immutable/CBOR masks; immutables checked via getters",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x91c056b6d4311a743614fbc03ac32d4e6a2d3a3c?fields=sources,compilation,runtimeBytecode"
+            },
+            {
+              "label": "Ethereum block 26197000, hash 0x7f8f6377ac8f3948e1ac61d81c1a236b58c7ef57ef2743f18189cca1127aa66d, timestamp 2026-10-15T09:24:59Z; complete vault, adapter, market, role, gate and cap reads",
+              "url": "https://eth-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-29",
+        "expiresAt": "2027-01-27",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-10-29 (rscope4 wave-0)",
+        "deploymentKey": "ethereum:0x91600e31fbedc72433d4a57f16639cfe661be7d8",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at Ethereum block 26299900 (2026-10-29T17:29:23.000Z; hash 0xa2c5afac766488431b1a9f5f0d09f19d5018e1bb0316df1b1a19497e41613eef), re-read 2026-10-29: all four gate addresses zero with all four gate setters abdicated; totalSupply raw 9887643378835134570652562 at 18 decimals; share asset 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48; runtime code keccak 0xb87264448eb495fa597c09eb4a576b7d6f029cb98957d3cb2491904a39abd8e9",
+            "url": "https://etherscan.io/block/26299900"
+          },
+          {
+            "label": "Blockscout verified VaultV2 source (verified 2026-04-08T19:34:03.140524Z, solc v0.8.28+commit.7893614a, partial verification) reports runtime bytecode byte-identical to the pinned code with no proxy implementation; retrieved 2026-10-29",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x91600e31fbedc72433d4a57f16639cfe661be7d8"
+          }
+        ]
+      }
+    }
+  ]
+}

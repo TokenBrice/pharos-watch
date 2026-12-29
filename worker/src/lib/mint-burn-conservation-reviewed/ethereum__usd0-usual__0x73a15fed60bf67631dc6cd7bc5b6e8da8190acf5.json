@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usd0-usual",
+  "address": "0x73a15fed60bf67631dc6cd7bc5b6e8da8190acf5",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x73a15fed60bf67631dc6cd7bc5b6e8da8190acf5?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xae12f6f805842e6dafe71a6d2b41b28ba5fc821e",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "usual-usd",
+        "value": "0x73a15fed60bf67631dc6cd7bc5b6e8da8190acf5",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035723,
+      "blockHash": "0x960f5196be746d474f9b8d4aab315781745c7a5db9e7d3849e6b288e8d1e14ff",
+      "decimals": 18,
+      "symbol": "USD0",
+      "totalSupplyRaw": "546574988893249969857722902",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Usd0.sol:110-138 requires USD0_MINT and checks backing, then _mint(to,amount). OZ ERC20Upgradeable._update:211-240 adds amount and emits Transfer(0,to,amount)."
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Usd0.sol:142-146 USD0_BURN role burns through OZ _burn:265-270 -> _update:211-240, with identical amount."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Usd0.sol:150-155 USD0_BURN role invokes identical paired _burn(msg.sender,amount)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ ERC20Upgradeable.totalSupply(), lines 110-113, returns ERC20Storage._totalSupply. Backing computation in Usd0.mint limits issuance; it does not alter the supply getter."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Transparent EIP-1967 proxy. Usd0._update:161-171 adds blacklist checks then super._update; pausable base forwards unchanged. _transfer:194-202 rejects zero endpoints. No rebase, index conversion, or unpaired blacklist wipe. Sources: Blockscout API v2 verified proxy/token and current implementation including inherited source bundle; implementation source URL https://eth.blockscout.com/address/0xae12f6f805842e6dafe71a6d2b41b28ba5fc821e?tab=contract. Sorted verified-source bundle SHA-256 (JSON of file_path/source_code): 861e6ed81893a6c5ee6ea06e105703f6835abfb19a7008d6f01d99f1ce09d1d8. CoinGecko pro /coins/usual-usd matched Ethereum address and decimal_place=18. Alchemy identity calls pinned by blockHash 0x960f5196be746d474f9b8d4aab315781745c7a5db9e7d3849e6b288e8d1e14ff at block 26035723; hasCode and implementation resolution rechecked with requireCanonical=true. Pinned transfer(0,0) reverted on zero-recipient guard. Evidence retained under admission/scratch-A31/{blockscout,src,alchemy,coingecko}. Current-implementation review only; historical implementation eras and numerical conservation windows are not asserted here.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "26124119479303620960",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "26124119479303620960",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "1580788620729068027975883",
+      "burnRaw": "1524999999543925800000000",
+      "supplyDeltaRaw": "55788621185142227975883",
+      "residualRaw": "0",
+      "logCount": 185,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA31"
+}

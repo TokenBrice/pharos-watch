@@ -1,0 +1,47 @@
+{
+  "reviews": [
+    {
+      "assetId": "srusde-strata",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-09-21",
+        "expiresAt": "2027-09-21",
+        "reviewer": "Claude curation campaign 2026-09-21 (ChainSupplyAttribution)",
+        "deploymentKey": "ethereum:0x3d7d6fdf07ee548b939a80edbc9b2256d0cdc003",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Pinned contract code, totalSupply and decimals at block 26025950 (0x802cead23edbf6891cc98d260b56b35c3d7164a5b0e390a0807a67a56cb495ce); reviewed sole registry liability deployment, no representation routes",
+            "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "Exact deployed liability token",
+            "url": "https://etherscan.io/address/0x3d7d6fdf07ee548b939a80edbc9b2256d0cdc003"
+          }
+        ]
+      },
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Claude ACCESS acc-A",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x3d7d6fdf07ee548b939a80edbc9b2256d0cdc003",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 25575158 the EIP-1967 implementation slot resolves to 0xe894055ca1c73648927e225f3ca38ed48e30210b, verified on Blockscout as Tranche (CDOComponent plus ERC4626Upgradeable plus ERC20PermitUpgradeable), and the EIP-1967 admin slot resolves to live ProxyAdmin 0x30a17d6bcbdbf1579d6fbba453acf776d01fbb50. The current implementation does not restrict holder transfer, but the active admin upgrade path can replace transfer behavior, so the deployment is restrictable.",
+          "sources": [
+            {
+              "label": "Blockscout verified Ethereum Tranche implementation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xe894055ca1c73648927e225f3ca38ed48e30210b"
+            },
+            {
+              "label": "Etherscan srUSDe proxy",
+              "url": "https://etherscan.io/address/0x3d7d6fdf07ee548b939a80edbc9b2256d0cdc003#code"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -236,12 +236,21 @@ describe("Safety Score v9 evaluation-build manifest", () => {
     const { buildRegistries } = await import("../build-data/build-safety-score-v9-sharded-registries");
     const root = fixtureRoot();
     const v9Root = resolve(root, "shared/data/safety-score-v9");
-    for (const family of ["mechanism-review-overlays", "evidence-gap-classifications"] as const) {
+    for (const family of ["mechanism-review-overlays", "evidence-gap-classifications", "transfer-review-overlays", "reserve-bound-facts"] as const) {
       const srcDir = resolve(REPO_ROOT, "shared/data/safety-score-v9", family);
       const dstDir = resolve(v9Root, family);
       mkdirSync(dstDir, { recursive: true });
       for (const file of ["global.json", "usdt-tether.json"]) {
-        copyFileSync(resolve(srcDir, file), resolve(dstDir, file));
+        const src = resolve(srcDir, file);
+        if (existsSync(src)) copyFileSync(src, resolve(dstDir, file));
+      }
+      if (family === "transfer-review-overlays" || family === "reserve-bound-facts") {
+        const globalPath = resolve(dstDir, "global.json");
+        const globalShard = JSON.parse(readFileSync(globalPath, "utf8")) as { legacyAssetOrder?: string[] };
+        if (Array.isArray(globalShard.legacyAssetOrder)) {
+          globalShard.legacyAssetOrder = globalShard.legacyAssetOrder.filter((id) => existsSync(resolve(dstDir, `${id}.json`)));
+          writeFileSync(globalPath, JSON.stringify(globalShard, null, 2) + "\n");
+        }
       }
       if (family === "evidence-gap-classifications") {
         // Keep only observations referenced by global + usdt-tether so minimal fixture passes ref check.

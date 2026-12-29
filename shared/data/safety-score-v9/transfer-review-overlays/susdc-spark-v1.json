@@ -1,0 +1,136 @@
+{
+  "reviews": [
+    {
+      "assetId": "susdc-spark-v1",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Rev_SusdcSparkV1",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xbc65ad17c5c0a2a4d159fa5a503f4992c7b545fe",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Ethereum block 26197387, hash 0x530cc1059f89d04e8a499a738ba8a4983a6a5695ffe0fa29d5bd25934b8dd702, timestamp 2026-10-15T10:42:35.000Z: implementation unchanged, positive totalSupply=155237059484932859039348902. Current transfer/transferFrom perform address, balance and allowance checks only. Underlying freeze and upgrade powers remain separate. This is one of five native Legacy V1 liabilities, not an exhaustive single-deployment scope.",
+          "sources": [
+            {
+              "label": "Reviewed Ethereum liability deployment, positive totalSupply and holder-transfer code at block 26197387",
+              "url": "https://etherscan.io/block/26197387"
+            },
+            {
+              "label": "Exact liability contract and verified source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbc65ad17c5c0a2a4d159fa5a503f4992c7b545fe"
+            },
+            {
+              "label": "Canonical Spark deployment registry; legacy SUSDC exact Ethereum liability",
+              "url": "https://raw.githubusercontent.com/sparkdotfi/spark-address-registry/master/src/Ethereum.sol"
+            },
+            {
+              "label": "Spark documentation identifies transferable Legacy V1 shares",
+              "url": "https://docs.spark.finance/products/spark-savings"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x940098b108fb7d0a7e374f6eded7760787464609",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Pinned block 515036950, 2026-10-15T10:49:28.000Z, hash 0x041d8ded9ee1fc965cc161453fed3beb01a5c79040985df7bac6bf31fc875784: official UsdcVaultL2 implementation, positive native totalSupply=278494693806596696784599870. Audited L2 transfer/transferFrom have ordinary address, balance and allowance checks only; there is no receipt allowlist or blacklist. Local upgrade and underlying USDC/sUSDS impairment powers remain separate.",
+          "sources": [
+            {
+              "label": "Official Arbitrum deployment registry",
+              "url": "https://raw.githubusercontent.com/sparkdotfi/spark-address-registry/master/src/Arbitrum.sol"
+            },
+            {
+              "label": "Legacy L2 vault source",
+              "url": "https://raw.githubusercontent.com/sparkdotfi/spark-vaults/master/src/UsdcVaultL2.sol"
+            },
+            {
+              "label": "Pinned arbitrum block 515036950, 2026-10-15T10:49:28.000Z",
+              "url": "https://arb-mainnet.g.alchemy.com/v2/"
+            },
+            {
+              "label": "Audited L1/L2 transfer semantics",
+              "url": "https://raw.githubusercontent.com/sparkdotfi/spark-vaults/master/audits/20250124-chainsecurity-audit.pdf"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x3128a0f7f0ea68e7b7c9b00afa7e41045828e858",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Pinned block 52636002, 2026-10-15T10:49:11.000Z, hash 0xc41e0ed5e8085c521c443f4d18237486aadcfc36ff0c62ce7170e92c8efdde74: official UsdcVaultL2 implementation, positive native totalSupply=5251833395583209887344640. Audited L2 transfer/transferFrom have ordinary address, balance and allowance checks only; there is no receipt allowlist or blacklist. Local upgrade and underlying USDC/sUSDS impairment powers remain separate.",
+          "sources": [
+            {
+              "label": "Official Base deployment registry",
+              "url": "https://raw.githubusercontent.com/sparkdotfi/spark-address-registry/master/src/Base.sol"
+            },
+            {
+              "label": "Legacy L2 vault source",
+              "url": "https://raw.githubusercontent.com/sparkdotfi/spark-vaults/master/src/UsdcVaultL2.sol"
+            },
+            {
+              "label": "Pinned base block 52636002, 2026-10-15T10:49:11.000Z",
+              "url": "https://base-mainnet.g.alchemy.com/v2/"
+            },
+            {
+              "label": "Audited L1/L2 transfer semantics",
+              "url": "https://raw.githubusercontent.com/sparkdotfi/spark-vaults/master/audits/20250124-chainsecurity-audit.pdf"
+            }
+          ]
+        },
+        {
+          "chainId": "optimism",
+          "contractOrTokenId": "0xcf9326e24ebffbef22ce1050007a43a3c0b6db55",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Pinned block 158231275, 2026-10-15T10:48:47.000Z, hash 0x372869d98921784f0c187300ed7901b0cc996f4d947af5872861c3633712a1c2: official UsdcVaultL2 implementation, positive native totalSupply=2318865334721541442866212. Audited L2 transfer/transferFrom have ordinary address, balance and allowance checks only; there is no receipt allowlist or blacklist. Local upgrade and underlying USDC/sUSDS impairment powers remain separate.",
+          "sources": [
+            {
+              "label": "Official Optimism deployment registry",
+              "url": "https://raw.githubusercontent.com/sparkdotfi/spark-address-registry/master/src/Optimism.sol"
+            },
+            {
+              "label": "Legacy L2 vault source",
+              "url": "https://raw.githubusercontent.com/sparkdotfi/spark-vaults/master/src/UsdcVaultL2.sol"
+            },
+            {
+              "label": "Pinned optimism block 158231275, 2026-10-15T10:48:47.000Z",
+              "url": "https://opt-mainnet.g.alchemy.com/v2/"
+            },
+            {
+              "label": "Audited L1/L2 transfer semantics",
+              "url": "https://raw.githubusercontent.com/sparkdotfi/spark-vaults/master/audits/20250124-chainsecurity-audit.pdf"
+            }
+          ]
+        },
+        {
+          "chainId": "unichain",
+          "contractOrTokenId": "0x14d9143becc348920b68d123687045db49a016c6",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Pinned block 61312998, 2026-10-15T10:49:17.000Z, hash 0xe3bfef6819cf5bca778b83073f3700d88acea657465b744e480b3a8111c861b2: official UsdcVaultL2 implementation, positive native totalSupply=113661440420086363040341. Audited L2 transfer/transferFrom have ordinary address, balance and allowance checks only; there is no receipt allowlist or blacklist. Local upgrade and underlying USDC/sUSDS impairment powers remain separate.",
+          "sources": [
+            {
+              "label": "Official Unichain deployment registry",
+              "url": "https://raw.githubusercontent.com/sparkdotfi/spark-address-registry/master/src/Unichain.sol"
+            },
+            {
+              "label": "Legacy L2 vault source",
+              "url": "https://raw.githubusercontent.com/sparkdotfi/spark-vaults/master/src/UsdcVaultL2.sol"
+            },
+            {
+              "label": "Pinned unichain block 61312998, 2026-10-15T10:49:17.000Z",
+              "url": "https://api-unichain-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Audited L1/L2 transfer semantics",
+              "url": "https://raw.githubusercontent.com/sparkdotfi/spark-vaults/master/audits/20250124-chainsecurity-audit.pdf"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

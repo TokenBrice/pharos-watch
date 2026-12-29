@@ -1,0 +1,122 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usg-tangent",
+  "address": "0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1?tab=contract",
+    "sourceVerified": true,
+    "contractName": "USG",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": false
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": null,
+        "value": null,
+        "matches": false,
+        "decimalPlace": null
+      }
+    ],
+    "onChain": {
+      "block": 26035730,
+      "blockHash": "0xe20f51dce1d7d906cea78de0cd6a8ba5d5d5c75935e6e1d98b1ce2b542f49ba9",
+      "decimals": 18,
+      "symbol": "USG",
+      "totalSupplyRaw": "44605313187359711788560968",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mintDebt(address,uint256)",
+      "internal": "ERC20._mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "USG.sol:55-58."
+    },
+    {
+      "function": "mintIR(uint256)",
+      "internal": "ERC20._mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "USG.sol:65-68; interest is explicitly minted to controlTower.feeTreasury(), not a supply index/view rebase."
+    },
+    {
+      "function": "mintPegKeeper(address,uint256)",
+      "internal": "ERC20._mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "USG.sol:76-79."
+    },
+    {
+      "function": "burnDebt(address,uint256)",
+      "internal": "ERC20._burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "USG.sol:90-93."
+    },
+    {
+      "function": "burnPegKeeper(address,uint256)",
+      "internal": "ERC20._burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "USG.sol:101-104."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "ERC20._burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "USG.sol:111-113."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "Inherited OZ ERC20.totalSupply() lines 85-86 returns _totalSupply. _update (183-211) is the only storage writer and emits Transfer(from,to,value) for the same supply amount."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": "no-external-match: geckoId is null; verified source and pinned name Tangent USD, symbol USG, decimals 18 identify the configured asset",
+  "notes": "ERC20._transfer (166-174) rejects both zero addresses; USG does not override _update or totalSupply. Null geckoId means no CoinGecko query/address match possible; verified USG source constructor names Tangent USD / USG, matching successful on-chain name/symbol/18-decimal reads unambiguously. Applied semantic-contract rule 6 exception, not an external match. Sources: Blockscout API v2 smart-contracts/0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1 raw SHA-256 2949cdce81d9da13f77cefeca8d7acab06ceaad80f13baa385809bb7575fff9d. On-chain reads via Alchemy EIP-1898 blockHash with requireCanonical at block 26035730 / 0xe20f51dce1d7d906cea78de0cd6a8ba5d5d5c75935e6e1d98b1ce2b542f49ba9. No CoinGecko response was treated as an external match. Full raw sources and identity journal: admission/scratch/SemA12/.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "188189301453602573517331",
+      "burnRaw": "36088612018756043141375",
+      "supplyDeltaRaw": "152100689434846530375956",
+      "residualRaw": "0",
+      "logCount": 5,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "465176159722795611238",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "465176159722795611238",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA12"
+}

@@ -1,0 +1,44 @@
+{
+  "reviews": [
+    {
+      "assetId": "umint-ubs",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Rev_UmintUbs batch64 pinned holder-control review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xc06036793272219179f846ef6bfc3b16e820df0b",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 26197389 (2026-10-15T10:42:59Z), the verified standalone CMTAT_EVCC supports role-protected freeze under ENFORCER_ROLE and forceTransfer under TA_ROLE. Default admin 0xdac87349d8afd2989515deadb3692bb8edf749c4 has both roles through AuthorizationModule inheritance. The separate minter/burner has neither role. ruleEngine() is 0xe7884738e60967e5d35882a4bceb2d6bc843b61e and paused() is false. Pinned RPC: https://api-ethereum-mainnet.n.dwellir.com. These are direct holder controls, not an inference from mint authority. This establishes restrictable posture. Historical distributor statements describe whitelisted holders, but no complete current rule-engine eligibility census is inferred.",
+          "sources": [
+            {
+              "label": "DigiFT native uMINT disclosure within STEP2 application (March 20, 2025)",
+              "url": "https://forum.arbitrum.foundation/t/digift-dr-umint-step2-application/28764"
+            },
+            {
+              "label": "UBS production subscription and redemption (November 4, 2025)",
+              "url": "https://www.ubs.com/global/en/media/display-page-ndp/en-20251104-chainlink.html"
+            },
+            {
+              "label": "UBS Ethereum uMINT launch",
+              "url": "https://www.ubs.com/global/en/media/display-page-ndp/en-20241101-first-tokenized-investment-fund.html"
+            },
+            {
+              "label": "Verified deployed token implementation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc06036793272219179f846ef6bfc3b16e820df0b"
+            },
+            {
+              "label": "Ethereum token deployment",
+              "url": "https://etherscan.io/address/0xc06036793272219179f846ef6bfc3b16e820df0b#code"
+            },
+            {
+              "label": "Pinned native Ethereum state and roles, block 26197389 (2026-10-15T10:42:59Z)",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

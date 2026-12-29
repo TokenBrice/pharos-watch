@@ -1,0 +1,32 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdu-universal",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Pharos batch64 review (Rev_UsduUniversal)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xe4ca6596d2c28014c6f89964f57838e0be9f369b",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 26197360 (2026-10-15T10:37:11Z), EIP-1967 storage binds this proxy to TokenV1 implementation 0x7df0b1f63e0a467b6aa95b4ed6d299dab9f73750; pinned runtime matches its verified source. transfer/transferFrom require whenNotPaused and notBlacklisted on sender/recipient (and spender for transferFrom), without a general holder whitelist. getBlacklister(), getPermissionAdmin() and getPauser() return 0x91462fc34e6b1fda7675e3729eeb1e762f5ac80d; paused() is false. The owner can wipe a blacklisted balance and immediately upgrade through ProxyAdmin. Professional-client issuance/redemption is not ordinary holder-transfer permissioning. Reads: https://api-ethereum-mainnet.n.dwellir.com. This exact Ethereum review does not certify the mint or controls of the newly announced Solana integration.",
+          "sources": [
+            {
+              "label": "Verified current TokenV1 source, matched to pinned runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7df0b1f63e0a467b6aa95b4ed6d299dab9f73750"
+            },
+            {
+              "label": "Ethereum pinned block 26197360, 2026-10-15T10:37:11Z",
+              "url": "https://etherscan.io/block/26197360"
+            },
+            {
+              "label": "USDU mint and redemption whitepaper",
+              "url": "https://cdn.prod.website-files.com/644c2f7bb9ee913b81ea51df/69a5e87340361f8d03e80be5_USDU_Whitepaper_English_Arabic_Jan_2026.pdf"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

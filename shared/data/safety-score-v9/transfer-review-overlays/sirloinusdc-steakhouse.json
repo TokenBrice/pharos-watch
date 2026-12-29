@@ -1,0 +1,51 @@
+{
+  "reviews": [
+    {
+      "assetId": "sirloinusdc-steakhouse",
+      "deployments": [
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0xbeeff2490feffa212fac2f6553682c219e6a8845",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Independently reverified on2026-10-03 at block52095842: actual holder 0x529076d8fd0048648a541b82c192c0006a4ca07f transfer(0x000000000000000000000000000000000000dead,1e18) eth_call returned true; no transaction was broadcast. Verified immutable source uses ordinary ERC20 share transfers without a privileged transfer blacklist. At the exact pin, sendSharesGate and receiveSharesGate were zero and their setters permanently abdicated. receiveAssetsGate was also zero/abdicated; sendAssetsGate separately governs deposits. The instrument is the exact single native ERC-4626 share liability, distinct from parent stablecoin reserves and unauthored third-party receipt wrappers; upstream freeze exposure is unchanged. Current state independently refreshed at Base block 52630636 (2026-10-15T07:50:19Z): identical source-matched runtime, receiveShares/sendShares/receiveAssets gates zero and setters still permanently abdicated. The earlier transfer call remains historical evidence, not a fresh transaction or current simulation.",
+          "sources": [
+            {
+              "label": "Exact immutable native share source and transfer mechanics",
+              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xbeeff2490feffa212fac2f6553682c219e6a8845"
+            },
+            {
+              "label": "Exact native share deployment creation transaction",
+              "url": "https://base.blockscout.com/tx/0x365e979eb98424e0fcedad75285d1c9ae4cd4be4a3a3841318666316f4082bf7"
+            },
+            {
+              "label": "Base block 52630636, 2026-10-15T07:50:19Z; complete vault, controller and market census",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
+            }
+          ]
+        }
+      ],
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Pharos batch64 review Rev_SirloinusdcSteakhouse",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-29",
+        "expiresAt": "2027-01-27",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-10-29 (rscope4 wave-0)",
+        "deploymentKey": "base:0xbeeff2490feffa212fac2f6553682c219e6a8845",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at Base block 53253000 (2026-10-29T17:35:47.000Z; hash 0x6321d9e3089c8ae1b5043ca22f66f5194bfbf0a01ea6a0ed91504cf3d67f9357), re-read 2026-10-29: sendSharesGate, receiveSharesGate, receiveAssetsGate zero with those setters abdicated; deposit-only sendAssetsGate zero with setSendAssetsGate not abdicated; totalSupply raw 466214641285544721616102293 at 18 decimals; share asset 0x833589fcd6edb6e08f4c7c32d4f71b54bda02913; runtime code keccak 0xdca73595ea3b313421c213ffa221484947367e07df717dc8bef18fad43b2f8a3",
+            "url": "https://basescan.org/block/53253000"
+          },
+          {
+            "label": "Sourcify runtime match for the exact deployed runtime (matchId 29095927, verified 2026-05-16T12:41:17Z); retrieved 2026-10-29",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0xbeeff2490feffa212fac2f6553682c219e6a8845?fields=compilation"
+          }
+        ]
+      }
+    }
+  ]
+}

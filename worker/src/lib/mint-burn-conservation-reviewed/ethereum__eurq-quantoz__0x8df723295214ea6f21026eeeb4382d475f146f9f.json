@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "eurq-quantoz",
+  "address": "0x8df723295214ea6f21026eeeb4382d475f146f9f",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x8df723295214ea6f21026eeeb4382d475f146f9f?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xbae166f5e8b4b6735341446b1405fa779a92d7c7",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "quantoz-eurq",
+        "value": "0x8df723295214ea6f21026eeeb4382d475f146f9f",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035731,
+      "blockHash": "0x84ce75fab1edbb252e1a45144c8073d41e1054a57057d8995a7ec37460c5fa1a",
+      "decimals": 6,
+      "symbol": "EURQ",
+      "totalSupplyRaw": "6000000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "ERC20Upgradeable._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "HadronToken.sol:71-74 calls _mint(_destination,_amount)."
+    },
+    {
+      "function": "redeem(uint256)",
+      "internal": "ERC20Upgradeable._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "HadronToken.sol:76-79 burns owner balance by _amount."
+    },
+    {
+      "function": "destroyBlockedFunds(address)",
+      "internal": "ERC20Upgradeable._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "HadronToken.sol:81-86 gets blockedFunds=balanceOf(user), then _burn(user,blockedFunds); unlike legacy Tether destruction this DOES emit the matching zero-recipient Transfer."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ ERC20Upgradeable.totalSupply() directly returns _totalSupply; HadronToken only overrides decimals and transfer controls."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "EIP-1967 slot matches verified HadronToken. Inherited ERC20Upgradeable._mint/_burn (256-297) pair every _totalSupply mutation. _transfer rejects zero sender/recipient, including multiTransfer via transfer. WithBlockedList and _beforeTokenTransfer only add access restrictions; no direct supply writes. Owner/admin upgrade facts do not themselves block admission. Sources: Blockscout API v2 verified source bundles (root and implementation), Alchemy block-hash-pinned eth_call/eth_getCode/eth_getStorageAt, and CoinGecko Pro coins/quantoz-eurq. Verified-source bundle 0x8df723295214ea6f21026eeeb4382d475f146f9f SHA256 0b2e3182ee74a28b9ea52726282d416084116759a6e19f7929c2e587d062f98d. Verified-source bundle 0xbae166f5e8b4b6735341446b1405fa779a92d7c7 SHA256 ce935fb6fc31725b041bab500be0c900ff6f6e74862a6075d6dbe7d337c0c989.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA23"
+}

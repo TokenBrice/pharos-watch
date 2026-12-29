@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "usd3-reserve-protocol",
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Codex TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x0d86883faf4ffd7aeb116390af37746f45b6f378",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At the reviewed Ethereum state, the verified ERC-1967 proxy points to RTokenP1 0x258ce833cf9ad19208372763a00aa1565dd40b3c. RTokenP1 exposes UUPS upgrades and its Component implementation authorizes them only for main(); main() points to the verified Reserve Main proxy, whose current implementation exposes upgradeRTokenTo. Reserve governance can therefore replace the holder-transfer implementation.",
+          "sources": [
+            {
+              "label": "Ethereum Blockscout verified USD3 proxy",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0d86883faf4ffd7aeb116390af37746f45b6f378"
+            },
+            {
+              "label": "Ethereum Blockscout verified USD3 RToken implementation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x258ce833cf9ad19208372763a00aa1565dd40b3c"
+            },
+            {
+              "label": "Reserve Component UUPS authorization source",
+              "url": "https://github.com/reserve-protocol/protocol/blob/master/contracts/p1/mixins/Component.sol"
+            },
+            {
+              "label": "Ethereum Blockscout verified Reserve Main implementation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc5bf686cfb85786fcfff557297d4aff8f4e15e44"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

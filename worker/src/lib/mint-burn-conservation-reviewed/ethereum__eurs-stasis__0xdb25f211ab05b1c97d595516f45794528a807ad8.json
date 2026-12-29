@@ -1,0 +1,102 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "eurs-stasis",
+  "address": "0xdb25f211ab05b1c97d595516f45794528a807ad8",
+  "decimals": 2,
+  "disposition": "unsupported",
+  "unsupportedReason": "zero-address-transfer-without-supply-change:transfer",
+  "supplyBurnProof": {
+    "range": {
+      "law": "paired-supply-zero-transfers-v1",
+      "mintEvidence": "source-only",
+      "guard": {
+        "kind": "delegate",
+        "status": "pinned",
+        "slot": "0x000000000000000000000000000000000000000000000000000000000000000c",
+        "expected": "0x25d772b21b0e5197f2dc8169e3aa976b16be04ac",
+        "changeTopic": "0x600005b3559a025151f4a40f36d9939d94cf5194016895d4ef6362b211e4c3b5"
+      }
+    },
+    "directCalls": [
+      {
+        "signature": "burnTokens(uint256)",
+        "selector": "0x6d1b229d",
+        "dataWords": 1,
+        "amountSlot": 0,
+        "account": "sender"
+      }
+    ]
+  },
+  "supplyBurnProofEvidence": "Current delegate EURSToken.sol:247-261 burnTokens(value) subtracts tokensCount and emits Transfer(msg.sender,0,value). Require successful direct token transaction and exact sender/amount receipt binding; ordinary/delegated transfers do not prove this path.",
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xdb25f211ab05b1c97d595516f45794528a807ad8?tab=contract",
+    "sourceVerified": true,
+    "contractName": "EURSToken",
+    "proxy": {
+      "isProxy": true,
+      "kind": "custom",
+      "implementation": "0x25d772b21b0e5197f2dc8169e3aa976b16be04ac",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "stasis-eurs",
+        "value": "0xdb25f211ab05b1c97d595516f45794528a807ad8",
+        "matches": true,
+        "decimalPlace": 2
+      }
+    ],
+    "onChain": {
+      "block": 26035731,
+      "blockHash": "0x84ce75fab1edbb252e1a45144c8073d41e1054a57057d8995a7ec37460c5fa1a",
+      "decimals": 2,
+      "symbol": "EURS",
+      "totalSupplyRaw": "590715564",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "createTokens(uint256)",
+      "internal": "direct tokensCount addition",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Current delegate EURSToken.sol:226-240 adds _value to tokensCount and emits Transfer(0,msg.sender,_value)."
+    },
+    {
+      "function": "burnTokens(uint256)",
+      "internal": "direct tokensCount subtraction",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Current delegate EURSToken.sol:247-261 subtracts _value from tokensCount and emits Transfer(msg.sender,0,_value)."
+    }
+  ],
+  "unpairedPaths": [
+    {
+      "function": "transfer(address,uint256)",
+      "reason": "Current delegate EURSToken.transfer -> AbstractToken.transfer moves balances to any _to including zero, emits Transfer(msg.sender,_to,_value), and never changes tokensCount (AbstractToken.sol:41-50)."
+    },
+    {
+      "function": "transferFrom(address,address,uint256)",
+      "reason": "Current delegate AbstractToken.transferFrom likewise permits zero recipient; only balances and allowances change (AbstractToken.sol:62-77)."
+    },
+    {
+      "function": "delegatedTransfer(address,uint256,uint256,uint256,uint8,bytes32,bytes32)",
+      "reason": "Current delegate EURSToken.sol:181-218 accepts _to=0; lines 210-215 change balances and emit a zero-recipient Transfer without changing tokensCount."
+    }
+  ],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "Current delegate EURSToken.totalSupply() (77-79) returns tokensCount in the configured token storage; this is own-token delegatecall, not forwarding to a different token."
+  },
+  "zeroRecipientTransferReverts": false,
+  "zeroRecipientTransferBurns": null,
+  "identityIssue": null,
+  "notes": "Blockscout root reports no proxy but root EURSToken.delegatable routes all token functions to slot-12 delegate; setDelegate is owner-only. Slot 0xc at the pinned block equals 0x25d772b21b0e5197f2dc8169e3aa976b16be04ac; current implementation is verified. All delegate inherited sources reviewed. Legacy fee parameters remain storage-compatible but current calculateFee/getFeeParameters return zero; delegatedTransfer optionally pays an explicit relayer fee, not a supply burn. No rebase. Classification is based on CURRENT delegate, not legacy root behavior. Sources: Blockscout API v2 verified source bundles (root and implementation), Alchemy block-hash-pinned eth_call/eth_getCode/eth_getStorageAt, and CoinGecko Pro coins/stasis-eurs. Verified-source bundle 0xdb25f211ab05b1c97d595516f45794528a807ad8 SHA256 abc4bc20a55e2a73d93c71da023e065a45ad97cdbbba9d59a3de4027aab7384a. Verified-source bundle 0x25d772b21b0e5197f2dc8169e3aa976b16be04ac SHA256 136103641c6e82001ab33d65091d6f7db74a0726755c60494d69120782151771.",
+  "windows": [],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA23"
+}

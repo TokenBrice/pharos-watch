@@ -1,0 +1,129 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "deuro-deuro",
+  "address": "0xba3f535bbcccca2a154b573ca6c5a49baae0a3ea",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xba3f535bbcccca2a154b573ca6c5a49baae0a3ea?tab=contract",
+    "sourceVerified": true,
+    "contractName": "DecentralizedEURO",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "decentralized-euro",
+        "value": "0xba3f535bbcccca2a154b573ca6c5a49baae0a3ea",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035726,
+      "blockHash": "0x486ff375d89fd9eb82a4c0479da96b9e587d7b1625a306a785176fdfb22561c4",
+      "decimals": 18,
+      "symbol": "dEURO",
+      "totalSupplyRaw": "1532062584232833454513617",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint|_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "DecentralizedEURO.mint (minterOnly) -> _mint(_target, _amount) -> _update(address(0), _target, value): _totalSupply += value, emit Transfer(address(0), _target, value)"
+    },
+    {
+      "function": "mintWithReserve(address,uint256,uint32)",
+      "internal": "_mint|_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "minterOnly; _mint(_target, usableMint) + _mint(address(reserve), _amount - usableMint): two zero-address Transfers whose amounts sum to exactly _amount"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn|_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "anyone; _burn(msg.sender, _amount) -> _update(msg.sender, address(0), value): _totalSupply -= value, emit Transfer(msg.sender, address(0), value)"
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_burn|_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "minterOnly; _spendAllowance + _burn(_owner, _amount) paired"
+    },
+    {
+      "function": "burnWithoutReserve(uint256,uint32)",
+      "internal": "_burn|_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "minterOnly; _burn(msg.sender, amount) paired; only minterReserveE6 accounting var changes additionally (not supply)"
+    },
+    {
+      "function": "burnFromWithReserve(address,uint256,uint32)",
+      "internal": "_burn|_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "minterOnly; _burn(address(reserve), assigned) + _burn(payer, targetTotalBurnAmount - assigned): paired burns totalling targetTotalBurnAmount"
+    },
+    {
+      "function": "coverLoss(address,uint256)|distributeProfits(address,uint256)",
+      "internal": "_mint|_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "minterOnly; _withdrawFromReserve: _transfer(reserve -> recipient) and, only on shortfall, _mint(recipient, amount - reserveLeft) paired"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v5 ERC20.totalSupply() returns stored _totalSupply; equity() is a separate computed view (balanceOf(reserve) - minterReserve) and does not back totalSupply()"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Direct (non-proxy) deployment; verified source at the token address is the primary file. The Equity (FPS) contract is a SEPARATE token (reserve = new Equity(this)); its _mint/_burn/wipe(=burn of FPS balances) affect only FPS supply, not dEURO. ERC3009 authorization transfers and _collectProfits route through OZ v5 _transfer with both zero guards. Frankencoin-lineage reserve plumbing (minterReserveE6) is bookkeeping, never a supply delta without a paired _mint/_burn.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "43550978042000000000000",
+      "burnRaw": "23293232601894131254320",
+      "supplyDeltaRaw": "20257745440105868745680",
+      "residualRaw": "0",
+      "logCount": 7,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "52908365051000000000000",
+      "burnRaw": "258940000000000000000",
+      "supplyDeltaRaw": "52649425051000000000000",
+      "residualRaw": "0",
+      "logCount": 4,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA34"
+}

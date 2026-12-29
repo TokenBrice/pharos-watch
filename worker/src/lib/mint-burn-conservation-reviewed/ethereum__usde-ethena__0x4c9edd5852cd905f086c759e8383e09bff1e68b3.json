@@ -1,0 +1,87 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usde-ethena",
+  "address": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x4c9edd5852cd905f086c759e8383e09bff1e68b3?tab=contract",
+    "sourceVerified": true,
+    "contractName": "USDe",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "ethena-usde",
+        "value": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035758,
+      "blockHash": "0x02aee86e775b306e18742aa3874184dee69f7c31245238e0cd26a7041b744b37",
+      "decimals": 18,
+      "symbol": "USDe",
+      "totalSupplyRaw": "4897763014332197073523503861",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "USDe.sol:27-30, gated to the single `minter` (setMinter onlyOwner); OZ v4 ERC20._mint (ERC20.sol:251-268) increments _totalSupply and emits Transfer(address(0), to, amount); requires account != address(0)."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ERC20Burnable.burn -> OZ _burn: _totalSupply -= amount, emits Transfer(account, address(0), amount)."
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ERC20Burnable.burnFrom (allowance-checked) -> OZ _burn, paired as above."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v4 ERC20.totalSupply() returns the stored _totalSupply counter moved only by _mint/_burn; no other _totalSupply write exists in the verified bundle (all 20 files reviewed)."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Bundled OZ is v4-flavor: _transfer requires to != address(0) (ERC20.sol:224) and _mint requires account != address(0), so no transfer-to-zero or zero-to-zero path exists; reverse pairing impossible. Current verified source has no blacklist/transfer override (only the minter gate). Identity: CoinGecko pro platforms.ethereum matches the config address exactly with decimal_place 18; on-chain decimals/symbol at the pinned block match. Quantitative precedent: exact 24h raw-token conservation residual 0 in agents/2026-09-15-mint-burn-remaining (REPORT.md USDe row; 165 stored matches), window blocks 25971067-25978240.",
+  "windows": [
+    {
+      "fromBlock": 26028653,
+      "fromBlockHash": "0x8d9c3764e5a764a025f3c91dce6466043bb03a6f0c9e299d812006b917a84f0b",
+      "fromTimestamp": 1790027219,
+      "toBlock": 26035803,
+      "toBlockHash": "0x691ea160ca9517b881cbc0121d386379596efacdcdef01a69d6ab8cef8130644",
+      "toTimestamp": 1790113619,
+      "mintRaw": "29482763386684800000000000",
+      "burnRaw": "33452786479500000000000000",
+      "supplyDeltaRaw": "-3970023092815200000000000",
+      "residualRaw": "0",
+      "logCount": 62,
+      "journalSha256": "a7d1173d884af968109db02e1bc79fb6c11a59e986d1cb08ac4e9a14ad4eafef"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemExisting1"
+}

@@ -475,4 +475,18 @@ describe("generated sitemap dates are independent of checkout time", () => {
     expect(result["/stablecoins/backing/rwa/"]).toBe(BASE_COMMIT);
     expect(result["/stablecoins/backing/crypto/"]).toBeUndefined();
   });
+
+  it("ignores server-only mint-authority-proofs companions even when absent from history or newly edited", () => {
+    const daiProof = "shared/data/stablecoins/domains/mint-authority-proofs/dai-makerdao.json";
+    const daiMint = "shared/data/stablecoins/domains/mint-authority/dai-makerdao.json";
+    const withoutProofs = files.filter((file) => !file.startsWith("shared/data/stablecoins/domains/mint-authority-proofs/"));
+    expect(runGenerator(gitLogFor(withoutProofs))).toEqual(baseline);
+    const postFloorCommit = "2026-11-15T12:00:00+00:00";
+    const logWithDate = (edited: string) =>
+      `${GIT_MARKER}${postFloorCommit}\n\n${edited}\n\n${GIT_MARKER}${BASE_COMMIT}\n\n${files.filter((f) => f !== edited).join("\n")}\n`;
+    expect(changedRoutes(baseline, runGenerator(logWithDate(daiProof)))).toEqual([]);
+    const mintEdited = runGenerator(logWithDate(daiMint));
+    expect(changedRoutes(baseline, mintEdited)).toEqual(["/stablecoin/dai-makerdao/"]);
+    expect(mintEdited["/stablecoin/dai-makerdao/"]).toBe(postFloorCommit);
+  });
 });

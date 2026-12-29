@@ -1,0 +1,47 @@
+{
+  "reviews": [
+    {
+      "assetId": "asusdf-astherus",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-09-21",
+        "expiresAt": "2027-09-21",
+        "reviewer": "Claude curation campaign 2026-09-21 (ChainSupplyAttribution)",
+        "deploymentKey": "bsc:0x917af46b3c3c6e1bb7286b9f59637fb7c65851fb",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Pinned contract code, totalSupply and decimals at block 123182997 (0xb520fcf3f617ba3023f7f15c6b9cd30435e3b7945b993eb07866cf3e3496a1ac); reviewed sole registry liability deployment, no representation routes",
+            "url": "https://bsc-rpc.publicnode.com"
+          },
+          {
+            "label": "Exact deployed liability token",
+            "url": "https://bscscan.com/address/0x917af46b3c3c6e1bb7286b9f59637fb7c65851fb"
+          }
+        ]
+      },
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Claude ACC-B TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0x917af46b3c3c6e1bb7286b9f59637fb7c65851fb",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Sourcify exact-matches this direct non-proxy deployment as asUSDF. Its _update override inherits ERC20Pausable, and pause() is callable by any ADMIN_ROLE holder, so a single privileged call halts every holder transfer; burn(address from,uint256 amount) additionally lets a MINTER_AND_BURN_ROLE holder destroy an arbitrary balance without allowance. At BSC block 111124639 paused() was false and no EIP-1967 implementation, admin, or beacon slot was set.",
+          "sources": [
+            {
+              "label": "Sourcify verified asUSDF source (chain 56)",
+              "url": "https://sourcify.dev/server/v2/contract/56/0x917af46b3c3c6e1bb7286b9f59637fb7c65851fb"
+            },
+            {
+              "label": "BSC public RPC used for the block 111124639 reads",
+              "url": "https://bsc-dataseed.binance.org"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

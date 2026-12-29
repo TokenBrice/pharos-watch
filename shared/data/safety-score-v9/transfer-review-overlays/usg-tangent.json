@@ -1,0 +1,32 @@
+{
+  "reviews": [
+    {
+      "assetId": "usg-tangent",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "FD11 bottom-up refinement",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "The exact verified USG token source uses ordinary inherited ERC20 transfers, but burnDebt(from,amount) burns an arbitrary holder balance without allowance when isBurner[msg.sender] is true. setIsBurner(address,bool) is owner-only and can grant that power to an arbitrary address. At Ethereum block 26236645, hash 0xf38b2bd0053476d221004fafbc18da6ac77c23947336529b54eb1974d489280e (2026-10-20T22:00:11Z), owner() still returns the Tangent Safe 0x461b62cb3a7e9df8f800ae058ae92f855f2c27ca. This positively established owner-grantable intervention makes transfer access restrictable; it does not assert that a current market seizes arbitrary holders or replace the separate reviewedStatus possible freeze verdict.",
+          "sources": [
+            {
+              "label": "Exact verified USG token and owner-grantable arbitrary-account burn source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1"
+            },
+            {
+              "label": "Tangent canonical USG and admin identity",
+              "url": "https://docs.tangent.finance/docs/faq/contracts.md"
+            },
+            {
+              "label": "Pinned Ethereum owner read at block 26236645",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

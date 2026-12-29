@@ -1,0 +1,28 @@
+{
+  "reviews": [
+    {
+      "assetId": "gpyusdse-galaxy",
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos transfer review (OpenAI Codex)",
+      "deployments": [
+        {
+          "chainId": "stable",
+          "contractOrTokenId": "0x8c3250f028a2c8d29319eb3ee3214b90462394ba",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Stable block 50253472 (2026-12-12T03:55:37Z, 0x2f7ecdbc95a3c507a24f171a58a61057bd0c1d71d3a3ab43dba2357205bd7afe), the deployed runtime matched the verified VaultV2 contract and the EIP-1967 implementation slot was zero. VaultV2 checks sendSharesGate and receiveSharesGate on transfer and transferFrom. Both gates were zero, and abdicated(bytes4) returned true for the setSendSharesGate and setReceiveSharesGate selectors. The operator has permanently relinquished both controls. Controls on the underlying PYUSD remain separate.",
+          "sources": [
+            {
+              "label": "Sourcify VaultV2 source and deployed bytecode on Stable",
+              "url": "https://sourcify.dev/server/v2/contract/988/0x8c3250f028a2c8d29319eb3ee3214b90462394ba?fields=all"
+            },
+            {
+              "label": "Stable block 50253472 RPC reads (symbol(), asset(), share gates and abdicated(bytes4)), observed 2026-12-12T03:55:42.367Z",
+              "url": "https://rpc.stable.xyz"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

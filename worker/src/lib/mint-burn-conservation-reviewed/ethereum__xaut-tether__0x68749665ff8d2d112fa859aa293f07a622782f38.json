@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "xaut-tether",
+  "address": "0x68749665ff8d2d112fa859aa293f07a622782f38",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x68749665ff8d2d112fa859aa293f07a622782f38?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x4c0d2c74a8d26f1e4f5653021c521f5471f9e566",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "tether-gold",
+        "value": "0x68749665ff8d2d112fa859aa293f07a622782f38",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035730,
+      "blockHash": "0xe20f51dce1d7d906cea78de0cd6a8ba5d5d5c75935e6e1d98b1ce2b542f49ba9",
+      "decimals": 6,
+      "symbol": "XAUt",
+      "totalSupplyRaw": "707747089000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "ERC20Upgradeable._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "TetherToken.sol:60-63; _mint lines 256-265 updates _totalSupply and emits matching zero-source Transfer."
+    },
+    {
+      "function": "redeem(uint256)",
+      "internal": "ERC20Upgradeable._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "TetherToken.sol:65-68 burns owner balance; _burn lines 279-293 decrements supply with exact zero-destination Transfer."
+    },
+    {
+      "function": "destroyBlockedFunds(address)",
+      "internal": "ERC20Upgradeable._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "TetherToken.sol:70-75 burns entire blocked balance through the same paired _burn."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "ERC20Upgradeable.totalSupply() lines 98-99 returns private _totalSupply, only mutated in _mint and _burn."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "TetherToken here is the verified XAUt Gold implementation, not legacy USDT: no issue/redeem-only unpaired supply mutation and no deprecated forwarding. ERC20Upgradeable._transfer (225-244) rejects both zero sender and recipient; multiTransfer reuses transfer. Blocklist changes do not affect supply. TransparentUpgradeableProxy EIP-1967 implementation confirmed by pinned storage read. Sources: Blockscout API v2 smart-contracts/0x68749665ff8d2d112fa859aa293f07a622782f38 raw SHA-256 8437cae7fd1a9af6dfb1a7994ef0a0dc118c1250c7789b516b245c6f3365a1a4; current implementation https://eth.blockscout.com/address/0x4c0d2c74a8d26f1e4f5653021c521f5471f9e566?tab=contract (TetherToken), raw SHA-256 42138b938367e3404494d8bc69ee9ca481fc683b0a8683205e9aa64c6d083de2. On-chain reads via Alchemy EIP-1898 blockHash with requireCanonical at block 26035730 / 0xe20f51dce1d7d906cea78de0cd6a8ba5d5d5c75935e6e1d98b1ce2b542f49ba9. CoinGecko Pro coins/tether-gold HTTP 200 platform ethereum address and decimal_place match. Full raw sources and identity journal: admission/scratch/SemA12/.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA12"
+}

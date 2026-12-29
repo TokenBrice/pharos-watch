@@ -1,0 +1,28 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdn-smardex",
+      "reviewedAt": "2026-07-17",
+      "reviewer": "Codex TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xde17a000ba631c5d7c2bd9fb692efea52d90dee2",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Blockscout verifies the direct USDN implementation at this address. The matching pinned source exposes holder-authorized ERC-20 and share transfers plus mint and rebase roles, with no pause, freeze, blacklist, seizure, transfer hook, or privileged holder burn. EIP-1967 implementation and beacon slots were zero at block 25551992.",
+          "sources": [
+            {
+              "label": "Blockscout verified USDN source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xde17a000ba631c5d7c2bd9fb692efea52d90dee2"
+            },
+            {
+              "label": "Pinned official USDN source",
+              "url": "https://github.com/SmarDex-Ecosystem/usdn-contracts/blob/0e6822448f574f836b1c18a1893eeba49293dac9/src/Usdn/Usdn.sol"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

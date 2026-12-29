@@ -1,0 +1,40 @@
+{
+  "reviews": [
+    {
+      "assetId": "zchf-frankencoin",
+      "reviewedAt": "2026-07-17",
+      "reviewer": "Codex TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xb58e61c3098d85632df34eecfb899a1ed80921cb",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Etherscan exact-match verifies the direct, non-proxy Frankencoin token. Ordinary holder transfers are open, but every approved minter receives an implicit 2^255 allowance over every holder and minterOnly burnFrom can burn an arbitrary holder balance. At Ethereum block 25552002, MintingHub 0x7546762fdb1a6d9146b33960545c3f6394265219 was an active minter and allowance(0x0000000000000000000000000000000000000001, MintingHub) returned 2^255; the EIP-1967 implementation slot was zero. Authorized modules can therefore move or burn holder balances without holder approval, so the canonical transfer posture is restrictable, not permissionless.",
+          "sources": [
+            {
+              "label": "Etherscan exact-match Frankencoin source",
+              "url": "https://etherscan.io/address/0xb58e61c3098d85632df34eecfb899a1ed80921cb#code"
+            },
+            {
+              "label": "Pinned official Frankencoin source",
+              "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/c1f229e3b26050367aafcb55da294342b4cae382/contracts/stablecoin/Frankencoin.sol"
+            },
+            {
+              "label": "Pinned official ERC20 allowance implementation",
+              "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/c1f229e3b26050367aafcb55da294342b4cae382/contracts/erc20/ERC20.sol"
+            },
+            {
+              "label": "Pinned official Frankencoin deployment output",
+              "url": "https://github.com/Frankencoin-ZCHF/Frankencoin/blob/c1f229e3b26050367aafcb55da294342b4cae382/scripts/deployment/deployments/mainnet/Frankencoin.json"
+            },
+            {
+              "label": "Ethereum observation block 25552002",
+              "url": "https://etherscan.io/block/25552002"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

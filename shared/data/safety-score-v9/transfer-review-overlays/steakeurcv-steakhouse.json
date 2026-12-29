@@ -1,0 +1,63 @@
+{
+  "reviews": [
+    {
+      "assetId": "steakeurcv-steakhouse",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Rev_SteakeurcvSteakhouse",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xbeef0c075da5d01112ae5cf34d257074fb5ddb2f",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26197300 (2026-10-15T10:25:11Z), receiveSharesGate, sendSharesGate and receiveAssetsGate are zero and all three setters remain permanently abdicated. The exact source-matched immutable VaultV2 has no direct holder seizure or discretionary forced burn. sendAssetsGate is also zero, but its setter remains live behind a seven-day timelock and governs deposit/mint only. The EURCV underlying preserves upstream parent freeze exposure, distinct from direct share blacklist powers. All native receipt liabilities arise on this exact share issuer; no separately issued or bridged representation is established.",
+          "sources": [
+            {
+              "label": "Morpho exact Steakhouse Prime EURCV deployment",
+              "url": "https://app.morpho.org/ethereum/vault/0xbeef0C075Da5D01112AE5cF34d257074fB5DDB2f"
+            },
+            {
+              "label": "Exact verified VaultV2 source (ethereum, 0xbeef0c075da5d01112ae5cf34d257074fb5ddb2f)",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xbeef0c075da5d01112ae5cf34d257074fb5ddb2f?fields=all"
+            },
+            {
+              "label": "Morpho current vault identity and asset API",
+              "url": "https://api.morpho.org/graphql"
+            },
+            {
+              "label": "Steakhouse DeFi vault governing terms",
+              "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults"
+            },
+            {
+              "label": "Historical gate/abdication read pin, Ethereum block 26110187",
+              "url": "https://etherscan.io/block/26110187"
+            },
+            {
+              "label": "Ethereum block 26197300, 2026-10-15T10:25:11Z; exact vault, roles, Safe and adapter census",
+              "url": "https://etherscan.io/block/26197300"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-29",
+        "expiresAt": "2027-01-14",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-10-29 (rscope4 wave-0)",
+        "deploymentKey": "ethereum:0xbeef0c075da5d01112ae5cf34d257074fb5ddb2f",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at Ethereum block 26299900 (2026-10-29T17:29:23.000Z; hash 0xa2c5afac766488431b1a9f5f0d09f19d5018e1bb0316df1b1a19497e41613eef), re-read 2026-10-29: sendSharesGate, receiveSharesGate, receiveAssetsGate zero with those setters abdicated; deposit-only sendAssetsGate zero with setSendAssetsGate not abdicated; totalSupply raw 137567638532304317776519977 at 18 decimals; share asset 0x5f7827fdeb7c20b443265fc2f40845b715385ff2; runtime code keccak 0x2e630a46febc2ccfef2b5c23cba80915a1972d8600157dd860402dd43482a6aa",
+            "url": "https://etherscan.io/block/26299900"
+          },
+          {
+            "label": "Blockscout verified VaultV2 source (verified 2026-03-05T12:16:28.628944Z, solc v0.8.28+commit.7893614a, partial verification) reports runtime bytecode byte-identical to the pinned code with no proxy implementation; retrieved 2026-10-29",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeef0c075da5d01112ae5cf34d257074fb5ddb2f"
+          }
+        ]
+      }
+    }
+  ]
+}

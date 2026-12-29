@@ -42,7 +42,7 @@ The schema enforces the invariant: both `frozenAt` and `obituary` are required w
 
 Some worker subsystems maintain their own per-coin tables. Remove the frozen coin's entry from each:
 
-- `worker/src/lib/mint-burn-contracts-data.ts` — remove from `MINT_BURN_CONFIG_SPECS` if present, remove the matching identity from `mint-burn-conservation-reviewed.json`, and regenerate its runtime projection. The conservation test rejects orphan sidecar entries; historical research and D1 rows remain.
+- `worker/src/lib/mint-burn-contracts-data.ts` — remove from `MINT_BURN_CONFIG_SPECS` if present, remove the matching identity shard from `worker/src/lib/mint-burn-conservation-reviewed/`, and regenerate its runtime projection. The conservation test rejects orphan sidecar entries; historical research and D1 rows remain.
 - `shared/lib/blacklist-contract-specs.ts` — remove the coin's live deployments from `BLACKLIST_CONTRACT_SPECS` if present. Retain its identity in `BLACKLIST_RETIRED_LEDGER_SPECS` if it has archived ledger history.
 - `worker/src/lib/yield-config/yield-config-pools.ts` — remove from `YIELD_POOL_MAP` if present; `yield-config.ts` derives/re-exports it.
 - `worker/src/lib/yield-config/yield-config-variants.ts` — remove from `YIELD_VARIANT_MAP` if present. The yield registry runtime test covers pools, variants, on-chain sources and the manifest; a leftover variant entry makes the yield coverage audit report a permanent `variant-pool` missing-pool pin for a coin that can never resolve again.

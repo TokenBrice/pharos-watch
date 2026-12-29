@@ -6,50 +6,6 @@ export type MintBurnType = "effective_burn" | "bridge_burn" | "review_required";
 export type MintBurnAdapterKind = "transfer-zero-address" | "custom-events" | "mixed";
 export type MintBurnStartBlockConfidence = "high" | "medium" | "low";
 
-/** Conditional source law; a required guard is never an implicit implementation approval. */
-export interface MintBurnSupplyRangeProof {
-  law: "paired-supply-zero-transfers-v1";
-  mintEvidence: "source-only" | "require-empty";
-  guard?: {
-    kind: "implementation" | "delegate";
-    status: "required-unavailable";
-    reason: string;
-  } | {
-    kind: "implementation" | "delegate";
-    status: "pinned";
-    slot: string;
-    expected: string;
-    changeTopic: string;
-  };
-}
-
-/** Source-reviewed evidence needed before a burn-shaped Transfer changes supply. */
-export interface MintBurnSupplyBurnProof {
-  range?: MintBurnSupplyRangeProof;
-  receiptEvent?: {
-    /** External reviewed emitter address; defaults to the configured token address. */
-    emitter?: string;
-    signature: string;
-    topicHash: string;
-    topicArity: number;
-    dataWords: number;
-    accountTopic: number;
-    /** Raw-amount 32-byte word index in `log.data` (mutually exclusive with `amountTopic`). */
-    amountSlot?: number;
-    /** Raw-amount indexed topic slot (mutually exclusive with `amountSlot`). */
-    amountTopic?: number;
-    /** Require the proof event at the immediate next receipt log in `logIndex` order. */
-    adjacency?: "next-log";
-  };
-  directCalls?: Array<{
-    signature: string;
-    selector: string;
-    dataWords: number;
-    amountSlot: number;
-    account: "sender" | number;
-  }>;
-}
-
 export interface MintBurnCcipBridgeDetectionConfig {
   protocol: "ccip";
   tokenAddress: string;

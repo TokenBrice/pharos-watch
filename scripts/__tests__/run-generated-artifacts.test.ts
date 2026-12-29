@@ -135,6 +135,16 @@ describe("contracts workspace generated-artifact inputs", () => {
     },
   );
 
+  it.each([
+    ["shared/data/safety-score-v9/transfer-review-overlays/dai-makerdao.json", "safety-score-v9-sharded-registries"],
+    ["shared/data/safety-score-v9/reserve-bound-facts/usdg-paxos.json", "safety-score-v9-sharded-registries"],
+    ["shared/data/stablecoins/domains/mint-authority-proofs/dai-makerdao.json", "stablecoin-catalog"],
+    ["shared/data/stablecoins/domains/mint-authority-proofs/dai-makerdao.json", "safety-score-v9-lane-emitter-descriptors"],
+    ["worker/src/lib/mint-burn-conservation-reviewed/identity.json", "mint-burn-conservation-runtime"],
+  ])("routes %s to %s", (path, producer) => {
+    expect(selectChangedGeneratedArtifactIds([path])).toContain(producer);
+  });
+
   it("retains schema-input selection for the catalog after the package move", () => {
     for (const path of ["shared/contracts/request-source.ts", "shared/types/core.ts"]) {
       expect(selectChangedGeneratedArtifactIds([path])).toContain("stablecoin-catalog");

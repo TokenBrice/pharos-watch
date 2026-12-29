@@ -1,0 +1,106 @@
+{
+  "chainId": "bsc",
+  "stablecoinId": "buidl-blackrock",
+  "address": "0x2d5bdc96d9c8aabbdb38c9a27398513e7e5ef84f",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/56/0xe478ae7036d20fd956ebb5beddd1f6e950657126?fields=sources,compilation",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy -> DSToken",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xe478ae7036d20fd956ebb5beddd1f6e950657126",
+      "admin": null,
+      "implementationSourceVerified": true,
+      "note": "UUPS ERC1967Proxy (170-byte proxy, zero EIP-1967 admin slot). Implementation 0xe478ae7036d20fd956ebb5beddd1f6e950657126 is Sourcify chain 56 match DSToken, byte-identical (19,062 bytes) to Ethereum verified BUIDL-I DSToken 0x9e2693f54831f6f52b0bb952c2935d26919a3626 except UUPS __self and linked library address 0x8f0c67437e4ed079442af8f792488803b2bc5255. Linked BSC TokenLibrary 0x8f0c...5255 (7,805 bytes) is byte-identical to Ethereum verified TokenLibrary 0x550bcacd69c722e19eee0599ef502c358ebc97e5 except its 20-byte library self-address header."
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "blackrock-usd-institutional-digital-liquidity-fund",
+        "value": "0x2d5bdc96d9c8aabbdb38c9a27398513e7e5ef84f",
+        "matches": true,
+        "decimalPlace": 6,
+        "detail": "CoinGecko /coins/blackrock-usd-institutional-digital-liquidity-fund platforms['binance-smart-chain'] == 0x2d5bdc96d9c8aabbdb38c9a27398513e7e5ef84f, decimal_place == 6."
+      },
+      {
+        "source": "issuer",
+        "value": "0x2d5bdc96d9c8aabbdb38c9a27398513e7e5ef84f",
+        "matches": true,
+        "detail": "Securitize public-feed.securitize.io/asset-info?symbol=BUIDL bnb entry lists TokenAddress 0x2D5BdC96D9C8AabBDB38c9A27398513e7E5ef84F, decimals 6."
+      }
+    ],
+    "onChain": {
+      "block": 141464018,
+      "blockHash": "0xc6e2dcf9a5da06a7d62504fb093c2401d32f23c72708ade551850ea4f1267ad5",
+      "timestamp": 1798226681,
+      "decimals": 6,
+      "symbol": "BUIDL",
+      "name": "BlackRock USD Institutional Digital Liquidity Fund",
+      "totalSupplyRaw": "271207327195000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "issueTokens(address,uint256) / issueTokensCustom(address,uint256,uint256,uint256,string,uint256) / issueTokensWithNoCompliance(address,uint256)",
+      "internal": "TokenLibrary.issueTokensCustom",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Paired Issue + Transfer(0, to, value) matching totalIssued increment. issueTokensWithNoCompliance requires registry.isWallet(to); BSC RegistryService 0x403a2b6622e34a5a8c415a19ef5407e24a3638e3 returns isWallet(0x0) == false at pinned block."
+    },
+    {
+      "function": "burn(address,uint256,string)",
+      "internal": "TokenLibrary.burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Paired Burn + Transfer(who, 0, value) matching totalIssued decrement."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "DSToken.totalSupply() returns stored totalIssued updated exclusively by paired TokenLibrary issue/burn functions. seize/omnibusSeize require non-zero endpoints and move balances without changing totalSupply."
+  },
+  "zeroRecipientTransferReverts": true,
+  "zeroRecipientTransferBurns": false,
+  "identityIssue": null,
+  "notes": "BSC proxy deployed at block 63,931,579 (2025-10-08T18:28:26Z; archive eth_getCode empty at 63,931,578 and present at 63,931,579). StandardToken.transferImpl requires recipient != 0; pinned transfer(0x0, 0) probe reverted on RegistryService ('Wallet not in registry service'). BRIDGE RAIL: Active cross-chain bridge is SecuritizeBridge v2 proxy 0x5ca7e5e00c16f8a1ad05da9651312a6f354ede0e (impl 0x5f3154334c6d27c58ae02a6e99422028e36637ab, TrustService role=2 ISSUER, using Wormhole Core 0x98f3c9e6e3face36baad05fe09d375ef1464288b + Executor 0xec8cccd058dbf28e5d002869aa9afa3992bf4ee0 + twoStepWallet 0xa4e91bcbb048d83543b379b8ff101d2e3ec6975b; NOT Wormhole NTT). Legacy v1 SecuritizeBridge 0x0ddaac0c6fc44523b41b6fa3e0ff32c144b1f517 has TrustService role=0 (revoked) and 0 events in 104 days. securitize-wormhole bridge detection enabled (bridge 0x5ca7e5e0...de0e, Wormhole Core 0x98f3c9e6...288b, dynamic two-step funding proof without pinning mutable twoStepWallet) before pinning forward startBlock 141469257. Two disjoint 24h audit windows passed with residualRaw 0 (W1: 0 logs; W2: 3 dividend mints = 29,955.06 BUIDL).",
+  "windows": [
+    {
+      "fromBlock": 141272398,
+      "fromBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+      "fromTimestamp": 1798140399,
+      "toBlock": 141464279,
+      "toBlockHash": "0x5d1861ca163c7fe8aa0a900d30192bce799e366fb28a2a16114175308dcee994",
+      "toTimestamp": 1798226799,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "a1b32f9f847cc0b226318dcd3cbf7d948c95a9b1da04cdb314410e6c415f0881"
+    },
+    {
+      "fromBlock": 141080485,
+      "fromBlockHash": "0xc6b437d07f6627601ae87e041ec7202e61943ee0da1c7b6261b46dc5aaa8d003",
+      "fromTimestamp": 1798053999,
+      "toBlock": 141272398,
+      "toBlockHash": "0xc2ce17786783f9a5cf00e88e2282375d359ea4ba4e947f254a1c6796d3ab0a9f",
+      "toTimestamp": 1798140399,
+      "mintRaw": "29955060000",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "29955060000",
+      "residualRaw": "0",
+      "logCount": 3,
+      "journalSha256": "a1b32f9f847cc0b226318dcd3cbf7d948c95a9b1da04cdb314410e6c415f0881"
+    }
+  ],
+  "reviewedAt": "2026-12-25",
+  "reviewer": "Wave2A-mb3 (Gemini Neon)"
+}

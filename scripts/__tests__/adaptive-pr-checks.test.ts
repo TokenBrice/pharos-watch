@@ -75,7 +75,7 @@ describe("adaptive PR checks", () => {
     expect(selectPrTestFiles(["src/deleted.test.ts"], [mandatory], [], new Map(), (p) => p.endsWith(mandatory))).toEqual([mandatory]);
     expect(() => selectPrTestFiles([], [], [], new Map(), () => true)).toThrow(/Empty/);
     expect(selectPrTestFiles([], ALWAYS_RUN_TEST_FILES, ["worker/src/lib/auth.ts"])).toContain("worker/src/lib/__tests__/auth.test.ts");
-    expect(selectPrTestFiles([], [], ["worker/src/lib/mint-burn-conservation-reviewed.json"], new Map())).toEqual(expect.arrayContaining([
+    expect(selectPrTestFiles([], [], ["worker/src/lib/mint-burn-conservation-reviewed/arbitrum__pyusd-paypal__0x46850ad61c2b7d64d08c9c754f45254596696984.json"], new Map())).toEqual(expect.arrayContaining([
       "worker/scripts/__tests__/audit-mint-burn-conservation-admission.test.ts",
       "worker/src/cron/__tests__/mint-burn-coverage-repair.test.ts",
       "worker/src/lib/__tests__/mint-burn-conservation.test.ts",

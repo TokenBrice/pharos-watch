@@ -1,0 +1,57 @@
+{
+  "reviews": [
+    {
+      "assetId": "fiusd-sygnum",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Rev_FiusdSygnum primary-source and pinned-RPC review",
+      "deployments": [
+        {
+          "chainId": "zksync",
+          "contractOrTokenId": "0x2ab105a3ead22731082b790ca9a00d9a3a7627f9",
+          "scope": "canonical",
+          "posture": "permissioned",
+          "evidence": "At zkSync block 72500706 (2026-10-15T10:46:11Z), EIP-1967 implementation remains 0x8dd51341147a2d50566b9910f515689d3decaee8 and its published executable artifact exactly matches deployed bytes. ERC20Whitelist and Freezable layers enforce whitelisted holder accounts, operator-only toggleFreeze and privileged confiscation; issuer terms require professional-investor custodial wallets. The 2480-unit provider/native contradiction remains unresolved; no liability-partition completeness or complete proxy-wrapper bypass closure is asserted.",
+          "sources": [
+            {
+              "label": "Exact zkSync deployed implementation source/artifact",
+              "url": "https://zksync2-mainnet-explorer.zksync.io/contract_verification/info/0x8dd51341147a2d50566b9910f515689d3decaee8"
+            },
+            {
+              "label": "Issuer professional-investor wallet terms",
+              "url": "https://forum.arbitrum.foundation/t/sygnum-bank-ag-fidelity-international-fiusd-step-2-application/28779"
+            },
+            {
+              "label": "zkSync block 72500706, 2026-10-15T10:46:11Z: implementation, runtime and member reads",
+              "url": "https://mainnet.era.zksync.io"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0xcded6b899edba762d793f44ed295248049440e1e",
+          "scope": "canonical",
+          "posture": "permissioned",
+          "evidence": "At Arbitrum block 515025442 (2026-10-15T09:57:04Z), the native deployment retains the verified SygnumTokenProxy and SygnumTokenLatest implementation 0x7616b08676117e1aab542e53fe3f7b12f7596d37. Both proxy and implementation deployed bytes exactly match verified artifacts. The implementation includes whitelist transfer checks, operator-only freeze and confiscation. Zero current native supply is not renunciation, a holder-transfer exemption or evidence of absent future restrictions.",
+          "sources": [
+            {
+              "label": "Verified Arbitrum implementation",
+              "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0x7616b08676117e1aab542e53fe3f7b12f7596d37"
+            },
+            {
+              "label": "Exact Arbitrum proxy",
+              "url": "https://arbitrum.blockscout.com/api/v2/smart-contracts/0xcded6b899edba762d793f44ed295248049440e1e"
+            },
+            {
+              "label": "Issuer professional-investor wallet terms",
+              "url": "https://forum.arbitrum.foundation/t/sygnum-bank-ag-fidelity-international-fiusd-step-2-application/28779"
+            },
+            {
+              "label": "Arbitrum block 515025442, 2026-10-15T09:57:04Z: pinned implementation and deployed bytes",
+              "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

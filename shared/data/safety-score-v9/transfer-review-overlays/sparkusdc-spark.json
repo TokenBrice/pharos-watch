@@ -1,0 +1,47 @@
+{
+  "reviews": [
+    {
+      "assetId": "sparkusdc-spark",
+      "deployments": [
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Independently reverified on2026-10-03 at block52095837: actual holder 0x2917956eff0b5eaf030abdb4ef4296df775009ca transfer(0x000000000000000000000000000000000000dead,1e18) eth_call returned true; no transaction was broadcast. Verified immutable source uses ordinary ERC20 share transfers without a privileged transfer blacklist. The instrument is the exact single native ERC-4626 share liability, distinct from parent stablecoin reserves and unauthored third-party receipt wrappers; upstream freeze exposure is unchanged.",
+          "sources": [
+            {
+              "label": "Exact immutable native share source and transfer mechanics",
+              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a"
+            },
+            {
+              "label": "Exact native share deployment creation transaction",
+              "url": "https://base.blockscout.com/tx/0x4ce6e5d051d2a7951781dc6dd7dc7e0e0cbac3d4723d0ba63faa4f24850370cd"
+            }
+          ]
+        }
+      ],
+      "reviewedAt": "2026-10-03",
+      "reviewer": "Sol refinement Refine11",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-29",
+        "expiresAt": "2027-01-27",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-10-29 (rscope4 wave-0)",
+        "deploymentKey": "base:0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at Base block 53253000 (2026-10-29T17:35:47Z; hash 0x6321d9e3089c8ae1b5043ca22f66f5194bfbf0a01ea6a0ed91504cf3d67f9357), re-read 2026-10-29: exact MetaMorpho V1.1 runtime exposes no share/asset gate getters; holder 0x2917956eff0b5eaf030abdb4ef4296df775009ca holds 454093940710381493908480027 raw shares and a simulated transfer(0x...dead, 1e18) returned true (observed 2026-10-29T18:43:24Z, no transaction broadcast); totalSupply raw 458702710581873520192341307 at 18 decimals; share asset 0x833589fcd6edb6e08f4c7c32d4f71b54bda02913; runtime code keccak 0x84ca9fa073d8b84cc3f911eb7116b4f311e8326ab1d8b5f5d6ef9d0f7913bdfa",
+            "url": "https://basescan.org/block/53253000"
+          },
+          {
+            "label": "Sourcify exact runtime match for the exact deployed runtime (matchId 5962749, verified 2025-01-24T01:51:34Z); retrieved 2026-10-29",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x7bfa7c4f149e7415b73bdedfe609237e29cbf34a?fields=compilation"
+          }
+        ]
+      }
+    }
+  ]
+}

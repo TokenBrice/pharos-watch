@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "lusd-liquity",
+      "reviewedAt": "2026-07-17",
+      "reviewer": "Codex TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x5f98805a4e8be255a32880fdec7f6728c6568ba0",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Etherscan exact-match verifies the direct constructor-bound LUSDToken deployment. Holder transfer and transferFrom reject only the zero address, the token itself, and three immutable Liquity protocol sinks; no owner, mutable holder list, freeze, pause, seizure, arbitrary holder burn, or transfer hook exists. The EIP-1967 implementation slot was zero at Ethereum block 25552002. Fixed protocol-recipient loss guards are not discretionary holder-transfer controls.",
+          "sources": [
+            {
+              "label": "Etherscan exact-match LUSD source",
+              "url": "https://etherscan.io/address/0x5f98805A4E8be255a32880FDeC7F6728C6568bA0#code"
+            },
+            {
+              "label": "Pinned official LUSDToken source",
+              "url": "https://github.com/liquity/dev/blob/1c77c882711f0dcd9ce2fe0406c3571c34322df9/packages/contracts/contracts/LUSDToken.sol"
+            },
+            {
+              "label": "Pinned official mainnet deployment output",
+              "url": "https://github.com/liquity/dev/blob/3e64ee1b52c50d51587c64c1cf75e0ba82934979/packages/contracts/mainnetDeployment/mainnetDeploymentOutput.json"
+            },
+            {
+              "label": "Ethereum observation block 25552002",
+              "url": "https://etherscan.io/block/25552002"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "dusd-alto",
+  "address": "0x63d74d22e689c715a04f2c13962b1f77f443d35b",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x63d74d22e689c715a04f2c13962b1f77f443d35b?tab=contract",
+    "sourceVerified": true,
+    "contractName": "DUSD",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "alto-dusd",
+        "value": "0x63d74d22e689c715a04f2c13962b1f77f443d35b",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035758,
+      "blockHash": "0x02aee86e775b306e18742aa3874184dee69f7c31245238e0cd26a7041b744b37",
+      "decimals": 18,
+      "symbol": "DUSD",
+      "totalSupplyRaw": "822855160989103709962351",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "DUSD.sol:33-42, allowedMinter + per-minter ceiling, whenNotPaused; OZ v5 _mint (ERC20.sol:214-219) requires account != address(0) and routes _update(address(0), account, value): _totalSupply += value, emit Transfer(address(0), account, value)."
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "_burn->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "DUSD.sol:45-54, allowedBurner, whenNotPaused; OZ v5 _burn (ERC20.sol:229-234) requires account != address(0) and routes _update(account, address(0), value): _totalSupply -= value, emit Transfer(account, address(0), value)."
+    },
+    {
+      "function": "OFT _debit(address,uint256,uint256,uint32) (LayerZero send)",
+      "internal": "_burn->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "contracts/utils/OFT.sol:53-66: bridge-out burns amountSentLD on source via paired OZ _burn; default OFT (no _debitView override) keeps amountSentLD == amountLD."
+    },
+    {
+      "function": "OFT _credit(address,uint256,uint32) (LayerZero receive)",
+      "internal": "_mint->_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "contracts/utils/OFT.sol:75-90: bridge-in mints amountLD via paired OZ _mint; redirects _to == address(0) to 0x000...dEaD explicitly because _mint rejects address(0), so no zero-to-zero mint is possible."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v5 ERC20.totalSupply() returns the stored _totalSupply counter; _update (ERC20.sol:176-204) is the single supply writer, reached only via _mint/_burn above (all 60 verified files reviewed)."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Bundled OZ is v5-flavor: the external transfer path is the non-virtual _transfer (ERC20.sol:159-167) which reverts ERC20InvalidReceiver on to == address(0) before reaching _update, and _mint/_burn reject zero accounts — so neither transfer-to-zero nor mint/burn-to-zero can emit an unpaired zero-address Transfer; the only _update entry with a zero side is _mint/_burn, which pairs supply and event exactly. DUSD adds no _update override (mint/burn only add gating). Default OFT: no fee divergence between debit/credit. CoinGecko platforms.ethereum matches config address, decimal_place 18. Quantitative precedent: exact 24h conservation residual 0 in agents/2026-09-15-mint-burn-remaining (REPORT.md DUSD row; one 9,776.8211676-token mint below the display cutoff, fully captured).",
+  "windows": [
+    {
+      "fromBlock": 26028653,
+      "fromBlockHash": "0x8d9c3764e5a764a025f3c91dce6466043bb03a6f0c9e299d812006b917a84f0b",
+      "fromTimestamp": 1790027219,
+      "toBlock": 26035803,
+      "toBlockHash": "0x691ea160ca9517b881cbc0121d386379596efacdcdef01a69d6ab8cef8130644",
+      "toTimestamp": 1790113619,
+      "mintRaw": "1000000000000000000000",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "1000000000000000000000",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "a7d1173d884af968109db02e1bc79fb6c11a59e986d1cb08ac4e9a14ad4eafef"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemExisting1"
+}

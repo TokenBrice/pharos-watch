@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readMintAuthoritySidecar } from "../../../../scripts/lib/stablecoin-catalog-sources";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { computeV1005AuthorityStateHash, compileReviewedMintControlScopes, resolveV1005MintAuthorityProfile } from "@shared/lib/safety-score-v9/control-scope";
@@ -26,11 +26,11 @@ import type { V9ExtensionRegistryMeta } from "../safety-score-v9/extension-share
 import { compileSafetyScoreV9FactSet, alphaMeta, metaMap } from "./safety-score-v9-fact-set.test-support";
 import { makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
 
-const readMintAuthoritySidecar = (name: string): { mintAuthority: unknown } =>
-  JSON.parse(readFileSync(resolve(import.meta.dirname, `../../../../shared/data/stablecoins/domains/mint-authority/${name}.json`), "utf8")) as { mintAuthority: unknown };
-const ghoSidecar = readMintAuthoritySidecar("gho-aave");
-const daiSidecar = readMintAuthoritySidecar("dai-makerdao");
-const usdsSidecar = readMintAuthoritySidecar("usds-sky");
+const mintSidecar = (name: string) =>
+  readMintAuthoritySidecar(resolve(import.meta.dirname, `../../../../shared/data/stablecoins/domains/mint-authority/${name}.json`));
+const ghoSidecar = mintSidecar("gho-aave");
+const daiSidecar = mintSidecar("dai-makerdao");
+const usdsSidecar = mintSidecar("usds-sky");
 
 const CLOCK = Date.parse("2026-10-05T12:00:00Z") / 1000;
 const PROGRAM = "ethereum:0x2222222222222222222222222222222222222222";

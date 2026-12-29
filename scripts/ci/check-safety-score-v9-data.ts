@@ -1,3 +1,4 @@
+import { readMintAuthoritySidecar } from "../lib/stablecoin-catalog-sources";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { GOLDEN_SCENARIOS, PAIRWISE_CONSTRAINTS } from "@shared/data/safety-score-v9/golden-scenarios-v1";
@@ -126,7 +127,7 @@ export function checkSafetyScoreData(root = V9_ROOT) {
   // registries. Read those directly so this check needs no generated catalog.
   const mint = join(root, "../stablecoins/domains/mint-authority");
   for (const file of readdirSync(mint).filter((file) => file.endsWith(".json"))) {
-    const book = JSON.parse(readFileSync(join(mint, file), "utf8")).mintAuthority?.executionCertificates;
+    const book = readMintAuthoritySidecar(join(mint, file)).mintAuthority?.executionCertificates;
     if (book === undefined) continue;
     const result = V1005ExecutionCertificatesSchema.safeParse(book);
     if (!result.success) throw new Error(`${file}: ${result.error.message}`);

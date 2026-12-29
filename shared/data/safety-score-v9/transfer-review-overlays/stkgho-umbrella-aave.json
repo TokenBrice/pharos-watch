@@ -1,0 +1,51 @@
+{
+  "reviews": [
+    {
+      "assetId": "stkgho-umbrella-aave",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-09-21",
+        "expiresAt": "2027-09-21",
+        "reviewer": "Claude curation campaign 2026-09-21 (ChainSupplyAttribution)",
+        "deploymentKey": "ethereum:0x4f827a63755855cdf3e8f3bcd20265c833f15033",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Pinned contract code, totalSupply and decimals at block 26025950 (0x802cead23edbf6891cc98d260b56b35c3d7164a5b0e390a0807a67a56cb495ce); reviewed sole registry liability deployment, no representation routes",
+            "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "Exact deployed liability token",
+            "url": "https://etherscan.io/address/0x4f827a63755855cdf3e8f3bcd20265c833f15033"
+          }
+        ]
+      },
+      "reviewedAt": "2026-07-30",
+      "reviewer": "Grok T55 ACCESS",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x4f827a63755855cdf3e8f3bcd20265c833f15033",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 25648452 the EIP-1967 implementation is 0x75e8ac0c063b6966e2a9954adedf39bde9370197 (Sourcify exact-match Umbrella StakeToken) and admin is ProxyAdmin 0xde9f8379a5a972100d0373103a849e8abdf56a9a owned by Aave Governance V3 Level-1 Executor. StakeToken pause()/unpause() are onlyOwner and _update is whenNotPaused, so holder transfer/transferFrom can be globally blocked while paused. paused() was false at the observed block. No per-holder blacklist selectors. Sole catalogued deployment.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Ethereum UmbrellaStakeToken implementation",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x75e8ac0c063b6966e2a9954adedf39bde9370197?fields=sources,compilation"
+            },
+            {
+              "label": "Ethereum PublicNode observation block 25648452",
+              "url": "https://ethereum.publicnode.com"
+            },
+            {
+              "label": "Etherscan stkGHO proxy",
+              "url": "https://etherscan.io/address/0x4f827a63755855cdf3e8f3bcd20265c833f15033#code"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

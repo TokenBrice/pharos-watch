@@ -1,0 +1,113 @@
+{
+  "reviews": [
+    {
+      "assetId": "wpen-ripio",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C11 access review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 25712443, wPEN proxy 0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe still used LatamStable implementation 0x9d6266a9167f17ff3dd20f63a474812d0cd47969 and paused() returned false. ERC20Pausable lets PAUSER_ROLE halt all transfers; the deployment is restrictable.",
+          "sources": [
+            {
+              "label": "Blockscout verified LatamStable implementation",
+              "url": "https://eth.blockscout.com/address/0x9d6266a9167f17ff3dd20f63a474812d0cd47969?tab=contract"
+            },
+            {
+              "label": "Ethereum public RPC",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Base block 49714630, wPEN proxy 0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe still used LatamStable implementation 0x9d6266a9167f17ff3dd20f63a474812d0cd47969 and paused() returned false. ERC20Pausable lets PAUSER_ROLE halt all transfers; the deployment is restrictable.",
+          "sources": [
+            {
+              "label": "Blockscout verified LatamStable implementation reference",
+              "url": "https://eth.blockscout.com/address/0x9d6266a9167f17ff3dd20f63a474812d0cd47969?tab=contract"
+            },
+            {
+              "label": "Base public RPC",
+              "url": "https://mainnet.base.org"
+            }
+          ]
+        },
+        {
+          "chainId": "worldchain",
+          "contractOrTokenId": "0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At World Chain block 33441485, wPEN proxy 0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe still used LatamStable implementation 0x9d6266a9167f17ff3dd20f63a474812d0cd47969 and paused() returned false. ERC20Pausable lets PAUSER_ROLE halt all transfers; the deployment is restrictable.",
+          "sources": [
+            {
+              "label": "Blockscout verified LatamStable implementation reference",
+              "url": "https://eth.blockscout.com/address/0x9d6266a9167f17ff3dd20f63a474812d0cd47969?tab=contract"
+            },
+            {
+              "label": "World Chain public RPC",
+              "url": "https://worldchain-mainnet.g.alchemy.com/public"
+            }
+          ]
+        },
+        {
+          "chainId": "polygon",
+          "contractOrTokenId": "0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Polygon block 91675721, wPEN proxy 0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe still used LatamStable implementation 0x9d6266a9167f17ff3dd20f63a474812d0cd47969 and paused() returned false. ERC20Pausable lets PAUSER_ROLE halt all transfers, and the compliance-bearing implementation also lets COMPLIANCE_ROLE block named addresses; the deployment is restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify verified LatamStable implementation (chain 137)",
+              "url": "https://sourcify.dev/server/v2/contract/137/0x9d6266a9167f17ff3dd20f63a474812d0cd47969"
+            },
+            {
+              "label": "Polygon public RPC",
+              "url": "https://polygon-bor-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At BSC block 114796051, wPEN proxy 0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe still used LatamStable implementation 0x9d6266a9167f17ff3dd20f63a474812d0cd47969 and paused() returned false. ERC20Pausable lets PAUSER_ROLE halt all transfers, and the compliance-bearing implementation also lets COMPLIANCE_ROLE block named addresses; the deployment is restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify verified LatamStable implementation reference (chain 137)",
+              "url": "https://sourcify.dev/server/v2/contract/137/0x9d6266a9167f17ff3dd20f63a474812d0cd47969"
+            },
+            {
+              "label": "BSC public RPC",
+              "url": "https://bsc-dataseed.binance.org"
+            }
+          ]
+        },
+        {
+          "chainId": "gnosis",
+          "contractOrTokenId": "0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Gnosis block 47624798, wPEN proxy 0x4f34c8b3b5fb6d98da888f0fea543d4d9c9f2ebe still used LatamStable implementation 0x9d6266a9167f17ff3dd20f63a474812d0cd47969 and paused() returned false. ERC20Pausable lets PAUSER_ROLE halt all transfers, and the compliance-bearing implementation also lets COMPLIANCE_ROLE block named addresses; the deployment is restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify verified LatamStable implementation reference (chain 137)",
+              "url": "https://sourcify.dev/server/v2/contract/137/0x9d6266a9167f17ff3dd20f63a474812d0cd47969"
+            },
+            {
+              "label": "Gnosis public RPC",
+              "url": "https://rpc.gnosischain.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

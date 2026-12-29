@@ -1,0 +1,28 @@
+{
+  "reviews": [
+    {
+      "assetId": "gho-aave",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C02 control review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 25712115, this remained a verified direct non-proxy GhoToken with zero EIP-1967 implementation slot. AccessControl governs facilitator and bucket management only; holder transfer and transferFrom have no pause, blacklist, allowlist, seizure, or administrative transfer hook.",
+          "sources": [
+            {
+              "label": "Sourcify verified Ethereum GhoToken source",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f?fields=all"
+            },
+            {
+              "label": "Blockscout verified Ethereum GHO source",
+              "url": "https://eth.blockscout.com/address/0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f?tab=contract"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

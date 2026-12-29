@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "bold-liquity",
+      "reviewedAt": "2026-07-17",
+      "reviewer": "Codex TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x6440f144b7e50d6a8439336510312d2f54beb01d",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Etherscan exact-match verifies the direct BoldToken deployment. Holder transfer and transferFrom reject only the zero address and the token contract itself; there is no holder-selective blacklist, freeze, pause, seizure, or transfer hook. At Ethereum block 25552002, owner() was zero and the EIP-1967 implementation slot was zero. The immutable sink guard is not a discretionary holder-transfer control.",
+          "sources": [
+            {
+              "label": "Etherscan exact-match BOLD source",
+              "url": "https://etherscan.io/address/0x6440f144b7e50D6a8439336510312d2F54beB01D#code"
+            },
+            {
+              "label": "Pinned official BoldToken source",
+              "url": "https://github.com/liquity/bold/blob/764b7322da1b19b7844b8adafebe3d8df04f4dea/contracts/src/BoldToken.sol"
+            },
+            {
+              "label": "Pinned official Ethereum address manifest",
+              "url": "https://github.com/liquity/bold/blob/c8a5a4ee2e9dc024905856b6698a77d849c68c7e/contracts/addresses/1.json"
+            },
+            {
+              "label": "Ethereum observation block 25552002",
+              "url": "https://etherscan.io/block/25552002"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

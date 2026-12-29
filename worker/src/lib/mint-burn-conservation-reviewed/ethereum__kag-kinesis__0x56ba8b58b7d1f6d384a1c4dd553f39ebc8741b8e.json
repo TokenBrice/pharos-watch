@@ -1,0 +1,94 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "kag-kinesis",
+  "address": "0x56ba8b58b7d1f6d384a1c4dd553f39ebc8741b8e",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x56ba8b58b7d1f6d384a1c4dd553f39ebc8741b8e?tab=contract",
+    "sourceVerified": true,
+    "contractName": "Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x0f25045d15c163478bb67c56c5d9d602628f4f62",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "kinesis-silver",
+        "value": "0x56ba8b58b7d1f6d384a1c4dd553f39ebc8741b8e",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035728,
+      "blockHash": "0x13f6b0820817a9d57346f89ed29acb2b5c687dec43142414a851a31693983826",
+      "decimals": 18,
+      "symbol": "KAG",
+      "totalSupplyRaw": "35000000000000000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "contracts/ERC20F.sol:214-217 checks recipient access then _mint(to,amount)."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "contracts/ERC20F.sol:234-238 checks positive amount and caller access then _burn(caller,amount)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "node_modules/@openzeppelin/contracts-upgradeable/token/ERC20/ERC20Upgradeable.sol:99-101 returns private _totalSupply. Only _mint:256-269 and _burn:282-298 write it, with exact Transfer amounts at :266/:295."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "ERC20F.recoverTokens:257-263 uses _transfer(account,caller,amount), not supply destruction. transfer/transferFrom:402-435 use super; ERC20Upgradeable._transfer:227-245 rejects zero sender and recipient at :228-229. _beforeTokenTransfer:467-469 only adds pause check. Access registry, salvage and roles do not write token supply. EIP-1967 proxy with UUPS upgrade authorization restricted to UPGRADER_ROLE in ERC20F._authorizeUpgrade:483. Evidence: scratch/SemA21/blockscout/eth-0x56ba8b58b7d1f6d384a1c4dd553f39ebc8741b8e.json SHA-256 6b990fa23b5041ea1387a381141135ac2e87f7cc4b4e7e91de41168f441e109f. Current implementation source response: https://eth.blockscout.com/api/v2/smart-contracts/0x0f25045d15c163478bb67c56c5d9d602628f4f62; SHA-256 9439384b75fb3e02341b1883a3152471fbb6fcd92185a5fe254e34634af29608. EIP-1967 implementation slot independently matches at the pinned on-chain block. Alchemy chain reads pinned to the block hash in identity.onChain; raw responses in scratch/SemA21/alchemy/0x56ba8b58b7d1f6d384a1c4dd553f39ebc8741b8e.json. CoinGecko platforms.ethereum address and detail_platforms.ethereum.decimal_place both match; response in scratch/SemA21/coingecko/kinesis-silver.json.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA21"
+}

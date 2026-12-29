@@ -1,0 +1,115 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "reusd-resupply",
+  "address": "0x57ab1e0003f623289cd798b1824be09a793e4bec",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x57ab1e0003f623289cd798b1824be09a793e4bec?tab=contract",
+    "sourceVerified": true,
+    "contractName": "Stablecoin",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "resupply-usd",
+        "value": "0x57ab1e0003f623289cd798b1824be09a793e4bec",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035746,
+      "blockHash": "0x989ed6a0d01b7cf6d7741605209efb773cb9330e468703d45ced97062e776632",
+      "decimals": 18,
+      "symbol": "reUSD",
+      "totalSupplyRaw": "47775427135590848098054765",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "constructor premint",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "_mint(msg.sender, 1e18) at deploy (historical, paired)"
+    },
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "operators[msg.sender] || msg.sender == owner(); _mint -> OZ v5 _update(0,to,amount)"
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "msg.sender == _from or _spendAllowance; _burn(_from,_amount) -> _update(from,0,amount)"
+    },
+    {
+      "function": "OFT _credit(address,uint256,uint32)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "_to==0 redirected to 0xdead then _mint (paired); default OFT mints on dst"
+    },
+    {
+      "function": "OFT _debit(address,uint256,uint256,uint32)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "_burn(_from, amountSentLD) on src (paired); default OFT, amountSentLD == amountReceivedLD"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v5 ERC20 stored _totalSupply"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Verified non-proxy LayerZero OFT ('Resupply USD'/'reUSD', constructor OFT('Resupply USD','reUSD',_endpoint,_core)) + OZ v5 ERC20 (_update with ERC20InvalidSender/Receiver guards) -> zero-recipient transfers revert. Ownership permanently locked after init (_transferOwnership reverts when owner != 0). Operators mint/burn via standard OZ internals. CoinGecko resupply-usd platforms.ethereum matches, decimal_place 18. NOTE: this address resembles but is NOT sUSD; on-chain name/symbol and CG both confirm reUSD/Resupply USD.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "549342166535140774959681",
+      "burnRaw": "511295018472186566323424",
+      "supplyDeltaRaw": "38047148062954208636257",
+      "residualRaw": "0",
+      "logCount": 21,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "297603379404022188384939",
+      "burnRaw": "252470484381870846119870",
+      "supplyDeltaRaw": "45132895022151342265069",
+      "residualRaw": "0",
+      "logCount": 13,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA32"
+}

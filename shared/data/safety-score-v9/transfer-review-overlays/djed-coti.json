@@ -1,0 +1,32 @@
+{
+  "reviews": [
+    {
+      "assetId": "djed-coti",
+      "reviewedAt": "2026-07-17",
+      "reviewer": "Codex TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "cardano",
+          "contractOrTokenId": "8db269c3ec630e06ae29f74bc39edd1f87c819f1056206e879a1cd61446a65644d6963726f555344",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "The signed Cardano token-registry mapping binds this exact policy and asset name to DjedMicroUSD. Cardano ledger transfers move already-minted native assets without invoking the asset minting policy; that policy governs mint and burn, while an ordinary send must spend the holder's UTxO. The reviewed Djed audit provides protocol context but is not used as the deployment-identity proof.",
+          "sources": [
+            {
+              "label": "Pinned Cardano Foundation DjedMicroUSD token mapping",
+              "url": "https://github.com/cardano-foundation/cardano-token-registry/blob/b2081cf7d7b9c801ca5af257551f5bb72197b1b6/mappings/8db269c3ec630e06ae29f74bc39edd1f87c819f1056206e879a1cd61446a65644d6963726f555344.json"
+            },
+            {
+              "label": "Cardano native-token minting documentation",
+              "url": "https://developers.cardano.org/docs/native-tokens/minting/"
+            },
+            {
+              "label": "Pinned Tweag Djed audit report",
+              "url": "https://raw.githubusercontent.com/tweag/tweag-audit-reports/adcebdecb574699801ae5ad645b091005b54714e/Djed-2023-01.pdf"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

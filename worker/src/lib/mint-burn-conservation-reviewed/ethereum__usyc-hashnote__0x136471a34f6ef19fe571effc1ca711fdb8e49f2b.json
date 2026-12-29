@@ -1,0 +1,122 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usyc-hashnote",
+  "address": "0x136471a34f6ef19fe571effc1ca711fdb8e49f2b",
+  "decimals": 6,
+  "disposition": "unsupported",
+  "unsupportedReason": "zero-address-transfer-without-supply-change:transferFrom",
+  "supplyBurnProof": {
+    "range": {
+      "law": "paired-supply-zero-transfers-v1",
+      "mintEvidence": "require-empty",
+      "guard": {
+        "kind": "implementation",
+        "status": "pinned",
+        "slot": "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc",
+        "expected": "0xbf0f2f3aad6b99893d80c550fbacec915545eb92",
+        "changeTopic": "0xbc7cd75a20ee27fd9adebab32041f755214dbc6bffa90cc0225b39da2e5c2d3b"
+      }
+    },
+    "directCalls": [
+      {
+        "signature": "burn(uint256)",
+        "selector": "0x42966c68",
+        "dataWords": 1,
+        "amountSlot": 0,
+        "account": "sender"
+      },
+      {
+        "signature": "burn(address,uint256)",
+        "selector": "0x9dc29fac",
+        "dataWords": 2,
+        "amountSlot": 1,
+        "account": 0
+      },
+      {
+        "signature": "burnFor(address,uint256)",
+        "selector": "0x1dd319cb",
+        "dataWords": 2,
+        "amountSlot": 1,
+        "account": 0
+      }
+    ]
+  },
+  "supplyBurnProofEvidence": "YieldCoin.sol:165-194 burn overloads/burnFor reach ERC20._burn:108-117, subtracting stored supply and emitting the exact amount. The fund-admin transferFrom bypass never changes supply. Validate successful direct-call destination, complete calldata and unique matching token burn receipt; internal unproved calls stay review_required.",
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x136471a34f6ef19fe571effc1ca711fdb8e49f2b?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ShortDurationYieldCoinProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xbf0f2f3aad6b99893d80c550fbacec915545eb92",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "hashnote-usyc",
+        "value": "0x136471a34f6ef19fe571effc1ca711fdb8e49f2b",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035736,
+      "blockHash": "0x5a0260f2b3dc7d05c716870e17bfb5b725961394808f1d18360c1654dddc79d4",
+      "decimals": 6,
+      "symbol": "USYC",
+      "totalSupplyRaw": "37357024638483",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "YieldCoin.sol:149-159 uses minterAllowance and recipient permission checks; custom ERC20.sol:96-106 increases totalSupply by amount and emits Transfer(0,to,amount)."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "YieldCoin.sol:165-169 burns caller; ERC20.sol:108-117 decreases totalSupply by the identical emitted amount."
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "YieldCoin.sol:177-184 restricts to minters and checks source permission; same paired _burn."
+    },
+    {
+      "function": "burnFor(address,uint256)",
+      "internal": "burn(address,uint256) -> _burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "YieldCoin.sol:192-194 delegates to the minter-authorized burn overload."
+    }
+  ],
+  "unpairedPaths": [
+    {
+      "function": "transferFrom(address,address,uint256)",
+      "reason": "YieldCoin.sol:128-140 fund-admin branch directly subtracts balanceOf[_from], adds balanceOf[_to], then emits Transfer(_from,_to,_amount), with no zero-endpoint checks and no totalSupply change. A fund admin can send a positive holder balance to address(0), generating a false burn; it can also move that zero-address balance out and generate a false mint. Access.sol:58-60 checks only ROLE_FUND_ADMIN for this branch."
+    }
+  ],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "Custom ERC20.sol:30 public totalSupply storage getter; only _mint L96-106 and _burn L108-117 mutate it. Fund-admin transfers preserve totalSupply, even when the emitted event has a zero endpoint."
+  },
+  "zeroRecipientTransferReverts": false,
+  "zeroRecipientTransferBurns": null,
+  "identityIssue": null,
+  "notes": "YieldCoin is a NAV-priced fund share, not a rebasing balance token. FeeRecipientSet/ManagementFeeSet/FeeProcessed at YieldCoin.sol:51-58 are deprecated event declarations only; the current implementation has no management-fee share inflation routine. All actual supply writes are paired, but the reverse pairing requirement fails on the privileged transferFrom branch. Ordinary transfer and non-admin transferFrom consult external authority permissions; those configurable checks do not repair the admin bypass. Source proves the reachable privileged path; no claim is made that it has historically been exercised. A mint to zero would depend on authority.canCall allowing zero: privileged-zero-to-zero-mint-possible: mint (conditional on authority permission); runtime ambiguous-zero-transfer fail-closed policy covers that separately. UUPS implementation _authorizeUpgrade L274-281 is owner-controlled. Verified implementation/source: https://eth.blockscout.com/address/0xbf0f2f3aad6b99893d80c550fbacec915545eb92?tab=contract (YieldCoin). Source bundle captured via https://eth.blockscout.com/api/v2/smart-contracts/0xbf0f2f3aad6b99893d80c550fbacec915545eb92; response SHA-256 d22e290dd046638a1c193e888e8ed90fb0107867b172e394816c31cef9572bf7. Local evidence: admission/research-A42/usyc-hashnote/ and bs_0xbf0f2f3aad6b99893d80c550fbacec915545eb92.json; CoinGecko response cg_usyc-hashnote.json. On-chain identity reads were eth_call pinned to blockHash; code was confirmed with eth_getCode at the same hash and block-number header hash rechecked successfully. No claim of historical two-window conservation is made by this semantic-only review.",
+  "windows": [],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA42"
+}

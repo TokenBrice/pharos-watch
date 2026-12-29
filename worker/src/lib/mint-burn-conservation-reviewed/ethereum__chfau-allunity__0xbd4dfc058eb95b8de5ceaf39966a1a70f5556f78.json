@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "chfau-allunity",
+  "address": "0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x5cad3aaaef687009665d15fed23ded57862ee003",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "allunity-chf",
+        "value": "0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035727,
+      "blockHash": "0xe91be16ddd07584f81809b18577202301ed2a31d80a94302a8cd50b061dc3056",
+      "decimals": 6,
+      "symbol": "CHFAU",
+      "totalSupplyRaw": "40213863921656",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "AllUnity.sol L89-91; ERC20Upgradeable._mint L244-249 passes identical amount to _update."
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "AllUnity.sol L93-96 spends allowance and burns amount."
+    },
+    {
+      "function": "burnFromBlacklistedAddress(address,uint256)",
+      "internal": "_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "AllUnity.sol L98-101 also uses the same paired _burn, including compliance destruction."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "ERC20Upgradeable.totalSupply L104-107 returns ERC20Storage._totalSupply; only _update L205-234 changes it by value and emits Transfer(from,to,value)."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "AllUnity._update L106-111 only checks blacklist then super._update; ERC20PausableUpgradeable._update L36-38 gates pause before the same core. ERC20Upgradeable._transfer L188-196 rejects both zero endpoints; _mint/_burn reject their nonzero endpoint. Initializer creates no supply. UUPS _authorizeUpgrade L116-118 requires DEFAULT_ADMIN_ROLE. No rebase or fee override. Sources: Blockscout API v2 smart-contracts/0xbd4dfc058eb95b8de5ceaf39966a1a70f5556f78 and implementation 0x5cad3aaaef687009665d15fed23ded57862ee003; implementation slot confirmed at the same pinned on-chain block (research-A2-5/proxy-slots.json). Verified source response SHA-256 2b609135a25c3df55ffe6453edcc440a141a02b823513f878c6a57cbbbdd4195. Full source responses and numbered extracted Solidity files retained in admission/research-A2-5; pinned RPC reads in onchain.json and external metadata in coingecko.json. CoinGecko /coins/allunity-chf ethereum address and decimal_place match. Semantic review covers current code, not future upgrades; quantitative conservation windows are outside this assignment.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "2800000000000",
+      "supplyDeltaRaw": "-2800000000000",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA25"
+}

@@ -1,0 +1,30 @@
+{
+  "assetId": "gbpsafo-spiko",
+  "facts": [
+    {
+      "factKey": "gbpsafo-spiko:SAFO:open-ended-maturity",
+      "kind": "maturity-applicability",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "reserve:50bcd115a5fef0083dafcaee"
+      },
+      "asOfSec": 1788220800,
+      "publisher": "SPIKO SICAV",
+      "sourceUrls": [
+        "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+      ],
+      "assertion": "SPIKO SICAV prospectus published September 1, 2026, title page: \"Open-Ended Investment Company with Sub-Funds\". Articles 5 and 28 make the 99-year company term extendable and permit an extraordinary general meeting to extend or dissolve the SICAV/sub-funds. Section 3.2.4 identifies GBP shares FR0014015LF8 and Ethereum register 0xc273986a91e4bfc543610a5cb5860b7cfefb6cc0. The entire immediate reserve is this open-ended SAFO share claim, not dated debt; company term, overnight swap tenor and optional redemption are not a finite contractual maximum. No liquidity assertion.",
+      "contentDigest": "ae6868ef05af3f194a6776feee833c8aa4d78ed916613c1e1c64e22cabccd7bb",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-10-07",
+        "reviewer": "Sol unknown-resolver wave 2026-10-07 (RESERVE_8)",
+        "confidence": "high"
+      },
+      "claimId": "Spiko Amundi Overnight Swap Fund GBP shares / FR0014015LF8 / Ethereum 0xc273986a91e4bfc543610a5cb5860b7cfefb6cc0",
+      "conclusion": "open-ended",
+      "governingInstrument": "SPIKO SICAV prospectus published September 1, 2026, title page, section 3.2.4 and Articles 5 and 28",
+      "allInScope": true
+    }
+  ]
+}

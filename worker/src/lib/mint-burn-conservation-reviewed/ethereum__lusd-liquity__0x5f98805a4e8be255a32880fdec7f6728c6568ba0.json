@@ -1,0 +1,80 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "lusd-liquity",
+  "address": "0x5f98805a4e8be255a32880fdec7f6728c6568ba0",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x5f98805a4e8be255a32880fdec7f6728c6568ba0?tab=contract",
+    "sourceVerified": true,
+    "contractName": "LUSDToken",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": null
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "liquity-usd",
+        "value": "0x5f98805a4e8be255a32880fdec7f6728c6568ba0",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035732,
+      "blockHash": "0xd662c971725666d0ac625b01601301e6847d6de85ccd6232cbb6b9032a8a397c",
+      "decimals": 18,
+      "symbol": "LUSD",
+      "totalSupplyRaw": "26150947845549127662175490",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "LUSDToken.sol:99-102 -> 222-228; only BorrowerOperations; _totalSupply.add(amount) paired with Transfer(0,account,amount)."
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "LUSDToken.sol:104-107 -> 230-236; only BorrowerOperations/TroveManager/StabilityPool; stored supply subtract paired with Transfer(account,0,amount)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "LUSDToken.totalSupply (121-123) returns private _totalSupply directly; only _mint and _burn change it."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Nonproxy LUSDToken, no upgrade/admin wipe or rebase hook. transfer/transferFrom call _requireValidRecipient (248-260), and shared _transfer asserts both endpoints nonzero (213-220), also covering sendToPool/returnFromPool (109-117). Pool accounting does not change token totalSupply except authorized burn/mint. Pinned on-chain name: LUSD Stablecoin. All on-chain reads use EIP-1898 blockHash 0xd662c971725666d0ac625b01601301e6847d6de85ccd6232cbb6b9032a8a397c at block 26035732. Token verified source SHA256 d51c34e6b5b779da4ec2016fac2261d93432b8ea67cf76d31fbf677acb659969. CoinGecko source: https://pro-api.coingecko.com/api/v3/coins/liquity-usd (successful authenticated detail response). Prior quantitative evidence: agents/2026-09-15-mint-burn-remaining/REPORT.md and research-notes.json entry lusd-liquity: Zero mint/burn events and zero on-chain supply change in the actual window; the external negative delta describes a different interval. Frozen exact-conservation window 25971066 (0x0ad68470026bc954490e77f87922af2e2b4698d30a8705b9c4ec003af4d8919b) to 25978240 (0x2313d1c447b050feda8f4f23d1f6f27482a202592a291e4203bcf1f59871b9db). Prior equality is supporting evidence, not a substitute for this supply-path review. Unknowns: none in current semantic/identity review. Read-only eth_call transfer(0,0) from 0x0000000000000000000000000000000000000001 reverted at pinned hash. Local source captures and pinned evidence: admission/scratch-SemExisting2/. No tracked edits or repo checks.",
+  "windows": [
+    {
+      "fromBlock": 26028653,
+      "fromBlockHash": "0x8d9c3764e5a764a025f3c91dce6466043bb03a6f0c9e299d812006b917a84f0b",
+      "fromTimestamp": 1790027219,
+      "toBlock": 26035803,
+      "toBlockHash": "0x691ea160ca9517b881cbc0121d386379596efacdcdef01a69d6ab8cef8130644",
+      "toTimestamp": 1790113619,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "a7d1173d884af968109db02e1bc79fb6c11a59e986d1cb08ac4e9a14ad4eafef"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemExisting2"
+}

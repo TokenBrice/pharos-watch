@@ -1,0 +1,107 @@
+{
+  "chainId": "avalanche",
+  "stablecoinId": "avusd-avant",
+  "address": "0x24de8771bc5ddb3362db529fc3358f2df3a0e346",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0x24de8771bc5ddb3362db529fc3358f2df3a0e346",
+    "sourceVerified": true,
+    "contractName": "AvUSD",
+    "compiler": "v0.8.20+commit.a1b79de6",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": true,
+      "note": "Immutable non-proxy contract (EIP-1967 implementation/admin/beacon and ZeppelinOS slots all zero). Verified on Routescan Snowtrace (AvUSD, constructor ERC20('avUSD','avUSD')) and Sourcify (runtime match to identical AvantCoin template)."
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "avant-usd",
+        "value": "0x24de8771bc5ddb3362db529fc3358f2df3a0e346",
+        "matches": true,
+        "decimalPlace": 18,
+        "detail": "pro-api /coins/avant-usd detail_platforms['avalanche'] matches address and decimal_place == 18"
+      },
+      {
+        "source": "defillama",
+        "llamaId": 271,
+        "value": "0x24de8771bc5ddb3362db529fc3358f2df3a0e346",
+        "matches": true,
+        "detail": "stablecoins.llama.fi/stablecoin/271 primary address is avax:0x24de8771bc5ddb3362db529fc3358f2df3a0e346"
+      }
+    ],
+    "onChain": {
+      "block": 104084907,
+      "blockHash": "0x634a653b5485784cb2937943352cf17c1862341e59281dbff2139947a2dcbd8d",
+      "timestamp": 1798226682,
+      "decimals": 18,
+      "symbol": "avUSD",
+      "name": "avUSD",
+      "totalSupplyRaw": "88414050066638543741834235",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "AvUSD.sol; requires minters[msg.sender] (sole active minter AvantMintingV2 0xcb43139e90f019624e3b76c56fb05394b162a49c); OZ v5 _mint reverts on address(0) and calls _update(0, to, amount) -> _totalSupply += amount, emits Transfer(0, to, amount)."
+    },
+    {
+      "function": "burn(uint256) / burnFrom(address,uint256)",
+      "internal": "_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Inherited OZ v5 ERC20Burnable; _burn reverts on address(0) and calls _update(account, 0, value) -> _totalSupply -= value, emits Transfer(account, 0, value)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v5 ERC20.totalSupply() returns stored _totalSupply; only _update(from==0 / to==0) writes _totalSupply."
+  },
+  "zeroRecipientTransferReverts": true,
+  "zeroRecipientTransferBurns": false,
+  "identityIssue": null,
+  "notes": "Archive eth_getCode bisection proves deployment at Avalanche block 53120573 (no code at 53120572). OZ v5 ERC20._transfer reverts on address(0) sender or recipient (ERC20InvalidSender/ERC20InvalidReceiver). Explicit no-rail proof: Avalanche is the canonical home chain; CCIP TokenPool 0xd4fe4186c4a7b089eb849d57b43c5f6a3d3bccbe verified on-chain at finalized block as 'LockReleaseTokenPool 1.5.1' with getToken() == avUSD, holding 1,065,838.10 avUSD locked, and avUSD.minters(pool) == false. Sole active minter is AvantMintingV2 (0xcb43139e90f019624e3b76c56fb05394b162a49c; 25/25 recent mints and 25/25 recent burns route through it). Two contiguous disjoint 24h windows ending at finalized-64 (104085174) pass with residualRaw == 0 (w1: 3 logs, delta -388,677.93 avUSD; w2: 5 logs, delta +88,433.21 avUSD).",
+  "windows": [
+    {
+      "fromBlock": 104001930,
+      "fromBlockHash": "0xb3e0eda481f6314721439c902ae23edbf9f3592eee8b8dbf077a156659c1b9fc",
+      "fromTimestamp": 1798140659,
+      "toBlock": 104085174,
+      "toBlockHash": "0x52511b6b822eb9f12299b0dd61adc4486df9228d0b7a384b46e0312c1cce300e",
+      "toTimestamp": 1798227059,
+      "mintRaw": "1995916275000000000000",
+      "burnRaw": "390673850323154679640423",
+      "supplyDeltaRaw": "-388677934048154679640423",
+      "residualRaw": "0",
+      "logCount": 3,
+      "journalSha256": "050da77906c6ed1d6381f973fafeebec171d9e3b232617408b2199b6306dd24e"
+    },
+    {
+      "fromBlock": 103914030,
+      "fromBlockHash": "0x0e2d1a9dacda0f6d11b8bc84310299c1d5f69fdc970ed4b9707f6270b3b069fc",
+      "fromTimestamp": 1798054259,
+      "toBlock": 104001930,
+      "toBlockHash": "0xb3e0eda481f6314721439c902ae23edbf9f3592eee8b8dbf077a156659c1b9fc",
+      "toTimestamp": 1798140659,
+      "mintRaw": "185092070000000000000000",
+      "burnRaw": "96658856187406850064443",
+      "supplyDeltaRaw": "88433213812593149935557",
+      "residualRaw": "0",
+      "logCount": 5,
+      "journalSha256": "050da77906c6ed1d6381f973fafeebec171d9e3b232617408b2199b6306dd24e"
+    }
+  ],
+  "reviewedAt": "2026-12-25",
+  "reviewer": "sw4-wave2a-4b-mb4"
+}

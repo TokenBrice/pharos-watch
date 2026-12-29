@@ -1,0 +1,57 @@
+{
+  "reviews": [
+    {
+      "assetId": "fxusd-f-x-protocol",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "FD03 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x085780639cc2cacd35e474e71f4d000e2405d8f6",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 26236000 (2026-10-20T19:50:59Z; hash 0x722692570a9779b04c6dcb5d0339d79af966c1dbcb3a9717be4fb7d125700784), the token's EIP-1967 implementation is FxUSDRegeneracy 0xf729422d68c2cf00574fb5712972454cf402a9b1 and its admin is ProxyAdmin 0x9b54b7703551d9d0ced177a78367560a8b2edda4 (observed 2026-10-20T22:14:35.938Z). The implementation runtime, independently read at the same pin at 2026-10-20T22:15:52.942Z, exactly matches Blockscout's verified deployed runtime. Its inherited ERC20 transfer and transferFrom have no blacklist, token-level pause, allowlist or privileged transfer hook; legacy mint/earn pause reverts do not restrict transfers. Nevertheless ProxyAdmin can replace the transfer implementation. Its owner is TimelockController 0x68863fb8855b04509a835082478d6e3d0be4e61a with getMinDelay()=259200 seconds at the same pin, so transfer posture is restrictable, not immutable permissionless. Mint-module authorization and PoolManager burn authority remain separately reviewed; this transfer review grants neither absence of claim impairment nor bridge materiality.",
+          "sources": [
+            {
+              "label": "Verified native FxUSDRegeneracy implementation and inherited ERC20 sources",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xf729422d68c2cf00574fb5712972454cf402a9b1"
+            },
+            {
+              "label": "Native fxUSD transparent proxy",
+              "url": "https://etherscan.io/address/0x085780639cc2cacd35e474e71f4d000e2405d8f6#code"
+            },
+            {
+              "label": "Pinned implementation, admin, owner and minimum-delay observations",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Ethereum observation block 26236000",
+              "url": "https://etherscan.io/block/26236000"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x55380fe7a1910dff29a47b622057ab4139da42c5",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Base block 52860000 (2026-10-20T15:15:47Z; hash 0x4abb4a37e9426a3d24e0653d26a1231974828b4b52b10d0bd4f3924ac514d238), observed 2026-10-20T22:15:05.536Z, the exact token runtime matches Blockscout's verified direct FxUSD OFT deployment. owner() is 0x44e4158d93accf19f7b97a28b88a26dff3c3d6d2 and paused() is false. Verified source exposes owner-only pause/unpause and overrides the ERC20 _update hook with whenNotPaused; inherited transfer/transferFrom reach that hook. A currently unpaused token is still restrictable because that owner can halt holder transfers. This row establishes the exact Base transfer-control surface, not its supply share, live bridge availability, signer independence or incident absence.",
+          "sources": [
+            {
+              "label": "Verified Base FxUSD OFT source and inherited transfer hook",
+              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x55380fe7a1910dff29a47b622057ab4139da42c5"
+            },
+            {
+              "label": "Pinned Base code, owner and pause observations",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
+            },
+            {
+              "label": "Base observation block 52860000",
+              "url": "https://basescan.org/block/52860000"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

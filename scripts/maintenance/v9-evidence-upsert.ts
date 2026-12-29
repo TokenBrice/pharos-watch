@@ -9,6 +9,8 @@ import {
   V9AttributedNegativeIncidentReviewSchema, V9IncidentReviewRetirementSchema,
   V9ProviderIncidentReviewSchema, V9ReviewedIncidentSchema,
 } from "@shared/types/safety-score-v9-incidents";
+import { ReserveBoundedFactSchema } from "@shared/types/reserve-bounded-facts";
+import { SafetyScoreV9ReviewedTransferFactSchema } from "@shared/types/safety-score-v9-transfer-overlays";
 import { SafetyScoreV9MechanismReviewOverlaySchema } from "@shared/types/safety-score-v9-mechanism-overlays";
 import { V9EvidenceGapClassificationSchema, V9EvidenceCauseScopeSchema, v9EvidenceCauseScopeKey } from "@shared/types/safety-score-v9-causes";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
@@ -23,14 +25,16 @@ const collections = {
   incidents: "incident-reviews",
   negativeReviews: "incident-reviews",
   overlays: "mechanism-review-overlays",
+  reviews: "transfer-review-overlays",
+  facts: "reserve-bound-facts",
 } as const satisfies Record<string, Registry>;
 type Collection = keyof typeof collections;
-const USAGE = `Usage: npm run v9:evidence -- --collection entries|incidents|negativeReviews|overlays
+const USAGE = `Usage: npm run v9:evidence -- --collection entries|incidents|negativeReviews|overlays|reviews|facts
   (--input <row.json> | --batch <rows.json>) [--dry-run | --apply [--rebuild]] [--json]
   Or: --retire <reviewId> --input <retirement.json> [--apply [--rebuild]] [--json]
   Or: show <coin> [--json] (agent:query coin <coin> --section v9)
 Supply expanded rows with inline evidence. Batches are ordered, nonempty JSON arrays.
-Gap IDs are optional. Retirement needs reviewedAt, reviewer and reason.
+Use { assetId, fact } for reserve facts. Gap IDs are optional. Retirement needs reviewedAt, reviewer and reason.
 Dry-run is the default. Rebuild refreshes only the evaluation build and its dependencies.`;
 
 function identity(collection: Collection, row: Row): string {
@@ -44,6 +48,9 @@ function identity(collection: Collection, row: Row): string {
     }
     case "incidents":
       return z.string().min(1).parse(row.incidentId);
+    case "facts":
+      return z.string().min(1).parse(row.factKey);
+    case "reviews":
     case "overlays":
       return String(row.assetId);
   }
@@ -87,13 +94,17 @@ function bindObservations(shards: Shards, asset: string, row: Row) {
 }
 
 function upsert(shards: Shards, collection: Collection, input: unknown) {
-  const row = z.record(z.string(), z.unknown()).parse(input);
+  const envelope = z.record(z.string(), z.unknown()).parse(input);
+  // A fact's nested assetId can identify a holding, distinct from the reviewed coin.
+  const row = collection === "facts"
+    ? z.strictObject({ assetId: z.string(), fact: z.record(z.string(), z.unknown()) }).parse(input).fact
+    : envelope;
   if ("_order" in row || "retired" in row) throw new Error("Order and retirement are not upsert fields");
-  const asset = collection === "negativeReviews" && row.assetId === undefined
-    ? "global" : z.string().refine(isCanonicalStablecoinId).parse(row.assetId);
-  if (asset === "global" && row.assetId !== undefined) throw new Error("Reserved asset name global");
+  const asset = collection === "negativeReviews" && envelope.assetId === undefined
+    ? "global" : z.string().refine(isCanonicalStablecoinId).parse(envelope.assetId);
+  if (asset === "global" && envelope.assetId !== undefined) throw new Error("Reserved asset name global");
   const name = collections[collection];
-  if (!shards.has(asset)) shards.set(asset, emptyShard(name));
+  if (!shards.has(asset)) shards.set(asset, collection === "facts" ? { assetId: asset, facts: [] } : emptyShard(name));
   const rows = rowsOf(shards.get(asset)!, collection);
   const key = identity(collection, row);
   const index = rows.findIndex((item) => !item.retired && identity(collection, item) === key);
@@ -105,6 +116,8 @@ function upsert(shards: Shards, collection: Collection, input: unknown) {
     incidents: V9ReviewedIncidentSchema,
     negativeReviews: asset === "global" ? V9ProviderIncidentReviewSchema : V9AttributedNegativeIncidentReviewSchema,
     overlays: SafetyScoreV9MechanismReviewOverlaySchema,
+    reviews: SafetyScoreV9ReviewedTransferFactSchema,
+    facts: ReserveBoundedFactSchema,
   }[collection];
   schema.parse(row);
   if (collection === "negativeReviews") {
@@ -127,7 +140,7 @@ function upsert(shards: Shards, collection: Collection, input: unknown) {
   }
   if (previous) rows[index] = updated;
   else rows.push(updated);
-  sortRowsByNaturalKey(collection, rows);
+  if (collection !== "facts") sortRowsByNaturalKey(collection, rows);
 
   // Retire only replaced references that no other row (including retired or
   // provider reviews) still uses. Never mutate an observation in place.

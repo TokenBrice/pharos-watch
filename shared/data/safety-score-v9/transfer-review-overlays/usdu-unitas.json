@@ -1,0 +1,49 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdu-unitas",
+      "reviewedAt": "2026-07-17",
+      "reviewer": "Codex TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0xea953ea6634d55dac6697c436b1e81a679db5882",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Sourcify verifies the direct USDu contract. It inherits standard ERC20 transfer behavior and adds only owner-selected minting; ERC20Burnable requires the holder or allowance. There is no proxy, pause, blacklist, seizure, arbitrary holder burn, or transfer hook. The EIP-1967 implementation slot was zero at BSC block 110504994.",
+          "sources": [
+            {
+              "label": "Sourcify matched BSC USDu source",
+              "url": "https://sourcify.dev/server/v2/contract/56/0xea953ea6634d55dac6697c436b1e81a679db5882?fields=sources"
+            },
+            {
+              "label": "BscScan verified BSC USDu deployment",
+              "url": "https://bscscan.com/address/0xea953ea6634d55dac6697c436b1e81a679db5882#code"
+            }
+          ]
+        },
+        {
+          "chainId": "solana",
+          "contractOrTokenId": "9ckR7pPPvyPadACDTzLwK2ZAEeUJ3qGSnzPs8bVaHrSy",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Finalized Solana slot 433470140 reports a Token-2022 mint with freezeAuthority null and only metadataPointer and tokenMetadata extensions. No nonTransferable, defaultAccountState, pausable, permanentDelegate, transferFee, or transferHook extension is present. Ordinary Token-2022 transfers therefore remain holder-authorized on this deployment.",
+          "sources": [
+            {
+              "label": "Solana finalized mainnet RPC",
+              "url": "https://api.mainnet-beta.solana.com"
+            },
+            {
+              "label": "Pinned official Token-2022 program source",
+              "url": "https://github.com/solana-program/token-2022/tree/ac32d602a45d38fd2323c58d51badc618c35d673/program/src"
+            },
+            {
+              "label": "Solscan USDu mint",
+              "url": "https://solscan.io/token/9ckR7pPPvyPadACDTzLwK2ZAEeUJ3qGSnzPs8bVaHrSy"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

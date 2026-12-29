@@ -1,0 +1,70 @@
+{
+  "reviews": [
+    {
+      "assetId": "meusd-mezo",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "FD09 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "mezo",
+          "contractOrTokenId": "0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Mezo block 12649254 (2026-10-20T22:14:42Z, hash 0xd8c289c959dee406a6e6621a1e435935491dc9d0cb9e76266417e0db83d44b2d), observed 2026-10-20T22:17:23.512Z, owner() is 0x98d8899c3030741925be630c710a98b57f397c7a and the EIP-1967 implementation, admin and beacon slots are zero. The exact verified direct MUSD source has ordinary transfers with fixed zero/self-recipient guards, but owner-only addToBurnList can authorize a burner and burn(account,amount) then destroys any named holder balance without holder approval. This mutable seizure path establishes restrictable access, not an observed seizure or a currently permissioned transfer list.",
+          "sources": [
+            {
+              "label": "Exact verified Mezo MUSD source",
+              "url": "https://api.explorer.mezo.org/api/v2/smart-contracts/0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186"
+            },
+            {
+              "label": "Pinned Mezo owner and proxy-slot reads",
+              "url": "https://mezo-mainnet.boar.network"
+            }
+          ]
+        },
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 26236717 (2026-10-20T22:14:35Z, hash 0x4a29e1be2ad1fd71dd4728efeb764474c8f2f4c2c37f98003e1768fda80aacfb), observed 2026-10-20T22:17:19.525Z, owner() is 0x98d8899c3030741925be630c710a98b57f397c7a and the implementation, admin and beacon slots are zero. The exact verified direct MUSD source lets the owner authorize arbitrary burners with addToBurnList; an authorized burner can burn any holder balance without allowance. Ordinary transfer paths have no holder blacklist. The issuer NTT manifest identifies this deployment as the Ethereum burning spoke, so this is a reviewed representation's local restriction path, not an independent native liability claim.",
+          "sources": [
+            {
+              "label": "Exact verified Ethereum MUSD source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186"
+            },
+            {
+              "label": "Pinned Ethereum owner and proxy-slot reads",
+              "url": "https://ethereum-rpc.publicnode.com"
+            },
+            {
+              "label": "Issuer NTT deployment topology",
+              "url": "https://github.com/mezo-org/ntt-bridge-musd-mainnet/blob/main/deployment.json"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Base block 52872569 (2026-10-20T22:14:45Z, hash 0xe227f933ecf253b3b9277768c08a9876ce73b1f67546b9e060eb33a0c9eb0338), observed 2026-10-20T22:17:20.337Z, owner() is 0x98d8899c3030741925be630c710a98b57f397c7a and the implementation, admin and beacon slots are zero. Sourcify exact-match MUSD source has ordinary holder transfers but owner-mutable burnList membership and an allowance-free arbitrary-account burn method. This retained seizure authority makes access restrictable even without a current transfer blacklist. The issuer NTT manifest identifies Base as a burning-spoke representation; no current supply share or complete bridge materiality is inferred.",
+          "sources": [
+            {
+              "label": "Exact-match verified Base MUSD source",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xdd468a1ddc392dcdbef6db6e34e89aa338f9f186?fields=abi,sources"
+            },
+            {
+              "label": "Pinned Base owner and proxy-slot reads",
+              "url": "https://mainnet.base.org"
+            },
+            {
+              "label": "Issuer NTT deployment topology",
+              "url": "https://github.com/mezo-org/ntt-bridge-musd-mainnet/blob/main/deployment.json"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

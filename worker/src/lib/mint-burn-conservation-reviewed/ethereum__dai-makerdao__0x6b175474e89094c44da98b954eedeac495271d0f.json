@@ -1,0 +1,97 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "dai-makerdao",
+  "address": "0x6b175474e89094c44da98b954eedeac495271d0f",
+  "decimals": 18,
+  "disposition": "unsupported",
+  "unsupportedReason": "zero-address-transfer-without-supply-change:transferFrom",
+  "supplyBurnProof": {
+    "range": {
+      "law": "paired-supply-zero-transfers-v1",
+      "mintEvidence": "source-only"
+    },
+    "receiptEvent": {
+      "emitter": "0x9759a6ac90977b93b58547b4a71c78317f391a28",
+      "signature": "LogNote(bytes4,address,bytes32,bytes32,bytes)[join(address,uint256)]",
+      "topicHash": "0x3b4da69f00000000000000000000000000000000000000000000000000000000",
+      "topicArity": 4,
+      "dataWords": 9,
+      "accountTopic": 1,
+      "amountTopic": 3,
+      "adjacency": "next-log"
+    },
+    "directCalls": [
+      {
+        "signature": "burn(address,uint256)",
+        "selector": "0x9dc29fac",
+        "dataWords": 2,
+        "amountSlot": 1,
+        "account": 0
+      }
+    ]
+  },
+  "supplyBurnProofEvidence": "Dai.sol:139-148 direct burn(usr,wad) decrements stored totalSupply and emits exactly Transfer(usr,0,wad); no external calls. Direct calls require a successful transaction addressed to DAI with exact calldata and matching receipt. Internal MakerDAO/Sky burns route through immutable non-proxy DaiJoin 0x9759a6ac90977b93b58547b4a71c78317f391a28 (Sourcify exact-verified join.sol; constructor-only dai()=0x6b175474e89094c44da98b954eedeac495271d0f, vat()=0x35d1b3f3d7966a1dfe207aa4514c12a259a0492b): join(usr,wad) calls vat.move then dai.burn(msg.sender,wad), after which LibNote.note emits anonymous LogNote(0x3b4da69f..., msg.sender, usr, wad, 288B data) as the exact next receipt log. Unproven internal paths stay review_required unless range or complementary range proof resolves them.",
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x6b175474e89094c44da98b954eedeac495271d0f?tab=contract",
+    "sourceVerified": true,
+    "contractName": "Dai",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "dai",
+        "value": "0x6b175474e89094c44da98b954eedeac495271d0f",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035720,
+      "blockHash": "0xb68d70afabb5d7847874e5e2e520bd417f0cf26b1225926e6307682166599053",
+      "decimals": 18,
+      "symbol": "DAI",
+      "totalSupplyRaw": "4607726014444879929398613862",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "none (direct totalSupply/balanceOf writes)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Dai.sol:134-138 (auth): balanceOf[usr] += wad; totalSupply += wad; emit Transfer(address(0), usr, wad)"
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "none (direct totalSupply/balanceOf writes)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Dai.sol:139-148: balanceOf[usr] -= wad; totalSupply -= wad; emit Transfer(usr, address(0), wad)"
+    }
+  ],
+  "unpairedPaths": [
+    {
+      "function": "transferFrom(address,address,uint256)",
+      "reason": "no zero-recipient guard: transfer/push/pull/move all route to transferFrom (Dai.sol:118-133), which allows dst == address(0): moves balanceOf[src] -> balanceOf[address(0)] and emits Transfer(src, address(0), wad) while totalSupply is unchanged - a burn-shaped event without a supply change, breaking mint-burn conservation for any to-zero transfer in the window"
+    }
+  ],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "totalSupply is a public storage variable; writers: mint(), burn() only"
+  },
+  "zeroRecipientTransferReverts": false,
+  "zeroRecipientTransferBurns": null,
+  "identityIssue": null,
+  "notes": "dss Dai.sol (verified, pragma 0.5.12). mint()/burn() are perfectly paired, but the ordinary transfer path has no zero-address checks (classic dbrock-style ERC20): transfer(address(0), wad) succeeds and emits Transfer(msg.sender, address(0), wad) with no supply change. transferFrom(src=address(0),...) additionally requires allowance[0][x] which cannot be set (permit reverts on holder == 0, Dai.sol:182), so only the to-zero direction is reachable. Historical to-zero DAI transfers exist on mainnet; any such transfer inside the audited range would produce a false Critical.",
+  "windows": [],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA11"
+}

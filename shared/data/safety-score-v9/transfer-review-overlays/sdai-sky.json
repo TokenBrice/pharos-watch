@@ -1,0 +1,79 @@
+{
+  "reviews": [
+    {
+      "assetId": "sdai-sky",
+      "reviewedAt": "2026-10-09",
+      "reviewer": "Sol curation campaign 2026-10-09 (Lane11Sky)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x83f20f44975d03b1b09e64809b757c47f942beea",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 25575158 the address holds direct non-proxy code; both EIP-1967 implementation and admin slots are zero, so there is no upgrade path. Sourcify verifies the runtime as SavingsDai. transfer and transferFrom reject only the zero address, the token itself, insufficient balance and insufficient allowance; there is no blacklist, freeze, pause, seizure or transfer hook, and no privileged role can block a holder transfer.",
+          "sources": [
+            {
+              "label": "Sourcify verified Ethereum SavingsDai runtime",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x83f20f44975d03b1b09e64809b757c47f942beea?fields=sources,compilation"
+            },
+            {
+              "label": "Etherscan sDAI contract",
+              "url": "https://etherscan.io/address/0x83f20f44975d03b1b09e64809b757c47f942beea#code"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x99ac4484e8a1dbd6a185380b3a811913ac884d87",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At Base block 48888023 the address holds direct non-proxy code with zero EIP-1967 implementation and admin slots. Sourcify verifies the runtime as OptimismMintableERC20, whose only privileged surface is onlyBridge mint and burn; transfer and transferFrom inherit unmodified OpenZeppelin ERC20 with no _update or _beforeTokenTransfer override, no pause and no blacklist. The Base and Optimism legs share runtime code hash cc2c0384cc1efbcf.",
+          "sources": [
+            {
+              "label": "Sourcify verified Base OptimismMintableERC20 runtime",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x99ac4484e8a1dbd6a185380b3a811913ac884d87?fields=sources,compilation"
+            },
+            {
+              "label": "Basescan sDAI contract",
+              "url": "https://basescan.org/address/0x99ac4484e8a1dbd6a185380b3a811913ac884d87#code"
+            }
+          ]
+        },
+        {
+          "chainId": "optimism",
+          "contractOrTokenId": "0x2218a117083f5b482b0bb821d27056ba9c04b1d3",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At Optimism block 154483308 the address holds direct non-proxy code with zero EIP-1967 implementation and admin slots, and its runtime code hash cc2c0384cc1efbcf is byte-identical to the Sourcify-verified Base OptimismMintableERC20 leg. Privileged authority is limited to onlyBridge mint and burn; holder transfer and transferFrom are unmodified OpenZeppelin ERC20 with no pause, blacklist or transfer hook.",
+          "sources": [
+            {
+              "label": "Sourcify verified Optimism OptimismMintableERC20 runtime",
+              "url": "https://sourcify.dev/server/v2/contract/10/0x2218a117083f5b482b0bb821d27056ba9c04b1d3?fields=sources,compilation"
+            },
+            {
+              "label": "Optimistic Etherscan sDAI contract",
+              "url": "https://optimistic.etherscan.io/address/0x2218a117083f5b482b0bb821d27056ba9c04b1d3#code"
+            }
+          ]
+        },
+        {
+          "chainId": "worldchain",
+          "contractOrTokenId": "0x859dbe24b90c9f2f7742083d3cf59ca41f55be5d",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Worldscan verifies direct immutable OptimismMintableERC20 1.3.0 code. Pinned runtime at World Chain block 35966146, hash 0xf294a8c1cd77abb22c920b18164a3c9e69cb0de25ceaa775a26785ac9e847924, timestamp 2026-10-06T06:25:31Z, observed 2026-10-09T10:40:50.894Z, matches the explorer deployed bytecode and embeds Ethereum sDAI as REMOTE_TOKEN and 0x4200000000000000000000000000000000000010 as BRIDGE. Holder transfers inherit unmodified ERC20; no upgrade, blacklist, pause, transfer gate or nonempty transfer hook exists. onlyBridge mint/burn is a separate economic-control surface; ordinary holder transfer posture does not erase bridge or inherited DAI exposure.",
+          "sources": [
+            {
+              "label": "Exact verified World Chain OptimismMintableERC20 source",
+              "url": "https://worldscan.org/address/0x859dbe24b90c9f2f7742083d3cf59ca41f55be5d#code"
+            },
+            {
+              "label": "Pinned World Chain runtime read",
+              "url": "https://api-worldchain-mainnet.n.dwellir.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

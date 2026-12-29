@@ -441,21 +441,7 @@
       "reviewer": "Sol v10.05 operational-governance campaign (SkyData)",
       "reviewedAt": "2026-10-04",
       "disposition": "scoreable"
-    },
-    "executionCertificates": {
-      "schemaVersion": 1,
-      "liabilityBookId": "sky-vat-dai-usds",
-      "sharedBookRef": {
-        "assetId": "dai-makerdao",
-        "liabilityBookId": "sky-vat-dai-usds",
-        "authorityGraphId": "sky-authority",
-        "authorityStateHash": "0x0573e18d32caff66e8adc2f2d614afef0eb1fcfbe950f2ab08306da477611a57"
-      },
-      "evidence": [],
-      "proofs": [],
-      "censuses": [],
-      "classes": [],
-      "members": []
     }
-  }
+  },
+  "mintAuthorityProofs": "mint-authority-proofs/usds-sky.json"
 }

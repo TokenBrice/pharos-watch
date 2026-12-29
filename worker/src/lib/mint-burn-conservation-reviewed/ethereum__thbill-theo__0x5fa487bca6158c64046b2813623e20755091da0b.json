@@ -1,0 +1,108 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "thbill-theo",
+  "address": "0x5fa487bca6158c64046b2813623e20755091da0b",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x5fa487bca6158c64046b2813623e20755091da0b?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x325478a069b0dbbdfbee909fa3741f84259ba519",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "theo-short-duration-us-treasury-fund",
+        "value": "0x5fa487bca6158c64046b2813623e20755091da0b",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035736,
+      "blockHash": "0x5a0260f2b3dc7d05c716870e17bfb5b725961394808f1d18360c1654dddc79d4",
+      "decimals": 6,
+      "symbol": "thBILL",
+      "totalSupplyRaw": "36344449618164",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "deposit(address[],uint256[],address)",
+      "internal": "_deposit -> _mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "IToken.sol:135-147 delegates to ERC4626UpgradeableMultiAsset.deposit L254-270 / _deposit L371-380; calculated shares are minted at L378. OZ ERC20Upgradeable._update L205-233 changes supply and emits the same value."
+    },
+    {
+      "function": "mint(uint256,address)",
+      "internal": "_deposit -> _mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ERC4626UpgradeableMultiAsset.sol:275-284 uses requested shares through paired _deposit."
+    },
+    {
+      "function": "withdraw(address[],uint256[],address,address)",
+      "internal": "_withdraw -> _burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "IToken.sol:154-168 delegates to multi-asset withdraw L288-315 and _withdraw L386-397; burns calculated shares at L393 before underlying asset transfers."
+    },
+    {
+      "function": "redeem(uint256,address,address)",
+      "internal": "_withdraw -> _burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ERC4626UpgradeableMultiAsset.sol:319-329 burns requested shares through the same paired _withdraw."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "ERC20Upgradeable.sol:104-107 returns ERC20Storage._totalSupply in share units. totalUnderlyingAssets and _convertToShares/_convertToAssets value the asset basket but do not replace this stored-supply getter."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "IToken is a multi-asset ERC4626-style vault (not a rebasing index-balance token). IToken._update L171-173 only adds whenNotPaused before delegating to OZ. checkMinShares L123-127 reads a local _totalSupply variable; it does not write supply storage. updateDepositAssets/_updateDepositAssets L180-195 and setConfig change asset/configuration data, not share quantity. No management-fee shares, treasury mint, or periodic supply inflation routine exists in this implementation. ERC20Upgradeable._transfer L188-196 rejects both zero endpoints; zero-address emissions arise only from paired _update. UUPS BaseUpgradeable._authorizeUpgrade L33 requires DEFAULT_ADMIN_ROLE; implementation verified and EIP-1967-slot confirmed. Verified implementation/source: https://eth.blockscout.com/address/0x325478a069b0dbbdfbee909fa3741f84259ba519?tab=contract (IToken). Source bundle captured via https://eth.blockscout.com/api/v2/smart-contracts/0x325478a069b0dbbdfbee909fa3741f84259ba519; response SHA-256 c5bfc9a3fdf777b77a6cd166387e4caa5efae89f787a83a3a2890df8a8595e65. Local evidence: admission/research-A42/thbill-theo/ and bs_0x325478a069b0dbbdfbee909fa3741f84259ba519.json; CoinGecko response cg_thbill-theo.json. On-chain identity reads were eth_call pinned to blockHash; code was confirmed with eth_getCode at the same hash and block-number header hash rechecked successfully. No claim of historical two-window conservation is made by this semantic-only review.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "9d19142d8aae5f0a1d12dc222d4bc873afe2be5d0e63930bfc0096fd14d48791"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "9d19142d8aae5f0a1d12dc222d4bc873afe2be5d0e63930bfc0096fd14d48791"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA42"
+}

@@ -1,0 +1,122 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "wm-m0",
+  "address": "0x437cc33344a0b27a429f795ff6b469c72698b291",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x437cc33344a0b27a429f795ff6b469c72698b291?tab=contract",
+    "sourceVerified": true,
+    "contractName": "Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x6d9db63afccf515f393d5e65be69d38bb3b29d13",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "wrappedm-by-m0",
+        "value": "0x437cc33344a0b27a429f795ff6b469c72698b291",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035730,
+      "blockHash": "0xe20f51dce1d7d906cea78de0cd6a8ba5d5d5c75935e6e1d98b1ce2b542f49ba9",
+      "decimals": 6,
+      "symbol": "wM",
+      "totalSupplyRaw": "76712670081689",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "wrap(address,uint256)",
+      "internal": "_wrap -> _mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "WrappedMToken.sol:181-184,712-730,431-440; exact amount added to earning/non-earning stored supply and emitted."
+    },
+    {
+      "function": "unwrap(address,uint256)",
+      "internal": "_unwrap -> _burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "WrappedMToken.sol:188-193,737-753,447-455; exact amount removed and emitted."
+    },
+    {
+      "function": "claimFor(address)",
+      "internal": "_claim",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "WrappedMToken.sol:196-201,545-572; totalEarningSupply += yield_ (559) is paired with Transfer(0,account_,yield_) (567), including redirected yield followed by a supply-neutral transfer."
+    },
+    {
+      "function": "claimExcess()",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "WrappedMToken.sol:204-214; computed excess is explicitly minted with matching event."
+    },
+    {
+      "function": "stopEarningFor(address) / stopEarningFor(address[])",
+      "internal": "_stopEarningFor -> _claim",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "WrappedMToken.sol:257-278,794-814; claims use exact zero-source Transfer, then move same balance between totalEarningSupply and totalNonEarningSupply with net supply delta zero."
+    },
+    {
+      "function": "freeze paths via _beforeFreeze(address)",
+      "internal": "_stopEarningFor -> _claim",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "WrappedMToken.sol:822-826; yield credited to frozen account still emits matching mint Transfer; subsequent forceTransfer only redistributes balances."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "WrappedMToken.totalSupply() lines 384-388 returns stored totalEarningSupply + totalNonEarningSupply, NOT projectedEarningSupply() or principal*currentIndex. balanceOf likewise returns stored account balance (315-317)."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Special wM determination: no silent totalSupply accrual. Index growth only affects separate accruedYieldOf, balanceWithYieldOf, projectedEarningSupply, totalAccruedYield and excess views until _claim/_mint explicitly update stored supply and emit exact zero-source Transfer. rebaseOrIndex=false describes audited totalSupply, not absence of an auxiliary yield index. _startEarningFor (760-786), _stopEarningFor (794-814), cross-earner _transfer (581-620), and _forceTransfer (836-853) shift equal stored amounts between supply buckets; principal rounding changes projected yield, not stored total supply. _subtractTotalEarningSupply uses min(amount,total) but valid account balance <= stored earning total, so valid withdrawals/earner transitions subtract exact amount. _transfer and _forceTransfer call _revertIfInvalidRecipient (934-936), rejecting zero. Migration is upgrade authority: Migratable._migrate delegatecalls registrar-selected migrator; overload migrate(address) restricted to immutable migrationAdmin. Future migration semantics not certified. Sources: Blockscout API v2 smart-contracts/0x437cc33344a0b27a429f795ff6b469c72698b291 raw SHA-256 7e25a68229e4597f532ec922bda2782f56782401d11816c250eadc8ad0e3a1a1; current implementation https://eth.blockscout.com/address/0x6d9db63afccf515f393d5e65be69d38bb3b29d13?tab=contract (WrappedMToken), raw SHA-256 26510b43440631b4ffc421eec287d9a87a956e819ebec5f986a356bdabbc28b2. On-chain reads via Alchemy EIP-1898 blockHash with requireCanonical at block 26035730 / 0xe20f51dce1d7d906cea78de0cd6a8ba5d5d5c75935e6e1d98b1ce2b542f49ba9. CoinGecko Pro coins/wrappedm-by-m0 HTTP 200 platform ethereum address and decimal_place match. Full raw sources and identity journal: admission/scratch/SemA12/.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "6324948443318",
+      "burnRaw": "7364361930086",
+      "supplyDeltaRaw": "-1039413486768",
+      "residualRaw": "0",
+      "logCount": 25,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "4715607987436",
+      "burnRaw": "6046491415863",
+      "supplyDeltaRaw": "-1330883428427",
+      "residualRaw": "0",
+      "logCount": 17,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA12"
+}

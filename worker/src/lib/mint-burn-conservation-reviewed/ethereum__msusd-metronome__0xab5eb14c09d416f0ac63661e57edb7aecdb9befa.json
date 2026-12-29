@@ -1,0 +1,94 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "msusd-metronome",
+  "address": "0xab5eb14c09d416f0ac63661e57edb7aecdb9befa",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xab5eb14c09d416f0ac63661e57edb7aecdb9befa?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x206b88b20d9b2709153ab596add007b21124eb26",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "metronome-synth-usd",
+        "value": "0xab5eb14c09d416f0ac63661e57edb7aecdb9befa",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035728,
+      "blockHash": "0x13f6b0820817a9d57346f89ed29acb2b5c687dec43142414a851a31693983826",
+      "decimals": 18,
+      "symbol": "msUSD",
+      "totalSupplyRaw": "31472270091523587022346650",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "SyntheticToken._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyIfCanMint (pool/debtToken/proxyOFT/AMO); totalSupply += amount_; balanceOf[account_] += amount_; emit Transfer(address(0),account_,amount_); reverts MintToTheZeroAddress (SyntheticToken.sol:218-220, 333-350)"
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "SyntheticToken._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyIfCanBurn; totalSupply -= amount_; balanceOf[account_] -= amount_; emit Transfer(account_,address(0),amount_) (SyntheticToken.sol:187-189, 270-294)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "totalSupply is a public storage variable written only by _mint/_burn (SyntheticTokenStorage.sol:34)"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "OZ v4.4.1 TransparentUpgradeableProxy at token address; impl SyntheticToken v1.3.2 (verified, 27 files). EIP-1967 slot read at pinned block matches 0x206b88b20d9b2709153ab596add007b21124eb26. SyntheticToken._transfer reverts TransferToTheZeroAddress / TransferFromTheZeroAddress (SyntheticToken.sol:355-357); seize() is just _transfer (no supply change). totalBridgedIn/Out/amoSupply are separate accounting counters, not totalSupply. Custom ERC20 (no OZ base).",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "90738543490654417922947",
+      "burnRaw": "128695259045324966502580",
+      "supplyDeltaRaw": "-37956715554670548579633",
+      "residualRaw": "0",
+      "logCount": 34,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "97956670178531401139816",
+      "burnRaw": "115302085109202297719716",
+      "supplyDeltaRaw": "-17345414930670896579900",
+      "residualRaw": "0",
+      "logCount": 52,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA33"
+}

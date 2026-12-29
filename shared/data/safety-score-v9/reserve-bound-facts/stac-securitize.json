@@ -1,0 +1,339 @@
+{
+  "assetId": "stac-securitize",
+  "facts": [
+    {
+      "factKey": "stac-securitize:chronicle:2026-11-18:observed-clo-maturities",
+      "kind": "observed-portfolio-maturity",
+      "scope": {
+        "kind": "exposure",
+        "exposureKey": "chronicle-nav:token:0x51c2d74017390cbbd30550179a16a1c28f7210fc"
+      },
+      "asOfSec": 1794960000,
+      "publisher": "Chronicle / Securitize AAA CLO Tokenized Fund",
+      "sourceUrls": [
+        "https://chroniclelabs.org/api/ipfs/QmPQnDVp37aJZzTt6UCaK9UAdQv2EUseEiaxjYmfmULvBf"
+      ],
+      "assertion": "Chronicle proof payload stamped 2026-11-19T09:06:55Z (epoch 1795079215) carries portfolio date 2026-11-18 and 51 named CLO positions with aggregate portfolio market value USD 280999622.24; latest observed maturity is 17 July 2041. Fund NAV 285810523.1 and other net assets/liabilities 1595815.62 are net-fund figures, not a gross assets-to-liabilities denominator, so gross coverage stays null. This supersedes the 2026-10-19 census. No contractual maximum, WAM/WAL or realization bound is asserted.",
+      "contentDigest": "96121a4b71008bccf05c24e79be4fbc700335fd36555b5456997fa7c204e2bd4",
+      "provenance": {
+        "kind": "reviewed-research",
+        "reviewedAt": "2026-11-20",
+        "reviewer": "Pharos stac-1707 renewal 2026-11-20 (PoR lockstep)",
+        "confidence": "high"
+      },
+      "coveredGrossValue": null,
+      "totalGrossValue": null,
+      "coverageAsOfSec": 1794960000,
+      "denomination": "USD",
+      "observedMaximumDays": 5355,
+      "instruments": [
+        {
+          "instrumentId": "US001200AQ71",
+          "maturityAtSec": 2194732800,
+          "grossMarkedValue": 2502506.75,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US00704CAA09",
+          "maturityAtSec": 2162764800,
+          "grossMarkedValue": 10007660,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US00791YAA64",
+          "maturityAtSec": 2163369600,
+          "grossMarkedValue": 3005781.6,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US00889BAE11",
+          "maturityAtSec": 2155075200,
+          "grossMarkedValue": 4002437.2,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US03665YAY14",
+          "maturityAtSec": 2163456000,
+          "grossMarkedValue": 4993750,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US03665YBA29",
+          "maturityAtSec": 2163456000,
+          "grossMarkedValue": 4982305,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US03770RAN26",
+          "maturityAtSec": 2171491200,
+          "grossMarkedValue": 4502241,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US03790TAA25",
+          "maturityAtSec": 2194732800,
+          "grossMarkedValue": 10007583,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US04015GBB41",
+          "maturityAtSec": 2162937600,
+          "grossMarkedValue": 3506618.5,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US04020UAA97",
+          "maturityAtSec": 2155334400,
+          "grossMarkedValue": 11296959.67,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US04039VAA61",
+          "maturityAtSec": 2194300800,
+          "grossMarkedValue": 1000994.7,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US04040CAA53",
+          "maturityAtSec": 2186438400,
+          "grossMarkedValue": 1000723.1,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US04040JAA07",
+          "maturityAtSec": 2170713600,
+          "grossMarkedValue": 10000000,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US05686GAA22",
+          "maturityAtSec": 2178835200,
+          "grossMarkedValue": 1501307.4,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US06764PAA57",
+          "maturityAtSec": 2153606400,
+          "grossMarkedValue": 2755926.8,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US06765BAA52",
+          "maturityAtSec": 2170713600,
+          "grossMarkedValue": 3203783.04,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US08187NAA54",
+          "maturityAtSec": 2178662400,
+          "grossMarkedValue": 3001515.3,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US09090MAA18",
+          "maturityAtSec": 2155507200,
+          "grossMarkedValue": 2999346,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US12570LAJ70",
+          "maturityAtSec": 2257632000,
+          "grossMarkedValue": 10008794,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US12576CAA09",
+          "maturityAtSec": 2179440000,
+          "grossMarkedValue": 3002328.3,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US17151JAQ22",
+          "maturityAtSec": 2155334400,
+          "grossMarkedValue": 4987315,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US17152KAA34",
+          "maturityAtSec": 2194905600,
+          "grossMarkedValue": 4985750.5,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US25255RAL33",
+          "maturityAtSec": 2178662400,
+          "grossMarkedValue": 5001874,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US26248XAL82",
+          "maturityAtSec": 2171145600,
+          "grossMarkedValue": 3003602.4,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US289910AA97",
+          "maturityAtSec": 2155075200,
+          "grossMarkedValue": 10002943,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US29003YAU55",
+          "maturityAtSec": 2194387200,
+          "grossMarkedValue": 7003537.8,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US29004FAA93",
+          "maturityAtSec": 2152828800,
+          "grossMarkedValue": 3002310.9,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US38139AAU51",
+          "maturityAtSec": 2202681600,
+          "grossMarkedValue": 2999654.1,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US38181HAC79",
+          "maturityAtSec": 2194732800,
+          "grossMarkedValue": 9995000,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US38190MAA99",
+          "maturityAtSec": 2155075200,
+          "grossMarkedValue": 10005178,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US46091XAN03",
+          "maturityAtSec": 2178921600,
+          "grossMarkedValue": 3141889.65,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US46603PAN87",
+          "maturityAtSec": 2116195200,
+          "grossMarkedValue": 5006295,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US55281GBA58",
+          "maturityAtSec": 2163024000,
+          "grossMarkedValue": 10007500,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US55952AAL35",
+          "maturityAtSec": 2171577600,
+          "grossMarkedValue": 7253617.75,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US55952EAL56",
+          "maturityAtSec": 2194300800,
+          "grossMarkedValue": 10001230,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US55956RAA68",
+          "maturityAtSec": 2186438400,
+          "grossMarkedValue": 3000348.9,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US64090EAA47",
+          "maturityAtSec": 2194732800,
+          "grossMarkedValue": 2753262.88,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US67102QBK31",
+          "maturityAtSec": 2150236800,
+          "grossMarkedValue": 3000906.3,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US67707CBC10",
+          "maturityAtSec": 2155334400,
+          "grossMarkedValue": 4501167.3,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US69704GAA67",
+          "maturityAtSec": 2163196800,
+          "grossMarkedValue": 4508735.4,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US749764AA48",
+          "maturityAtSec": 2233872000,
+          "grossMarkedValue": 4004084,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US74979VAZ67",
+          "maturityAtSec": 2194300800,
+          "grossMarkedValue": 10005097,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US75884YAK47",
+          "maturityAtSec": 2147126400,
+          "grossMarkedValue": 5001060.5,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US758968AY78",
+          "maturityAtSec": 2178662400,
+          "grossMarkedValue": 3003657.3,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US76676CAS52",
+          "maturityAtSec": 2147126400,
+          "grossMarkedValue": 10004382,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US817940AC30",
+          "maturityAtSec": 2171491200,
+          "grossMarkedValue": 4007176.8,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US881936AA67",
+          "maturityAtSec": 2155680000,
+          "grossMarkedValue": 5001449.5,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US89532UAY91",
+          "maturityAtSec": 2194732800,
+          "grossMarkedValue": 10009199,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US92919DAL29",
+          "maturityAtSec": 2154902400,
+          "grossMarkedValue": 5005170,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US92920FAL40",
+          "maturityAtSec": 2179094400,
+          "grossMarkedValue": 3503574.9,
+          "denomination": "USD"
+        },
+        {
+          "instrumentId": "US92920HAL06",
+          "maturityAtSec": 2194732800,
+          "grossMarkedValue": 10010091,
+          "denomination": "USD"
+        }
+      ]
+    }
+  ]
+}

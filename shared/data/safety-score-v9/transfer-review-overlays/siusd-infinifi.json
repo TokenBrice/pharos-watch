@@ -1,0 +1,28 @@
+{
+  "reviews": [
+    {
+      "assetId": "siusd-infinifi",
+      "reviewedAt": "2026-12-12",
+      "reviewer": "Pharos transfer review (OpenAI Codex)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26611524 (2026-12-12T03:41:35Z, 0x22adbf5e2a04da49234fd039415ba1b1debd49b3a377726be20490dfa13071db), the deployed runtime matched the verified StakedToken contract and the EIP-1967 implementation slot was zero. Pausing StakedToken sets the vault limits for deposits, minting, withdrawals and redemptions to zero. The inherited ERC20 transfer and transferFrom paths consult neither the pause flag nor a holder list. This finding covers siUSD shares only.",
+          "sources": [
+            {
+              "label": "Sourcify StakedToken source and deployed bytecode on Ethereum",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xdbdc1ef57537e34680b898e1febd3d68c7389bcb?fields=all"
+            },
+            {
+              "label": "Ethereum block 26611524 RPC reads (symbol() and asset()), observed 2026-12-12T03:56:26.061Z",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

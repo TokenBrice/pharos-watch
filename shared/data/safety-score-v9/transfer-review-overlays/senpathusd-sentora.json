@@ -1,0 +1,59 @@
+{
+  "reviews": [
+    {
+      "assetId": "senpathusd-sentora",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Rev_SenpathusdSentora batch64 primary-evidence review",
+      "deployments": [
+        {
+          "chainId": "tempo",
+          "contractOrTokenId": "0x9a044ae05e5e6290dcf56afd69548565e957a626",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Tempo block 44247051 (2026-10-15T10:43:13Z; hash 0x024caf7e7fb2f3a3c7956a291666e5da42248b41fc2774e2d196605e88b4400d), receiveSharesGate, sendSharesGate and receiveAssetsGate are zero and all three setters permanently abdicated. Immutable runtime keccak256 remains 0x9b591194d111d61e4a5c17bcdb5c0306af93003568a03bf1ac45be4b3f53bdb3; its code forbids executing abdicated setters. Local share transfer and withdrawal gates are disabled; upstream pathUSD freeze or reserve-access powers remain inherited. Allocator liquidity configuration and lending losses are distinct risks.",
+          "sources": [
+            {
+              "label": "Exact Sentora vault",
+              "url": "https://app.morpho.org/tempo/vault/0x9a044ae05e5e6290dcf56afd69548565e957a626"
+            },
+            {
+              "label": "Pinned RPC identity, accounting and controls",
+              "url": "https://rpc.tempo.xyz"
+            },
+            {
+              "label": "Morpho Vault V2 documentation",
+              "url": "https://docs.morpho.org/learn/concepts/vault-v2/"
+            },
+            {
+              "label": "VaultV2 source matched to Tempo runtime apart from immutable asset",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+            },
+            {
+              "label": "MorphoMarketV1AdapterV2 source",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/adapters/MorphoMarketV1AdapterV2.sol"
+            },
+            {
+              "label": "Tempo TIP-20 restriction specification",
+              "url": "https://docs.tempo.xyz/protocol/tip20/spec"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-29",
+        "expiresAt": "2027-01-27",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-10-29 (rscope4 wave-0)",
+        "deploymentKey": "tempo:0x9a044ae05e5e6290dcf56afd69548565e957a626",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at Tempo block 46400000 (2026-10-29T05:13:20.000Z; hash 0x50eb8714a8f2773c96b04b64048c3b89d934ece846cb8381d15016ad338b3a1c), re-read 2026-10-29: sendSharesGate, receiveSharesGate, receiveAssetsGate zero with those setters abdicated; deposit-only sendAssetsGate zero with setSendAssetsGate not abdicated; totalSupply raw 11411821553786089970421426 at 18 decimals; share asset 0x20c0000000000000000000000000000000000000; runtime code keccak 0x9b591194d111d61e4a5c17bcdb5c0306af93003568a03bf1ac45be4b3f53bdb3; runtime keccak256 0x9b591194d111d61e4a5c17bcdb5c0306af93003568a03bf1ac45be4b3f53bdb3 unchanged from the 2026-10-15 review",
+            "url": "https://rpc.tempo.xyz"
+          }
+        ]
+      }
+    }
+  ]
+}

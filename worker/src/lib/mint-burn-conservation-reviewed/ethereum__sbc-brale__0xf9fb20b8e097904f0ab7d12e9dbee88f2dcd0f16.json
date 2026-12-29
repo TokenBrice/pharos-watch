@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "sbc-brale",
+  "address": "0xf9fb20b8e097904f0ab7d12e9dbee88f2dcd0f16",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xf9fb20b8e097904f0ab7d12e9dbee88f2dcd0f16?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x935eda0060ba40ea409bb05fa2300abb4e215ac1",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "stable-coin-2",
+        "value": "0xf9fb20b8e097904f0ab7d12e9dbee88f2dcd0f16",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035726,
+      "blockHash": "0x486ff375d89fd9eb82a4c0479da96b9e587d7b1625a306a785176fdfb22561c4",
+      "decimals": 18,
+      "symbol": "SBC",
+      "totalSupplyRaw": "1309314623187000000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StableCoin.mint (MINTER_ROLE) -> ERC20Upgradeable._mint: _totalSupply += amount, emit Transfer(address(0), account, amount); requires account != address(0)"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ERC20BurnableUpgradeable.burn -> _burn(_msgSender(), amount): _totalSupply -= amount, emit Transfer(account, address(0), amount)"
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ERC20BurnableUpgradeable.burnFrom (_spendAllowance) -> _burn(account, amount)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "ERC20Upgradeable.totalSupply() returns stored _totalSupply; written only inside _mint/_burn"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Controlled-access allow/deny list reverts on gated transfers (fail closed); in Allow mode address(0) is granted CONTROLLED_ACCESS_ROLE at init so the mint hook's whenAllowed(from) passes - OZ _transfer still blocks zero recipients/transfers. _beforeTokenTransfer only adds whenNotPaused + access checks. EIP-1967 slot matches Blockscout implementation (StableCoin v0.0.13, verified). UUPS upgrade gated by UPGRADER_ROLE (upgradeability recorded only).",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "937673630000000000000000",
+      "burnRaw": "937673630000000000000000",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 12,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "2750000000000000000",
+      "burnRaw": "1500000000000000000",
+      "supplyDeltaRaw": "1250000000000000000",
+      "residualRaw": "0",
+      "logCount": 3,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA34"
+}

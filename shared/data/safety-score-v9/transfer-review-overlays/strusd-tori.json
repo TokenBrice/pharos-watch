@@ -1,0 +1,118 @@
+{
+  "reviews": [
+    {
+      "assetId": "strusd-tori",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Rev_StrusdTori exact three-deployment source and pinned-runtime review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x280839980a7ed0d7717f64125fe241012e5f5815",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Ethereum block 26197398 (2026-10-15T10:44:47Z) resolves the proxy to 0x6561272e3ebc9f2e07cdb12b7c474db9132b977a, whose full runtime matches verified source. FULL_RESTRICTED_STAKER_ROLE checks restrict sender/recipient transfers, deposits and withdrawals. DEFAULT_ADMIN can redistributeLockedAmount or seizeCooldown for restricted holders. Fresh memberships confirm the owner Safe and EOA blacklist manager, with unchanged role-event delta since the retained complete role census. No transfer-permissionless or incident-absence claim is inferred.",
+          "sources": [
+            {
+              "label": "Tori strUSD staking and unstaking terms",
+              "url": "https://docs.tori.finance/products/strusd.md"
+            },
+            {
+              "label": "Tori canonical vault and CCIP deployments",
+              "url": "https://docs.tori.finance/resources/contracts.md"
+            },
+            {
+              "label": "Tori roles and timelock disclosure",
+              "url": "https://docs.tori.finance/security/roles.md"
+            },
+            {
+              "label": "Verified StakedTrUSD implementation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x6561272e3ebc9f2e07cdb12b7c474db9132b977a"
+            },
+            {
+              "label": "Tori reserve ownership and holder-rights terms",
+              "url": "https://docs.tori.finance/legal/trusd-terms.md"
+            },
+            {
+              "label": "Historical Ethereum block 26107706",
+              "url": "https://etherscan.io/block/26107706"
+            },
+            {
+              "label": "Historical native implementation and role-census pin",
+              "url": "https://etherscan.io/block/26110187"
+            },
+            {
+              "label": "Ethereum pinned block 26197398, 2026-10-15T10:44:47Z",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "monad",
+          "contractOrTokenId": "0x683fb58ee77172626d5b49087ddac71ef7825d20",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "Full 7007-byte deployed StakedTrUSDL2 runtimes at Monad block 113592633 (2026-10-15T10:45:00Z) and Pharos block 20300349 (2026-10-15T10:44:57Z) are byte-identical, without metadata stripping: SHA-256 a402a4efbc97d54c3890b0f36157cd5786019bcb0c4ca95722d237a982375eb6. Verified exact Monad source checks sender/recipient blackList for every transfer/mint/burn; owner can replace blackLister and redistributeBlackListedFunds transfers restricted balances to owner. Both spokes currently identify blackLister 0xb1e50b7a19b8f650a6ee77dc0ac52b88059fa169. Monad owner is independently verified 3-of-5 Safe; Pharos owner is code-empty. Neither an unrestricted transfer claim nor independent signer custody is asserted. This source census does not itself supply the missing exhaustive economic materiality denominator.",
+          "sources": [
+            {
+              "label": "Verified exact Monad StakedTrUSDL2 source",
+              "url": "https://monadscan.com/address/0x683fb58ee77172626d5b49087ddac71ef7825d20#code"
+            },
+            {
+              "label": "monad pinned block 113592633, 2026-10-15T10:45:00.000Z",
+              "url": "https://api-monad-mainnet-full.n.dwellir.com"
+            },
+            {
+              "label": "pharos pinned block 20300349, 2026-10-15T10:44:57.000Z",
+              "url": "https://api.zan.top/public/pharos-mainnet"
+            },
+            {
+              "label": "Historical Monad runtime at block 0x6934f59",
+              "url": "https://rpc.monad.xyz"
+            },
+            {
+              "label": "Historical Pharos deployed bytecode and nonproxy identity",
+              "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x25419e949b485d481bed4ea0c5a0496f6c7f7c63/profile"
+            },
+            {
+              "label": "Exhaustive issuer-disclosed deployment roster",
+              "url": "https://docs.tori.finance/resources/contracts.md"
+            }
+          ]
+        },
+        {
+          "chainId": "pharos",
+          "contractOrTokenId": "0x25419e949b485d481bed4ea0c5a0496f6c7f7c63",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "Full 7007-byte deployed StakedTrUSDL2 runtimes at Monad block 113592633 (2026-10-15T10:45:00Z) and Pharos block 20300349 (2026-10-15T10:44:57Z) are byte-identical, without metadata stripping: SHA-256 a402a4efbc97d54c3890b0f36157cd5786019bcb0c4ca95722d237a982375eb6. Verified exact Monad source checks sender/recipient blackList for every transfer/mint/burn; owner can replace blackLister and redistributeBlackListedFunds transfers restricted balances to owner. Both spokes currently identify blackLister 0xb1e50b7a19b8f650a6ee77dc0ac52b88059fa169. Monad owner is independently verified 3-of-5 Safe; Pharos owner is code-empty. Neither an unrestricted transfer claim nor independent signer custody is asserted. This source census does not itself supply the missing exhaustive economic materiality denominator.",
+          "sources": [
+            {
+              "label": "Verified exact Monad StakedTrUSDL2 source",
+              "url": "https://monadscan.com/address/0x683fb58ee77172626d5b49087ddac71ef7825d20#code"
+            },
+            {
+              "label": "monad pinned block 113592633, 2026-10-15T10:45:00.000Z",
+              "url": "https://api-monad-mainnet-full.n.dwellir.com"
+            },
+            {
+              "label": "pharos pinned block 20300349, 2026-10-15T10:44:57.000Z",
+              "url": "https://api.zan.top/public/pharos-mainnet"
+            },
+            {
+              "label": "Historical Monad runtime at block 0x6934f59",
+              "url": "https://rpc.monad.xyz"
+            },
+            {
+              "label": "Historical Pharos deployed bytecode and nonproxy identity",
+              "url": "https://api.socialscan.io/pharos-mainnet/v1/explorer/address/0x25419e949b485d481bed4ea0c5a0496f6c7f7c63/profile"
+            },
+            {
+              "label": "Exhaustive issuer-disclosed deployment roster",
+              "url": "https://docs.tori.finance/resources/contracts.md"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

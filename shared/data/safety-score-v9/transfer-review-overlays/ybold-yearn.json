@@ -1,0 +1,47 @@
+{
+  "reviews": [
+    {
+      "assetId": "ybold-yearn",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-09-21",
+        "expiresAt": "2027-09-21",
+        "reviewer": "Claude curation campaign 2026-09-21 (ChainSupplyAttribution)",
+        "deploymentKey": "ethereum:0x9f4330700a36b29952869fac9b33f45eedd8a3d8",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Pinned contract code, totalSupply and decimals at block 26025950 (0x802cead23edbf6891cc98d260b56b35c3d7164a5b0e390a0807a67a56cb495ce); reviewed sole registry liability deployment, no representation routes",
+            "url": "https://ethereum-rpc.publicnode.com"
+          },
+          {
+            "label": "Exact deployed liability token",
+            "url": "https://etherscan.io/address/0x9f4330700a36b29952869fac9b33f45eedd8a3d8"
+          }
+        ]
+      },
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C06 access review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x9f4330700a36b29952869fac9b33f45eedd8a3d8",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 25712273, yBOLD remained a 45-byte EIP-1167 clone whose fixed target is Yearn V3 Vault logic 0xd8063123bba3b480569244ae66bfe72b6c84b00d; both EIP-1967 slots were zero. Verified _transfer and _transfer_from only enforce balance and allowance. Vault roles and isShutdown (false) gate strategy management and deposits, not holder share transfers; there is no pause, blacklist, freeze, seizure, or upgrade path on the transfer path.",
+          "sources": [
+            {
+              "label": "Sourcify verified YearnV3Vault implementation",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xd8063123bba3b480569244ae66bfe72b6c84b00d?fields=sources,compilation"
+            },
+            {
+              "label": "Etherscan yBOLD minimal proxy",
+              "url": "https://etherscan.io/address/0x9f4330700a36b29952869fac9b33f45eedd8a3d8#code"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

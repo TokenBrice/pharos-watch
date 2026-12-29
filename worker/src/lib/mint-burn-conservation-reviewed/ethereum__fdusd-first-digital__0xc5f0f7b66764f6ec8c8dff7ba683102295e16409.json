@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "fdusd-first-digital",
+  "address": "0xc5f0f7b66764f6ec8c8dff7ba683102295e16409",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xc5f0f7b66764f6ec8c8dff7ba683102295e16409?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeabilityProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x7378124a4977a16ecd0fba4631ad0feb7a1926b9",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "first-digital-usd",
+        "value": "0xc5f0f7b66764f6ec8c8dff7ba683102295e16409",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26700157,
+      "blockHash": "0x147de06df3ac3e26e9e6d38aa53f574b378dbb7e7f58eb02f737d3013b712a2f",
+      "decimals": 18,
+      "symbol": "FDUSD",
+      "totalSupplyRaw": "187442599180000000000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Stablecoin.sol mint() onlyOwner -> OZ _mint(msg.sender, amount) (Stablecoin.sol:40-44)"
+    },
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StablecoinV2.sol mint(to,amount) onlyOwner notFrozen(to) -> OZ _mint(to, amount) (StablecoinV2.sol:74-78)"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Stablecoin.sol burn() onlyOwner -> OZ _burn(msg.sender, amount) (Stablecoin.sol:52-56)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ 4.x ERC20Upgradeable totalSupply() returns _totalSupply; _mint/_burn are the only writers (ERC20Upgradeable.sol:99-101,264-303)"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "OZ v4 ERC20Upgradeable base: _transfer requires from != 0 and to != 0 (ERC20Upgradeable.sol:236-237); _mint/_burn require nonzero account and emit Transfer(0,account,amount)/Transfer(account,0,amount) with exact amount. EIP-7598 transferWithAuthorization/receiveWithAuthorization (StablecoinV2) route through _transfer (zero-safe). freeze/unfreeze only block transfers; no admin wipe/burnFrom path. StablecoinV3 (since block 26649004, 2026-12-17) adds owner-only recoverFrozenFunds, which moves a frozen balance to the owner through _transfer with a normal Transfer and no supply change; mint and burn are unchanged from StablecoinV2. Proxy: OZ TransparentUpgradeabilityProxy, impl slot verified on-chain at pinned block. From the upgrade to block 26700157 the zero-address Transfer net equals the change in totalSupply exactly.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    }
+  ],
+  "reviewedAt": "2026-12-24",
+  "reviewer": "Pharos implementation re-review 2026-12-24"
+}

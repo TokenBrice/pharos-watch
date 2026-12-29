@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import { isRecord } from "@shared/lib/type-guards";
 import { compareCodeUnits } from "@shared/lib/compare";
 import {
   findDuplicateStablecoinCatalogIds,
@@ -13,6 +14,8 @@ import {
   StablecoinMetaAssetSchema,
   StablecoinMetaCatalogInvariantsSchema,
   StablecoinMetaSourceAssetSchema,
+  StablecoinMintProofsSchema,
+  StablecoinMintAuthoritySidecarSchema,
   type StablecoinSourceDomain,
 } from "@shared/lib/stablecoins/schema";
 import { atomicWriteFileSync } from "./atomic-artifact-write.mts";
@@ -46,6 +49,7 @@ export interface StablecoinDomainSidecarEntry {
   file: string;
   id: string;
   patch: Partial<StablecoinMeta>;
+  proofFile?: string;
 }
 
 export interface StablecoinDuplicateIdIssue {
@@ -123,12 +127,42 @@ function parseSingleAsset(relativePath: string, rootDir: string): StablecoinMeta
   throw new Error(`[stablecoin-assets] Invalid ${relativePath}: ${formatSchemaIssues(result.error.issues)}`);
 }
 
+/** Direct readers also use this join before inspecting an authored profile. */
+export function resolveMintAuthorityProofs(value: unknown, domainsDir: string): unknown {
+  if (!isRecord(value) || !hasOwnField(value, "mintAuthorityProofs")) return value;
+  const source = StablecoinMintAuthoritySidecarSchema.parse(value);
+  if (!source.mintAuthorityProofs) throw new Error("Missing mint authority proof pointer");
+  const { id, mintAuthority: proofs } = StablecoinMintProofsSchema.parse(readJson(source.mintAuthorityProofs, domainsDir));
+  if (id !== source.id) throw new Error(`Mint proof ID mismatch for ${source.id}`);
+  return { id, mintAuthority: { ...source.mintAuthority, ...proofs } };
+}
+
+export function readMintAuthoritySidecar(path: string) {
+  const absolutePath = resolve(process.cwd(), path);
+  const raw = JSON.parse(readFileSync(absolutePath, "utf8")) as unknown;
+  StablecoinMintAuthoritySidecarSchema.parse(raw);
+  const resolved = resolveMintAuthorityProofs(raw, dirname(dirname(absolutePath)));
+  return STABLECOIN_SOURCE_DOMAIN_SCHEMAS["mint-authority"].parse(resolved) as {
+    id: string;
+    mintAuthority: StablecoinMeta["mintAuthority"];
+  };
+}
+
 function parseDomainSidecar(
   domain: StablecoinSourceDomain,
   relativePath: string,
   rootDir: string,
 ): StablecoinDomainSidecarEntry {
-  const result = STABLECOIN_SOURCE_DOMAIN_SCHEMAS[domain].safeParse(readJson(relativePath, rootDir));
+  const raw = readJson(relativePath, rootDir);
+  const value = domain === "mint-authority"
+    ? resolveMintAuthorityProofs(raw, resolve(rootDir, STABLECOIN_DOMAIN_SOURCE_DIR))
+    : raw;
+  // An unsplit profile must not reintroduce inline machine proofs. A joined
+  // profile must pass all cross-field rules of the full mint authority schema.
+  const schema = domain === "mint-authority" && raw === value
+    ? StablecoinMintAuthoritySidecarSchema
+    : STABLECOIN_SOURCE_DOMAIN_SCHEMAS[domain];
+  const result = schema.safeParse(value);
   if (!result.success) {
     throw new Error(`[stablecoin-assets] Invalid ${relativePath}: ${formatSchemaIssues(result.error.issues)}`);
   }
@@ -141,6 +175,7 @@ function parseDomainSidecar(
     domain,
     fields: [...fields],
     file: relativePath,
+    ...(value !== raw ? { proofFile: `${STABLECOIN_DOMAIN_SOURCE_DIR}/mint-authority-proofs/${parsed.id}.json` } : {}),
     id: parsed.id,
     patch,
   };
@@ -185,7 +220,7 @@ function findUnsupportedDomainSourceDirs(rootDir: string): string[] {
     return [];
   }
 
-  const supportedDomains = new Set<string>(STABLECOIN_SOURCE_DOMAIN_VALUES);
+  const supportedDomains = new Set<string>([...STABLECOIN_SOURCE_DOMAIN_VALUES, "mint-authority-proofs"]);
   return readdirSync(absoluteDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory() && !supportedDomains.has(entry.name))
     .map((entry) => `${STABLECOIN_DOMAIN_SOURCE_DIR}/${entry.name}`)
@@ -239,15 +274,16 @@ function mergeStablecoinSidecars(
   } as StablecoinMeta);
   // Validate every post-merge projection through the full catalog schema,
   // including entries with no sidecars.
+  const sidecarFiles = sortedSidecars.flatMap(({ file, proofFile }) => proofFile ? [file, proofFile] : [file]);
   const label = sortedSidecars.length > 0
-    ? `${entry.file} + ${sortedSidecars.map((sidecar) => sidecar.file).join(", ")}`
+    ? `${entry.file} + ${sidecarFiles.join(", ")}`
     : entry.file;
 
   return {
     ...entry,
     coin: parseSingleAssetValue(merged, label),
     ...(sortedSidecars.length > 0
-      ? { sidecarFiles: sortedSidecars.map((sidecar) => sidecar.file) }
+      ? { sidecarFiles }
       : {}),
   };
 }
@@ -268,7 +304,7 @@ export function loadStablecoinDomainSidecarEntries(rootDir = process.cwd()): Sta
     );
   }
 
-  return STABLECOIN_SOURCE_DOMAIN_VALUES.flatMap((domain) => {
+  const sidecars = STABLECOIN_SOURCE_DOMAIN_VALUES.flatMap((domain) => {
     const absoluteDir = resolve(rootDir, STABLECOIN_DOMAIN_SOURCE_DIR, domain);
     // Repo-owned catalog helpers only enumerate supported checked-in sidecar domain directories.
     if (!existsSync(absoluteDir)) {
@@ -290,6 +326,14 @@ export function loadStablecoinDomainSidecarEntries(rootDir = process.cwd()): Sta
         return sidecar;
       });
   });
+  const proofs = `${STABLECOIN_DOMAIN_SOURCE_DIR}/mint-authority-proofs`;
+  if (existsSync(resolve(rootDir, proofs))) {
+    const referenced = new Set(sidecars.map(sidecar => sidecar.proofFile));
+    for (const name of readdirSync(resolve(rootDir, proofs))) {
+      if (!referenced.has(`${proofs}/${name}`)) throw new Error(`Orphan mint authority proof: ${proofs}/${name}`);
+    }
+  }
+  return sidecars;
 }
 
 export function listPerCoinStablecoinSourceFiles(rootDir = process.cwd()): Array<{ id: string; file: string }> {

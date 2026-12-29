@@ -1,0 +1,97 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "syrupusdc-maple",
+  "address": "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b",
+  "decimals": 6,
+  "disposition": "unsupported",
+  "unsupportedReason": "zero-address-transfer-without-supply-change:transfer",
+  "supplyBurnProof": {
+    "range": {
+      "law": "paired-supply-zero-transfers-v1",
+      "mintEvidence": "source-only"
+    },
+    "receiptEvent": {
+      "signature": "Withdraw(address,address,address,uint256,uint256)",
+      "topicHash": "0xfbde797d201c681b91056529119e0b02407c7bb96a4a2c75c01fc9667232c8db",
+      "topicArity": 4,
+      "dataWords": 2,
+      "accountTopic": 3,
+      "amountSlot": 1
+    }
+  },
+  "supplyBurnProofEvidence": "MaplePool.sol:1118-1132 calls ERC20._burn(owner,shares) then emits Withdraw(caller,receiver,owner,assets,shares); totalSupply subtraction is at 684-691. Owner is topic3 and shares data word1. Transfer/transferFrom do not emit Withdraw.",
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b?tab=contract",
+    "sourceVerified": true,
+    "contractName": "MaplePool",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": false
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "syrupusdc",
+        "value": "0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035742,
+      "blockHash": "0xf725c3627c5419a1b02b8bbb64cdd21f60e79aaa43a37946a1c443a608a6008d",
+      "decimals": 6,
+      "symbol": "syrupUSDC",
+      "totalSupplyRaw": "848946883631231",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "constructor",
+      "internal": "ERC20._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MaplePool flattened source L953-974 initialSupply mint at L968 -> ERC20._mint L701-708; paired event."
+    },
+    {
+      "function": "deposit; depositWithPermit; mint; mintWithPermit",
+      "internal": "MaplePool._mint -> ERC20._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MaplePool L1002-1039 -> _mint L1138-1156 -> ERC20._mint adds amount L702 and emits Transfer(0,recipient,amount) L707. Initial bootstrap branch L1143-1148 can mint to zero (Transfer(0,0,BOOTSTRAP_MINT)); runtime fails closed on ambiguous-zero-transfer."
+    },
+    {
+      "function": "redeem; withdraw",
+      "internal": "MaplePool._burn -> ERC20._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MaplePool L1041-1054 -> _burn L1118-1132 -> ERC20._burn L684-691; supply subtraction L688 matches Transfer(owner,0,amount) L690."
+    }
+  ],
+  "unpairedPaths": [
+    {
+      "function": "transfer(address,uint256)",
+      "reason": "MaplePool.transfer L1060-1067 -> ERC20.transfer L649-652 -> _transfer L710-717. Zero recipient permitted: _transfer only moves balances and emits Transfer(owner,recipient,amount), without totalSupply decrement. Pinned positive-amount eth_call transfer(0,1) succeeded."
+    },
+    {
+      "function": "transferFrom(address,address,uint256)",
+      "reason": "MaplePool.transferFrom L1069-1077 -> ERC20.transferFrom L654-658 -> the same _transfer. Given allowance, zero recipient emits apparent burn with no supply change."
+    }
+  ],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "ERC20 public storage totalSupply L573, only changed in _mint L702 / _burn L688. NAV convertToAssets and totalAssets do not alter share supply; the issue is reverse event pairing."
+  },
+  "zeroRecipientTransferReverts": false,
+  "zeroRecipientTransferBurns": null,
+  "identityIssue": null,
+  "notes": "Source: https://eth.blockscout.com/api/v2/smart-contracts/0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b; source_code SHA-256 9f177bf35f38c6e3cee9d4c3ef23ddbb2708ad4f9b28a11a17c44484eb96d96f. Raw responses and extracted source retained under admission/scratch/SemA41/. All identity calls use EIP-1898 blockHash 0xf725c3627c5419a1b02b8bbb64cdd21f60e79aaa43a37946a1c443a608a6008d at block 26035742. Standalone MaplePool (no token proxy); manager 0x7ad5ffa5fdf509e30186f4609c2f6269f4b6158f is separate and upgradeable, not the share-token implementation. Both Syrup pools have byte-identical verified source. Manager implementation 0xfe02be1ad28edfd8e3dd6f29c402b244c2a258b8 MaplePoolManager.canCall L366-419 checks permissions but permits transfer after those checks. Permission manager 0xbe10adce8b6e3e02db384e7fada5395dd113d8b3 implementation 0xc3530358e54bc81efce4a2e12a898e996b091753 MaplePoolPermissionManager._hasPermission L227 onward allows public pools without excluding zero. At pinned block eth_call from funded holder 0xb6dd7ae22c9922afee0642f9ac13e58633f715a2 (balance 342009916625266) to token transfer(address(0),1) returned 0x0000000000000000000000000000000000000000000000000000000000000001. Read-only simulation, not a broadcast transaction. No fee-on-transfer, no silent management-fee share inflation; requestRedeem/requestWithdraw escrow via ordinary transfers. CoinGecko address and decimals match. Constructor destination zero and first-deposit BOOTSTRAP_MINT zero-to-zero cases are noted separately from the definite ordinary-transfer blocker.",
+  "windows": [],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA41"
+}

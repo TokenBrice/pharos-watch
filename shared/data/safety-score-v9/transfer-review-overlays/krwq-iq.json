@@ -1,0 +1,87 @@
+{
+  "reviews": [
+    {
+      "assetId": "krwq-iq",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Swarm #3 Wave 4 Track 3C-1b Shard 1 (2026-12-25)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xc00db6b41473d065027f5ed6fada20fde75f142e",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 26709446, hash 0x85cd5c0236fe20f07bc790b56a20e18e09b8e10d6322ddee44ebf254f8d352cb, timestamp 2026-12-25T19:26:11.000Z, pinned https://ethereum-rpc.publicnode.com reads (header hash matched before and after, observed 2026-12-25T19:26:48.716Z) bind TransparentUpgradeableProxy 0xc00db6b41473d065027f5ed6fada20fde75f142e (totalSupply=780661865004616295123565918 at 18 decimals) to Sourcify exact-match KRWQ implementation 0x350b6b5cf2bda130a9bee0a3cda86ec88e71dcca and live ProxyAdmin 0xff85d94fabb650c086c83b112e7126048a5e31bb (owner 0x56398b89d53e8731bca8c1b06886cfb14bd6b654). While current KRWQ uses standard ERC-20 transfers and allowance-gated minterBurnFrom without a local blacklist or pause, the live ProxyAdmin can replace token implementation logic behind live balances.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Ethereum KRWQ implementation",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x350b6b5cf2bda130a9bee0a3cda86ec88e71dcca?fields=all"
+            },
+            {
+              "label": "Ethereum PublicNode pinned RPC reads at block 26709446",
+              "url": "https://ethereum-rpc.publicnode.com"
+            },
+            {
+              "label": "Ethereum observation block 26709446",
+              "url": "https://etherscan.io/block/26709446"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x370923d39f139c64813f173a1bf0b4f9ba36a24f",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Base block 75182145, hash 0x1b2ae49ff98ca16addb95cde7ba97f21796016ee8c23db733834029912821bf0, timestamp 2026-12-25T19:26:44.000Z, pinned https://mainnet.base.org reads (header hash matched before and after, observed 2026-12-25T19:26:50.720Z) bind TransparentUpgradeableProxy 0x370923d39f139c64813f173a1bf0b4f9ba36a24f (totalSupply=447195040102516000000000000 at 18 decimals) to Sourcify exact-match KRWQOFT implementation 0x394b2763895d648abcd84c191c2a12ff9504de27 and live ProxyAdmin 0x748e1558937c34c9b503f472bb7b7badc99a3ce0 (owner 0x74986f1aaa569f09e369ed19e87e388de1976f9b). Current KRWQOFT inherits standard OFTUpgradeable/ERC20Upgradeable transfers with no local blacklist or pause, but live ProxyAdmin upgradeability makes transfers restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Base KRWQOFT implementation",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x394b2763895d648abcd84c191c2a12ff9504de27?fields=all"
+            },
+            {
+              "label": "Base official RPC pinned reads at block 75182145",
+              "url": "https://mainnet.base.org"
+            },
+            {
+              "label": "Base observation block 75182145",
+              "url": "https://basescan.org/block/75182145"
+            }
+          ]
+        },
+        {
+          "chainId": "polygon",
+          "contractOrTokenId": "0x44c3950a6ed303c863a6568ea18c1a01e504ffd2",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Polygon block 99680846, hash 0x46230c36c6fe016d9956df709df343aba67014ac8a1b4f5d769f2b454f6ff9b8, timestamp 2026-12-25T19:26:41.000Z, pinned https://polygon-bor-rpc.publicnode.com reads (header hash matched before and after, observed 2026-12-25T19:26:45.046Z) bind TransparentUpgradeableProxy 0x44c3950a6ed303c863a6568ea18c1a01e504ffd2 (totalSupply=38103621613315000000000000 at 18 decimals) to Sourcify exact-match KRWQOFT implementation 0x1dcb966101be76a6a06ac0f9ebfb7587ab1a77a8 and live ProxyAdmin 0x4583b85c6ddf3014c17e18bf4c719d268a9f8e15 (owner 0x78f2bcc625896adca1d9bfb9059f0b791ebdef4b). Live ProxyAdmin upgradeability makes transfers restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Polygon KRWQOFT implementation",
+              "url": "https://sourcify.dev/server/v2/contract/137/0x1dcb966101be76a6a06ac0f9ebfb7587ab1a77a8?fields=all"
+            },
+            {
+              "label": "Polygon PublicNode pinned RPC reads at block 99680846",
+              "url": "https://polygon-bor-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "fraxtal",
+          "contractOrTokenId": "0xbe5b2eb217bb04a7ddd1a451e6a1567dc15e2fd6",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Fraxtal block 45708044, hash 0x8622c5910b9433195104bab3186b066dfb9b6d9bb0fb93857e124d9afef33226, timestamp 2026-12-25T19:26:39.000Z, pinned https://rpc.frax.com reads (header hash matched before and after, observed 2026-12-25T19:26:45.180Z) bind TransparentUpgradeableProxy 0xbe5b2eb217bb04a7ddd1a451e6a1567dc15e2fd6 (totalSupply=24580522466630000000000000 at 18 decimals) to Sourcify exact-match KRWQOFT implementation 0x07fb13555085cedb41546d5deb58eedeb6791874 and live ProxyAdmin 0x3faff366c59eb98cacc6247816e98ad800f5a2fb (owner 0x5493f3dbe06accd1f51568213de839498a2a3b83). Live ProxyAdmin upgradeability makes transfers restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Fraxtal KRWQOFT implementation",
+              "url": "https://sourcify.dev/server/v2/contract/252/0x07fb13555085cedb41546d5deb58eedeb6791874?fields=all"
+            },
+            {
+              "label": "Fraxtal official pinned RPC reads at block 45708044",
+              "url": "https://rpc.frax.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

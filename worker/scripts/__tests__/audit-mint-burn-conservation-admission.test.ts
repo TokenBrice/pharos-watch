@@ -2,19 +2,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { missingBridgeMatcher } from "../lib/mint-burn-bridge-coverage";
 import { runAdmissionAuditCli } from "../audit-mint-burn-conservation-admission";
 import { MINT_BURN_CONFIGS } from "../../src/lib/mint-burn-contracts";
 import { transferMintBurn } from "../../src/lib/mint-burn-contracts-helpers";
-import { renderMintBurnConservationRuntime } from "../../../scripts/maintenance/generate-mint-burn-conservation-runtime";
+import { conservationShardName, loadConservationReviews, renderMintBurnConservationRuntime } from "../../../scripts/maintenance/generate-mint-burn-conservation-runtime";
 import type { ReviewedConservationEntry } from "../../src/lib/mint-burn-conservation";
 
-const reviewedSidecar = JSON.parse(
-  readFileSync(resolve(import.meta.dirname, "../../src/lib/mint-burn-conservation-reviewed.json"), "utf8"),
-) as { version: number; entries: ReviewedConservationEntry[] };
-
+const reviewedSidecar = loadConservationReviews<ReviewedConservationEntry>();
+const snapshot = (directory: string) => JSON.stringify(loadConservationReviews<ReviewedConservationEntry>(directory));
 const config = MINT_BURN_CONFIGS.find((item) => item.stablecoinId === "gusd-gemini")!;
 const reviewed = reviewedSidecar.entries.find((item) => item.stablecoinId === config.stablecoinId)!;
 const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
@@ -40,8 +38,12 @@ function fixture(): AdmissionFixture {
   const directory = mkdtempSync(join(tmpdir(), "pharos-conservation-cli-"));
   directories.push(directory);
   const semanticDir = join(directory, "semantic"); mkdirSync(semanticDir);
-  const sidecarPath = join(directory, "reviewed.json"), runtimePath = join(directory, "runtime.json");
-  writeFileSync(sidecarPath, JSON.stringify(reviewedSidecar)); writeFileSync(runtimePath, "runtime-sentinel");
+  const sidecarPath = join(directory, "reviewed"), runtimePath = join(directory, "runtime.json");
+  mkdirSync(sidecarPath);
+  for (const entry of reviewedSidecar.entries) {
+    writeFileSync(join(sidecarPath, conservationShardName(entry)), JSON.stringify(entry));
+  }
+  writeFileSync(runtimePath, "runtime-sentinel");
   const review = { ...reviewed, configDecimals: config.decimals, semanticVerdict: "standard-transfer" };
   const semanticPath = join(semanticDir, `${config.stablecoinId}__${config.chain.chainId}-${config.contractAddress.toLowerCase()}.json`);
   writeFileSync(semanticPath, JSON.stringify(review));
@@ -80,10 +82,10 @@ async function seedJournal(f: AdmissionFixture, second = false, fail = false) {
 
 async function replayFixture(second = false, fail = false) {
   const f = fixture(), journal = await seedJournal(f, second, fail);
-  return { f, journal, before: readFileSync(f.sidecarPath, "utf8") };
+  return { f, journal, before: snapshot(f.sidecarPath) };
 }
 const expectUnchanged = (f: AdmissionFixture, before: string) => {
-  expect(readFileSync(f.sidecarPath, "utf8")).toBe(before);
+  expect(snapshot(f.sidecarPath)).toBe(before);
   expect(readFileSync(f.runtimePath, "utf8")).toBe("runtime-sentinel");
 };
 const replayArgs = (f: AdmissionFixture, journal: string, extra: string[] = []) => ["--ids", config.stablecoinId, "--out", join(f.directory, "replay"), "--replay", journal, ...extra];
@@ -166,7 +168,7 @@ describe("conservation admission CLI journal and write boundary", () => {
     const { f, journal, before } = await replayFixture(true, true);
     await expect(runAdmissionAuditCli(replayArgs(f, journal, draftArgs(f)), f)).rejects.toThrow("audited window(s) not ok");
     expect(draft(f)).toEqual([]);
-    expect(readFileSync(f.sidecarPath, "utf8")).toBe(before);
+    expect(snapshot(f.sidecarPath)).toBe(before);
     await expect(runAdmissionAuditCli(replayArgs(f, journal, [...draftArgs(f), "--merge-into-sidecar"]), f)).rejects.toThrow("no sidecar entries to merge");
     expect(readFileSync(f.runtimePath, "utf8")).toBe("runtime-sentinel");
   });
@@ -179,7 +181,7 @@ describe("conservation admission CLI journal and write boundary", () => {
     writeFileSync(f.semanticPath, JSON.stringify({ ...f.review, ...mismatch }));
     await expect(runAdmissionAuditCli(replayArgs(f, journal, [...draftArgs(f), "--merge-into-sidecar"]), f)).rejects.toThrow("identity does not match the config");
     expect(existsSync(join(f.directory, "replay"))).toBe(false);
-    expect(readFileSync(f.sidecarPath, "utf8")).toBe(before);
+    expect(snapshot(f.sidecarPath)).toBe(before);
   });
 
   it("keeps unknown semantic verdicts pending even after a passing replay", async () => {
@@ -196,7 +198,7 @@ describe("conservation admission CLI journal and write boundary", () => {
     expect(draft(f)[0]).toMatchObject({ disposition: "unsupported", unsupportedReason: "rebasing-supply-without-events", windows: [] });
     // Explicit merge precedes the aggregate audit exit; unsupported evidence is
     // a reviewed exclusion, not a claim that an audit passed.
-    const merged = JSON.parse(readFileSync(f.sidecarPath, "utf8"));
+    const merged = loadConservationReviews<ReviewedConservationEntry>(f.sidecarPath);
     expect(merged.entries.find((entry: ReviewedConservationEntry) => entry.stablecoinId === config.stablecoinId)).toMatchObject(draft(f)[0]);
     expect(readFileSync(f.runtimePath, "utf8")).toBe(renderMintBurnConservationRuntime(merged));
   });
@@ -220,12 +222,38 @@ describe("conservation admission CLI journal and write boundary", () => {
     expect(readFileSync(f.runtimePath, "utf8")).toBe("runtime-sentinel");
   });
 
+  it("rejects duplicate evidence under a filename that does not match the identity", () => {
+    const f = fixture();
+    writeFileSync(join(f.sidecarPath, "other.json"), JSON.stringify(reviewed));
+    expect(() => loadConservationReviews(f.sidecarPath)).toThrow(/identity mismatch/);
+  });
+
+  it("rejects an admitted shard with missing or malformed windows before projecting runtime eligibility", () => {
+    const pyusd = reviewedSidecar.entries.find((item) => item.chainId === "arbitrum" && item.stablecoinId === "pyusd-paypal")!;
+    expect(pyusd.disposition).toBe("admitted");
+    expect(() => renderMintBurnConservationRuntime({
+      version: 1,
+      entries: [{ ...pyusd, windows: [] }],
+    })).toThrow(/failed admission validation.*at least one window/);
+    const firstWindow = pyusd.windows![0]!;
+    for (const badWindow of [
+      { ...firstWindow, mintRaw: "", burnRaw: "", supplyDeltaRaw: "" },
+      { ...firstWindow, fromBlockHash: "" },
+      { ...firstWindow, toBlockHash: `0x${"0".repeat(64)}` },
+    ]) {
+      expect(() => renderMintBurnConservationRuntime({
+        version: 1,
+        entries: [{ ...pyusd, windows: [badWindow] }],
+      })).toThrow(/failed admission validation.*at least one window/);
+    }
+  });
+
   it("explicitly replaces one identity and regenerates the byte-exact runtime projection", async () => {
     const { f, journal } = await replayFixture();
     const previous = { version: 1, entries: reviewedSidecar.entries.map((entry) => entry.stablecoinId === config.stablecoinId ? { ...entry, decimals: config.decimals + 1 } : entry) };
-    writeFileSync(f.sidecarPath, JSON.stringify(previous));
+    writeFileSync(join(f.sidecarPath, conservationShardName(reviewed)), JSON.stringify({ ...reviewed, decimals: config.decimals + 1 }));
     await runAdmissionAuditCli(replayArgs(f, journal, [...draftArgs(f), "--merge-into-sidecar"]), f);
-    const merged = JSON.parse(readFileSync(f.sidecarPath, "utf8"));
+    const merged = loadConservationReviews<ReviewedConservationEntry>(f.sidecarPath);
     expect(merged.entries).toHaveLength(previous.entries.length);
     expect(merged.entries.filter((entry: ReviewedConservationEntry) => entry.stablecoinId === config.stablecoinId)).toEqual(draft(f));
     for (const entry of previous.entries.filter((item) => item.stablecoinId !== config.stablecoinId)) expect(merged.entries).toContainEqual(entry);
@@ -246,7 +274,7 @@ describe("conservation admission CLI journal and write boundary", () => {
 
   it("audits offline --candidate-specs entries and refuses --merge-into-sidecar", async () => {
     const f = fixture(), out = join(f.directory, "cand"), specsPath = join(f.directory, "candidates.json");
-    const addr = "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7", before = readFileSync(f.sidecarPath, "utf8");
+    const addr = "0x9702230a8ea53601f5cd2dc00fdbc13d4df4a8c7", before = snapshot(f.sidecarPath);
     writeFileSync(specsPath, JSON.stringify([{ chain: "avalanche", stablecoinId: "usdt-tether", contractAddressOverride: addr, decimalsOverride: 6, dustThreshold: 10_000, startBlock: 50_000_000, events: transferMintBurn(), tier: "extended" }]));
     writeFileSync(join(f.semanticDir, `usdt-tether__avalanche-${addr}.json`), JSON.stringify({ ...f.review, chainId: "avalanche", stablecoinId: "usdt-tether", address: addr, configDecimals: 6, identity: { sourceVerified: true, externalMatches: [{ source: "test", value: addr }], onChain: { decimals: 6 } } }));
     await expect(runAdmissionAuditCli(["--candidate-specs", specsPath, "--ids", "usdt-tether", "--out", out, ...draftArgs(f), "--merge-into-sidecar"], f)).rejects.toThrow("cannot be used together");

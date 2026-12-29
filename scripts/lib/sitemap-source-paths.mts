@@ -87,11 +87,16 @@ export const TAXONOMY_SOURCES = [
 ];
 
 /**
- * Tests and fixtures colocated under the scan roots never change what a page
- * publishes, so their commits must not advance any route or chain date.
+ * Tests, fixtures, and server-only mint-authority proof companions colocated
+ * under the scan roots never change what a page publishes, so their commits
+ * must not advance any route or chain date.
  */
+const MINT_AUTHORITY_PROOFS_PREFIX = `${SOURCE_ROOTS.domains.path}/mint-authority-proofs/`;
+
 export function isSitemapDateExcludedPath(gitPath: string): boolean {
-  return /(^|\/)(__tests__|__fixtures__)\//.test(gitPath) || /\.(test|spec|test-support)\.[cm]?[jt]sx?$/.test(gitPath);
+  return gitPath.startsWith(MINT_AUTHORITY_PROOFS_PREFIX)
+    || /(^|\/)(__tests__|__fixtures__)\//.test(gitPath)
+    || /\.(test|spec|test-support)\.[cm]?[jt]sx?$/.test(gitPath);
 }
 
 export const GIT_DATE_SCAN_PATHS = Object.values(SOURCE_ROOTS).map((source) => source.path);

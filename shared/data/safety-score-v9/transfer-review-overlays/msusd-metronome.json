@@ -1,0 +1,45 @@
+{
+  "reviews": [
+    {
+      "assetId": "msusd-metronome",
+      "reviewedAt": "2026-07-17",
+      "reviewer": "Codex TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xab5eb14c09d416f0ac63661e57edb7aecdb9befa",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 25552027 the transparent proxy resolved to fully verified SyntheticToken implementation 0x206b...eb26. Ordinary transfer is open, but an authorized Metronome pool can call seize(address from,address to,uint256 amount), which directly moves an arbitrary holder balance without allowance. The privileged seizure path makes the deployment restrictable.",
+          "sources": [
+            {
+              "label": "Ethereum Blockscout verified msUSD proxy",
+              "url": "https://eth.blockscout.com/address/0xab5eb14c09d416f0ac63661e57edb7aecdb9befa?tab=contract"
+            },
+            {
+              "label": "Ethereum Blockscout verified SyntheticToken source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x206b88b20d9b2709153ab596add007b21124eb26"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x526728dbc96689597f85ae4cd716d4f7fccbae9d",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Base block 48748693 the transparent proxy resolved to fully verified SyntheticToken implementation 0xb0bb...f644. It has the same authorized-pool seize(address from,address to,uint256 amount) path that moves an arbitrary holder balance without allowance.",
+          "sources": [
+            {
+              "label": "Base Blockscout verified msUSD proxy",
+              "url": "https://base.blockscout.com/address/0x526728dbc96689597f85ae4cd716d4f7fccbae9d?tab=contract"
+            },
+            {
+              "label": "Base Blockscout verified SyntheticToken source",
+              "url": "https://base.blockscout.com/api/v2/smart-contracts/0xb0bb44f501fc5d45861086a49361df21164bf644"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

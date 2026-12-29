@@ -1,0 +1,61 @@
+{
+  "reviews": [
+    {
+      "assetId": "syusd-aegis",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "FD34 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 26236626 (2026-10-20T21:56:23Z; hash 0xd1f497e63785ebcd6b85c81bd5c9aaaff625e1099f0d48677e2d6fec69092e1a), observed 2026-10-20T22:17:02.124Z, the sYUSD proxy's EIP-1967 implementation is 0xb0c63bb1667b6e9215aee562af2957739b2676fe and its admin is 0x5b35fca1874083000a6ef64ff27c891f311282a9. The admin's owner() is nonzero 0x4fe78ef65bd8edded480efab030ba680646503c8. Pinned proxy and implementation runtimes equal the corresponding Sourcify onchainBytecode. Verified sYUSD inherits ordinary ERC20 transfer and allowance-gated transferFrom without a holder blacklist or transfer override. However the verified TransparentUpgradeableProxy and owner-gated ProxyAdmin can replace that transfer implementation, so transfer posture is restrictable. This does not establish a currently active holder freeze, independent signers, complete mint authority or executable withdrawal capacity.",
+          "sources": [
+            {
+              "label": "Exact Ethereum sYUSD proxy and bundled upgrade administration source",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64?fields=all"
+            },
+            {
+              "label": "Verified Ethereum sYUSD implementation and inherited ERC20 transfer source",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xb0c63bb1667b6e9215aee562af2957739b2676fe?fields=all"
+            },
+            {
+              "label": "Numbered Ethereum observation block 26236626",
+              "url": "https://etherscan.io/block/26236626"
+            },
+            {
+              "label": "Pinned Ethereum implementation, admin, owner and runtime reads",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0x24db057b19241eefb9b522e8627c293ed8f93af2",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At BSC block 128824407 (2026-10-20T22:15:44Z; hash 0xb8187638338ec18b94ca8a788251ef4c2e0476245bf60d9076ff8a62dd39d480), observed 2026-10-20T22:17:10.737Z, the local sYUSD proxy's EIP-1967 implementation is 0x42940c329e2a4d0bd0e828b7815c90111065415e and its admin is 0x87696e700eb66a4c807731f68ad33d9dba2036a8. The admin's owner() is nonzero 0x4fe78ef65bd8edded480efab030ba680646503c8. Pinned proxy and implementation runtimes equal the corresponding Sourcify onchainBytecode. The BSC implementation's pause gates vault entry and exit; ordinary share transfer and transferFrom remain inherited ERC20. The verified TransparentUpgradeableProxy and owner-gated ProxyAdmin nevertheless permit replacement of that transfer logic, so this deployment is restrictable. It is covered directly rather than assumed immaterial from an old supply share, and no current freeze or withdrawal-capacity conclusion is inferred.",
+          "sources": [
+            {
+              "label": "Exact BSC sYUSD proxy and bundled upgrade administration source",
+              "url": "https://sourcify.dev/server/v2/contract/56/0x24db057b19241eefb9b522e8627c293ed8f93af2?fields=all"
+            },
+            {
+              "label": "Verified BSC sYUSD implementation and inherited ERC20 transfer source",
+              "url": "https://sourcify.dev/server/v2/contract/56/0x42940c329e2a4d0bd0e828b7815c90111065415e?fields=all"
+            },
+            {
+              "label": "Numbered BSC observation block 128824407",
+              "url": "https://bscscan.com/block/128824407"
+            },
+            {
+              "label": "Exact numbered BSC archival implementation, admin, owner and runtime reads",
+              "url": "https://bnb-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

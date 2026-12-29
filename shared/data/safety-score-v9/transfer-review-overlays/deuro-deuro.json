@@ -1,0 +1,63 @@
+{
+  "reviews": [
+    {
+      "assetId": "deuro-deuro",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "FD07 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xba3f535bbcccca2a154b573ca6c5a49baae0a3ea",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Verified exact DecentralizedEURO and bundled OpenZeppelin ERC20/ERC3009 source re-inspected 2026-10-20: direct holder transfer and signed-authorization paths have no pause, blacklist, transfer allowlist or mutable implementation. The special allowance() trusts reserve/minter/registered-position relationships, so configurable arbitrary-holder burn or transferFrom reach is retained separately as claim impairment and Possible blacklistability, not erased by this ordinary-transfer classification. No current module census or new governance credit is asserted.",
+          "sources": [
+            {
+              "label": "Exact verified native dEURO and bundled transfer implementations",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xba3f535bbcccca2a154b573ca6c5a49baae0a3ea"
+            }
+          ]
+        },
+        {
+          "chainId": "optimism",
+          "contractOrTokenId": "0x1b5f7fa46ed0f487f049c42f374ca4827d65a264",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Exact optimism verified BridgedDecentralizedEURO and bundled ERC20/ERC3009 source re-inspected 2026-10-20. The direct non-proxy token has constructor-fixed BRIDGE and REMOTE_TOKEN; ordinary holder transfers have no pause, blacklist, allowlist or upgrade hook. Bridge-only mint and arbitrary-account burn remain distinct bridge/claim-impairment powers, not proof of safe bridge execution or incident absence. This review does not attest all dEURO material deployments.",
+          "sources": [
+            {
+              "label": "Exact optimism verified bridged dEURO source",
+              "url": "https://optimism.blockscout.com/api/v2/smart-contracts/0x1b5f7fa46ed0f487f049c42f374ca4827d65a264"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x1b5f7fa46ed0f487f049c42f374ca4827d65a264",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "Exact base verified BridgedDecentralizedEURO and bundled ERC20/ERC3009 source re-inspected 2026-10-20. The direct non-proxy token has constructor-fixed BRIDGE and REMOTE_TOKEN; ordinary holder transfers have no pause, blacklist, allowlist or upgrade hook. Bridge-only mint and arbitrary-account burn remain distinct bridge/claim-impairment powers, not proof of safe bridge execution or incident absence. This review does not attest all dEURO material deployments.",
+          "sources": [
+            {
+              "label": "Exact base verified bridged dEURO source",
+              "url": "https://base.blockscout.com/api/v2/smart-contracts/0x1b5f7fa46ed0f487f049c42f374ca4827d65a264"
+            }
+          ]
+        },
+        {
+          "chainId": "polygon",
+          "contractOrTokenId": "0xc2ff25dd99e467d2589b2c26edd270f220f14e47",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "Exact Polygon UChildERC20Proxy verified source re-inspected 2026-10-20: proxyOwner can call updateImplementation or updateAndCall and replace all delegated holder transfer logic. The source requires a nonzero contract implementation but imposes no contract-enforced execution delay on that entrypoint. Restrictable records the mutable implementation, not an assertion of an active blacklist or a refreshed signer/owner census. Arbitrum transfer source recovery remains separate and no full-scope attestation is authored.",
+          "sources": [
+            {
+              "label": "Verified Polygon dEURO holder-facing upgrade proxy",
+              "url": "https://polygon.blockscout.com/api/v2/smart-contracts/0xc2ff25dd99e467d2589b2c26edd270f220f14e47"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

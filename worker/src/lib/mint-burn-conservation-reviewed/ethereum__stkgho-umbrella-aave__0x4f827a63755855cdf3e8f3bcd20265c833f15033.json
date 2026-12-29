@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "stkgho-umbrella-aave",
+  "address": "0x4f827a63755855cdf3e8f3bcd20265c833f15033",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x4f827a63755855cdf3e8f3bcd20265c833f15033?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x75e8ac0c063b6966e2a9954adedf39bde9370197",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": null,
+        "value": null,
+        "matches": false,
+        "decimalPlace": null
+      }
+    ],
+    "onChain": {
+      "block": 26035742,
+      "blockHash": "0xf725c3627c5419a1b02b8bbb64cdd21f60e79aaa43a37946a1c443a608a6008d",
+      "decimals": 18,
+      "symbol": "stkGHO.v1",
+      "totalSupplyRaw": "2158237993531472555888610",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "deposit(uint256,address); depositWithPermit(uint256,address,uint256,SignatureParams)",
+      "internal": "ERC4626StakeTokenUpgradeable._deposit -> ERC4626Upgradeable._deposit -> ERC20Upgradeable._mint/_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StakeToken.depositWithPermit:71-90; ERC4626Upgradeable.deposit:194-204/_deposit:262-275; ERC4626StakeTokenUpgradeable._deposit:185-194 calls super, then adjusts asset accounting. ERC20Upgradeable._update:206-235 adds exactly value and emits Transfer(0,receiver,value)."
+    },
+    {
+      "function": "mint(uint256,address)",
+      "internal": "ERC4626Upgradeable._deposit -> ERC20Upgradeable._mint/_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ERC4626Upgradeable.mint:207-217 -> same share mint path."
+    },
+    {
+      "function": "withdraw(uint256,address,address); redeem(uint256,address,address)",
+      "internal": "ERC4626StakeTokenUpgradeable._withdraw -> ERC4626Upgradeable._withdraw -> ERC20Upgradeable._burn/_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ERC4626Upgradeable:220-242,280-301; _burn:260-265 -> _update subtracts value and emits Transfer(owner,0,value)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "ERC20Upgradeable.totalSupply:105-107 returns ERC20Storage._totalSupply; no override in UmbrellaStakeToken, StakeToken, or ERC4626StakeTokenUpgradeable."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": "no-external-match: config has no CoinGecko geckoId; verified implementation and pinned on-chain name/symbol identify Umbrella Stake Gho Token v1 (stkGHO.v1).",
+  "notes": "Source: https://eth.blockscout.com/api/v2/smart-contracts/0x75e8ac0c063b6966e2a9954adedf39bde9370197; source_code SHA-256 343920131f06169c12f402106f5a72fd5735feb0c5b21a00e4f83fe1ef0328d8. Raw responses and extracted source retained under admission/scratch/SemA41/. All identity calls use EIP-1898 blockHash 0xf725c3627c5419a1b02b8bbb64cdd21f60e79aaa43a37946a1c443a608a6008d at block 26035742. Proxy implementation 0x75e8ac0c063b6966e2a9954adedf39bde9370197 confirmed by the pinned EIP-1967 implementation storage slot. UmbrellaStakeToken inherits StakeToken -> ERC4626StakeTokenUpgradeable and OZ ERC4626Upgradeable/ERC20Upgradeable. StakeToken._update:214-220 and ERC4626StakeTokenUpgradeable._update:233-291 call super with unchanged value; reward controller/cooldown hooks do not rewrite supply. slash/_slash:293-320 reduces _totalAssets and transfers underlying only, preserving share supply. Rewards are separate, not silently minted shares. ERC20Upgradeable._transfer:189-197 rejects zero sender and zero recipient. TransparentUpgradeableProxy is upgradeable; implementation was verified at pinned block.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "500000000000000000000",
+      "supplyDeltaRaw": "-500000000000000000000",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "9d19142d8aae5f0a1d12dc222d4bc873afe2be5d0e63930bfc0096fd14d48791"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "177369705556825427702951",
+      "supplyDeltaRaw": "-177369705556825427702951",
+      "residualRaw": "0",
+      "logCount": 3,
+      "journalSha256": "9d19142d8aae5f0a1d12dc222d4bc873afe2be5d0e63930bfc0096fd14d48791"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA41"
+}

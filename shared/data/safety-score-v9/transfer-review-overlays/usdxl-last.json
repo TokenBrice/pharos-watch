@@ -1,0 +1,61 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdxl-last",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C07 transfer review; GPT SOL-TRANSFER wave6",
+      "deployments": [
+        {
+          "chainId": "hyperevm",
+          "contractOrTokenId": "0xca79db4b49f608ef54a5cb813fbed3a6387bc645",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At HyperEVM block 42660797, the EIP-1967 implementation slot resolved the tracked proxy to 0xce23355599cdbe5dca05186c5d9d5b37d959b27f. The proxy uses immutable-admin transparent-proxy semantics: the standard admin storage slot is zero, while an admin-only admin() call from 0xf050623d497be7ea6653fd205a537d10300b4c6e returned that 2-of-2 Safe. The current implementation has ordinary ERC-20 transfers, but the live Safe can replace it and therefore alter or halt holder transfers; posture is restrictable.",
+          "sources": [
+            {
+              "label": "Verified HyperEVM proxy",
+              "url": "https://hyperevmscan.io/address/0xca79db4b49f608ef54a5cb813fbed3a6387bc645#code"
+            },
+            {
+              "label": "Verified current HyperEVM implementation",
+              "url": "https://hyperevmscan.io/address/0xce23355599cdbe5dca05186c5d9d5b37d959b27f#code"
+            },
+            {
+              "label": "HyperEVM public RPC used for block 42660797 reads",
+              "url": "https://rpc.hyperliquid.xyz/evm"
+            },
+            {
+              "label": "HyperEVM observation block 42660797",
+              "url": "https://www.hyperevmscan.io/block/42660797"
+            }
+          ]
+        },
+        {
+          "chainId": "hyperliquid",
+          "contractOrTokenId": "0xf448c3cad413cdf0feb1746d7b057967",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "On 2026-08-08, Hyperliquid's tokenDetails response for 0xf448c3cad413cdf0feb1746d7b057967 identified USDXL, linked it to HyperEVM contract 0xca79db4b49f608ef54a5cb813fbed3a6387bc645 through spotMeta, and returned genesis.blacklistUsers=[]. HIP-1 defines native spot balances and user transfers. The deployment API confines blacklistUsers to the pre-genesis UserGenesis phase; the completed token's live metadata records no blacklisted genesis account and exposes no issuer-operated post-genesis transfer restriction. HyperCore holder transfers are therefore permissionless; the separate Core/EVM system link and upgradeable HyperEVM token remain represented by their own route and deployment findings.",
+          "sources": [
+            {
+              "label": "Hyperliquid live info API",
+              "url": "https://api.hyperliquid.xyz/info"
+            },
+            {
+              "label": "Hyperliquid spot token-details API documentation",
+              "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/info-endpoint/spot"
+            },
+            {
+              "label": "Hyperliquid HIP-1 native token standard",
+              "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/hyperliquid-improvement-proposals-hips/hip-1-native-token-standard"
+            },
+            {
+              "label": "Hyperliquid HIP-1 deployment actions",
+              "url": "https://hyperliquid.gitbook.io/hyperliquid-docs/for-developers/api/deploying-hip-1-and-hip-2-assets"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

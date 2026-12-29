@@ -1,0 +1,28 @@
+{
+  "reviews": [
+    {
+      "assetId": "ebusd-ebisu",
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Claude ACC-B TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x09fd37d9aa613789c517e76df1c53aece2b60df4",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 25575195 this proxy reported symbol ebUSD and its EIP-1967 implementation slot resolved to Sourcify exact-match BoldToken 0xa5ae6f430e89b2c571ebf091a20a3d74a28cb726. The verified implementation gates burn(address _account,uint256 _amount) to the collateral registry, borrower operations, trove manager, or stability pool, destroying an arbitrary holder balance without allowance, and sendToPool/returnFromPool let the stability pool relocate an arbitrary holder balance. The same implementation carries a proposeUpgrade/UPGRADE_TIMELOCK admin path, so the deployment is also replaceable behind the proxy.",
+          "sources": [
+            {
+              "label": "Sourcify verified BoldToken implementation (chain 1)",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xa5ae6f430e89b2c571ebf091a20a3d74a28cb726"
+            },
+            {
+              "label": "Ethereum public RPC used for the block 25575195 reads",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

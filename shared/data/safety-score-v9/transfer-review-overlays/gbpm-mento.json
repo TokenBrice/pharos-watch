@@ -1,0 +1,53 @@
+{
+  "reviews": [
+    {
+      "assetId": "gbpm-mento",
+      "reviewedAt": "2026-07-22",
+      "reviewer": "GPT SOL-TRANSFER wave6",
+      "deployments": [
+        {
+          "chainId": "celo",
+          "contractOrTokenId": "0xccf663b1ff11028f0b19058d0f7b674004a40746",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Celo block 72664626 the EIP-1967 implementation slot resolves to 0x815795c30d0758a297b08cd4e0643620c974c318, Sourcify-verified as Mento StableTokenV3, and both owner() and the EIP-1967 admin slot resolve to Mento governance address 0x58099b74f4acd642da77b4b7966b4138ec5ba458. The current implementation leaves holder transfer open, but that single governance address holds the proxy upgrade authority and can replace transfer behavior, matching the reviewed posture of the sibling Mento stable assets. Re-read at Celo block 86071817: owner() and the EIP-1967 admin slot now return Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972, which replaced the Mento Safe at block 83011949 and can replace the implementation and appoint burners and operators.",
+          "sources": [
+            {
+              "label": "Sourcify verified Celo StableTokenV3 implementation",
+              "url": "https://sourcify.dev/server/v2/contract/42220/0x815795c30d0758a297b08cd4e0643620c974c318?fields=sources,compilation"
+            },
+            {
+              "label": "Celo Blockscout verified GBPm proxy",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0xccf663b1ff11028f0b19058d0f7b674004a40746"
+            },
+            {
+              "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
+            }
+          ]
+        },
+        {
+          "chainId": "monad",
+          "contractOrTokenId": "0x39bb4e0a204412bb98e821d25e7d955e69d40fd1",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Monad block 89484812 this proxy reported Mento British Pound / GBPm and its EIP-1967 implementation slot resolved to 0x6a8ff60a89f3f359fa16f45076d6dd1712b5e62e, the official StableTokenSpoke implementation. The current implementation leaves holder transfers open and burns only the caller's own balance, but the nonzero proxy admin 0x7f017a0a94e4fe5afe688064afd76b25d4dac8ea is owned by Mento governance 0x58099b74f4acd642da77b4b7966b4138ec5ba458 and can replace transfer behavior behind live balances.",
+          "sources": [
+            {
+              "label": "Mento official deployment addresses",
+              "url": "https://docs.mento.org/mento-v3/build/deployments/addresses"
+            },
+            {
+              "label": "Pinned official StableTokenSpoke source",
+              "url": "https://github.com/mento-protocol/mento-core/blob/07ecf3df5650a33ea6957f1ad2966e02c5082253/contracts/tokens/StableTokenSpoke.sol"
+            },
+            {
+              "label": "Monad public RPC used for block 89484812 reads",
+              "url": "https://rpc.monad.xyz"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

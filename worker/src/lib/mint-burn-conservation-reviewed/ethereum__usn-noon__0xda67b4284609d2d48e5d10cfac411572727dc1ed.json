@@ -1,0 +1,122 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usn-noon",
+  "address": "0xda67b4284609d2d48e5d10cfac411572727dc1ed",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xda67b4284609d2d48e5d10cfac411572727dc1ed?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x961e78b26f6984a2ddac42e4ce5b8014a311608e",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "noon-usn",
+        "value": "0xda67b4284609d2d48e5d10cfac411572727dc1ed",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035728,
+      "blockHash": "0x13f6b0820817a9d57346f89ed29acb2b5c687dec43142414a851a31693983826",
+      "decimals": 18,
+      "symbol": "USN",
+      "totalSupplyRaw": "38140726675098385429959079",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint/_update (OZ v5-upgradeable)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "admin-only; _mint -> _update(0,to,amount) adds to _totalSupply, emits Transfer(0,to,amount) (USNUpgradeableHyperlane.sol:175-178)"
+    },
+    {
+      "function": "burn(uint256) / burnFrom(address,uint256)",
+      "internal": "_burn/_update (ERC20BurnableUpgradeable)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "public burn paths; emit Transfer(from,0,amount)"
+    },
+    {
+      "function": "send (OFT send/sendCall)",
+      "internal": "_debit -> _burn(msg.sender, amountSentLD)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "LayerZero v2 bridge-out burns locally and emits Transfer(msg.sender,0,amount) (OFTUpgradeable.sol:78-97)"
+    },
+    {
+      "function": "lzReceive (OFT receive)",
+      "internal": "_credit -> _mint(_to, _amountLD)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "LayerZero v2 bridge-in mint; emits Transfer(0,to,amount) (OFTUpgradeable.sol:99-107)"
+    },
+    {
+      "function": "sendTokensViaHyperlane(uint32,bytes32,uint256)",
+      "internal": "_burn(msg.sender,_amount)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Hyperlane bridge-out (USNUpgradeableHyperlane.sol:91-122)"
+    },
+    {
+      "function": "handle(uint32,bytes32,bytes)",
+      "internal": "_mint(recipient,amount)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Hyperlane bridge-in, onlyMailbox, recipient != 0 (USNUpgradeableHyperlane.sol:131-155)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v5-upgradeable totalSupply() returns _totalSupply (ERC20Upgradeable.sol:105)"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "OZ v5 TransparentUpgradeableProxy at token address; impl USNUpgradeableHyperlane (verified, 61 files). EIP-1967 slot read at pinned block matches 0x961e78b26f6984a2ddac42e4ce5b8014a311608e. OZ v5 _transfer reverts ERC20InvalidReceiver for to == 0 (ERC20Upgradeable.sol:189-194); _update override only adds blacklist/whitelist/pause gates (USNUpgradeableHyperlane.sol:213-221). Dual bridge (LayerZero OFT + Hyperlane). Both use burn/mint so conservation holds per chain.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "490801404913395719000000",
+      "burnRaw": "1000000000000000000",
+      "supplyDeltaRaw": "490800404913395719000000",
+      "residualRaw": "0",
+      "logCount": 6,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "67956945179110697000000",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "67956945179110697000000",
+      "residualRaw": "0",
+      "logCount": 3,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA33"
+}

@@ -1,0 +1,120 @@
+{
+  "chainId": "avalanche",
+  "stablecoinId": "buidl-blackrock",
+  "address": "0x53fc82f14f009009b440a706e31c9021e1196a2f",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api?module=contract&action=getsourcecode&address=0xf93667d01c7675e2667ee392aa69104df79c4ad0",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy -> DSToken",
+    "compiler": "v0.8.20+commit.a1b79de6",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xf93667d01c7675e2667ee392aa69104df79c4ad0",
+      "implementationSourceVerified": true,
+      "note": "UUPS ERC1967Proxy (Sourcify exact_match). EIP-1967 implementation slot 0x360894...bbc == 0xf93667d01c7675e2667ee392aa69104df79c4ad0 (DSToken verified on Routescan Snowtrace). DSToken links TokenLibrary 0x2ad81183ad6feeaaa6394673fbddd5e1decb0564, whose executable runtime bytecode (15,504 hex chars, stripping self-address placeholder and CBOR metadata) is byte-identical to Ethereum BUIDL-I's verified TokenLibrary 0x550bcacd69c722e19eee0599ef502c358ebc97e5."
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "blackrock-usd-institutional-digital-liquidity-fund",
+        "value": "0x53fc82f14f009009b440a706e31c9021e1196a2f",
+        "matches": true,
+        "decimalPlace": 6,
+        "detail": "pro-api /coins/blackrock-usd-institutional-digital-liquidity-fund detail_platforms['avalanche'] matches address and decimal_place == 6"
+      },
+      {
+        "source": "issuer",
+        "value": "0x53fc82f14f009009b440a706e31c9021e1196a2f",
+        "matches": true,
+        "detail": "Securitize / BlackRock BUIDL Avalanche deployment (owner 0xe01605f6b6dc593b7d2917f4a0940db2a625b09e, TrustService 0x0e7b1c6377e8fe4cd1ce219098a6726836a8c4e6)"
+      }
+    ],
+    "onChain": {
+      "block": 104084907,
+      "blockHash": "0x634a653b5485784cb2937943352cf17c1862341e59281dbff2139947a2dcbd8d",
+      "timestamp": 1798226682,
+      "decimals": 6,
+      "symbol": "BUIDL",
+      "name": "BlackRock USD Institutional Digital Liquidity Fund",
+      "totalSupplyRaw": "319714318050000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "issueTokens(address,uint256) / issueTokensCustom / issueTokensWithMultipleLocks",
+      "internal": "TokenLibrary.issueTokensCustom",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "DSToken.sol:69-120 + TokenLibrary.sol:57-93; onlyIssuerOrAbove; requires _to != address(0) and _value > 0; _tokenData.totalSupply += _value, emits Issue(_to, _value, totalLocked) then Transfer(address(0), _to, _value)."
+    },
+    {
+      "function": "issueTokensWithNoCompliance(address,uint256)",
+      "internal": "TokenLibrary.issueTokensWithNoCompliance",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "DSToken.sol:122-126 + TokenLibrary.sol:95-116; onlyIssuerOrAbove; requires getRegistryService().isWallet(_to); _tokenData.totalSupply += _value, emits Issue(_to, _value, 0) then Transfer(address(0), _to, _value)."
+    },
+    {
+      "function": "burn(address,uint256,string)",
+      "internal": "TokenLibrary.burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "DSToken.sol:132-137 + TokenLibrary.sol:126-136; onlyIssuerOrTransferAgentOrAbove; _tokenData.totalSupply -= _value, emits Burn(_who, _value, _reason) then Transfer(_who, address(0), _value)."
+    },
+    {
+      "function": "omnibusBurn(address,address,uint256,string)",
+      "internal": "TokenLibrary.omnibusBurn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "DSToken.sol:139-146 + TokenLibrary.sol:150-157; onlyTransferAgentOrAbove; _tokenData.totalSupply -= _value, emits OmnibusBurn + Burn + Transfer(_omnibusWallet, address(0), _value)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "StandardToken.sol:65-67 totalSupply() returns stored tokenData.totalSupply. Only TokenLibrary.issueTokensCustom, issueTokensWithNoCompliance, burn, and omnibusBurn mutate tokenData.totalSupply; seize and omnibusSeize conserve totalSupply and enforce validSeizeParameters (_from != 0, _to != 0)."
+  },
+  "zeroRecipientTransferReverts": true,
+  "zeroRecipientTransferBurns": false,
+  "identityIssue": null,
+  "notes": "Archive eth_getCode bisection proves deployment at Avalanche block 52649153 (no code at 52649152). StandardToken.transferImpl (L96) requires _to != address(0); TokenLibrary.validSeizeParameters (L119-120) requires _from != 0 and _to != 0. Linked TokenLibrary 0x2ad81183ad6feeaaa6394673fbddd5e1decb0564 executable bytecode is byte-identical to Ethereum BUIDL-I verified TokenLibrary 0x550bcacd69c722e19eee0599ef502c358ebc97e5. Two contiguous disjoint 24h windows ending at finalized-64 (104085174) pass with residualRaw == 0 (w1: 0 logs, delta 0; w2: 5 mint logs, mintRaw 35139460000, delta +35139460000). BRIDGE RAIL VERIFIED: Active v2 proxy 0x5170ecb03ea2bf8c25b3233627fbf488a0620eb8 -> implementation 0x5015a904035387f02b85458011013e0a0c73b314 verified on Routescan Snowtrace (SecuritizeBridge, solc v0.8.22+commit.4fc1097e, TrustService role=2 ISSUER, live wormholeCore()=0x54a8e5f9c4cba08f9943965859f6c34eaf03e26c). Source diff against BSC verified SecuritizeBridge (0x5f3154334c6d27c58ae02a6e99422028e36637ab) confirms identical DSTokenBridgeSend/DSTokenBridgeReceive, Wormhole Core LogMessagePublished, and DSToken Burn('bridge')/Issue semantics; Avalanche runs the pre-two-step build (explaining why twoStep* getters revert). Retired v1 proxy 0xcbb5b950...288e has TrustService role=0 (revoked). securitize-wormhole bridge detection enabled before pinning forward startBlock 104086654.",
+  "windows": [
+    {
+      "fromBlock": 104001930,
+      "fromBlockHash": "0xb3e0eda481f6314721439c902ae23edbf9f3592eee8b8dbf077a156659c1b9fc",
+      "fromTimestamp": 1798140659,
+      "toBlock": 104085174,
+      "toBlockHash": "0x52511b6b822eb9f12299b0dd61adc4486df9228d0b7a384b46e0312c1cce300e",
+      "toTimestamp": 1798227059,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "cd8b668d63c5c37779c1b79649659757dfbd1f2df3d25a5bbccf196b3c2c91b6"
+    },
+    {
+      "fromBlock": 103914030,
+      "fromBlockHash": "0x0e2d1a9dacda0f6d11b8bc84310299c1d5f69fdc970ed4b9707f6270b3b069fc",
+      "fromTimestamp": 1798054259,
+      "toBlock": 104001930,
+      "toBlockHash": "0xb3e0eda481f6314721439c902ae23edbf9f3592eee8b8dbf077a156659c1b9fc",
+      "toTimestamp": 1798140659,
+      "mintRaw": "35139460000",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "35139460000",
+      "residualRaw": "0",
+      "logCount": 5,
+      "journalSha256": "cd8b668d63c5c37779c1b79649659757dfbd1f2df3d25a5bbccf196b3c2c91b6"
+    }
+  ],
+  "reviewedAt": "2026-12-25",
+  "reviewer": "sw4-wave2a-4b-mb4"
+}

@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "rlusd-ripple",
+  "address": "0x8292bb45bf1ee4d140127049757c2e0ff06317ed",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x8292bb45bf1ee4d140127049757c2e0ff06317ed?tab=contract",
+    "sourceVerified": true,
+    "contractName": "StablecoinProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x9747a0d261c2d56eb93f542068e5d1e23170fa9e",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "ripple-usd",
+        "value": "0x8292bb45bf1ee4d140127049757c2e0ff06317ed",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035723,
+      "blockHash": "0x960f5196be746d474f9b8d4aab315781745c7a5db9e7d3849e6b288e8d1e14ff",
+      "decimals": 18,
+      "symbol": "RLUSD",
+      "totalSupplyRaw": "1353860165976782306976088885",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StablecoinUpgradeable.sol:78-80; OZ ERC20Upgradeable.sol:244-248 -> 205-233 changes $._totalSupply by value and emits Transfer(0,to,value)."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StablecoinUpgradeable.sol:90-92; OZ ERC20Upgradeable.sol:259-263 -> 205-233 decrements stored supply and emits Transfer(from,0,value)."
+    },
+    {
+      "function": "clawback(address,uint256)",
+      "internal": "_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "StablecoinUpgradeable.sol:103-105 uses the identical paired burn, not an unlogged confiscation. StablecoinUpgradeableV2._update:65-76 relaxes the frozen-sender check only for third-party burns, then calls ERC20PausableUpgradeable._update -> ERC20Upgradeable._update without amount conversion."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ ERC20Upgradeable.totalSupply(), lines 104-107, returns ERC-7201 ERC20Storage._totalSupply. V2 does not override it."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "UUPS upgradeability through StablecoinProxy/EIP-1967; current implementation StablecoinUpgradeableV2. ERC20Upgradeable._transfer:188-195 rejects either zero endpoint. Initializers set metadata/roles/permit only; no initial supply mint or direct supply write outside _update. Sources: Blockscout API v2 verified proxy/token and current implementation including inherited source bundle; implementation source URL https://eth.blockscout.com/address/0x9747a0d261c2d56eb93f542068e5d1e23170fa9e?tab=contract. Sorted verified-source bundle SHA-256 (JSON of file_path/source_code): 95b22bb0f41ae7866779745b49ead24ce7b1edbb7ecd3fa21325e6ee3a01ca11. CoinGecko pro /coins/ripple-usd matched Ethereum address and decimal_place=18. Alchemy identity calls pinned by blockHash 0x960f5196be746d474f9b8d4aab315781745c7a5db9e7d3849e6b288e8d1e14ff at block 26035723; hasCode and implementation resolution rechecked with requireCanonical=true. Pinned transfer(0,0) reverted on zero-recipient guard. Evidence retained under admission/scratch-A31/{blockscout,src,alchemy,coingecko}. Current-implementation review only; historical implementation eras and numerical conservation windows are not asserted here.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "15000000000000000000000000",
+      "burnRaw": "5133839000000000000000000",
+      "supplyDeltaRaw": "9866161000000000000000000",
+      "residualRaw": "0",
+      "logCount": 6,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "12000000000000000000000000",
+      "burnRaw": "10530868000000000000000000",
+      "supplyDeltaRaw": "1469132000000000000000000",
+      "residualRaw": "0",
+      "logCount": 5,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA31"
+}

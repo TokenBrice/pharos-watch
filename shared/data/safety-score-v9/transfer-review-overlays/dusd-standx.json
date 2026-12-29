@@ -1,0 +1,53 @@
+{
+  "reviews": [
+    {
+      "assetId": "dusd-standx",
+      "reviewedAt": "2026-12-25",
+      "reviewer": "Swarm #3 Wave 4 Track 3C-1b Shard 1 (2026-12-25)",
+      "deployments": [
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0xaf44a1e76f56ee12adbb7ba8acd3cbd474888122",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At BSC blocks 141464603 (hash 0xf0e48f0a0ad4153f5b68df14a3224e3bbc52d75a43cb149a31dea924998e5a16, 2026-12-25T19:29:04.000Z) and 141464811, pinned https://bsc-dataseed.binance.org reads (header hash matched before and after) bind custom-slot proxy 0xaf44a1e76f56ee12adbb7ba8acd3cbd474888122 (Sourcify-verified proxy reading implementation from storage slot 0x827d913d90d0c987a6f064bb327aef37980afaf247de25f9b07747de0af89dd1) to Sourcify exact-match StandDUSD implementation 0x2e8749ea4b3324376fa740f63abba2993d1ffdb2 (totalSupply=2723559134943 at 6 decimals, paused()=false). StandDUSD inherits ERC20PausableUpgradeable (_update gates all transfers on paused()), exposes PAUSER_ROLE pause()/unpause(), UUPS _authorizeUpgrade guarded by UPGRADER_ROLE, and MINTER_ROLE burnOnBehalfOf(account, value). At block 141464811, Safe 0x6c2404092cb1acfe9a06bc7de61bf619933edba5 holds DEFAULT_ADMIN_ROLE, PAUSER_ROLE, and UPGRADER_ROLE, and Settler 0x2c02f575cdd0cc87de89ae6a493b05a5ed95065a holds MINTER_ROLE.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match StandDUSD implementation on BSC",
+              "url": "https://sourcify.dev/server/v2/contract/56/0x2e8749ea4b3324376fa740f63abba2993d1ffdb2?fields=all"
+            },
+            {
+              "label": "Sourcify verified StandDUSD proxy on BSC",
+              "url": "https://sourcify.dev/server/v2/contract/56/0xaf44a1e76f56ee12adbb7ba8acd3cbd474888122?fields=all"
+            },
+            {
+              "label": "BNB Smart Chain official pinned RPC reads at blocks 141464603 and 141464811",
+              "url": "https://bsc-dataseed.binance.org"
+            }
+          ]
+        },
+        {
+          "chainId": "solana",
+          "contractOrTokenId": "DUSDt4AeLZHWYmcXnVGYdgAzjtzU5mXUVnTMdnSzAttM",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At finalized Solana slot 485913232 (finalized slot 485913231 blockTime 2026-12-25T19:26:22.000Z, via Alchemy Solana JSON-RPC), Token-2022 mint DUSDt4AeLZHWYmcXnVGYdgAzjtzU5mXUVnTMdnSzAttM (owner TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb, decimals 6, supply 637977723876, extensions metadataPointer and tokenMetadata only) retains live freezeAuthority H4Mp7WL282pdbY9V9N7AJnsQwB5yyrU1E7svfsH2Ur5h. That freeze authority is a 608-byte PDA owned by upgradeable program STANDKqqZERMKosYH2PAtNtnt6mig4CRPycsRwjuVhB, whose ProgramData 4XNF9sPKbX3SAor8mm8HDbWycw7qGC642NJs6mePqXQe (lastDeploySlot 321082378) has active upgradeAuthority 8BRbk69F5dnPrxvnnWMhmWVyqECWnGcYDfMT8G96JzBh, enabling program upgrades to invoke freeze authority over holder accounts.",
+          "sources": [
+            {
+              "label": "Alchemy Solana finalized JSON-RPC (keyless endpoint)",
+              "url": "https://solana-mainnet.g.alchemy.com/v2/"
+            },
+            {
+              "label": "Solana Explorer DUSD Token-2022 mint",
+              "url": "https://explorer.solana.com/address/DUSDt4AeLZHWYmcXnVGYdgAzjtzU5mXUVnTMdnSzAttM"
+            },
+            {
+              "label": "StandX official key addresses documentation",
+              "url": "https://docs.standx.com/docs/dusd-solutions/key-addresses"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

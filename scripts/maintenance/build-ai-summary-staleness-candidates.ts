@@ -62,7 +62,7 @@ import {
   DEFAULT_MAINTENANCE_API_BASE_URL,
   fetchMaintenanceJson,
 } from "../lib/maintenance-api";
-import { loadPerCoinStablecoinEntries } from "../lib/stablecoin-catalog-sources";
+import { loadPerCoinStablecoinEntries, readMintAuthoritySidecar } from "../lib/stablecoin-catalog-sources";
 import { CliUsageError, parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 
 const ROOT = process.cwd();
@@ -853,7 +853,9 @@ export function loadSidecarFreshnessMap(root = ROOT, selected?: ReadonlySet<stri
       if (!file.endsWith(".json")) continue;
       const id = file.slice(0, -".json".length);
       if (selected && !selected.has(id)) continue;
-      const parsed = JSON.parse(readFileSync(join(dir, file), "utf8")) as unknown;
+      const parsed = domain === "mint-authority"
+        ? readMintAuthoritySidecar(join(dir, file))
+        : JSON.parse(readFileSync(join(dir, file), "utf8")) as unknown;
       const newest = extractNewestSidecarDate(parsed);
       if (!newest) continue;
       const existing = byId.get(id);

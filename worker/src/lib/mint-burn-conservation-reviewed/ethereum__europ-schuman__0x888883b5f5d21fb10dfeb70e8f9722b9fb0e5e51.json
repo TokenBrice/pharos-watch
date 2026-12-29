@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "europ-schuman",
+  "address": "0x888883b5f5d21fb10dfeb70e8f9722b9fb0e5e51",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x888883b5f5d21fb10dfeb70e8f9722b9fb0e5e51?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xfbdaf9745da69f927bc14bd73860ffdba82cff43",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "schuman-europ",
+        "value": "0x888883b5f5d21fb10dfeb70e8f9722b9fb0e5e51",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035726,
+      "blockHash": "0x486ff375d89fd9eb82a4c0479da96b9e587d7b1625a306a785176fdfb22561c4",
+      "decimals": 6,
+      "symbol": "EUROP",
+      "totalSupplyRaw": "9630660998983",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "EUROPToken.mint (MASTER_MINTER or MINTER_ROLE with minterAllowed decrement, whenNotPaused, notBlacklisted(to)) -> ERC20Upgradeable._mint: _totalSupply += amount, emit Transfer(address(0), account, amount); requires account != address(0)"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "EUROPToken.burn (minter roles, whenNotPaused, notBlacklisted(msg.sender)) -> _burn(_msgSender(), amount) paired"
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ERC20BurnableUpgradeable.burnFrom (_spendAllowance) -> _burn(account, amount) paired"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "ERC20Upgradeable.totalSupply() returns stored _totalSupply; written only inside _mint/_burn"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "forceTransfer(from,to,amount) (ADMIN) and _payTxFee move balances through OZ _transfer with ordinary Transfer events - no supply change. The configurable tx fee (updateTxFeeRate, rate/10000 paid to _feesFaucet) is additive: recipient still receives the full Transfer amount and the fee is a separate balance transfer, so feeOnTransfer=false; a zero rate disables it. Blacklistable only gates (blacklist/unBlacklist flags, no wipe/destroy path). MetaTx transferWithAuthorization routes through the same zero-guarded _transfer override. EIP-1967 slot matches Blockscout implementation (EUROPToken, verified); UUPS upgrade gated by DEFAULT_ADMIN_ROLE (recorded only).",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "3036832156696",
+      "burnRaw": "1517332128996",
+      "supplyDeltaRaw": "1519500027700",
+      "residualRaw": "0",
+      "logCount": 17,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "2009476984408",
+      "burnRaw": "2035564260000",
+      "supplyDeltaRaw": "-26087275592",
+      "residualRaw": "0",
+      "logCount": 21,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA34"
+}

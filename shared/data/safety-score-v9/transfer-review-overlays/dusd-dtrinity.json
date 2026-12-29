@@ -1,0 +1,79 @@
+{
+  "reviews": [
+    {
+      "assetId": "dusd-dtrinity",
+      "reviewedAt": "2026-07-22",
+      "reviewer": "GPT SOL-TRANSFER wave6",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x07fff99e1664d9b116fbc158c0e99785f81ca236",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 25590351 this proxy resolved to implementation 0x6f83cbdf37863eaf43d11b3af1d024c336814d1b and nonzero proxy admin 0xbe90db309b80357631069b689fc3481aca2c65be. Pinned role reads also found a live PAUSER_ROLE holder. The official implementation gates _beforeTokenTransfer with whenNotPaused, so that role can halt all holder transfers.",
+          "sources": [
+            {
+              "label": "Verified Ethereum dUSD proxy and implementation",
+              "url": "https://etherscan.io/address/0x07fff99e1664d9b116fbc158c0e99785f81ca236#code"
+            },
+            {
+              "label": "Pinned official dUSD token source",
+              "url": "https://github.com/dtrinity/fraxtal-solidity-contracts/blob/36d931e753cadbc597ea51dfb41f34a8e8b8710e/contracts/test/ERC20StablecoinUpgradeable.sol"
+            }
+          ]
+        },
+        {
+          "chainId": "fraxtal",
+          "contractOrTokenId": "0x788d96f655735f52c676a133f4dfc53cec614d4a",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Fraxtal block 38968867 this proxy resolved to implementation 0xaf2d757bfbded5f84f71d28223acda06352fddb6 and nonzero proxy admin 0x1e5be5059d4a95297604355dc6abd0baf036cc95. Pinned role reads also found a live PAUSER_ROLE holder. The official implementation gates _beforeTokenTransfer with whenNotPaused, so that role can halt all holder transfers.",
+          "sources": [
+            {
+              "label": "Verified Fraxtal dUSD proxy and implementation",
+              "url": "https://fraxscan.com/address/0x788d96f655735f52c676a133f4dfc53cec614d4a#code"
+            },
+            {
+              "label": "Pinned official dUSD token source",
+              "url": "https://github.com/dtrinity/fraxtal-solidity-contracts/blob/36d931e753cadbc597ea51dfb41f34a8e8b8710e/contracts/test/ERC20StablecoinUpgradeable.sol"
+            }
+          ]
+        },
+        {
+          "chainId": "katana",
+          "contractOrTokenId": "0xca52d08737e6af8763a2bf6034b3b03868f24dda",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Katana block 38005634 this proxy resolved to implementation 0x4e23ca2a7e5ab4d1beade95203d5298e447b3a1c and nonzero proxy admin 0xe8829ff0db7dd1ff727a6052f419dcaceda9d962. Pinned role reads also found a live PAUSER_ROLE holder. The official implementation gates _beforeTokenTransfer with whenNotPaused, so that role can halt all holder transfers.",
+          "sources": [
+            {
+              "label": "Verified Katana dUSD proxy and implementation",
+              "url": "https://katanascan.com/address/0xca52d08737e6af8763a2bf6034b3b03868f24dda#code"
+            },
+            {
+              "label": "Pinned official dUSD token source",
+              "url": "https://github.com/dtrinity/fraxtal-solidity-contracts/blob/36d931e753cadbc597ea51dfb41f34a8e8b8710e/contracts/test/ERC20StablecoinUpgradeable.sol"
+            }
+          ]
+        },
+        {
+          "chainId": "sonic",
+          "contractOrTokenId": "0x53a6abb52b2f968fa80df6a894e4f1b1020da975",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Sonic block 76347163 this proxy resolved to implementation 0xa140c97eff565d50cfd320fe66d27c466cc0d327 and nonzero proxy admin 0x0a0808f20743278d566fc954d3dcf8c082fb0bc5. Pinned role reads also found a live PAUSER_ROLE holder. The official implementation gates _beforeTokenTransfer with whenNotPaused, so that role can halt all holder transfers.",
+          "sources": [
+            {
+              "label": "Verified Sonic dUSD proxy and implementation",
+              "url": "https://sonicscan.org/address/0x53a6abb52b2f968fa80df6a894e4f1b1020da975#code"
+            },
+            {
+              "label": "Pinned official dUSD token source",
+              "url": "https://github.com/dtrinity/fraxtal-solidity-contracts/blob/36d931e753cadbc597ea51dfb41f34a8e8b8710e/contracts/test/ERC20StablecoinUpgradeable.sol"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

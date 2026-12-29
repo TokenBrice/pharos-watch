@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { emptyShard, loadShards, type Registry } from "../build-data/build-safety-score-v9-sharded-registries";
+import { compileRegistry, emptyShard, loadShards, type Registry } from "../build-data/build-safety-score-v9-sharded-registries";
 import { MANUAL_OPERATOR_SCRIPTS } from "../ci/check-script-entrypoints";
 import { ONE_SHOT_BACKFILL_RETENTION } from "../lib/one-shot-backfill-retention.mts";
 import { scriptCatalogManifest } from "../lib/script-catalog-manifest.mjs";
@@ -31,6 +31,61 @@ const entry = { assetId, reviewedAt, reviewer: "reviewer", cause: "B", assertion
 
 describe("ordered evidence writes", () => {
   const name = "evidence-gap-classifications";
+  it("preserves the transfer prefix and sorts additions without changing global.json", () => {
+    const root = temp.makeRoot();
+    const registry = "transfer-review-overlays";
+    const review = {
+      assetId, reviewedAt: "2026-01-01", reviewer: "fixture",
+      deployments: [{ chainId: "ethereum", contractOrTokenId: "token", scope: "canonical", posture: "permissionless",
+        evidence: "Deployment", sources: [{ label: "source", url: source.url }] }],
+    };
+    temp.writeJson(root, registry + "/global.json", { legacyAssetOrder: [assetId], note: "Fixture" });
+    temp.writeJson(root, registry + "/" + assetId + ".json", { reviews: [review] });
+    const added = ["zeta-fixture", "aaa-fixture"].map(id => ({ ...review, assetId: id }));
+    const plan = planEvidenceBatch("reviews", added, root);
+    expect(plan.writes).toHaveLength(2);
+    plan.apply();
+    const shards = loadShards(registry, root);
+    expect(compileRegistry(registry, shards).reviews).toEqual([review, added[1], added[0]]);
+    shards.set("wrong-asset", { reviews: [review] });
+    expect(() => compileRegistry(registry, shards)).toThrow(/matching transfer review/);
+    shards.delete(assetId);
+    expect(() => compileRegistry(registry, shards)).toThrow(/Missing legacy shard/);
+  });
+
+  it("replaces only the targeted reserve fact without sorting or normalizing the rest", () => {
+    const root = temp.makeRoot();
+    const registry = "reserve-bound-facts";
+    const shard = JSON.parse(readFileSync("shared/data/safety-score-v9/reserve-bound-facts/usdg-paxos.json", "utf8"));
+    temp.writeJson(root, registry + "/global.json", { legacyAssetOrder: [shard.assetId] });
+    temp.writeJson(root, registry + "/" + shard.assetId + ".json", shard);
+    const fact = { ...shard.facts[1], publisher: "Replacement fixture" };
+    planEvidenceBatch("facts", [{ assetId: shard.assetId, fact }], root).apply();
+    const shards = loadShards(registry, root);
+    const facts = shard.facts.with(1, fact);
+    expect(compileRegistry(registry, shards)).toEqual({
+      schemaVersion: 1, assets: { [shard.assetId]: facts },
+      maturityPresentations: { [shard.assetId]: shard.maturityPresentation },
+    });
+    shards.set(shard.assetId, { ...shard, facts: [fact, fact] });
+    expect(() => compileRegistry(registry, shards)).toThrow(/Duplicate factKey/);
+    shards.set(shard.assetId, {
+      ...shard,
+      maturityPresentation: { ...shard.maturityPresentation, positions: [...shard.maturityPresentation.positions, "missing-fact-key"] },
+    });
+    expect(() => compileRegistry(registry, shards)).toThrow(/Invalid reserve maturity presentation/);
+    shards.set(shard.assetId, {
+      ...shard,
+      maturityPresentation: { ...shard.maturityPresentation, positions: [shard.maturityPresentation.aggregate, shard.maturityPresentation.positions[0]] },
+    });
+    expect(() => compileRegistry(registry, shards)).toThrow(/duplicate fact key/);
+    shards.set(shard.assetId, {
+      ...shard,
+      maturityPresentation: { ...shard.maturityPresentation, previousAggregate: "missing-prior-key" },
+    });
+    expect(() => compileRegistry(registry, shards)).toThrow(/Invalid prior aggregate maturity evidence/);
+  });
+
   it("matches sequential replacements byte for byte, preserving shared observations and input objects", () => {
     const root = fixture(name), sequential = fixture(name);
     const rows = [entry, { ...entry, assetId: "beta-fixture" }, { ...entry, sources: [{ ...source, excerpt: "New fee" }] }];
@@ -183,6 +238,43 @@ describe("sidecar candidates", () => {
   it("rejects generated aggregate paths before parsing their contents", () => {
     expect(() => runSidecar(["--domain", "risk-review", "--file", "mechanism-review-overlays-v1.json"]))
       .toThrow(/Generated aggregate/);
+  });
+
+  it("rejects inline mint-authority proofs with a companion hint, passes split proofs, and returns structured pointer errors", () => {
+    const daiMint = JSON.parse(readFileSync("shared/data/stablecoins/domains/mint-authority/dai-makerdao.json", "utf8"));
+    const daiProof = JSON.parse(readFileSync("shared/data/stablecoins/domains/mint-authority-proofs/dai-makerdao.json", "utf8"));
+
+    expect(validateSidecar("mint-authority", daiMint, true).valid).toBe(true);
+
+    const inlineCandidate = {
+      id: daiMint.id,
+      mintAuthority: { ...daiMint.mintAuthority, ...daiProof.mintAuthority },
+    };
+    const inlineResult = validateSidecar("mint-authority", inlineCandidate, true);
+    expect(inlineResult.valid).toBe(false);
+    expect(inlineResult.errors.some((e) => e.reason.includes("mint-authority-proofs/dai-makerdao.json") && e.reason.includes("mintAuthorityProofs"))).toBe(true);
+
+    const badPointer = validateSidecar("mint-authority", { ...daiMint, mintAuthorityProofs: "../escape.json" });
+    expect(badPointer.valid).toBe(false);
+    expect(badPointer.errors.length).toBeGreaterThan(0);
+
+    const missingCompanion = validateSidecar("mint-authority", daiMint, false, temp.makeRoot());
+    expect(missingCompanion.valid).toBe(false);
+    expect(missingCompanion.errors).toEqual([
+      expect.objectContaining({ field: "mintAuthorityProofs", reason: expect.stringContaining("ENOENT") }),
+    ]);
+
+    // Sibling mint-authority proof failure during --merged validation of another domain returns structured errors
+    const siblingRoot = temp.makeRoot();
+    temp.writeJson(siblingRoot, "shared/data/stablecoins/coins/dai-makerdao.json",
+      JSON.parse(readFileSync("shared/data/stablecoins/coins/dai-makerdao.json", "utf8")));
+    temp.writeJson(siblingRoot, "shared/data/stablecoins/domains/mint-authority/dai-makerdao.json", daiMint);
+    const daiReserves = JSON.parse(readFileSync("shared/data/stablecoins/domains/reserves/dai-makerdao.json", "utf8"));
+    const siblingMissing = validateSidecar("reserves", daiReserves, true, siblingRoot);
+    expect(siblingMissing.valid).toBe(false);
+    expect(siblingMissing.errors).toEqual([
+      expect.objectContaining({ field: "sibling:mint-authority.mintAuthorityProofs", reason: expect.stringContaining("ENOENT") }),
+    ]);
   });
 });
 

@@ -1,0 +1,51 @@
+{
+  "reviews": [
+    {
+      "assetId": "steakusdc-steakhouse",
+      "reviewedAt": "2026-10-03",
+      "reviewer": "W1R38 exact deployment access review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xbeef088055857739c12cd3765f20b7679def0f51",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Original 2026-10-03 review at Ethereum block 26114886: exact matched VaultV2 bytecode checks canSendShares/canReceiveShares in transfer and transferFrom; share gates were zero. Catalog and reviewed Morpho exact-vault scope contain this single canonical liability deployment. Exact shares are a contract-local ERC-4626 residual claim with local balanceOf/totalSupply mint and burn accounting; the Base Prime product is a separate vault address and liability, not another deployment of these Ethereum shares. Source-scoped correction. The source review rechecked 2026-10-20 at Ethereum block 26236622 (2026-10-20T21:55:35Z; hash 0x942fd9743fc8fc922b4b1ef4058834d2a5254ce8dba3037cf1ad33f999e80fe5), observed 2026-10-20T22:32:42.495Z: exact deployed runtime matches the cited verified source; both share gates remain zero and abdicated(setSendSharesGate(address)) and abdicated(setReceiveSharesGate(address)) are true. timelocked() rejects abdicated selectors and no reset or mutable implementation path exists. The prior claim that the curator can configure these share gates is therefore withdrawn. This corrects only local receipt-transfer posture; inherited USDC freeze exposure, withdrawal liquidity and every other control remain unchanged. Original review start and historical pin are preserved.",
+          "sources": [
+            {
+              "label": "Exact verified VaultV2 source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeef088055857739c12cd3765f20b7679def0f51"
+            },
+            {
+              "label": "Morpho gate mechanics",
+              "url": "https://docs.morpho.org/curate/concepts/gates.md"
+            },
+            {
+              "label": "Exact numbered Ethereum gate/abdication/runtime observation, retrieved 2026-10-20",
+              "url": "https://etherscan.io/block/26236622"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-03",
+        "expiresAt": "2027-10-02",
+        "reviewer": "W1R38 exact ERC-4626 liability scope review",
+        "deploymentKey": "ethereum:0xbeef088055857739c12cd3765f20b7679def0f51",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Issuer product directory separates Ethereum and Base vault contracts",
+            "url": "https://www.steakhouse.financial/docs/products/vault-products/current/prime-instant"
+          },
+          {
+            "label": "Exact ERC-4626 mint/burn and local totalSupply accounting",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeef088055857739c12cd3765f20b7679def0f51"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "reviews": [
+    {
+      "assetId": "autousd-auto-finance",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "FD17 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xa7569a44f348d3d70d8ad5889e50f78e33d80d35",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 26236700 (2026-10-20T22:11:11Z; hash 0xc99ad575f200e66a57244bb55ab61089d4c8ad09be3658d77d76a65f07f17e4e), observed 2026-10-20T22:14:52.780Z, the official autoUSD proxy resolves to verified AutopoolETH implementation 0xfb2ebdedc38a7d19080e44ab1d621bc9afad0695 and ProxyAdmin 0x84a317a45248d6d3f92f40102680ffeda2ab95c0. The deployed implementation applies whenNotPaused to transfer and transferFrom. Its bundled Pausable source checks both the pool-local pause and SystemSecurity.isSystemPaused(), and permits an EMERGENCY_PAUSER role holder to pause the pool. At the same pin, observed 2026-10-20T22:15:39.189Z, accessController() resolves to the issuer-documented AccessController 0x37767cbff88cb623e9404e959560984f7d742df6, whose EMERGENCY_PAUSER member count is four. paused() and isSystemPaused() are false, which establishes current state, not absence of restriction power. This is a global transfer restriction, not a holder-selective blacklist; existing Possible freeze exposure and underlying USDC exposure remain unchanged.",
+          "sources": [
+            {
+              "label": "Auto Finance official autoUSD and AccessController identities",
+              "url": "https://docs.auto.finance/developer-docs/contracts-overview/contract-addresses"
+            },
+            {
+              "label": "Verified AutopoolETH implementation and bundled Pausable source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfb2ebdedc38a7d19080e44ab1d621bc9afad0695"
+            },
+            {
+              "label": "Auto Finance local and system-wide pause architecture",
+              "url": "https://docs.auto.finance/developer-docs/contracts-overview/autopool-eth-contracts-overview/autopool-contracts-and-systems/autopool-contract-security"
+            },
+            {
+              "label": "Ethereum numbered observation block 26236700",
+              "url": "https://etherscan.io/block/26236700"
+            },
+            {
+              "label": "Pinned Ethereum control and pauser observations",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

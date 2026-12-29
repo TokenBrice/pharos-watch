@@ -1,0 +1,74 @@
+{
+  "reviews": [
+    {
+      "assetId": "susdat-saturn",
+      "reviewedAt": "2026-10-03",
+      "reviewer": "Sol refinement 2026-10-03 (Refine12, exact source and RPC census)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xd166337499e176bbc38a1fbd113ab144e5bd2df7",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Exact native deployed StakedUSDat implementation 0x2b7074cf6681382b70e239063931ebe83c0f4e0a was reconfirmed at Ethereum block 26110187. Native blacklist/USDat restrictions and ENFORCER seizure constrain holder transfers; current role census is recorded in the mint review.",
+          "sources": [
+            {
+              "label": "Verified deployed StakedUSDat blacklist/enforcement source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2b7074cf6681382b70e239063931ebe83c0f4e0a"
+            },
+            {
+              "label": "SaturnOFT representation restrictions and recovery",
+              "url": "https://raw.githubusercontent.com/saturn-organization/evm-contracts-monorepo/main/contracts/evm/SaturnOFT.sol"
+            },
+            {
+              "label": "Saturn terms explicitly name sUSDat seizure",
+              "url": "https://saturn.credit/legal/terms-conditions"
+            }
+          ]
+        },
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0x9cd57d3685e6868cacaa8bdcaaf52cbdebf4fa25",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "Official deployment roster binds this sUSDat SaturnOFT representation. Reviewed SaturnOFT transfer/transferFrom require whenNotPaused and allowlist checks on sender/recipient/spender; DEFAULT_ADMIN recoverFunds can forcibly transfer from a restricted holder. Prior exact-chain allowlistMode=Blacklist reads in the risk sidecar are retained, not freshened into an invented new RPC read. This is restrictable transfer posture, not guaranteed bridge access or native additional liabilities.",
+          "sources": [
+            {
+              "label": "Verified deployed StakedUSDat blacklist/enforcement source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2b7074cf6681382b70e239063931ebe83c0f4e0a"
+            },
+            {
+              "label": "SaturnOFT representation restrictions and recovery",
+              "url": "https://raw.githubusercontent.com/saturn-organization/evm-contracts-monorepo/main/contracts/evm/SaturnOFT.sol"
+            },
+            {
+              "label": "Saturn terms explicitly name sUSDat seizure",
+              "url": "https://saturn.credit/legal/terms-conditions"
+            }
+          ]
+        },
+        {
+          "chainId": "monad",
+          "contractOrTokenId": "0x9cd57d3685e6868cacaa8bdcaaf52cbdebf4fa25",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "Official deployment roster binds this sUSDat SaturnOFT representation. Reviewed SaturnOFT transfer/transferFrom require whenNotPaused and allowlist checks on sender/recipient/spender; DEFAULT_ADMIN recoverFunds can forcibly transfer from a restricted holder. Prior exact-chain allowlistMode=Blacklist reads in the risk sidecar are retained, not freshened into an invented new RPC read. This is restrictable transfer posture, not guaranteed bridge access or native additional liabilities.",
+          "sources": [
+            {
+              "label": "Verified deployed StakedUSDat blacklist/enforcement source",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x2b7074cf6681382b70e239063931ebe83c0f4e0a"
+            },
+            {
+              "label": "SaturnOFT representation restrictions and recovery",
+              "url": "https://raw.githubusercontent.com/saturn-organization/evm-contracts-monorepo/main/contracts/evm/SaturnOFT.sol"
+            },
+            {
+              "label": "Saturn terms explicitly name sUSDat seizure",
+              "url": "https://saturn.credit/legal/terms-conditions"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

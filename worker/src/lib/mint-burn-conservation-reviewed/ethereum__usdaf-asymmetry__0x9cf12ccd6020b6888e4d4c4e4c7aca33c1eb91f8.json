@@ -1,0 +1,80 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usdaf-asymmetry",
+  "address": "0x9cf12ccd6020b6888e4d4c4e4c7aca33c1eb91f8",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x9cf12ccd6020b6888e4d4c4e4c7aca33c1eb91f8?tab=contract",
+    "sourceVerified": true,
+    "contractName": "BoldToken",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "asymmetry-usdaf-2",
+        "value": "0x9cf12ccd6020b6888e4d4c4e4c7aca33c1eb91f8",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035758,
+      "blockHash": "0x02aee86e775b306e18742aa3874184dee69f7c31245238e0cd26a7041b744b37",
+      "decimals": 18,
+      "symbol": "USDaf",
+      "totalSupplyRaw": "237199642903749685954438",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "BoldToken.sol:68-71 (USDaf fork), gated to BorrowerOperations/ActivePool branch addresses; OZ v4 _mint pairs _totalSupply += amount with Transfer(address(0), account, amount), requires account != address(0)."
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "BoldToken.sol:73-76, gated to CollateralRegistry/BorrowerOperations/TroveManager/StabilityPool; OZ v4 _burn pairs _totalSupply -= amount with Transfer(account, address(0), amount). No permissionless burn."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v4 ERC20.totalSupply() returns stored _totalSupply; only the two gated paths write supply."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "USDaf is a fork of Liquity's BoldToken: the entire verified 18-file bundle is byte-identical to bold-liquity's except the _NAME/_SYMBOL constants ('USDaf Stablecoin'/'USDaf', diff verified against src/bold-liquity-root). Same analysis applies: transfer/transferFrom double-protect against the zero recipient (_requireValidRecipient BoldToken.sol:106-111 over OZ v4 ERC20.sol:224 require to != address(0)); sendToPool/returnFromPool move balances via _transfer only. Reverse pairing impossible. CoinGecko platforms.ethereum matches config address, decimal_place 18. Quantitative precedent: exact 24h conservation residual 0 in agents/2026-09-15-mint-burn-remaining (REPORT.md USDaf row; all 34 events below threshold, net -507.9957893 tokens, all captured).",
+  "windows": [
+    {
+      "fromBlock": 26028653,
+      "fromBlockHash": "0x8d9c3764e5a764a025f3c91dce6466043bb03a6f0c9e299d812006b917a84f0b",
+      "fromTimestamp": 1790027219,
+      "toBlock": 26035803,
+      "toBlockHash": "0x691ea160ca9517b881cbc0121d386379596efacdcdef01a69d6ab8cef8130644",
+      "toTimestamp": 1790113619,
+      "mintRaw": "4997849977843976892",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "4997849977843976892",
+      "residualRaw": "0",
+      "logCount": 7,
+      "journalSha256": "a7d1173d884af968109db02e1bc79fb6c11a59e986d1cb08ac4e9a14ad4eafef"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemExisting1"
+}

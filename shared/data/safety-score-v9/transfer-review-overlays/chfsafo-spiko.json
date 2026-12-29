@@ -1,0 +1,147 @@
+{
+  "reviews": [
+    {
+      "assetId": "chfsafo-spiko",
+      "reviewedAt": "2026-10-04",
+      "reviewer": "Unknown-wave W2R12 complete eight-register issuer transfer-policy review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x18b5c15e5196a38a162b1787875295b76e4313fb",
+          "scope": "canonical",
+          "posture": "permissioned",
+          "evidence": "Issuer API binds exact CHF share class FR0014015LG6 to this native register. SICAV prospectus requires shares to be held and transferred only between investors with an Allowlisted address. This establishes legal holder transfer policy, not complete administrator, liability or material-supply closure.",
+          "sources": [
+            {
+              "label": "Exact CHF share class and native token roster",
+              "url": "https://public-api.spiko.io/share-classes/chfSAFO"
+            },
+            {
+              "label": "SICAV September 2026 prospectus, common share rules p.10 and registers p.8",
+              "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+            }
+          ]
+        },
+        {
+          "chainId": "polygon",
+          "contractOrTokenId": "0x9de2b2dcdcf43540e47143f28484b6d15118f089",
+          "scope": "canonical",
+          "posture": "permissioned",
+          "evidence": "Issuer API binds exact CHF share class FR0014015LG6 to this native register. SICAV prospectus requires shares to be held and transferred only between investors with an Allowlisted address. This establishes legal holder transfer policy, not complete administrator, liability or material-supply closure.",
+          "sources": [
+            {
+              "label": "Exact CHF share class and native token roster",
+              "url": "https://public-api.spiko.io/share-classes/chfSAFO"
+            },
+            {
+              "label": "SICAV September 2026 prospectus, common share rules p.10 and registers p.8",
+              "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+            }
+          ]
+        },
+        {
+          "chainId": "starknet",
+          "contractOrTokenId": "0x06723dcb428eddb160c5adfc2d0a5e5adc184bf6a7298780c3cbf3fa764f709b",
+          "scope": "canonical",
+          "posture": "permissioned",
+          "evidence": "Issuer API binds exact CHF share class FR0014015LG6 to this native register. SICAV prospectus requires shares to be held and transferred only between investors with an Allowlisted address. This establishes legal holder transfer policy, not complete administrator, liability or material-supply closure.",
+          "sources": [
+            {
+              "label": "Exact CHF share class and native token roster",
+              "url": "https://public-api.spiko.io/share-classes/chfSAFO"
+            },
+            {
+              "label": "SICAV September 2026 prospectus, common share rules p.10 and registers p.8",
+              "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x97e7962bcd091e7ecfb583fc96289b1e1553ac6e",
+          "scope": "canonical",
+          "posture": "permissioned",
+          "evidence": "Issuer API binds exact CHF share class FR0014015LG6 to this native register. SICAV prospectus requires shares to be held and transferred only between investors with an Allowlisted address. This establishes legal holder transfer policy, not complete administrator, liability or material-supply closure.",
+          "sources": [
+            {
+              "label": "Exact CHF share class and native token roster",
+              "url": "https://public-api.spiko.io/share-classes/chfSAFO"
+            },
+            {
+              "label": "SICAV September 2026 prospectus, common share rules p.10 and registers p.8",
+              "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+            }
+          ]
+        },
+        {
+          "chainId": "etherlink",
+          "contractOrTokenId": "0xef53e7d17822b641c6481837238a64a688709301",
+          "scope": "canonical",
+          "posture": "permissioned",
+          "evidence": "Issuer API binds exact CHF share class FR0014015LG6 to this native register. SICAV prospectus requires shares to be held and transferred only between investors with an Allowlisted address. This establishes legal holder transfer policy, not complete administrator, liability or material-supply closure.",
+          "sources": [
+            {
+              "label": "Exact CHF share class and native token roster",
+              "url": "https://public-api.spiko.io/share-classes/chfSAFO"
+            },
+            {
+              "label": "SICAV September 2026 prospectus, common share rules p.10 and registers p.8",
+              "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0xd9aa2300e126869182dfb6ecf54984e4c687f36b",
+          "scope": "canonical",
+          "posture": "permissioned",
+          "evidence": "Issuer API binds exact CHF share class FR0014015LG6 to this native register. SICAV prospectus requires shares to be held and transferred only between investors with an Allowlisted address. This establishes legal holder transfer policy, not complete administrator, liability or material-supply closure.",
+          "sources": [
+            {
+              "label": "Exact CHF share class and native token roster",
+              "url": "https://public-api.spiko.io/share-classes/chfSAFO"
+            },
+            {
+              "label": "SICAV September 2026 prospectus, common share rules p.10 and registers p.8",
+              "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+            }
+          ]
+        },
+        {
+          "chainId": "stellar",
+          "contractOrTokenId": "CAJD2IBSP7VO2VYJQUYJSOGPJINTUYV7MQITINXVPTIH3CCLCUENNMW4",
+          "scope": "canonical",
+          "posture": "permissioned",
+          "evidence": "Issuer API binds exact CHF share class FR0014015LG6 to this native register. SICAV prospectus requires shares to be held and transferred only between investors with an Allowlisted address. This establishes legal holder transfer policy, not complete administrator, liability or material-supply closure.",
+          "sources": [
+            {
+              "label": "Exact CHF share class and native token roster",
+              "url": "https://public-api.spiko.io/share-classes/chfSAFO"
+            },
+            {
+              "label": "SICAV September 2026 prospectus, common share rules p.10 and registers p.8",
+              "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+            }
+          ]
+        },
+        {
+          "chainId": "solana",
+          "contractOrTokenId": "6Gst8o3L5uNtkUvhEg23HpDLpYRdNQTgdn1Bc7jnCM5c",
+          "scope": "canonical",
+          "posture": "permissioned",
+          "evidence": "Issuer API binds exact CHF share class FR0014015LG6 to this native register. SICAV prospectus requires shares to be held and transferred only between investors with an Allowlisted address. This establishes legal holder transfer policy, not complete administrator, liability or material-supply closure.",
+          "sources": [
+            {
+              "label": "Exact CHF share class and native token roster",
+              "url": "https://public-api.spiko.io/share-classes/chfSAFO"
+            },
+            {
+              "label": "SICAV September 2026 prospectus, common share rules p.10 and registers p.8",
+              "url": "https://cdn.spiko.finance/legal_docs/EN/Prospectus_Spiko_SICAV_EN.pdf"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

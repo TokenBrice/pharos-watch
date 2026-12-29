@@ -1,0 +1,94 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "eurc-circle",
+  "address": "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x1abaea1f7c830bd89acc67ec4af516284b1bc33c?tab=contract",
+    "sourceVerified": true,
+    "contractName": "FiatTokenProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "custom",
+      "implementation": "0x43506849d7c04f9138d1a2050bbf3a0c054402dd",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "euro-coin",
+        "value": "0x1abaea1f7c830bd89acc67ec4af516284b1bc33c",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035730,
+      "blockHash": "0xe20f51dce1d7d906cea78de0cd6a8ba5d5d5c75935e6e1d98b1ce2b542f49ba9",
+      "decimals": 6,
+      "symbol": "EURC",
+      "totalSupplyRaw": "298633137117092",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "FiatTokenV1.mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FiatTokenV1.sol:121-143 increments totalSupply_ and emits Transfer(0,to,amount)."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "FiatTokenV1.burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "FiatTokenV1.sol:360-374 subtracts totalSupply_ and emits Transfer(caller,0,amount)."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "FiatTokenV1.totalSupply() lines 195-196 directly returns totalSupply_. V2/V2_1/V2_2 do not override it or introduce other supply writers."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "FiatTokenV1._transfer (303-318) rejects both zero sender and recipient, including EIP-3009 paths. Blacklisting changes flags, not supply. The explorer calls this eip1967_oz, but verified proxy uses legacy org.zeppelinos.proxy.implementation slot 0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3, so kind is custom. That slot was read at the pinned hash and agrees with Blockscout. Sources: Blockscout API v2 smart-contracts/0x1abaea1f7c830bd89acc67ec4af516284b1bc33c raw SHA-256 066c5849a21559d33eda580f6819bf3ea6a81daf9c67c4fd1eccef7bb768d7c0; current implementation https://eth.blockscout.com/address/0x43506849d7c04f9138d1a2050bbf3a0c054402dd?tab=contract (FiatTokenV2_2), raw SHA-256 5894b875424e69e957cb41cfcb1de508cd10bec9507fe4d51a9a6ad5583ee6d0. On-chain reads via Alchemy EIP-1898 blockHash with requireCanonical at block 26035730 / 0xe20f51dce1d7d906cea78de0cd6a8ba5d5d5c75935e6e1d98b1ce2b542f49ba9. CoinGecko Pro coins/euro-coin HTTP 200 platform ethereum address and decimal_place match. Full raw sources and identity journal: admission/scratch/SemA12/.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "6640179877390",
+      "burnRaw": "4457913887390",
+      "supplyDeltaRaw": "2182265990000",
+      "residualRaw": "0",
+      "logCount": 54,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "6243757787561",
+      "burnRaw": "5585566534820",
+      "supplyDeltaRaw": "658191252741",
+      "residualRaw": "0",
+      "logCount": 40,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA12"
+}

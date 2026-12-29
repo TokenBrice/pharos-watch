@@ -1,0 +1,28 @@
+{
+  "reviews": [
+    {
+      "assetId": "cjpy-yamato",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "Codex C10 wave1 control review; Claude ACC-B TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x1cfa5641c01406ab8ac350ded7d735ec41298372",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 25712439, Sourcify's exact-matched direct CJPY deployment still had a zero EIP-1967 implementation slot. Its Currency base has plain OpenZeppelin ERC-20 transfers with no pause, blacklist, freeze, or transfer hook, but onlyCurrencyOS burn(address,uint256) calls _burn on the supplied address without allowance. Direct storage reads kept currencyOS slot 6 bound to 0xe69c6bf0a6ea2f12abe054988a3e2091a8a3784f and governance slot 7 zero; CurrencyOS governance resolved to the live 2-of-4 Safe. The bound route can therefore destroy an arbitrary holder balance and remains restrictable.",
+          "sources": [
+            {
+              "label": "Sourcify verified CJPY source (chain 1)",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x1cfa5641c01406ab8ac350ded7d735ec41298372"
+            },
+            {
+              "label": "Ethereum public RPC used for block 25712439 storage and controller reads",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

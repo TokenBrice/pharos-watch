@@ -1,0 +1,94 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "dgld-gold-token-sa",
+  "address": "0xa9299c296d7830a99414d1e5546f5171fa01e9c8",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xa9299c296d7830a99414d1e5546f5171fa01e9c8?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x5ee71b30db71cee806f0d5cbbd57bfe1da3b2875",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "gold-token-sa-dgld-tokenized-gold",
+        "value": "0xa9299c296d7830a99414d1e5546f5171fa01e9c8",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035731,
+      "blockHash": "0x84ce75fab1edbb252e1a45144c8073d41e1054a57057d8995a7ec37460c5fa1a",
+      "decimals": 18,
+      "symbol": "DGLD",
+      "totalSupplyRaw": "1603687000000000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256,string,uint16,string,string,string,uint256,string,string)",
+      "internal": "DGLDTokenV3._mint -> ERC20Upgradeable._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Flattened verified source:1537-1582 mints amount; _mint override 1948-1960 adds pause/blacklist checks only; base 1013-1023 adds _totalSupply and emits identical Transfer. Creation fee is a separate balance transfer."
+    },
+    {
+      "function": "burn(address,string,uint256)",
+      "internal": "DGLDTokenV3._burn -> ERC20Upgradeable._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Source:1652-1671 obtains burnAmount from barIds and burns that exact amount; _burn override 1970-1982 delegates to base 1036-1051. Redemption fee is a separate transfer."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "ERC20Upgradeable.totalSupply() at flattened source:855-857 directly returns _totalSupply; DGLDTokenMarch2026 and DGLDTokenV3 do not override it."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "EIP-1967 slot matches verified current DGLDTokenV3 implementation at pinned block. recoverTokensFromBlacklistedAddress (1988-2003) transfers balances to recoveryAddress through zero-guarded _transfer; it does not burn or alter supply. _transfer (982-1002) rejects zero sender/recipient even through recovery and fee paths. Current March2026 base removed old custody/transfer fees (retained storage fields are explicitly deprecated); creation/redemption fees move balances only. Admin-controlled proxy upgrades remain possible. Sources: Blockscout API v2 verified source bundles (root and implementation), Alchemy block-hash-pinned eth_call/eth_getCode/eth_getStorageAt, and CoinGecko Pro coins/gold-token-sa-dgld-tokenized-gold. Verified-source bundle 0xa9299c296d7830a99414d1e5546f5171fa01e9c8 SHA256 9d6e268464d7c80b76a9b95047073bb012c6c80e502fddf121d4c16add720edf. Verified-source bundle 0x5ee71b30db71cee806f0d5cbbd57bfe1da3b2875 SHA256 1c19ab3ca2856348e3c77bd036dc85032d7983813631409e08107748f0d37329.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "2ee5a1eb3f07d817dd45d80d1e7f5dd7cdf1c90c25e4f311aa917d9b152d9480"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA23"
+}

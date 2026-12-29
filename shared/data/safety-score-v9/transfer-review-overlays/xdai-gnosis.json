@@ -1,0 +1,44 @@
+{
+  "reviews": [
+    {
+      "assetId": "xdai-gnosis",
+      "reviewedAt": "2026-10-01",
+      "reviewer": "Sol curation pass 2026-10-01 (R2WSky)",
+      "deployments": [
+        {
+          "chainId": "gnosis",
+          "contractOrTokenId": "0xe91d153e0b41518a2ce8dd3d7944fa863463a97d",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Gnosis block 48536255, symbol() identifies WXDAI and all EIP-1967 implementation/admin/beacon slots are zero. Re-fetched Blockscout-verified WXDAI source exposes WETH-style deposit/withdraw and holder balance/allowance transfer checks, without a blacklist, freeze, seizure, admin mint, or implementation-upgrade function. Retain permissionless for this exact same-chain wrapper. Native xDAI and Ethereum USDS/sUSDS collateral are distinct; this deployment review does not certify total native circulating supply or supply-weighted transfer materiality.",
+          "sources": [
+            {
+              "label": "Sourcify verified WXDAI source (chain 100)",
+              "url": "https://sourcify.dev/server/v2/contract/100/0xe91d153e0b41518a2ce8dd3d7944fa863463a97d"
+            },
+            {
+              "label": "WXDAI contract on Gnosis Blockscout",
+              "url": "https://gnosis.blockscout.com/address/0xe91d153e0b41518a2ce8dd3d7944fa863463a97d?tab=contract"
+            },
+            {
+              "label": "Gnosis public RPC used for the block 48024275 reads",
+              "url": "https://rpc.gnosischain.com"
+            },
+            {
+              "label": "Gnosis Chain token docs",
+              "url": "https://docs.gnosischain.com/about/tokens/"
+            },
+            {
+              "label": "Gnosis xDAI bridge docs",
+              "url": "https://docs.gnosischain.com/bridges/About%20Token%20Bridges/xdai-bridge"
+            },
+            {
+              "label": "WXDAI verified source and ABI re-fetched 2026-10-01",
+              "url": "https://gnosis.blockscout.com/api/v2/smart-contracts/0xe91d153e0b41518a2ce8dd3d7944fa863463a97d"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

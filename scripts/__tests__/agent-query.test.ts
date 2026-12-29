@@ -58,6 +58,9 @@ describe("agent:query coin", () => {
     expect(bytes).toBeLessThanOrEqual(DEFAULT_MAX_OUTPUT_BYTES);
     expect(out).toContain("shared/data/stablecoins/coins/dai-makerdao.json");
     expect(out).toContain("shared/data/stablecoins/domains/mint-authority/dai-makerdao.json");
+    expect(out).toContain("shared/data/stablecoins/domains/mint-authority-proofs/dai-makerdao.json");
+    expect(out).toContain("transfer-review-overlays/dai-makerdao.json");
+    expect(out).toContain("reserve-bound-facts/dai-makerdao.json");
     expect(out).toContain("controls=");
     expect(out).toContain("executionCertificates=");
     expect(out).toContain("authorityGraph=");
@@ -257,6 +260,185 @@ describe("agent:query coin", () => {
       expect(inc.retiredNegativeReviewsCount).toBe(1);
       expect(inc.globalStatus).toBe("error");
       expect(inc.globalMessage).toContain("read failed");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("reports malformed V9 transfer and reserve-bound shard payloads as errors instead of zero rows", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "pharos-v9-malformed-"));
+    try {
+      mkdirSync(join(dir, "shared/data/safety-score-v9/transfer-review-overlays"), { recursive: true });
+      mkdirSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts"), { recursive: true });
+      writeFileSync(join(dir, "shared/data/safety-score-v9/transfer-review-overlays/demo-usd.json"), JSON.stringify({ reviews: 42 }));
+      writeFileSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts/demo-usd.json"), JSON.stringify({ assetId: "demo-usd", facts: null }));
+
+      const dossier = await queryCoinDossier("demo-usd", { rootDir: dir });
+      const transfers = dossier.v9.shards.find((s) => s.family === "transfer-review-overlays")!;
+      const bounds = dossier.v9.shards.find((s) => s.family === "reserve-bound-facts")!;
+      expect(transfers.shardStatus).toBe("error");
+      expect(transfers.shardMessage).toContain("expected reviews array");
+      expect(bounds.shardStatus).toBe("error");
+      expect(bounds.shardMessage).toContain("expected facts array");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("produces zero false findings across the mint-proof and V9 shard split, then reports proof-only edits", () => {
+    const dir = mkdtempSync(join(tmpdir(), "pharos-cross-split-diff-"));
+    const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, encoding: "utf8" });
+    try {
+      git("init");
+      git("config", "user.email", "test@pharos.watch");
+      git("config", "user.name", "Pharos Test");
+
+      mkdirSync(join(dir, "shared/data/stablecoins/coins"), { recursive: true });
+      mkdirSync(join(dir, "shared/data/stablecoins/domains/mint-authority"), { recursive: true });
+      mkdirSync(join(dir, "shared/data/safety-score-v9"), { recursive: true });
+
+      const transferRow = { assetId: "demo-usd", reviewedAt: "2026-01-01", reviewer: "alice", deployments: [] };
+      const boundFact = { factKey: "f1", publisher: "issuer" };
+      const presentation = { aggregate: "f1", positions: ["f2", "f3"] };
+
+      writeFileSync(join(dir, "shared/data/stablecoins/coins/demo-usd.json"), JSON.stringify({ id: "demo-usd", symbol: "DUSD", name: "Demo USD" }));
+      writeFileSync(join(dir, "shared/data/stablecoins/domains/mint-authority/demo-usd.json"), JSON.stringify({
+        id: "demo-usd",
+        mintAuthority: {
+          authorityPosture: "bounded",
+          authorityGraph: { nodes: [{ id: "n1" }], edges: [{ from: "n1", to: "n2" }] },
+          executionCertificates: [{ id: "c1" }],
+        },
+      }));
+      writeFileSync(join(dir, "shared/data/safety-score-v9/transfer-review-overlays-v1.json"), JSON.stringify({
+        schemaVersion: 1,
+        note: "legacy",
+        reviews: [transferRow],
+      }));
+      writeFileSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts-v1.json"), JSON.stringify({
+        schemaVersion: 1,
+        maturityPresentations: { "demo-usd": presentation },
+        assets: { "demo-usd": [boundFact] },
+      }));
+      git("add", ".");
+      git("commit", "-m", "pre-split");
+
+      rmSync(join(dir, "shared/data/safety-score-v9/transfer-review-overlays-v1.json"));
+      rmSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts-v1.json"));
+      mkdirSync(join(dir, "shared/data/stablecoins/domains/mint-authority-proofs"), { recursive: true });
+      mkdirSync(join(dir, "shared/data/safety-score-v9/transfer-review-overlays"), { recursive: true });
+      mkdirSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts"), { recursive: true });
+      writeFileSync(join(dir, "shared/data/stablecoins/domains/mint-authority/demo-usd.json"), JSON.stringify({
+        id: "demo-usd",
+        mintAuthority: { authorityPosture: "bounded" },
+        mintAuthorityProofs: "mint-authority-proofs/demo-usd.json",
+      }));
+      writeFileSync(join(dir, "shared/data/stablecoins/domains/mint-authority-proofs/demo-usd.json"), JSON.stringify({
+        id: "demo-usd",
+        mintAuthority: {
+          authorityGraph: { nodes: [{ id: "n1" }], edges: [{ from: "n1", to: "n2" }] },
+          executionCertificates: [{ id: "c1" }],
+        },
+      }));
+      writeFileSync(join(dir, "shared/data/safety-score-v9/transfer-review-overlays/global.json"), JSON.stringify({ note: "legacy", legacyAssetOrder: ["demo-usd"] }));
+      writeFileSync(join(dir, "shared/data/safety-score-v9/transfer-review-overlays/demo-usd.json"), JSON.stringify({ reviews: [transferRow] }));
+      writeFileSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts/global.json"), JSON.stringify({ legacyAssetOrder: ["demo-usd"] }));
+      writeFileSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts/demo-usd.json"), JSON.stringify({
+        assetId: "demo-usd",
+        maturityPresentation: presentation,
+        facts: [boundFact],
+      }));
+      git("add", "-A");
+      git("commit", "-m", "post-split");
+
+      const splitDiff = diffCoinSemantic("demo-usd", "HEAD~1..HEAD", dir);
+      expect(splitDiff.readErrors).toEqual([]);
+      expect(splitDiff.findings).toEqual([]);
+
+      writeFileSync(join(dir, "shared/data/stablecoins/domains/mint-authority-proofs/demo-usd.json"), JSON.stringify({
+        id: "demo-usd",
+        mintAuthority: {
+          authorityGraph: { nodes: [{ id: "n1" }, { id: "n2" }], edges: [{ from: "n1", to: "n2" }] },
+          executionCertificates: [{ id: "c1" }],
+        },
+      }));
+      git("add", "-A");
+      git("commit", "-m", "proof-edit");
+
+      const proofEditDiff = diffCoinSemantic("demo-usd", "HEAD~1..HEAD", dir);
+      expect(proofEditDiff.readErrors).toEqual([]);
+      expect(proofEditDiff.findings).toEqual([
+        expect.objectContaining({
+          group: "Mint authority",
+          summary: "authorityGraph updated (nodes: 1 -> 2, edges: 1 -> 1)",
+        }),
+      ]);
+
+      // Companion id mismatch, duplicate mintAuthority keys, and malformed V9 shards surface as readErrors
+      writeFileSync(join(dir, "shared/data/stablecoins/domains/mint-authority-proofs/demo-usd.json"), JSON.stringify({
+        id: "other-usd",
+        mintAuthority: { authorityGraph: { nodes: [], edges: [] } },
+      }));
+      const badIdDiff = diffCoinSemantic("demo-usd", "HEAD", dir);
+      expect(badIdDiff.readErrors.some((e) => e.includes("mint authority proof id mismatch"))).toBe(true);
+
+      writeFileSync(join(dir, "shared/data/stablecoins/domains/mint-authority-proofs/demo-usd.json"), JSON.stringify({
+        id: "demo-usd",
+        mintAuthority: { authorityPosture: "bounded" },
+      }));
+      const dupKeyDiff = diffCoinSemantic("demo-usd", "HEAD", dir);
+      expect(dupKeyDiff.readErrors.some((e) => e.includes("duplicate mintAuthority.authorityPosture"))).toBe(true);
+
+      writeFileSync(join(dir, "shared/data/stablecoins/domains/mint-authority-proofs/demo-usd.json"), JSON.stringify({
+        id: "demo-usd",
+        mintAuthority: {
+          authorityGraph: { nodes: [{ id: "n1" }, { id: "n2" }], edges: [{ from: "n1", to: "n2" }] },
+          executionCertificates: [{ id: "c1" }],
+        },
+      }));
+      writeFileSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts/demo-usd.json"), JSON.stringify({
+        assetId: "demo-usd",
+        facts: null,
+      }));
+      const malformedShardDiff = diffCoinSemantic("demo-usd", "HEAD", dir);
+      expect(malformedShardDiff.readErrors.some((e) => e.includes("malformed reserve-bound-facts shard"))).toBe(true);
+      expect(malformedShardDiff.findings.some((f) => f.group === "V9 reserve bounds")).toBe(false);
+
+      // Missing and mismatched reserve-bound-facts assetId both surface as readErrors
+      writeFileSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts/demo-usd.json"), JSON.stringify({ facts: [] }));
+      const missingAssetIdDiff = diffCoinSemantic("demo-usd", "HEAD", dir);
+      expect(missingAssetIdDiff.readErrors.some((e) => e.includes("reserve-bound-facts assetId mismatch"))).toBe(true);
+      expect(missingAssetIdDiff.findings.some((f) => f.group === "V9 reserve bounds")).toBe(false);
+
+      writeFileSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts/demo-usd.json"), JSON.stringify({ assetId: "other-usd", facts: [] }));
+      const wrongAssetIdDiff = diffCoinSemantic("demo-usd", "HEAD", dir);
+      expect(wrongAssetIdDiff.readErrors.some((e) => e.includes("reserve-bound-facts assetId mismatch"))).toBe(true);
+      expect(wrongAssetIdDiff.findings.some((f) => f.group === "V9 reserve bounds")).toBe(false);
+
+      // Malformed incident shard does not emit a spurious global referenced observations removal
+      writeFileSync(join(dir, "shared/data/safety-score-v9/reserve-bound-facts/demo-usd.json"), JSON.stringify({
+        assetId: "demo-usd",
+        maturityPresentation: presentation,
+        facts: [boundFact],
+      }));
+      mkdirSync(join(dir, "shared/data/safety-score-v9/incident-reviews"), { recursive: true });
+      writeFileSync(join(dir, "shared/data/safety-score-v9/incident-reviews/global.json"), JSON.stringify({
+        sourceObservations: [{ id: "source:shared-1", value: { excerpt: "unchanged" } }],
+      }));
+      writeFileSync(join(dir, "shared/data/safety-score-v9/incident-reviews/demo-usd.json"), JSON.stringify({
+        incidents: [{ incidentId: "inc-1", sourceObservationIds: ["source:shared-1"] }],
+        negativeReviews: [],
+      }));
+      git("add", "-A");
+      git("commit", "-m", "add-incident-obs");
+
+      writeFileSync(join(dir, "shared/data/safety-score-v9/incident-reviews/demo-usd.json"), JSON.stringify({
+        incidents: [{ incidentId: "inc-1", sourceObservationIds: ["source:shared-1"] }],
+        negativeReviews: null,
+      }));
+      const malformedIncidentDiff = diffCoinSemantic("demo-usd", "HEAD", dir);
+      expect(malformedIncidentDiff.readErrors.some((e) => e.includes("malformed incident-reviews shard"))).toBe(true);
+      expect(malformedIncidentDiff.findings.some((f) => f.summary.includes("global referenced observations"))).toBe(false);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

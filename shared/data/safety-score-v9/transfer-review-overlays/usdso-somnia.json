@@ -1,0 +1,368 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdso-somnia",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "FixR2_UsdsoSomnia primary-source deployment review",
+      "deployments": [
+        {
+          "chainId": "somnia",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At somnia block 439069606 (2026-10-15T10:43:10Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0x9527e19f55d1afce9f1e9edcea79552bf41983f9)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "somnia block 439069606, 2026-10-15T10:43:10Z",
+              "url": "https://api.infra.mainnet.somnia.network"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At ethereum block 26198151 (2026-10-15T13:15:59.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0xb1748c79709f4ba2dd82834b8c82d4a505003f27)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "ethereum block 26198151, 2026-10-15T13:15:59.000Z",
+              "url": "https://ethereum-rpc.publicnode.com"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "fraxtal",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At fraxtal block 42629727 (2026-10-15T13:16:05.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0x5f25218ed9474b721d6a38c115107428e832fa2e)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "fraxtal block 42629727, 2026-10-15T13:16:05.000Z",
+              "url": "https://rpc.frax.com"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At arbitrum block 515069602 (2026-10-15T13:16:04.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0x3da490b19f300e7cb2280426c8ad536db2df445c)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "arbitrum block 515069602, 2026-10-15T13:16:04.000Z",
+              "url": "https://arb1.arbitrum.io/rpc"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "avalanche",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At avalanche block 97619420 (2026-10-15T13:16:04.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0xbf1ff4d8b05f0871ca3f49e49ff1ca8aeebd3b4b)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "avalanche block 97619420, 2026-10-15T13:16:04.000Z",
+              "url": "https://api.avax.network/ext/bc/C/rpc"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At base block 52640409 (2026-10-15T13:16:05.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0xcbfd4ef00a8cf91fd1e1fe97dc05910772c15e53)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "base block 52640409, 2026-10-15T13:16:05.000Z",
+              "url": "https://mainnet.base.org"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At bsc block 127792956 (2026-10-15T13:16:06.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0xb1eff95b323d60cc04b1a44ca1dbcbc935ae2c84)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "bsc block 127792956, 2026-10-15T13:16:06.000Z",
+              "url": "https://bsc-dataseed.binance.org"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "ink",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At ink block 58571755 (2026-10-15T13:16:06.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0x91ebc17cd330dd694225133455583fbca54b8ec8)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "ink block 58571755, 2026-10-15T13:16:06.000Z",
+              "url": "https://rpc-gel.inkonchain.com"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "linea",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At linea block 32331593 (2026-10-15T13:16:03.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0x0e5a5284820e350ffce7fe7ba3364fac1c53eafd)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "linea block 32331593, 2026-10-15T13:16:03.000Z",
+              "url": "https://rpc.linea.build"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "monad",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At monad block 113622662 (2026-10-15T13:16:07.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0x47ff5bbab981ff022743aa4281d4d6dd7fb1a4d0)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "monad block 113622662, 2026-10-15T13:16:07.000Z",
+              "url": "https://rpc.monad.xyz"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "optimism",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At optimism block 158235695 (2026-10-15T13:16:07.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0x419e672d625f998dd07a7ecf2e06b896f8717cb2)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "optimism block 158235695, 2026-10-15T13:16:07.000Z",
+              "url": "https://mainnet.optimism.io"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "plume",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At plume block 99559163 (2026-10-15T13:16:08.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0x77ddd3ec570eeaf2c513de3c833c5e82a721978b)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "plume block 99559163, 2026-10-15T13:16:08.000Z",
+              "url": "https://rpc.plume.org"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "polygon",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At polygon block 95576562 (2026-10-15T13:16:08.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0xdbf59eda454679bb157b3b048ba54c4d762b559e)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "polygon block 95576562, 2026-10-15T13:16:08.000Z",
+              "url": "https://polygon-bor-rpc.publicnode.com"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "scroll",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At scroll block 35384265 (2026-10-15T13:15:37.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0x73f365d34b81e731825a094c2e722a08574335cd)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "scroll block 35384265, 2026-10-15T13:15:37.000Z",
+              "url": "https://rpc.scroll.io"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "sei",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At sei block 237738118 (2026-10-15T13:16:08.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0x0357d02fc95320b990322d3ff69204c3d251171b)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "sei block 237738118, 2026-10-15T13:16:08.000Z",
+              "url": "https://evm-rpc.sei-apis.com"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "sonic",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At sonic block 81070055 (2026-10-15T13:16:05.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0x87c7a1ef67c67cd57cbf101522a0c3b19d2c3aac)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "sonic block 81070055, 2026-10-15T13:16:05.000Z",
+              "url": "https://rpc.soniclabs.com"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "worldchain",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At worldchain block 36367273 (2026-10-15T13:16:25.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0xf57d47c3ea11c12253dbc0beaf097d5c206e8773)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "worldchain block 36367273, 2026-10-15T13:16:25.000Z",
+              "url": "https://worldchain-mainnet.g.alchemy.com/public"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "katana",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At katana block 45327356 (2026-10-15T13:16:07.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0x19a90b0476cdc8ec1239266663ca820175b9b527)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "katana block 45327356, 2026-10-15T13:16:07.000Z",
+              "url": "https://rpc.katana.network"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "mode",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At mode block 45951292 (2026-10-15T13:16:07.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0x6336cfa6edbec2a459d869031db77fc2770eaa66)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "mode block 45951292, 2026-10-15T13:16:07.000Z",
+              "url": "https://mainnet.mode.network"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "stable",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At stable block 43144320 (2026-10-15T13:16:09.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0x0c46f54bf9ef8fd58e2d294b8cea488204ecb3d8)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "stable block 43144320, 2026-10-15T13:16:09.000Z",
+              "url": "https://api-stable-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        },
+        {
+          "chainId": "unichain",
+          "contractOrTokenId": "0x00000022da000002656c64d9ea6011ea952d008a",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At unichain block 61321808 (2026-10-15T13:16:07.000Z), EIP-1967 binds the exact USDso token to 0x155384be16fa171e6d97e4136643a9ac31678d04. Its pinned runtime matches retrieved verified GeniusDollar source. _update rejects isPaused or frozen sender/recipient/caller unless msg.sender holds DEFAULT_ADMIN_ROLE; freeze/freezeMany accept FREEZER_ROLE or DEFAULT_ADMIN_ROLE, while thaw and pause/unpause require DEFAULT_ADMIN_ROLE. hasRole(DEFAULT_ADMIN_ROLE,0x6f8fddfd4f6a1456ba5632c919bef74b64dd032d)=true; isPaused()=false at the pin, not an assurance of future availability or every account's freeze state. This canonical native deployment is directly restrictable; parent frxUSD retains its own restrictions.",
+          "sources": [
+            {
+              "label": "unichain block 61321808, 2026-10-15T13:16:07Z",
+              "url": "https://api-unichain-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Verified GeniusDollar source, matched to each new deployment implementation runtime",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x155384be16fa171e6d97e4136643a9ac31678d04"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

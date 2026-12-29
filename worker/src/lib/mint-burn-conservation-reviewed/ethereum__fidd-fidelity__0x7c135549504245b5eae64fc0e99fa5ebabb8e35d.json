@@ -1,0 +1,101 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "fidd-fidelity",
+  "address": "0x7c135549504245b5eae64fc0e99fa5ebabb8e35d",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x7c135549504245b5eae64fc0e99fa5ebabb8e35d?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x8ae9cb3d9095da33555494110f567e3d974c6753",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "fidelity-digital-dollar",
+        "value": "0x7c135549504245b5eae64fc0e99fa5ebabb8e35d",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035726,
+      "blockHash": "0x486ff375d89fd9eb82a4c0479da96b9e587d7b1625a306a785176fdfb22561c4",
+      "decimals": 18,
+      "symbol": "FIDD",
+      "totalSupplyRaw": "49740396650000000000000000",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MintAllocatedUpgradeable.mint (MINTER_ROLE + mintAllocation) -> ERC20Upgradeable._mint: _totalSupply += amount, emit Transfer(address(0), account, amount); requires account != address(0)"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MintAllocatedUpgradeable.burn (MINTER_ROLE) -> _burn(_msgSender(), amount): _totalSupply -= amount, emit Transfer(account, address(0), amount)"
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MintAllocatedUpgradeable.burnFrom (MINTER_ROLE; _spendAllowance when account != caller) -> _burn(account, amount)"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "ERC20Upgradeable.totalSupply() returns stored _totalSupply; _totalSupply written only inside _mint/_burn"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "MintableToken = Restrictable + MintAllocated + SafeAccessControlEnumerable. Transfer-restriction list, Pausable and mintAllocation accounting all fail closed / do not touch supply; no wipe/seize path exists. _beforeTokenTransfer only adds require(to != address(this)). EIP-1967 slot matches Blockscout implementation (MintableToken, verified). UUPS upgrade gated by UPGRADER_ROLE (upgradeability recorded only).",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "500000000000000000000000",
+      "supplyDeltaRaw": "-500000000000000000000000",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA34"
+}

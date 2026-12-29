@@ -1,0 +1,53 @@
+{
+  "reviews": [
+    {
+      "assetId": "ceur-celo",
+      "reviewedAt": "2026-07-22",
+      "reviewer": "GPT SOL-TRANSFER wave6",
+      "deployments": [
+        {
+          "chainId": "celo",
+          "contractOrTokenId": "0xd8763cba276a3738e6de85b4b3bf5fded6d6ca73",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Celo block 72664697 this proxy reported name Mento Euro and symbol EURm and its EIP-1967 implementation slot resolved to Sourcify exact-match StableTokenV3 0x815795c30d0758a297b08cd4e0643620c974c318. Holder transfer and transferFrom are the inherited ERC-20 paths, but the implementation exposes sendToPool(address,address,uint256) and returnFromPool(address,address,uint256), which move an arbitrary holder balance for any isOperator caller without allowance, plus burn(address,uint256) for any isBurner caller. owner() is nonzero 0x58099b74f4acd642da77b4b7966b4138ec5ba458 and controls setOperator, setBurner, and setMinter; the EIP-1967 admin slot is also nonzero. Re-read at Celo block 86074848: owner() and the EIP-1967 admin slot now return Celo Governance 0xD533Ca259b330c7A88f74E000a3FaEa2d63B7972, which replaced the Mento Safe and can replace the implementation and appoint burners and operators.",
+          "sources": [
+            {
+              "label": "Sourcify verified StableTokenV3 implementation (chain 42220)",
+              "url": "https://sourcify.dev/server/v2/contract/42220/0x815795c30d0758a297b08cd4e0643620c974c318"
+            },
+            {
+              "label": "Celo public RPC used for the block 72664697 reads",
+              "url": "https://forno.celo.org"
+            },
+            {
+              "label": "Celo Governance verified implementation (proposal and hotfix paths)",
+              "url": "https://celo.blockscout.com/api/v2/smart-contracts/0x40cac0be7e25b14e39f782d5b7e5c3076aa6c57a"
+            }
+          ]
+        },
+        {
+          "chainId": "monad",
+          "contractOrTokenId": "0x4d502d735b4c574b487ed641ae87ceae884731c7",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Monad block 89484812 this proxy reported Mento Euro / EURm and its EIP-1967 implementation slot resolved to 0x6a8ff60a89f3f359fa16f45076d6dd1712b5e62e, the official StableTokenSpoke implementation. The current implementation leaves holder transfers open and burns only the caller's own balance, but the nonzero proxy admin 0x7ae3c9306cb0ab0e7d75c33da34a6c91fd8f9ff1 is owned by Mento governance 0x58099b74f4acd642da77b4b7966b4138ec5ba458 and can replace transfer behavior behind live balances.",
+          "sources": [
+            {
+              "label": "Mento official deployment addresses",
+              "url": "https://docs.mento.org/mento-v3/build/deployments/addresses"
+            },
+            {
+              "label": "Pinned official StableTokenSpoke source",
+              "url": "https://github.com/mento-protocol/mento-core/blob/07ecf3df5650a33ea6957f1ad2966e02c5082253/contracts/tokens/StableTokenSpoke.sol"
+            },
+            {
+              "label": "Monad public RPC used for block 89484812 reads",
+              "url": "https://rpc.monad.xyz"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "reviews": [
+    {
+      "assetId": "nect-beraborrow",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "Codex C10 wave1 control review; Codex P2 access acc-2",
+      "deployments": [
+        {
+          "chainId": "berachain",
+          "contractOrTokenId": "0x1ce0a25d13ce4d52071ae7e02cf1f6606f4c79d3",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Berachain block 24601923 the canonical NECT remained a direct non-proxy DebtToken. Its verified burn(address,uint256) permits a whitelisted DenManager or PSM bond to destroy an arbitrary holder balance without allowance. The WBERA DenManager 0xf1356cb726c2988c65c5313350c9115d9af0f954 remained whitelisted, and a fixed-block call from it to burn an unrelated address with amount zero succeeded. The MetaBeraborrowCore owner can also alter the PSMBond whitelist. Ordinary transfers are open, but this live holder-burn authority makes NECT restrictable.",
+          "sources": [
+            {
+              "label": "Routescan verified Berachain NECT source",
+              "url": "https://api.routescan.io/v2/network/mainnet/evm/80094/etherscan/api?module=contract&action=getsourcecode&address=0x1ce0a25d13ce4d52071ae7e02cf1f6606f4c79d3"
+            },
+            {
+              "label": "Berachain public RPC used for block 24601923 reads",
+              "url": "https://rpc.berachain.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

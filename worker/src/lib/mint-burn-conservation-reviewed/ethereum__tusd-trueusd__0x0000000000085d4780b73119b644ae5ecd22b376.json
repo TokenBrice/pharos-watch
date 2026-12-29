@@ -1,0 +1,85 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "tusd-trueusd",
+  "address": "0x0000000000085d4780b73119b644ae5ecd22b376",
+  "decimals": 18,
+  "disposition": "unsupported",
+  "unsupportedReason": "unpaired-supply-path:destroyBlackFunds",
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x0000000000085d4780b73119b644ae5ecd22b376?tab=contract",
+    "sourceVerified": true,
+    "contractName": "OwnedUpgradeabilityProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "custom",
+      "implementation": "0xdbc97a631c2fee80417d5d69f32b198c8c39c27e",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "true-usd",
+        "value": "0x0000000000085d4780b73119b644ae5ecd22b376",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035723,
+      "blockHash": "0x960f5196be746d474f9b8d4aab315781745c7a5db9e7d3849e6b288e8d1e14ff",
+      "decimals": 18,
+      "symbol": "TUSD",
+      "totalSupplyRaw": "315125540952349698425178789",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "TrueCurrencyWithProofOfReserve._mint -> ERC20._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "TrueUSD.sol:1191-1196 -> 1397-1422 -> 915-923: proof-of-reserves guard followed by stored _totalSupply increase and Transfer(0,account,amount)."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "TrueCurrency._burn -> BurnableTokenWithBounds._burn -> ERC20._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "TrueUSD.sol:1067-1069 -> 1272-1275 -> 1097-1103 -> 936-944: canBurn/bounds checks precede identical supply subtraction and Transfer(account,0,amount)."
+    },
+    {
+      "function": "transfer(address,uint256) / transferFrom(address,address,uint256) to redemption address",
+      "internal": "TrueCurrency._transfer -> _burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "TrueUSD.sol:1234-1248: nonzero redemption recipient receives amount rounded down to CENT then _burn(recipient,roundedAmount) emits the paired burn for the identical rounded supply decrement."
+    },
+    {
+      "function": "destroyBlackFunds(address)",
+      "internal": "direct _totalSupply subtraction",
+      "emitsZeroTransfer": false,
+      "sameAmount": false,
+      "note": "TrueUSD.sol:1109-1116 clears blacklisted balance and subtracts dirtyFunds from _totalSupply, emitting only DestroyedBlackFunds; no Transfer."
+    }
+  ],
+  "unpairedPaths": [
+    {
+      "function": "destroyBlackFunds(address)",
+      "reason": "BurnableTokenWithBounds.destroyBlackFunds, TrueUSD.sol:1109-1116: onlyOwner + blacklist check; clears _balances[user], subtracts dirtyFunds from _totalSupply, emits DestroyedBlackFunds(user,dirtyFunds) only. Privilege does not pair the missing zero-address Transfer."
+    }
+  ],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "ERC20.totalSupply(), TrueUSD.sol:784-786, returns the token proxy's stored _totalSupply. No deprecated-upgrade forwarding or share conversion."
+  },
+  "zeroRecipientTransferReverts": true,
+  "zeroRecipientTransferBurns": null,
+  "identityIssue": null,
+  "notes": "OwnedUpgradeabilityProxy is a custom proxy with implementationPosition=keccak256(\"trueUSD.proxy.implementation\"), NOT storage slot zero. implementation() at the pinned block returned the verified implementation shown here. ERC20._transfer:895-904 rejects zero recipient; TrueCurrency.isRedemptionAddress:1288-1289 explicitly excludes zero. Redemption rounding is not a general transfer fee. Mint/burn pairing passes except destroyBlackFunds. Sources: Blockscout API v2 verified proxy/token and current implementation including inherited source bundle; implementation source URL https://eth.blockscout.com/address/0xdbc97a631c2fee80417d5d69f32b198c8c39c27e?tab=contract. Sorted verified-source bundle SHA-256 (JSON of file_path/source_code): 35b371f41084b3e9a57a3b7d2befc3658a04be308fc804f89cd842d880597003. CoinGecko pro /coins/true-usd matched Ethereum address and decimal_place=18. Alchemy identity calls pinned by blockHash 0x960f5196be746d474f9b8d4aab315781745c7a5db9e7d3849e6b288e8d1e14ff at block 26035723; hasCode and implementation resolution rechecked with requireCanonical=true. Pinned transfer(0,0) reverted on zero-recipient guard. Evidence retained under admission/scratch-A31/{blockscout,src,alchemy,coingecko}. Current-implementation review only; historical implementation eras and numerical conservation windows are not asserted here.",
+  "windows": [],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA31"
+}

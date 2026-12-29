@@ -1,0 +1,55 @@
+{
+  "reviews": [
+    {
+      "assetId": "steakusdt-steakhouse",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "C13 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xbeef003c68896c7d2c3c60d363e8d71a49ab2bf9",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Ethereum block 26236622 (2026-10-20T21:55:35Z), hash 0x942fd9743fc8fc922b4b1ef4058834d2a5254ce8dba3037cf1ad33f999e80fe5, observed 2026-10-20T22:31:48.637Z: exact deployed runtime equals the verified VaultV2 runtime. sendSharesGate and receiveSharesGate are zero; abdicated(setSendSharesGate(address)) and abdicated(setReceiveSharesGate(address)) are both true. Both setters pass through timelocked(), which rejects abdicated selectors; no reset or mutable implementation target exists. transfer/transferFrom check these permanently disabled share gates plus ordinary balance, allowance and nonzero-address requirements. The self-only multicall does not bypass those checks. This establishes permissionless transfers of the exact receipt, not USDT freeze immunity, available withdrawals or holder access to Tether redemption.",
+          "sources": [
+            {
+              "label": "Exact verified VaultV2 source, including transfer paths and irreversible selector abdication",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xbeef003c68896c7d2c3c60d363e8d71a49ab2bf9?fields=abi,sources,compilation"
+            },
+            {
+              "label": "Exact verified deployment runtime matched to the numbered RPC observation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xbeef003c68896c7d2c3c60d363e8d71a49ab2bf9"
+            },
+            {
+              "label": "Ethereum block 26236622, exact share gates, abdication, asset and positive totalSupply",
+              "url": "https://eth-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-20",
+        "expiresAt": "2027-10-20",
+        "reviewer": "C13 bottom-up refinement 2026-10-21",
+        "deploymentKey": "ethereum:0xbeef003c68896c7d2c3c60d363e8d71a49ab2bf9",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Current issuer Prime Instant directory identifies this Ethereum USDT vault separately from other assets and chain-local shares",
+            "url": "https://www.steakhouse.financial/docs/products/vault-products/current/prime-instant"
+          },
+          {
+            "label": "Exact local ERC-4626 mint/burn and totalSupply accounting; sole catalog liability deployment, no representation routes",
+            "url": "https://sourcify.dev/server/v2/contract/1/0xbeef003c68896c7d2c3c60d363e8d71a49ab2bf9?fields=abi,sources,compilation"
+          },
+          {
+            "label": "Numbered Ethereum observation: 18 decimals, USDT asset and 60604793745194339929586049 raw shares",
+            "url": "https://etherscan.io/block/26236622"
+          }
+        ]
+      }
+    }
+  ]
+}

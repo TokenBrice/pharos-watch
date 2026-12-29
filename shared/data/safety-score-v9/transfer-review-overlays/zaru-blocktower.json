@@ -1,0 +1,127 @@
+{
+  "reviews": [
+    {
+      "assetId": "zaru-blocktower",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Rev_ZaruBlocktower primary-source and pinned-state review",
+      "deployments": [
+        {
+          "chainId": "solana",
+          "contractOrTokenId": "2WvREMqcoxtGuKTyyuzVMH7xDkeH8mY6phduvUofPRXN",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Exact finalized Solana Account Archive at slot 457208926 (2026-10-15T10:45:27Z) confirms retained freeze, permanent-delegate, pause, transfer-hook and transfer-fee authorities at 8USLqNrJ6WfUcTk2XUBYGRiMA2Mp2qh9AhsJZBEg5W62. Default state is initialized, pause is false, hook program is unset and transfer fees are zero. Mutable issuer freeze, seizure and future hook restrictions remain possible.",
+          "sources": [
+            {
+              "label": "Finalized Solana mint configuration",
+              "url": "https://solscan.io/token/2WvREMqcoxtGuKTyyuzVMH7xDkeH8mY6phduvUofPRXN"
+            },
+            {
+              "label": "Issuer holder terms",
+              "url": "https://zaru.network/blog/zar-universal-white-paper"
+            },
+            {
+              "label": "Verified ERC20F holder-transfer implementation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0f25045d15c163478bb67c56c5d9d602628f4f62"
+            },
+            {
+              "label": "Verified Fireblocks DenyList implementation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0d7d2f28ab186cd706878c9943221b001bcfc3d7"
+            },
+            {
+              "label": "Exact Solana archived mint, slot 457208926, 2026-10-15T10:45:27Z",
+              "url": "https://solana-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        },
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xe205b4e7ac03e3f7b2060c3edf2171aa7126c0d5",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At ethereum block 26197399 (2026-10-15T10:44:59.000Z), accessRegistry is 0xfa51dd24f7348d5f0e6c5a5a00213d85ca401da9 and its EIP-1967 implementation is 0x0d7d2f28ab186cd706878c9943221b001bcfc3d7; the token implementation remains ERC20F 0x0f25045d15c163478bb67c56c5d9d602628f4f62. Source gates transfer and transferFrom through sender/recipient access checks and pause; DenyList.hasAccess negates blacklist membership. All eight issuer roles remain held by the identified codeless EOA, with immediate UUPS upgrades; the historical role inventory is extended by successful pinned delta-log windows. Current paused is false and totalSupply is explicitly zero. This row establishes restrictability, not producer-admitted aggregate liability shares.",
+          "sources": [
+            {
+              "label": "Finalized Solana mint configuration",
+              "url": "https://solscan.io/token/2WvREMqcoxtGuKTyyuzVMH7xDkeH8mY6phduvUofPRXN"
+            },
+            {
+              "label": "Issuer holder terms",
+              "url": "https://zaru.network/blog/zar-universal-white-paper"
+            },
+            {
+              "label": "Verified ERC20F holder-transfer implementation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0f25045d15c163478bb67c56c5d9d602628f4f62"
+            },
+            {
+              "label": "Verified Fireblocks DenyList implementation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0d7d2f28ab186cd706878c9943221b001bcfc3d7"
+            },
+            {
+              "label": "ethereum exact current control and transfer identity at block 26197399, 2026-10-15T10:44:59.000Z",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0xe205b4e7ac03e3f7b2060c3edf2171aa7126c0d5",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At base block 52635879 (2026-10-15T10:45:05.000Z), accessRegistry is 0xfa51dd24f7348d5f0e6c5a5a00213d85ca401da9 and its EIP-1967 implementation is 0x0d7d2f28ab186cd706878c9943221b001bcfc3d7; the token implementation remains ERC20F 0x0f25045d15c163478bb67c56c5d9d602628f4f62. Source gates transfer and transferFrom through sender/recipient access checks and pause; DenyList.hasAccess negates blacklist membership. All eight issuer roles remain held by the identified codeless EOA, with immediate UUPS upgrades; the historical role inventory is extended by successful pinned delta-log windows. Current paused is false and totalSupply is explicitly zero. This row establishes restrictability, not producer-admitted aggregate liability shares.",
+          "sources": [
+            {
+              "label": "Finalized Solana mint configuration",
+              "url": "https://solscan.io/token/2WvREMqcoxtGuKTyyuzVMH7xDkeH8mY6phduvUofPRXN"
+            },
+            {
+              "label": "Issuer holder terms",
+              "url": "https://zaru.network/blog/zar-universal-white-paper"
+            },
+            {
+              "label": "Verified ERC20F holder-transfer implementation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0f25045d15c163478bb67c56c5d9d602628f4f62"
+            },
+            {
+              "label": "Verified Fireblocks DenyList implementation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0d7d2f28ab186cd706878c9943221b001bcfc3d7"
+            },
+            {
+              "label": "base exact current control and transfer identity at block 52635879, 2026-10-15T10:45:05.000Z",
+              "url": "https://api-base-mainnet-archive.n.dwellir.com"
+            }
+          ]
+        },
+        {
+          "chainId": "arc",
+          "contractOrTokenId": "0xe205b4e7ac03e3f7b2060c3edf2171aa7126c0d5",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At arc block 26080389 (2026-10-15T10:45:05.000Z), accessRegistry is 0xfa51dd24f7348d5f0e6c5a5a00213d85ca401da9 and its EIP-1967 implementation is 0x0d7d2f28ab186cd706878c9943221b001bcfc3d7; the token implementation remains ERC20F 0x0f25045d15c163478bb67c56c5d9d602628f4f62. Source gates transfer and transferFrom through sender/recipient access checks and pause; DenyList.hasAccess negates blacklist membership. All eight issuer roles remain held by the identified codeless EOA, with immediate UUPS upgrades; the historical role inventory is extended by successful pinned delta-log windows. Current paused is false and totalSupply is explicitly zero. This row establishes restrictability, not producer-admitted aggregate liability shares.",
+          "sources": [
+            {
+              "label": "Finalized Solana mint configuration",
+              "url": "https://solscan.io/token/2WvREMqcoxtGuKTyyuzVMH7xDkeH8mY6phduvUofPRXN"
+            },
+            {
+              "label": "Issuer holder terms",
+              "url": "https://zaru.network/blog/zar-universal-white-paper"
+            },
+            {
+              "label": "Verified ERC20F holder-transfer implementation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0f25045d15c163478bb67c56c5d9d602628f4f62"
+            },
+            {
+              "label": "Verified Fireblocks DenyList implementation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0d7d2f28ab186cd706878c9943221b001bcfc3d7"
+            },
+            {
+              "label": "arc exact current control and transfer identity at block 26080389, 2026-10-15T10:45:05.000Z",
+              "url": "https://api-arc-mainnet.n.dwellir.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

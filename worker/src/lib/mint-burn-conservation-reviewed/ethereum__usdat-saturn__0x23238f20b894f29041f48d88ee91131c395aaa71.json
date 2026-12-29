@@ -1,0 +1,87 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usdat-saturn",
+  "address": "0x23238f20b894f29041f48d88ee91131c395aaa71",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x23238f20b894f29041f48d88ee91131c395aaa71?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x496a4a33b6181f4536203488d9a05ac1429e702c",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "saturn-dollar",
+        "value": "0x23238f20b894f29041f48d88ee91131c395aaa71",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035758,
+      "blockHash": "0x02aee86e775b306e18742aa3874184dee69f7c31245238e0cd26a7041b744b37",
+      "decimals": 6,
+      "symbol": "USDat",
+      "totalSupplyRaw": "74216770826947",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "wrap(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Extension._wrap (Extension.sol:210-219) via onlySwapFacility entry; _revertIfZeroAccount(recipient); YieldToOne._mint (YieldToOne.sol:195-205) does totalSupply += amount, balanceOf += amount, emit Transfer(address(0), recipient, amount) — exactly paired. MultiMint._wrapAsset (:282-321) same _mint with decimal conversion, also paired."
+    },
+    {
+      "function": "unwrap(uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Extension._unwrap (Extension.sol:224-233), onlySwapFacility; _burn(msg.sender, amount) with balance check; YieldToOne._burn (:210-221) does totalSupply -= amount, balanceOf -= amount, emit Transfer(account, address(0), amount) — exactly paired."
+    },
+    {
+      "function": "claimYield()",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "YieldToOne.claimYield (:122-140), YIELD_RECIPIENT_MANAGER_ROLE only; mints realized PYUSDX excess to yieldRecipient (never 0 — _setYieldRecipient reverts on ZeroYieldRecipient) via paired _mint. USDat.claimMYield (USDat.sol:104-122) and one-time migrate() reinitializer (:72-99, surplus branch) use the same _mint."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "YieldToOne.totalSupply() returns the stored YieldToOneStorage.totalSupply (ERC-7201 slot 0xee2f...f100, legacy MYieldToOne slot preserved by USDat._getYieldToOneStorage override); the only writers are _mint/_burn above. Non-rebasing by design ('branded non-rebasing stablecoin'): yield is minted as tokens, no shares/index arithmetic anywhere in the supply path."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Custom M0/PYUSDX-platform token (not OZ storage): caller-emits pattern — Extension._transfer (:255-267) reverts on recipient == address(0) (_revertIfZeroAccount) before emitting Transfer(sender, recipient, amount) and calling YieldToOne._update, which moves balances only; ERC20ExtendedUpgradeable transfer/transferFrom/permit/ERC-3009 all route through that _transfer, so a burn-shaped event without supply change is impossible. _forceTransfer (compliance ForcedTransferable, USDat.sol:267-279) also zero-checks the recipient, emits the ordinary Transfer itself, and calls _update — supply untouched. MultiMint._replaceAsset and PayoutGroupFacet operations move the underlying PYUSDX/M reserves, never the USDat supply. pinVersion/unpinVersion disabled (USDat.sol:148-155). Proxy: eip1967 TransparentUpgradeableProxy -> USDat 0x496a4A33b6181F4536203488d9a05AC1429E702c verified (56-file bundle incl. all platform components). CoinGecko platforms.ethereum matches config address, decimal_place 6. Quantitative precedent: exact 24h conservation residual 0 in agents/2026-09-15-mint-burn-remaining (REPORT.md USDat row; 2 stored matches; external gap was bridge-adjusted source stock + one filtered small mint).",
+  "windows": [
+    {
+      "fromBlock": 26028653,
+      "fromBlockHash": "0x8d9c3764e5a764a025f3c91dce6466043bb03a6f0c9e299d812006b917a84f0b",
+      "fromTimestamp": 1790027219,
+      "toBlock": 26035803,
+      "toBlockHash": "0x691ea160ca9517b881cbc0121d386379596efacdcdef01a69d6ab8cef8130644",
+      "toTimestamp": 1790113619,
+      "mintRaw": "2786857532224",
+      "burnRaw": "4055795291199",
+      "supplyDeltaRaw": "-1268937758975",
+      "residualRaw": "0",
+      "logCount": 15,
+      "journalSha256": "a7d1173d884af968109db02e1bc79fb6c11a59e986d1cb08ac4e9a14ad4eafef"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemExisting1"
+}

@@ -1,0 +1,129 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usdp-paxos",
+  "address": "0x8e870d67f660d95d5be530380d0ec0bd388289e1",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x8e870d67f660d95d5be530380d0ec0bd388289e1?tab=contract",
+    "sourceVerified": true,
+    "contractName": "AdminUpgradeabilityProxy (impl: USDP / PaxosTokenV2)",
+    "proxy": {
+      "isProxy": true,
+      "kind": "custom",
+      "implementation": "0xf459ff5ec7d1f371cb34754bda5fe5fce2c9054d",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "paxos-standard",
+        "value": "0x8e870d67f660d95d5be530380d0ec0bd388289e1",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035746,
+      "blockHash": "0x989ed6a0d01b7cf6d7741605209efb773cb9330e468703d45ced97062e776632",
+      "decimals": 18,
+      "symbol": "USDP",
+      "totalSupplyRaw": "26389327155592428958262426",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "increaseSupplyToAddress(uint256,address)",
+      "internal": "totalSupply_",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "supplyControl.canMintToAddress gate (mint-address allowlist + rate limit, TOKEN_CONTRACT_ROLE caller): totalSupply_ += value, balances[mintTo] += value, emit Transfer(address(0),mintTo,value) - paired"
+    },
+    {
+      "function": "increaseSupply(uint256)",
+      "internal": "totalSupply_",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "wrapper -> increaseSupplyToAddress(value, msg.sender) - paired"
+    },
+    {
+      "function": "mint(address,uint256)",
+      "internal": "totalSupply_",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "wrapper -> increaseSupplyToAddress(amount, account) - paired"
+    },
+    {
+      "function": "decreaseSupplyFromAddress(uint256,address)",
+      "internal": "totalSupply_",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "supplyControl.canBurnFromAddress gate + balance check: balances -= value, totalSupply_ -= value, emit Transfer(burnFrom,address(0),value) - paired"
+    },
+    {
+      "function": "decreaseSupply(uint256)",
+      "internal": "totalSupply_",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "wrapper -> decreaseSupplyFromAddress(value, msg.sender) - paired"
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "totalSupply_",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "wrapper -> decreaseSupply(amount) - paired"
+    },
+    {
+      "function": "wipeFrozenAddress(address)",
+      "internal": "totalSupply_",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyRole(ASSET_PROTECTION_ROLE) on frozen addr: balances[addr] = 0, totalSupply_ -= balance, emit Transfer(addr,address(0),balance) - PAIRED regulator wipe"
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "PaxosTokenV2.totalSupply() returns stored BaseStorage.totalSupply_ (line 128-130); all writers listed in supplyPaths pair the zero-address Transfer"
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Paxos custom PaxosTokenV2 storage (balances/totalSupply_ in BaseStorage), not OZ. _transfer has isNonZeroAddress(to) modifier (line 444) and _transferFromAllowance routes through it -> zero-recipient transfers revert; transferFrom also rejects frozen msg.sender. reclaimToken moves contract-held balance to owner with a non-zero-address Transfer (no supply change). Proxy is a ZOS-style AdminUpgradeabilityProxy with CUSTOM slot constants (impl slot 0x7050c9e0...48ed3f8c3, admin slot 0x10d6a54a...9390b - NOT the standard zeppelinos slots, which read as zero); the verified proxy source contains the same constants and its bytecode matches, so proxy verification is genuine; EIP-1967 slot reads return 0x0 by design. Impl 0xf459ff5ec7d1f371cb34754bda5fe5fce2c9054d verified as USDP(PaxosTokenV2); SupplyControl companion contract (verified source bundled) gates mint/burn via allowlist + rate limits. privileged-zero-to-zero-mint-possible: increaseSupplyToAddress - minting to address(0) is only reachable if the SupplyControl manager whitelists address(0) or enables allowAnyMintAndBurnAddress (both SUPPLY_CONTROLLER_MANAGER_ROLE-gated); runtime fails closed on ambiguous Transfer(0,0,v) per orchestrator ruling, not a blocker. Burn from address(0) is unreachable (balances[0] cannot be funded since transfers to zero revert). CoinGecko paxos-standard platforms.ethereum matches, decimal_place 18.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA32"
+}

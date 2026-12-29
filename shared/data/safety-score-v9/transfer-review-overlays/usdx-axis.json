@@ -1,0 +1,55 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdx-axis",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Batch-64 review 2026-10-15 (Rev_UsdxAxis)",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xa1fa7777974312f7d801a8880714a218f76233f8",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 26197360 (2026-10-15T10:37:11Z), the exact USDx implementation runtime matches verified source and routes transfers through _update pause and sender/recipient blacklist checks; transferFrom also checks the spender. Complete deployment-to-pin role history confirms no BRIDGE_ROLE, RESTRICTION_ROLE or PAUSER_ROLE grants. The governance Safe can immediately grant operational restriction roles, so the posture remains restrictable, not permissionless or immutable. The current issuer roster lists only canonical Ethereum V2 and treats Plasma V1 as a distinct legacy private-beta claim. This single-deployment transfer attribution is not a V2-only reserve/liability reconciliation.",
+          "sources": [
+            {
+              "label": "Axis exact token role and transfer semantics",
+              "url": "https://docs.axis.to/reference/access-control.md"
+            },
+            {
+              "label": "Axis canonical V2 identity and distinct legacy V1",
+              "url": "https://docs.axis.to/reference/contract-addresses.md"
+            },
+            {
+              "label": "Verified canonical USDx implementation and transfer hook",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x7c4ba7477f180b0370338f722c3717b3fbfda1c6"
+            },
+            {
+              "label": "Complete deployment-to-pin canonical role census, 2026-10-15T10:37:11Z",
+              "url": "https://etherscan.io/block/26197360"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-15",
+        "expiresAt": "2027-10-03",
+        "reviewer": "Batch-64 review 2026-10-15 (Rev_UsdxAxis)",
+        "deploymentKey": "ethereum:0xa1fa7777974312f7d801a8880714a218f76233f8",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Issuer canonical V2 roster: Ethereum only; legacy Plasma V1 is a distinct instrument",
+            "url": "https://docs.axis.to/reference/contract-addresses.md"
+          },
+          {
+            "label": "Exact canonical runtime and no bridge-role grants through Ethereum block 26197360, 2026-10-15T10:37:11Z",
+            "url": "https://etherscan.io/block/26197360"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "reusd-re-protocol",
+  "address": "0x5086bf358635b81d8c47c66d1c8b9e567db70c72",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x5086bf358635b81d8c47c66d1c8b9e567db70c72?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xb5276c436f65913cd5332de745d04fedeb4a21d4",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "re-protocol-reusd",
+        "value": "0x5086bf358635b81d8c47c66d1c8b9e567db70c72",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035730,
+      "blockHash": "0xe20f51dce1d7d906cea78de0cd6a8ba5d5d5c75935e6e1d98b1ce2b542f49ba9",
+      "decimals": 18,
+      "symbol": "reUSD",
+      "totalSupplyRaw": "243010563650190300926681370",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "ERC20Upgradeable._mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ShareToken.sol:112-114; role-gated mint, OZ _update lines 211-240 changes supply and emits exact value."
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "ERC20Upgradeable._burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ShareToken.sol:122-124; role-gated burn, same OZ primitive and raw-share amount."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "Inherited OZ ERC20Upgradeable.totalSupply() lines 110-113 returns ERC20Storage._totalSupply; ShareToken has no supply/balance override or index conversion."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "reUSD is a stored-share ERC20 despite yield-bearing economics; no rebasing raw supply. ERC20Upgradeable._transfer (194-202) rejects zero sender and recipient; the only zero-side _update calls are _mint/_burn. UUPS upgrade authorized by UPGRADER_ROLE through _authorizeUpgrade; EIP-1967 implementation matched pinned storage. Sources: Blockscout API v2 smart-contracts/0x5086bf358635b81d8c47c66d1c8b9e567db70c72 raw SHA-256 c248f7a01b6b99de1f710a862fea009d828fb0dfb94e23a2ec5e13f15d0592cf; current implementation https://eth.blockscout.com/address/0xb5276c436f65913cd5332de745d04fedeb4a21d4?tab=contract (ShareToken), raw SHA-256 45221474580aba906625224a82e9f13dbe2ea1eaf17aad6a8c449c51d85b2fe1. On-chain reads via Alchemy EIP-1898 blockHash with requireCanonical at block 26035730 / 0xe20f51dce1d7d906cea78de0cd6a8ba5d5d5c75935e6e1d98b1ce2b542f49ba9. CoinGecko Pro coins/re-protocol-reusd HTTP 200 platform ethereum address and decimal_place match. Full raw sources and identity journal: admission/scratch/SemA12/.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "3092556173464030915440465",
+      "burnRaw": "454196163733526428403737",
+      "supplyDeltaRaw": "2638360009730504487036728",
+      "residualRaw": "0",
+      "logCount": 24,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "2448631319399275071433656",
+      "burnRaw": "2319851163256528454310879",
+      "supplyDeltaRaw": "128780156142746617122777",
+      "residualRaw": "0",
+      "logCount": 36,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA12"
+}

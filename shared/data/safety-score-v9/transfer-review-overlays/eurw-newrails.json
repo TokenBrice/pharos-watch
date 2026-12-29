@@ -1,0 +1,36 @@
+{
+  "reviews": [
+    {
+      "assetId": "eurw-newrails",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Pharos batch64 review Rev_EurwNewrails",
+      "deployments": [
+        {
+          "chainId": "monad",
+          "contractOrTokenId": "0x1111b3ded9f1fe1801ad4ebef8e2788183a24111",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Hacken's March 12 audit describes blacklist and pause restrictions on ordinary ERC20 flows, with accepted exceptions for certain privileged interactions. At Monad block 113592456 (2026-10-15T10:44:07Z), EIP-1967 storage still identifies implementation 0x52778511bec5ff87f9b52c7a2434631edcc157f4 and paused is false. Genesis-to-pin role logs contain four grants and no revocations, with no BLACKLISTER_ROLE or PAUSER_ROLE holder. Current hasRole and getRoleAdmin reads confirm the issuance identities and ADMIN_ROLE authority to grant these roles immediately, so restrictability remains reactivatable. Hedera is excluded pending exact issuer token-ID binding; this review does not attest exhaustive whole-holder liability attribution.",
+          "sources": [
+            {
+              "label": "Hacken Newrails Monad code security audit dated March 12, 2026",
+              "url": "https://cmpl-docs.newrails.xyz/docs/Hacken_Newrails_SCA_Newrails_Stablecoin_Feb2026_P_2026_2028_2_20260312.pdf"
+            },
+            {
+              "label": "Newrails EMT redemption policy effective February 9, 2026",
+              "url": "https://www.newrails.xyz/en/legal/emt-redemption-policy"
+            },
+            {
+              "label": "Monad state at block 113592456, 2026-10-15T10:44:07Z",
+              "url": "https://rpc.monad.xyz"
+            },
+            {
+              "label": "Alchemy genesis-to-block-113592456 role/upgrade census",
+              "url": "https://monad-mainnet.g.alchemy.com/v2/"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

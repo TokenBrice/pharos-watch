@@ -1,0 +1,32 @@
+{
+  "reviews": [
+    {
+      "assetId": "jltxx-jpmorgan",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Batch64 primary-source and pinned-RPC review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x09864f52b035ae22ee739dfa5c748fa080d07bd8",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 26197393 (0xecbf2725b507c952ede92d3161c1eed163f3e2adf32cc70b0e541f381ad82cbb; 2026-10-15T10:43:47Z), facetAddress(0xcfd5c5d1) on JLTXX token 0x09864f52b035ae22ee739dfa5c748fa080d07bd8 returns StopCodesFacet 0x996440281f77b4d664878b0b14a10e909fc3310b, whose pinned runtime exactly matches verified deployed bytecode. Its updateStopCodes(address,(bool,bool,bool,bool)) requires ACCOUNT_ADMIN to set stopSubscriptionTo, stopTransferFrom, stopTransferTo and stopRedemptionFrom. hasRole confirms ACCOUNT_ADMIN LightAccount 0x20aab6c346ac47f6b7f8c5d76f1f85d7367197d8; owner() remains 0x09d3a27bc30cf916ccfaa80a878b3e46098b8147. These are explicit holder transfer/redemption restrictions on the authored Ethereum deployment, not evidence for an unbound Solana mint. This records native restrictability, not a complete legal/native liability partition.",
+          "sources": [
+            {
+              "label": "Verified holder restriction facet",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x996440281f77b4d664878b0b14a10e909fc3310b"
+            },
+            {
+              "label": "Historical JLTXX role census; current ACCOUNT_ADMIN confirmed by pinned hasRole",
+              "url": "https://eth.blockscout.com/api/v2/addresses/0x09864f52b035ae22ee739dfa5c748fa080d07bd8/logs"
+            },
+            {
+              "label": "Pinned current restriction facet, role, owner and executable code; Ethereum block 26197393, 2026-10-15T10:43:47Z",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

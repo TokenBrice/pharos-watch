@@ -1,0 +1,49 @@
+{
+  "reviews": [
+    {
+      "assetId": "eearn-ember",
+      "reviewedAt": "2026-10-03",
+      "reviewer": "Unknown wave W1R71 verified Ethereum and Sui transfer review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x9be9294722f8aad37b11a9792be2c782182cafa2",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "EIP-1967 implementation slot pinned at Ethereum block 0x18e7be1 resolves to verified EmberVault implementation 0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e. EmberVault inherits OpenZeppelin ERC20/4626 without overriding the ordinary _update/_transfer path. Blacklist/protocol-pause gates apply to deposit, queued redemption and bridgeBurn, not ordinary ERC20 transfer/transferFrom. The onlyOwner UUPS upgrade path remains controlled by CTGOneGovernance with a one-day delay and can replace the share implementation with holder-transfer restrictions, so this deployment is restrictable despite its unrestricted current ERC20 transfer path.",
+          "sources": [
+            {
+              "label": "Exact eEARN Ethereum proxy and current verified implementation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9be9294722f8aad37b11a9792be2c782182cafa2"
+            },
+            {
+              "label": "Full verified current EmberVault source and inherited ERC20",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x9b2e2eef7ffe1b15ca8c61e65538b51ca8977c7e"
+            },
+            {
+              "label": "Pinned EIP-1967 storage read provider, block 0x18e7be1",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "sui",
+          "contractOrTokenId": "0x34469c8accdd673df02600265cbbad3688577f0e716866e257f88d448d463492::eearn::EEARN",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Canonical GraphQL package disassembly was fetched 2026-10-03T23:16:45Z. Exact eearn module has only EEARN witness and init: it calls coin::create_currency<EEARN>, shares CoinMetadata, and transfers TreasuryCap to publisher. It does not create a regulated coin, DenyCap, or a custom holder-transfer module. Standard Coin<EEARN> objects therefore retain Sui public transfer behavior; TreasuryCap mint authority is not holder-transfer permissioning.",
+          "sources": [
+            {
+              "label": "Sui canonical package disassembly via GraphQL Query.package/module",
+              "url": "https://graphql.mainnet.sui.io/graphql"
+            },
+            {
+              "label": "Exact eEARN Sui package identifier",
+              "url": "https://suiscan.xyz/mainnet/object/0x34469c8accdd673df02600265cbbad3688577f0e716866e257f88d448d463492"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

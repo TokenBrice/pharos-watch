@@ -1,0 +1,115 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usdnr-nerona",
+  "address": "0xd48e565561416de59da1050ed70b8d75e8ef28f9",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xd48e565561416de59da1050ed70b8d75e8ef28f9?tab=contract",
+    "sourceVerified": true,
+    "contractName": "TransparentUpgradeableProxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x1028a0e146d2915c509c8e019e0e5c66d3d22ae0",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": null,
+        "value": null,
+        "matches": false,
+        "decimalPlace": null
+      }
+    ],
+    "onChain": {
+      "block": 26035730,
+      "blockHash": "0xe20f51dce1d7d906cea78de0cd6a8ba5d5d5c75935e6e1d98b1ce2b542f49ba9",
+      "decimals": 6,
+      "symbol": "USDnr",
+      "totalSupplyRaw": "2031755900",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "wrap(address,uint256)",
+      "internal": "MExtension._wrap -> MYieldToOne._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MExtension.sol:168-187 wraps M; MYieldToOne.sol:226-236 adds exact amount to stored supply and emits Transfer(0,recipient,amount)."
+    },
+    {
+      "function": "wrap(address,address,uint256)",
+      "internal": "JMIExtension._wrap -> MYieldToOne._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "JMIExtension.sol:162-166,285-313; converted jmiAmount_ is identical minted supply and event amount, while totalAssets is collateral bookkeeping only."
+    },
+    {
+      "function": "unwrap(address,uint256)",
+      "internal": "MExtension._unwrap -> MYieldToOne._burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MExtension.sol:194-212; MYieldToOne.sol:243-253 subtracts exact amount and emits Transfer(account,0,amount)."
+    },
+    {
+      "function": "claimYield()",
+      "internal": "MYieldToOne._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MYieldToOne.sol:114-125; computes yield and explicitly mints with matching Transfer."
+    },
+    {
+      "function": "setYieldRecipient(address)",
+      "internal": "claimYield -> MYieldToOne._mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "MYieldToOne.sol:129-134 claims existing yield with paired mint before setting recipient."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "MYieldToOne.totalSupply() lines 144-146 directly returns MYieldToOneStorageStruct.totalSupply. Only _mint and _burn write it; JMI totalAssets and underlying M index do not alter this view."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": "no-external-match: geckoId is null; verified source and pinned name Nerona USD, symbol USDnr, decimals 6 identify the configured asset",
+  "notes": "MExtension._transfer (243-255) calls _revertIfInvalidRecipient (274-275), so ordinary zero-recipient transfers revert. replaceAssetWithM updates backing only; yield is minted only on claim, not silently rebased. JMIExtension verified current implementation is generic, but pinned proxy name Nerona USD, symbol USDnr and decimals 6 match this asset. Null geckoId means no CoinGecko query/address match; semantic-contract rule 6 identity exception applied explicitly. TransparentUpgradeableProxy implementation slot matched explorer. Sources: Blockscout API v2 smart-contracts/0xd48e565561416de59da1050ed70b8d75e8ef28f9 raw SHA-256 ecc541cf46fa43acf35aa800dcd1d5bd4382e37e4083b95c2a6da8ad658e7166; current implementation https://eth.blockscout.com/address/0x1028a0e146d2915c509c8e019e0e5c66d3d22ae0?tab=contract (JMIExtension), raw SHA-256 d250b789468242e827ed7674082dd5feebbf66afc4948c9a95cb84ba86ae159b. On-chain reads via Alchemy EIP-1898 blockHash with requireCanonical at block 26035730 / 0xe20f51dce1d7d906cea78de0cd6a8ba5d5d5c75935e6e1d98b1ce2b542f49ba9. No CoinGecko response was treated as an external match. Full raw sources and identity journal: admission/scratch/SemA12/.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "18815085471",
+      "burnRaw": "18815085471",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 4,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "419223479674",
+      "burnRaw": "419223479674",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 8,
+      "journalSha256": "ad0dfa1e077c234d3a4a85edbf7bcd1f69447ccc4aece81bd77a57f121f7269a"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA12"
+}

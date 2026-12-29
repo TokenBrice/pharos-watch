@@ -1,0 +1,71 @@
+{
+  "reviews": [
+    {
+      "assetId": "hyperusdca-hyperithm",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Pharos batch64 review (Rev_HyperusdcaHyperithm)",
+      "deployments": [
+        {
+          "chainId": "monad",
+          "contractOrTokenId": "0x78999cc96d2ba0341588c60ccb0e91c6c33cf371",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Monad block 113592449, hash 0xe28608349f55c565f97911ad6364f00301b952fa3749889c07ce8568eed73140, timestamp 2026-10-15T10:44:05Z: receiveSharesGate(), sendSharesGate(), receiveAssetsGate() and sendAssetsGate() all return zero. First three setter selectors are abdicated; deposit-gate setter is not. Thus direct share transfers and ordinary USDC withdrawals cannot acquire a vault gate through those setters, while deposits and deposit-dependent in-kind routes remain mutable. Underlying USDC blacklist exposure is inherited, not direct share seizure authority. This exact native share contract maintains its own deposit/fee balances and totalSupply. Parent USDC and other native Hyperithm vault liabilities are outside this share-token perimeter; the unrelated xDAI reference is removed. No bridged representation of these shares was established by the official curator inventory.",
+          "sources": [
+            {
+              "label": "Exact Morpho Vault V2 deployment",
+              "url": "https://app.morpho.org/monad/vault/0x78999cc96d2ba0341588c60ccb0e91c6c33cf371"
+            },
+            {
+              "label": "Verified deployment code identity",
+              "url": "https://monadscan.com/address/0x78999cc96d2ba0341588c60ccb0e91c6c33cf371#code"
+            },
+            {
+              "label": "Historical Monad block 110016412",
+              "url": "https://monadscan.com/block/110016412"
+            },
+            {
+              "label": "Morpho complete current vault inventory",
+              "url": "https://api.morpho.org/graphql"
+            },
+            {
+              "label": "Morpho Vault V2 gates",
+              "url": "https://docs.morpho.org/curate/concepts/gates.md"
+            },
+            {
+              "label": "Morpho share accounting and loss realization",
+              "url": "https://raw.githubusercontent.com/morpho-org/vault-v2/c034336f82b0415f786fa15fc61fa81bf5256e31/src/VaultV2.sol"
+            },
+            {
+              "label": "Exact Morpho lending adapter",
+              "url": "https://monadscan.com/address/0x068f22739a5f8a5c84619d7f355b678d00707908#code"
+            },
+            {
+              "label": "Monad block 113592449, 2026-10-15T10:44:05Z; exact vault, roles, markets and oracle reads",
+              "url": "https://monadscan.com/block/113592449"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-29",
+        "expiresAt": "2027-01-27",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-10-29 (rscope4 wave-0)",
+        "deploymentKey": "monad:0x78999cc96d2ba0341588c60ccb0e91c6c33cf371",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at Monad block 117650000 (2026-10-29T15:38:34.000Z; hash 0x4d6d8d1aa30a2c9de3b933a947c12c28b5c33b5ac35e937c5cc3ecf39e21f67f), re-read 2026-10-29: sendSharesGate, receiveSharesGate, receiveAssetsGate zero with those setters abdicated; deposit-only sendAssetsGate zero with setSendAssetsGate not abdicated; totalSupply raw 48425563237616762272560336 at 18 decimals; share asset 0x754704bc059f8c67012fed69bc8a327a5aafb603; runtime code keccak 0xeb6251a872adcfdd6b5036ad10262a33c865433a9e3ae71bf084174be445f3be",
+            "url": "https://monadscan.com/block/117650000"
+          },
+          {
+            "label": "Sourcify runtime match for the exact deployed runtime (matchId 56246860, verified 2026-10-16T19:41:49Z); retrieved 2026-10-29",
+            "url": "https://sourcify.dev/server/v2/contract/143/0x78999cc96d2ba0341588c60ccb0e91c6c33cf371?fields=compilation"
+          }
+        ]
+      }
+    }
+  ]
+}

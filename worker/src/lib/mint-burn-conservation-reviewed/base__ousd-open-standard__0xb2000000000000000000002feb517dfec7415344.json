@@ -1,0 +1,47 @@
+{
+  "chainId": "base",
+  "stablecoinId": "ousd-open-standard",
+  "address": "0xb2000000000000000000002feb517dfec7415344",
+  "decimals": 6,
+  "disposition": "unsupported",
+  "unsupportedReason": "unverified-implementation-source",
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://docs.base.org/specifications/b20",
+    "sourceVerified": false,
+    "contractName": "B20 native token precompile",
+    "externalMatches": [
+      {
+        "source": "https://reserves.bridge.xyz/ousd",
+        "value": "0xb2000000000000000000002feb517dfec7415344",
+        "matches": true
+      }
+    ],
+    "onChain": {
+      "rpcUrl": "https://base-mainnet.g.alchemy.com/v2/",
+      "credentialVariable": "ALCHEMY_API_KEY",
+      "observedAt": "2026-09-30T17:02:27.052Z",
+      "block": 51999105,
+      "blockHash": "0x158ac5b470e47b8a00eff0fb5e94636c1ef7e77eecb1876251fc5784494581b2",
+      "decimals": 6,
+      "totalSupplyRaw": "15000528320000",
+      "code": "0xef",
+      "hasCode": true,
+      "eip1967ImplementationSlot": "0x0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  },
+  "supplyPaths": [],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": null,
+    "note": "Published B20 interfaces describe totalSupply and mint/burn/burnBlocked/seize semantics but do not establish the deployed native implementation's complete storage-writer set."
+  },
+  "zeroRecipientTransferReverts": null,
+  "zeroRecipientTransferBurns": null,
+  "identityIssue": null,
+  "notes": "Intentional source-verification gap. https://docs.base.org/specifications/b20/reference/interfaces and https://docs.base.org/specifications/b20/reference/interfaces/ib20 publish canonical Solidity interfaces, not executable native implementation source tied to this Base deployment. The observed 0xef marker and empty EIP-1967 slot cannot bind ordinary ERC-20 source to the precompile. No source-exception is claimed. Read-only production archive audit at 2026-09-30T17:01:26Z through https://base-mainnet.g.alchemy.com/v2/ using ALCHEMY_API_KEY passed both windows (boundary blocks 51955905-51999105: mintRaw 5000160000000, burnRaw 181000000, supplyDeltaRaw 4999979000000, residualRaw 0, 19 logs; 51912705-51955905: mintRaw 208260000, burnRaw 54260000, supplyDeltaRaw 154000000, residualRaw 0, 13 logs; journal SHA-256 490214ca13efcf6f75fc30677aadf159f6e54240124219a7187ada59e47df30e). Passing samples do not prove all supply paths or reverse zero-address pairing. Revisit when authoritative version-pinned native implementation source or a justified source-exception closes the full path/storage review, including blocked burns and seizures.",
+  "windows": [],
+  "reviewedAt": "2026-09-30",
+  "reviewer": "Claude OUSD promotion review"
+}

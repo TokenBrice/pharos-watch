@@ -1,0 +1,45 @@
+{
+  "reviews": [
+    {
+      "assetId": "sdusd-dtrinity",
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Claude ACC-B TRANSFER-FACT",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x7cb20517776636ed76b68edb3d99dcce356abf02",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 25575197 this transparent proxy reported symbol sdUSD, its EIP-1967 implementation slot resolved to Sourcify exact-match DStakeTokenV2 0x9c278036c3c4529472751502dfc71bb1f0a3bfd4, and its EIP-1967 admin slot held nonzero 0xbe90db309b80357631069b689fc3481aca2c65be. The current implementation does not override share transfers, but the live nonzero proxy admin can replace that implementation and therefore introduce a holder transfer control at any time.",
+          "sources": [
+            {
+              "label": "Sourcify verified DStakeTokenV2 implementation (chain 1)",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x9c278036c3c4529472751502dfc71bb1f0a3bfd4"
+            },
+            {
+              "label": "Ethereum public RPC used for the block 25575197 slot reads",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "fraxtal",
+          "contractOrTokenId": "0x58acc2600835211dcb5847c5fa422791fd492409",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Fraxtal block 38877572 this transparent proxy reported symbol sdUSD, its EIP-1967 implementation slot resolved to Sourcify exact-match DStakeToken 0x0f51b15939a42bd995ecd3a2c151dc58621856c6, and its EIP-1967 admin slot held nonzero 0xde914ec384346fea47339e5086d2d399b7f4733b. The verified implementation leaves share transfers open, so the restriction lever is the live proxy admin's ability to replace it.",
+          "sources": [
+            {
+              "label": "Sourcify verified DStakeToken implementation (chain 252)",
+              "url": "https://sourcify.dev/server/v2/contract/252/0x0f51b15939a42bd995ecd3a2c151dc58621856c6"
+            },
+            {
+              "label": "Fraxtal public RPC used for the block 38877572 slot reads",
+              "url": "https://rpc.frax.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,215 @@
+{
+  "reviews": [
+    {
+      "assetId": "nusd-nexus",
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Claude ACCESS acc-A",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x1b84765de8b7566e4ceaf4d0fd3c5af52d3dde4f",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 25575156 the address is a 45-byte EIP-1167 minimal proxy targeting LPToken logic 0x6c8c6e68604e78b549c96907bfe9ebdaac04e3b3 (runtime code hash a8ad078bbf6e05b4); a minimal proxy is immutable and both EIP-1967 slots are zero. Sourcify reports an exact match for the target as LPToken, an ERC20BurnableUpgradeable plus OwnableUpgradeable token whose only _beforeTokenTransfer override rejects transfers to the token contract itself. onlyOwner covers mint, burnFrom requires holder allowance, and there is no pause, blacklist, freeze, allowlist or seizure on the transfer path.",
+          "sources": [
+            {
+              "label": "Sourcify exact-match Ethereum LPToken sources",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x6c8c6e68604e78b549c96907bfe9ebdaac04e3b3?fields=sources,compilation"
+            },
+            {
+              "label": "Etherscan nUSD minimal proxy",
+              "url": "https://etherscan.io/address/0x1b84765de8b7566e4ceaf4d0fd3c5af52d3dde4f#code"
+            }
+          ]
+        },
+        {
+          "chainId": "optimism",
+          "contractOrTokenId": "0x67c10c397dd0ba417329543c1a40eb48aaa7cd00",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At optimism block 154483296 the address is a 45-byte EIP-1167 minimal proxy targeting SynapseERC20 logic 0x9508bf380c1e6f751d97604732ef1bae6673f299 (runtime code hash 9dfa43417b57bce8); a minimal proxy is immutable and both EIP-1967 slots are zero. Sourcify reports an exact match for the target as SynapseERC20, which is ERC20Upgradeable plus ERC20BurnableUpgradeable plus AccessControl with MINTER_ROLE gating mint only. There is no _beforeTokenTransfer override, pause, blacklist, freeze or allowlist; burnFrom requires holder allowance.",
+          "sources": [
+            {
+              "label": "Sourcify SynapseERC20 logic 0x9508bf380c1e6f751d97604732ef1bae6673f299",
+              "url": "https://sourcify.dev/server/v2/contract/10/0x9508bf380c1e6f751d97604732ef1bae6673f299?fields=sources,compilation"
+            },
+            {
+              "label": "Sourcify exact-match Optimism SynapseERC20 reference implementation",
+              "url": "https://sourcify.dev/server/v2/contract/10/0x9508bf380c1e6f751d97604732ef1bae6673f299?fields=sources,compilation"
+            }
+          ]
+        },
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0x23b891e5c62e0955ae2bd185990103928ab817b3",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At bsc block 111124159 the address is a 45-byte EIP-1167 minimal proxy targeting SynapseERC20 logic 0x5f300aec9573bec1ed161e07bb6564e03154e68a (runtime code hash fd1cd3f7af900491); a minimal proxy is immutable and both EIP-1967 slots are zero. Sourcify reports an exact match for the target as SynapseERC20, which is ERC20Upgradeable plus ERC20BurnableUpgradeable plus AccessControl with MINTER_ROLE gating mint only. There is no _beforeTokenTransfer override, pause, blacklist, freeze or allowlist; burnFrom requires holder allowance.",
+          "sources": [
+            {
+              "label": "Sourcify SynapseERC20 logic 0x5f300aec9573bec1ed161e07bb6564e03154e68a",
+              "url": "https://sourcify.dev/server/v2/contract/56/0x5f300aec9573bec1ed161e07bb6564e03154e68a?fields=sources,compilation"
+            },
+            {
+              "label": "Sourcify exact-match Optimism SynapseERC20 reference implementation",
+              "url": "https://sourcify.dev/server/v2/contract/10/0x9508bf380c1e6f751d97604732ef1bae6673f299?fields=sources,compilation"
+            }
+          ]
+        },
+        {
+          "chainId": "polygon",
+          "contractOrTokenId": "0xb6c473756050de474286bed418b77aeac39b02af",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At polygon block 90573582 the address is a 45-byte EIP-1167 minimal proxy targeting SynapseERC20 logic 0xca3281e99e2b7a2a889158944c409bf41f3c140d (runtime code hash fd1cd3f7af900491); a minimal proxy is immutable and both EIP-1967 slots are zero. Sourcify reports an exact match for the target as SynapseERC20, which is ERC20Upgradeable plus ERC20BurnableUpgradeable plus AccessControl with MINTER_ROLE gating mint only. There is no _beforeTokenTransfer override, pause, blacklist, freeze or allowlist; burnFrom requires holder allowance.",
+          "sources": [
+            {
+              "label": "Sourcify SynapseERC20 logic 0xca3281e99e2b7a2a889158944c409bf41f3c140d",
+              "url": "https://sourcify.dev/server/v2/contract/137/0xca3281e99e2b7a2a889158944c409bf41f3c140d?fields=sources,compilation"
+            },
+            {
+              "label": "Sourcify exact-match Optimism SynapseERC20 reference implementation",
+              "url": "https://sourcify.dev/server/v2/contract/10/0x9508bf380c1e6f751d97604732ef1bae6673f299?fields=sources,compilation"
+            }
+          ]
+        },
+        {
+          "chainId": "boba",
+          "contractOrTokenId": "0x6b4712ae9797c199edd44f897ca09bc57628a1cf",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At boba block 36780264 the address is a 45-byte EIP-1167 minimal proxy targeting SynapseERC20 logic 0xe27bff97ce92c3e1ff7aa9f86781fdd6d48f5ee9 (runtime code hash 9dfa43417b57bce8); a minimal proxy is immutable and both EIP-1967 slots are zero. Sourcify reports an exact match for the target as SynapseERC20, which is ERC20Upgradeable plus ERC20BurnableUpgradeable plus AccessControl with MINTER_ROLE gating mint only. There is no _beforeTokenTransfer override, pause, blacklist, freeze or allowlist; burnFrom requires holder allowance.",
+          "sources": [
+            {
+              "label": "Sourcify SynapseERC20 logic 0xe27bff97ce92c3e1ff7aa9f86781fdd6d48f5ee9",
+              "url": "https://sourcify.dev/server/v2/contract/288/0xe27bff97ce92c3e1ff7aa9f86781fdd6d48f5ee9?fields=sources,compilation"
+            },
+            {
+              "label": "Sourcify exact-match Optimism SynapseERC20 reference implementation",
+              "url": "https://sourcify.dev/server/v2/contract/10/0x9508bf380c1e6f751d97604732ef1bae6673f299?fields=sources,compilation"
+            }
+          ]
+        },
+        {
+          "chainId": "metis",
+          "contractOrTokenId": "0x961318fc85475e125b99cc9215f62679ae5200ab",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At metis block 22925336 the address is a 45-byte EIP-1167 minimal proxy targeting SynapseERC20 logic 0x9508bf380c1e6f751d97604732ef1bae6673f299 (runtime code hash 9dfa43417b57bce8); a minimal proxy is immutable and both EIP-1967 slots are zero. Sourcify reports an exact match for the target as SynapseERC20, which is ERC20Upgradeable plus ERC20BurnableUpgradeable plus AccessControl with MINTER_ROLE gating mint only. There is no _beforeTokenTransfer override, pause, blacklist, freeze or allowlist; burnFrom requires holder allowance.",
+          "sources": [
+            {
+              "label": "Sourcify SynapseERC20 logic 0x9508bf380c1e6f751d97604732ef1bae6673f299",
+              "url": "https://sourcify.dev/server/v2/contract/1088/0x9508bf380c1e6f751d97604732ef1bae6673f299?fields=sources,compilation"
+            },
+            {
+              "label": "Sourcify exact-match Optimism SynapseERC20 reference implementation",
+              "url": "https://sourcify.dev/server/v2/contract/10/0x9508bf380c1e6f751d97604732ef1bae6673f299?fields=sources,compilation"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0x2913e812cf0dcca30fb28e6cac3d2dcff4497688",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At arbitrum block 485758765 the address is a 45-byte EIP-1167 minimal proxy targeting SynapseERC20 logic 0x809dc529f07651bd43a172e8db6f4a7a0d771036 (runtime code hash e912d145c5272f0d); a minimal proxy is immutable and both EIP-1967 slots are zero. Sourcify reports an exact match for the target as SynapseERC20, which is ERC20Upgradeable plus ERC20BurnableUpgradeable plus AccessControl with MINTER_ROLE gating mint only. There is no _beforeTokenTransfer override, pause, blacklist, freeze or allowlist; burnFrom requires holder allowance.",
+          "sources": [
+            {
+              "label": "Sourcify SynapseERC20 logic 0x809dc529f07651bd43a172e8db6f4a7a0d771036",
+              "url": "https://sourcify.dev/server/v2/contract/42161/0x809dc529f07651bd43a172e8db6f4a7a0d771036?fields=sources,compilation"
+            },
+            {
+              "label": "Sourcify exact-match Optimism SynapseERC20 reference implementation",
+              "url": "https://sourcify.dev/server/v2/contract/10/0x9508bf380c1e6f751d97604732ef1bae6673f299?fields=sources,compilation"
+            }
+          ]
+        },
+        {
+          "chainId": "avalanche",
+          "contractOrTokenId": "0xcfc37a6ab183dd4aed08c204d1c2773c0b1bdf46",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At avalanche block 90804264 the address is a 45-byte EIP-1167 minimal proxy targeting SynapseERC20 logic 0x1bfe50bb2a8a75fefa46892db10313898ddbff8f (runtime code hash e912d145c5272f0d); a minimal proxy is immutable and both EIP-1967 slots are zero. Sourcify reports an exact match for the target as SynapseERC20, which is ERC20Upgradeable plus ERC20BurnableUpgradeable plus AccessControl with MINTER_ROLE gating mint only. There is no _beforeTokenTransfer override, pause, blacklist, freeze or allowlist; burnFrom requires holder allowance.",
+          "sources": [
+            {
+              "label": "Sourcify SynapseERC20 logic 0x1bfe50bb2a8a75fefa46892db10313898ddbff8f",
+              "url": "https://sourcify.dev/server/v2/contract/43114/0x1bfe50bb2a8a75fefa46892db10313898ddbff8f?fields=sources,compilation"
+            },
+            {
+              "label": "Sourcify exact-match Optimism SynapseERC20 reference implementation",
+              "url": "https://sourcify.dev/server/v2/contract/10/0x9508bf380c1e6f751d97604732ef1bae6673f299?fields=sources,compilation"
+            }
+          ]
+        },
+        {
+          "chainId": "aurora",
+          "contractOrTokenId": "0x07379565cd8b0cae7c60dc78e7f601b34af2a21c",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At aurora block 207799630 the address is a 45-byte EIP-1167 minimal proxy targeting SynapseERC20 logic 0x84a420459cd31c3c34583f67e0f0fb191067d32f (runtime code hash 9dfa43417b57bce8); a minimal proxy is immutable and both EIP-1967 slots are zero. Sourcify reports an exact match for the target as SynapseERC20, which is ERC20Upgradeable plus ERC20BurnableUpgradeable plus AccessControl with MINTER_ROLE gating mint only. There is no _beforeTokenTransfer override, pause, blacklist, freeze or allowlist; burnFrom requires holder allowance.",
+          "sources": [
+            {
+              "label": "Sourcify SynapseERC20 logic 0x84a420459cd31c3c34583f67e0f0fb191067d32f",
+              "url": "https://sourcify.dev/server/v2/contract/1313161554/0x84a420459cd31c3c34583f67e0f0fb191067d32f?fields=sources,compilation"
+            },
+            {
+              "label": "Sourcify exact-match Optimism SynapseERC20 reference implementation",
+              "url": "https://sourcify.dev/server/v2/contract/10/0x9508bf380c1e6f751d97604732ef1bae6673f299?fields=sources,compilation"
+            }
+          ]
+        },
+        {
+          "chainId": "cronos",
+          "contractOrTokenId": "0x396c9c192dd323995346632581bef92a31ac623b",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At cronos block 83790850 the address is a 45-byte EIP-1167 minimal proxy targeting logic 0x6f4e8eba4d337f874ab57478acc2cb5bacdc19c9, whose runtime code hash 9dfa43417b57bce8 is byte-identical to the Sourcify exact-match SynapseERC20 implementations verified on Optimism, Metis, Boba and Aurora. A minimal proxy is immutable and both EIP-1967 slots are zero. The verified SynapseERC20 logic gates mint by MINTER_ROLE and declares no _beforeTokenTransfer override, pause, blacklist, freeze or allowlist on the transfer path.",
+          "sources": [
+            {
+              "label": "Sourcify SynapseERC20 logic 0x6f4e8eba4d337f874ab57478acc2cb5bacdc19c9",
+              "url": "https://sourcify.dev/server/v2/contract/25/0x6f4e8eba4d337f874ab57478acc2cb5bacdc19c9?fields=sources,compilation"
+            },
+            {
+              "label": "Sourcify exact-match Optimism SynapseERC20 reference implementation",
+              "url": "https://sourcify.dev/server/v2/contract/10/0x9508bf380c1e6f751d97604732ef1bae6673f299?fields=sources,compilation"
+            }
+          ]
+        },
+        {
+          "chainId": "fantom",
+          "contractOrTokenId": "0xed2a7edd7413021d440b09d654f3b87712abab66",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At fantom block 122657682 the address is a 45-byte EIP-1167 minimal proxy targeting logic 0x9508bf380c1e6f751d97604732ef1bae6673f299, whose runtime code hash 9dfa43417b57bce8 is byte-identical to the Sourcify exact-match SynapseERC20 implementations verified on Optimism, Metis, Boba and Aurora. A minimal proxy is immutable and both EIP-1967 slots are zero. The verified SynapseERC20 logic gates mint by MINTER_ROLE and declares no _beforeTokenTransfer override, pause, blacklist, freeze or allowlist on the transfer path.",
+          "sources": [
+            {
+              "label": "Sourcify SynapseERC20 logic 0x9508bf380c1e6f751d97604732ef1bae6673f299",
+              "url": "https://sourcify.dev/server/v2/contract/250/0x9508bf380c1e6f751d97604732ef1bae6673f299?fields=sources,compilation"
+            },
+            {
+              "label": "Sourcify exact-match Optimism SynapseERC20 reference implementation",
+              "url": "https://sourcify.dev/server/v2/contract/10/0x9508bf380c1e6f751d97604732ef1bae6673f299?fields=sources,compilation"
+            }
+          ]
+        },
+        {
+          "chainId": "harmony",
+          "contractOrTokenId": "0xed2a7edd7413021d440b09d654f3b87712abab66",
+          "scope": "material-bridge",
+          "posture": "permissionless",
+          "evidence": "At harmony block 91769997 the address is a 45-byte EIP-1167 minimal proxy targeting logic 0x9508bf380c1e6f751d97604732ef1bae6673f299, whose runtime code hash 9dfa43417b57bce8 is byte-identical to the Sourcify exact-match SynapseERC20 implementations verified on Optimism, Metis, Boba and Aurora. A minimal proxy is immutable and both EIP-1967 slots are zero. The verified SynapseERC20 logic gates mint by MINTER_ROLE and declares no _beforeTokenTransfer override, pause, blacklist, freeze or allowlist on the transfer path.",
+          "sources": [
+            {
+              "label": "Sourcify SynapseERC20 logic 0x9508bf380c1e6f751d97604732ef1bae6673f299",
+              "url": "https://sourcify.dev/server/v2/contract/1666600000/0x9508bf380c1e6f751d97604732ef1bae6673f299?fields=sources,compilation"
+            },
+            {
+              "label": "Sourcify exact-match Optimism SynapseERC20 reference implementation",
+              "url": "https://sourcify.dev/server/v2/contract/10/0x9508bf380c1e6f751d97604732ef1bae6673f299?fields=sources,compilation"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

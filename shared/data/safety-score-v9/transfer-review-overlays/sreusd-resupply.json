@@ -1,0 +1,59 @@
+{
+  "reviews": [
+    {
+      "assetId": "sreusd-resupply",
+      "reviewedAt": "2026-10-15",
+      "reviewer": "Rev_SreusdResupply batch-64 primary-source review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x557ab1e003951a73c12d16f0fea8490e39c33c35",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Ethereum block 26197384 (2026-10-15T10:41:59Z; hash 0xfe4eaf54384aae47b1a503ea6fb142c136e5297bc6cf4a8f59ded1f0fafe36bb), the native runtime matches the complete verified SavingsReUSD/ERC20 implementation and the EIP-1967 implementation slot is zero. There is no holder blacklist, seizure, transfer pause or mutable native implementation. Withdraw/redeem requires the holder or allowance. Core reward and OFT configuration powers do not override ordinary native ERC20 transfers. OFT escrows/releases existing native shares rather than creating native liabilities; balanceOf(vault) is zero. Complete indexed PeerSet history returned no events, and supplemental RPC logs for blocks 26110188-26197384 are empty; this is not independent proof that no external bridge representation exists. The current official roster identifies only the canonical Ethereum savings deployment. This attestation covers the single native receipt liability, not hypothetical bridges, parent collateral or legal custody.",
+          "sources": [
+            {
+              "label": "Resupply savings documentation",
+              "url": "https://docs.resupply.finance/resupply-protocol/savings-reusd.md"
+            },
+            {
+              "label": "Resupply official deployment roster",
+              "url": "https://raw.githubusercontent.com/resupplyfi/resupply/main/deployment/contracts.json"
+            },
+            {
+              "label": "Verified current sreUSD implementation",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x557ab1e003951a73c12d16f0fea8490e39c33c35"
+            },
+            {
+              "label": "Ethereum block 26197384, 2026-10-15T10:41:59Z; runtime correspondence and native-share escrow balance",
+              "url": "https://etherscan.io/block/26197384"
+            },
+            {
+              "label": "Complete indexed PeerSet history reviewed through block 26197384; no returned events, not independent absence proof",
+              "url": "https://eth.blockscout.com/api/v2/addresses/0x557ab1e003951a73c12d16f0fea8490e39c33c35/logs?topic=0x238399d427b947898edb290f5ff0f9109849b1c3ba196a42e35f00c50a54b98b"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-29",
+        "expiresAt": "2027-01-14",
+        "reviewer": "Pharos R-SCOPE-4 renewal 2026-10-29 (rscope4 wave-0)",
+        "deploymentKey": "ethereum:0x557ab1e003951a73c12d16f0fea8490e39c33c35",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Reviewed sole exact liability deployment at Ethereum block 26299900 (2026-10-29T17:29:23.000Z; hash 0xa2c5afac766488431b1a9f5f0d09f19d5018e1bb0316df1b1a19497e41613eef), re-read 2026-10-29: EIP-1967 implementation slot zero, totalSupply raw 27205620348037504314381428 at 18 decimals, share asset 0x57ab1e0003f623289cd798b1824be09a793e4bec; runtime code keccak 0x5b23bc615a7b0694daeda8d75294a69e5a649675a6bea60cf291b008c6d69e6c",
+            "url": "https://etherscan.io/block/26299900"
+          },
+          {
+            "label": "Sourcify runtime match for the exact deployed SavingsReUSD runtime (matchId 8895745, verified 2025-08-24T14:56:30Z); retrieved 2026-10-29",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x557ab1e003951a73c12d16f0fea8490e39c33c35?fields=compilation"
+          }
+        ]
+      }
+    }
+  ]
+}

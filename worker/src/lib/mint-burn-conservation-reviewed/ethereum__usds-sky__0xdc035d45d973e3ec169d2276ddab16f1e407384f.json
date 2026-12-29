@@ -1,0 +1,80 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "usds-sky",
+  "address": "0xdc035d45d973e3ec169d2276ddab16f1e407384f",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xdc035d45d973e3ec169d2276ddab16f1e407384f?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x1923dfee706a8e78157416c29bcccfde7cdf4102",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "usds",
+        "value": "0xdc035d45d973e3ec169d2276ddab16f1e407384f",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035758,
+      "blockHash": "0x02aee86e775b306e18742aa3874184dee69f7c31245238e0cd26a7041b744b37",
+      "decimals": 18,
+      "symbol": "USDS",
+      "totalSupplyRaw": "6516571880584383791727510503",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "Usds.mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "src/Usds.sol:157-165, ward-gated (auth); balanceOf[to] += value, totalSupply += value, emit Transfer(address(0), to, value); requires to != address(0) && to != address(this)."
+    },
+    {
+      "function": "burn(address,uint256)",
+      "internal": "Usds.burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "src/Usds.sol:167-188, permissionless with allowance; balanceOf[from] -= value, totalSupply -= value, emit Transfer(from, address(0), value); requires balance >= value."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "totalSupply is a public storage variable (Usds.sol:40) written only by mint/burn; the view is the stored sum itself. Storage lives behind the proxy (delegatecall), which is this token's own storage."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "transfer/transferFrom require to != address(0) && to != address(this) (Usds.sol:108,123), so no reverse unpaired path via transfers. Edge: burn has no from != address(0) require, but balanceOf[address(0)] is provably 0 (mint and every transfer path block address(0) as recipient), so burn(0x0, v>0) reverts on insufficient-balance; burn(0x0, 0) can emit a zero-value Transfer(0,0,0), which the runtime skips before classification (mint-burn-conservation.ts rawEvents: `if (raw === 0n) continue`) and thus never fences nor skews sums; a hypothetical positive Transfer(0,0,v) would throw ambiguous-zero-transfer and fail closed. Proxy: verified ERC1967Proxy, implementation Usds 0x1923dfeE706A8E78157416C29cBCCFDe7cdF4102 verified (UUPS, upgrade auth-gated by wards). CoinGecko platforms.ethereum matches config address, decimal_place 18. Quantitative precedent: exact 24h conservation residual 0 in agents/2026-09-15-mint-burn-remaining (REPORT.md USDS row; 1276 stored matches); its external-supply gap was a DefiLlama 46h source-interval effect, not an event deficit.",
+  "windows": [
+    {
+      "fromBlock": 26028653,
+      "fromBlockHash": "0x8d9c3764e5a764a025f3c91dce6466043bb03a6f0c9e299d812006b917a84f0b",
+      "fromTimestamp": 1790027219,
+      "toBlock": 26035803,
+      "toBlockHash": "0x691ea160ca9517b881cbc0121d386379596efacdcdef01a69d6ab8cef8130644",
+      "toTimestamp": 1790113619,
+      "mintRaw": "497321088384134803844665864",
+      "burnRaw": "499493213695292576780351668",
+      "supplyDeltaRaw": "-2172125311157772935685804",
+      "residualRaw": "0",
+      "logCount": 3605,
+      "journalSha256": "a7d1173d884af968109db02e1bc79fb6c11a59e986d1cb08ac4e9a14ad4eafef"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemExisting1"
+}

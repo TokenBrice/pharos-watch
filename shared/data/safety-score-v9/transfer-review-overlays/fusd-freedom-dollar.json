@@ -1,0 +1,32 @@
+{
+  "reviews": [
+    {
+      "assetId": "fusd-freedom-dollar",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "OpenAI Codex C05 access review",
+      "deployments": [
+        {
+          "chainId": "zano",
+          "contractOrTokenId": "86143388bd056a8f0bab669f78f14873fac8e2dd8d57898cdb725a2d5e2e4f8f",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Zano height 3807334 on 2026-08-08, the FUSD Confidential Asset descriptor retained the same owner key and identified the asset as censorship-resistant. Zano's primary deploy_asset/update_asset documentation limits that owner to EMIT, UPDATE, and ownership transfer; it exposes no holder-selective blacklist, freeze, pause, seize, arbitrary burn, or transfer hook. Same-asset transfers remain consensus-level sends, so the canonical asset is permissionless.",
+          "sources": [
+            {
+              "label": "Zano docs — deploy_asset (Confidential Asset descriptor)",
+              "url": "https://docs.zano.org/docs/build/rpc-api/wallet-rpc-api/deploy_asset/"
+            },
+            {
+              "label": "Zano public daemon RPC (get_asset_info)",
+              "url": "https://node.zano.org/json_rpc"
+            },
+            {
+              "label": "Zano explorer — fUSD asset 8614…4f8f",
+              "url": "https://explorer.zano.org/assets?asset_id=86143388bd056a8f0bab669f78f14873fac8e2dd8d57898cdb725a2d5e2e4f8f"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

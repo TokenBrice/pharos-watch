@@ -1,0 +1,45 @@
+{
+  "reviews": [
+    {
+      "assetId": "pht-pht",
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Claude ACC-B TRANSFER-FACT; Claude ODR-A5 Tron deployment review",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xbe370ad45d44eb45174c4ec60b88839fef32c077",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Sourcify verifies this direct deployment as the MakerDAO Dai token source. At Ethereum block 25575195 no EIP-1967 implementation, admin, or beacon slot was set. transferFrom enforces the holder's balance and allowance, and burn(address usr,uint wad) requires usr to be the caller or to have granted an allowance, so authorized wards can mint but cannot pause, blacklist, allowlist, seize, or burn an unapproved holder.",
+          "sources": [
+            {
+              "label": "Sourcify verified Dai-source PHT deployment (chain 1)",
+              "url": "https://sourcify.dev/server/v2/contract/1/0xbe370ad45d44eb45174c4ec60b88839fef32c077"
+            },
+            {
+              "label": "Ethereum public RPC used for the block 25575195 reads",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "polygon",
+          "contractOrTokenId": "0xe75220cb014dfb2d354bb59be26d7458bb8d0706",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Polygon block 90573891 this proxy reported symbol PHT and its EIP-1967 implementation slot resolved to Sourcify exact-match PhtOFTUpgradeable 0x98210a4b34eafd668838108c99ad13a2b4340618. The current implementation adds no transfer restriction to LayerZero OFT ERC-20 behaviour, but it is UUPSUpgradeable with _authorizeUpgrade gated only by onlyOwner, and owner() resolved to nonzero 0xc6f1cfa1b5840e5afe56f7b7ef3c52c3bcda06c5, so that single key can replace the token logic behind the live balances.",
+          "sources": [
+            {
+              "label": "Sourcify verified PhtOFTUpgradeable implementation (chain 137)",
+              "url": "https://sourcify.dev/server/v2/contract/137/0x98210a4b34eafd668838108c99ad13a2b4340618"
+            },
+            {
+              "label": "Polygon public RPC used for the block 90573891 reads",
+              "url": "https://polygon-bor-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

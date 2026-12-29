@@ -1,0 +1,108 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "sbold-k3-capital",
+  "address": "0x50bd66d59911f5e086ec87ae43c811e0d059dd11",
+  "decimals": 18,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0x50bd66d59911f5e086ec87ae43c811e0d059dd11?tab=contract",
+    "sourceVerified": true,
+    "contractName": "sBold",
+    "proxy": {
+      "isProxy": false,
+      "kind": "none",
+      "implementation": null,
+      "implementationSourceVerified": false
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "sbold-by-k3-capital",
+        "value": "0x50bd66d59911f5e086ec87ae43c811e0d059dd11",
+        "matches": true,
+        "decimalPlace": 18
+      }
+    ],
+    "onChain": {
+      "block": 26035742,
+      "blockHash": "0xf725c3627c5419a1b02b8bbb64cdd21f60e79aaa43a37946a1c443a608a6008d",
+      "decimals": 18,
+      "symbol": "sBOLD",
+      "totalSupplyRaw": "3982841019283038394018043",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "constructor",
+      "internal": "ERC4626.deposit -> _deposit -> ERC20._mint/_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "sBold.sol:28-37 seeds dead shares via super.deposit(10**decimals(),address(this)), not a direct supply write."
+    },
+    {
+      "function": "deposit(uint256,address)",
+      "internal": "ERC4626._deposit -> ERC20._mint/_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "sBold.sol:47-67 calls _deposit at L60. OZ ERC4626._deposit:239-251 mints shares; ERC20._update:183-211 increases _totalSupply and emits the identical value."
+    },
+    {
+      "function": "mint(uint256,address)",
+      "internal": "ERC4626._deposit -> ERC20._mint/_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "sBold.sol:73-93 calls _deposit at L86 with requested shares."
+    },
+    {
+      "function": "redeem(uint256,address,address); withdraw(uint256,address,address)",
+      "internal": "ERC4626._withdraw -> ERC20._burn/_update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "sBold.sol:100-141 calls inherited _withdraw; ERC4626._withdraw:256-276 burns shares, then transfers underlying; ERC20._update:198-210 subtracts exactly emitted value."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ ERC20.totalSupply:85-87 returns private _totalSupply; sBold/BaseSBold do not override it. All writes are ERC20._update:183-211."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Source: https://eth.blockscout.com/api/v2/smart-contracts/0x50bd66d59911f5e086ec87ae43c811e0d059dd11; source_code SHA-256 b7b7dd1907096633b3f244aba0308962edf33233fbd4b90fc1b1b8463ce75987. Raw responses and extracted source retained under admission/scratch/SemA41/. All identity calls use EIP-1898 blockHash 0xf725c3627c5419a1b02b8bbb64cdd21f60e79aaa43a37946a1c443a608a6008d at block 26035742. ERC4626 share token, not index-based balances. sBold.deposit/mint collect entry fees as underlying BOLD transferred to vault (L56-64,82-90); swap sends underlying swap fees/rewards (L146-166). Neither fees nor management settings mint silent treasury shares. totalAssets/_calcFragments and _getSBoldRateWithRounding change conversion pricing only. BaseSBold setters change configuration, not supply. ERC20._transfer:166-174 rejects zero sender/recipient. CoinGecko address and decimals exactly match.",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "13596587962813729589",
+      "supplyDeltaRaw": "-13596587962813729589",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "9d19142d8aae5f0a1d12dc222d4bc873afe2be5d0e63930bfc0096fd14d48791"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "67527949788643814271782",
+      "burnRaw": "24061385501865415518695",
+      "supplyDeltaRaw": "43466564286778398753087",
+      "residualRaw": "0",
+      "logCount": 7,
+      "journalSha256": "9d19142d8aae5f0a1d12dc222d4bc873afe2be5d0e63930bfc0096fd14d48791"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA41"
+}

@@ -1,0 +1,91 @@
+{
+  "reviews": [
+    {
+      "assetId": "rwausdi-multipli",
+      "reviewedAt": "2026-07-22",
+      "reviewer": "GPT SOL-TRANSFER wave6",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xa39986f96b80d04e8d7aeaaf47175f47c23fd0f4",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 25590379, the proxy implementation was 0x2a66bb2da3ad1c854e79307f64b862decd860d4c, owner() was Safe 0xf25c404c101d40d88b5dcd64b82583dbc918dd25 with threshold 3, and UPGRADE_INTERFACE_VERSION() returned 5.0.0. A state-simulated upgradeToAndCall from that owner succeeded, proving the Safe can replace holder-transfer logic; therefore restrictable.",
+          "sources": [
+            {
+              "label": "Ethereum rwaUSDi proxy",
+              "url": "https://eth.blockscout.com/address/0xa39986f96b80d04e8d7aeaaf47175f47c23fd0f4?tab=contract"
+            },
+            {
+              "label": "Ethereum observation block 25590379",
+              "url": "https://etherscan.io/block/25590379"
+            },
+            {
+              "label": "Ethereum public RPC",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        },
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0xd74fb32112b1ef5b4c428fead8da8d85a0019009",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Base block 48979719, the proxy implementation was 0x5f0d2ae761a5eed6d7106771db846aa67be153f6, owner() was Safe 0xf25c404c101d40d88b5dcd64b82583dbc918dd25 with threshold 3, and UPGRADE_INTERFACE_VERSION() returned 5.0.0. A state-simulated upgradeToAndCall from that owner succeeded, proving the Safe can replace holder-transfer logic; therefore restrictable.",
+          "sources": [
+            {
+              "label": "Base rwaUSDi proxy",
+              "url": "https://base.blockscout.com/address/0xd74fb32112b1ef5b4c428fead8da8d85a0019009?tab=contract"
+            },
+            {
+              "label": "Base observation block 48979719",
+              "url": "https://basescan.org/block/48979719"
+            },
+            {
+              "label": "Base mainnet RPC",
+              "url": "https://mainnet.base.org"
+            }
+          ]
+        },
+        {
+          "chainId": "monad",
+          "contractOrTokenId": "0x650b616b46ff94000eb115926ab8393b90788d76",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Monad block 89485759, the proxy implementation was 0x524e2461234672643fd59310bd95ffe41538916d, owner() was Safe 0xf25c404c101d40d88b5dcd64b82583dbc918dd25 with threshold 2, and UPGRADE_INTERFACE_VERSION() returned 5.0.0. A state-simulated upgradeToAndCall from that owner succeeded, proving the Safe can replace holder-transfer logic; therefore restrictable.",
+          "sources": [
+            {
+              "label": "Monad rwaUSDi proxy",
+              "url": "https://monadexplorer.com/address/0x650b616b46ff94000eb115926ab8393b90788d76"
+            },
+            {
+              "label": "Monad public RPC used for block 89485759 reads",
+              "url": "https://rpc.monad.xyz"
+            }
+          ]
+        },
+        {
+          "chainId": "arbitrum",
+          "contractOrTokenId": "0xa39986f96b80d04e8d7aeaaf47175f47c23fd0f4",
+          "scope": "material-bridge",
+          "posture": "restrictable",
+          "evidence": "At Arbitrum block 486630743, the proxy implementation was 0x2a66bb2da3ad1c854e79307f64b862decd860d4c, owner() was Safe 0xf25c404c101d40d88b5dcd64b82583dbc918dd25 with threshold 1, and UPGRADE_INTERFACE_VERSION() returned 5.0.0. A state-simulated upgradeToAndCall from that owner succeeded, proving the Safe can replace holder-transfer logic; therefore restrictable.",
+          "sources": [
+            {
+              "label": "Arbitrum rwaUSDi proxy",
+              "url": "https://arbitrum.blockscout.com/address/0xa39986f96b80d04e8d7aeaaf47175f47c23fd0f4?tab=contract"
+            },
+            {
+              "label": "Arbitrum observation block 486630743",
+              "url": "https://arbiscan.io/block/486630743"
+            },
+            {
+              "label": "Arbitrum public RPC",
+              "url": "https://arb1.arbitrum.io/rpc"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

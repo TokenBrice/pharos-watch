@@ -1,0 +1,78 @@
+{
+  "reviews": [
+    {
+      "assetId": "usdd-tron-dao-reserve",
+      "reviewedAt": "2026-08-08",
+      "reviewer": "Codex C01 control/access review",
+      "deployments": [
+        {
+          "chainId": "tron",
+          "contractOrTokenId": "TXDk8mbtRbXeYuMNS83CfKPaYYT8XWv9Hz",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Tron block 85180039, the canonical direct Usdd token still authorized the documented Join. Verified Usdd logic requires the holder or allowance for transferFrom and burn; wards gate mint, rely, and deny only. No pause, blacklist, seizure, upgrade, or privileged holder-burn mechanism was found.",
+          "sources": [
+            {
+              "label": "Tronscan verified USDD source",
+              "url": "https://tronscan.org/#/contract/TXDk8mbtRbXeYuMNS83CfKPaYYT8XWv9Hz/code"
+            },
+            {
+              "label": "Official USDD deployment addresses",
+              "url": "https://docs.usdd.io/developers/deployment-addresses"
+            },
+            {
+              "label": "TronGrid mainnet API used for block 85180039 reads",
+              "url": "https://api.trongrid.io"
+            },
+            {
+              "label": "Tron observation block 85180039",
+              "url": "https://tronscan.org/#/block/85180039"
+            }
+          ]
+        },
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x4f8e5de400de08b164e7421b3ee387f461becd1a",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Sourcify verifies the direct Usdd deployment. Its transferFrom and burn paths require the holder or allowance; wards gate only mint, rely, and deny. At Ethereum block 25711756 both EIP-1967 implementation and admin slots were zero. No pause, blacklist, seizure, upgrade, or privileged holder-burn mechanism was found.",
+          "sources": [
+            {
+              "label": "Sourcify verified Ethereum USDD source",
+              "url": "https://sourcify.dev/server/v2/contract/1/0x4f8e5de400de08b164e7421b3ee387f461becd1a?fields=compilation,sources,proxyResolution"
+            },
+            {
+              "label": "Official USDD deployment addresses",
+              "url": "https://docs.usdd.io/developers/deployment-addresses"
+            },
+            {
+              "label": "Ethereum observation block 25711756",
+              "url": "https://etherscan.io/block/25711756"
+            }
+          ]
+        },
+        {
+          "chainId": "bsc",
+          "contractOrTokenId": "0x45e51bc23d592eb2dba86da3985299f7895d66ba",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "Sourcify verifies the direct Usdd deployment. Its transferFrom and burn paths require the holder or allowance; wards gate only mint, rely, and deny. At BSC block 114778869 both EIP-1967 implementation and admin slots were zero. No pause, blacklist, seizure, upgrade, or privileged holder-burn mechanism was found.",
+          "sources": [
+            {
+              "label": "Sourcify verified BSC USDD source",
+              "url": "https://sourcify.dev/server/v2/contract/56/0x45e51bc23d592eb2dba86da3985299f7895d66ba?fields=compilation,sources,proxyResolution"
+            },
+            {
+              "label": "Official USDD deployment addresses",
+              "url": "https://docs.usdd.io/developers/deployment-addresses"
+            },
+            {
+              "label": "BSC observation block 114778869",
+              "url": "https://bscscan.com/block/114778869"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "reviews": [
+    {
+      "assetId": "dusd-alto",
+      "reviewedAt": "2026-07-20",
+      "reviewer": "Codex P2 access acc-2",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0x63d74d22e689c715a04f2c13962b1f77f443d35b",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "Alto documents DUSD as its native stablecoin, and this exact direct token is the tracked Ethereum deployment. It has a nonzero owner, which can assign an allowed burner; burn(address,uint256) then destroys an arbitrary holder balance without holder allowance. The owner can also assign pausers. Even though ordinary ERC-20 transfer has no address blacklist, the active owner-mediated burner path makes transfers restrictable.",
+          "sources": [
+            {
+              "label": "Ethereum Blockscout verified DUSD source",
+              "url": "https://eth.blockscout.com/address/0x63d74d22e689c715a04f2c13962b1f77f443d35b?tab=contract"
+            },
+            {
+              "label": "Alto official DUSD documentation",
+              "url": "https://docs.alto.money/"
+            },
+            {
+              "label": "Ethereum public RPC observation",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

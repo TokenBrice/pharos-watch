@@ -1,0 +1,94 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "ftusd-flying-tulip",
+  "address": "0xf7d85ec4e7710f71992752eac2111312e73e9c9c",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xf7d85ec4e7710f71992752eac2111312e73e9c9c?tab=contract",
+    "sourceVerified": true,
+    "contractName": "ERC1967Proxy",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xf47bb65fb0886be183db541afce555345e3e1885",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "flying-tulip-usd",
+        "value": "0xf7d85ec4e7710f71992752eac2111312e73e9c9c",
+        "matches": true,
+        "decimalPlace": 6
+      }
+    ],
+    "onChain": {
+      "block": 26035732,
+      "blockHash": "0xd662c971725666d0ac625b01601301e6847d6de85ccd6232cbb6b9032a8a397c",
+      "decimals": 6,
+      "symbol": "ftUSD",
+      "totalSupplyRaw": "4033386608183",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint(address,uint256)",
+      "internal": "_mint -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "contracts/ftUSD.sol:370-388; inherited ERC20Upgradeable.sol:199-243 increases _totalSupply by amount and emits Transfer(0,to,amount)."
+    },
+    {
+      "function": "burn(uint256)",
+      "internal": "_burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ftUSD.sol:392-408; inherited ERC20Upgradeable.sol:199-258 decreases supply and emits same amount."
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_spendAllowance; _burn -> _update",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ftUSD.sol:415-431; allowance-authorized burn, identical raw value."
+    },
+    {
+      "function": "wipeBlacklistedAddress(address)",
+      "internal": "super._update(account,address(0),wiped)",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "ftUSD.sol:270-283; bypasses blacklist/pause hook but invokes OZ supply subtraction AND zero Transfer for full wiped balance."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "ERC20Upgradeable.totalSupply(), lines 102-105, returns ERC20Storage._totalSupply without override."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "FlyingTulipUSD UUPS upgrade authorization is onlyOwner (ftUSD.sol:504). _update override only adds pause/blacklist checks before super (493-502). recoverERC20(this,to,amount) explicitly rejects zero to and uses super._update with two nonzero addresses (218-233); no supply change. Ordinary transfer and transferFrom reject both zero endpoints in inherited _transfer (182-189). No unpaired confiscation path. Pinned on-chain name: Flying Tulip USD. All on-chain reads use EIP-1898 blockHash 0xd662c971725666d0ac625b01601301e6847d6de85ccd6232cbb6b9032a8a397c at block 26035732. Implementation source: https://eth.blockscout.com/api/v2/smart-contracts/0xf47bb65fb0886be183db541afce555345e3e1885; main verified source SHA256 412e6d73dfedb93c5c44acb96f99b5f4bfcc1c3891fab3167483db7fc8c16fdc. CoinGecko source: https://pro-api.coingecko.com/api/v3/coins/flying-tulip-usd (successful authenticated detail response). Prior quantitative evidence: agents/2026-09-15-mint-burn-remaining/REPORT.md and research-notes.json entry ftusd-flying-tulip: All 15 mint/burn events are below threshold; net +240.820009 tokens, not the external negative supply delta. Frozen exact-conservation window 25971066 (0x0ad68470026bc954490e77f87922af2e2b4698d30a8705b9c4ec003af4d8919b) to 25978240 (0x2313d1c447b050feda8f4f23d1f6f27482a202592a291e4203bcf1f59871b9db). Prior equality is supporting evidence, not a substitute for this supply-path review. Unknowns: none in current semantic/identity review. Read-only eth_call transfer(0,0) from 0x0000000000000000000000000000000000000001 reverted at pinned hash. Local source captures and pinned evidence: admission/scratch-SemExisting2/. No tracked edits or repo checks.",
+  "windows": [
+    {
+      "fromBlock": 26028653,
+      "fromBlockHash": "0x8d9c3764e5a764a025f3c91dce6466043bb03a6f0c9e299d812006b917a84f0b",
+      "fromTimestamp": 1790027219,
+      "toBlock": 26035803,
+      "toBlockHash": "0x691ea160ca9517b881cbc0121d386379596efacdcdef01a69d6ab8cef8130644",
+      "toTimestamp": 1790113619,
+      "mintRaw": "20244768195",
+      "burnRaw": "3271795272",
+      "supplyDeltaRaw": "16972972923",
+      "residualRaw": "0",
+      "logCount": 7,
+      "journalSha256": "a7d1173d884af968109db02e1bc79fb6c11a59e986d1cb08ac4e9a14ad4eafef"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemExisting2"
+}

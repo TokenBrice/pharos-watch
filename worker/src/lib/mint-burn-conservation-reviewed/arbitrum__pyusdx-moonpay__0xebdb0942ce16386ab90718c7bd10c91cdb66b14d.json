@@ -1,0 +1,86 @@
+{
+  "chainId": "arbitrum",
+  "stablecoinId": "pyusdx-moonpay",
+  "address": "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/1/0x0568D0a74145fd557b3541897bc6878f5C6e9C8c?fields=sources,compilation",
+    "sourceVerified": true,
+    "contractName": "PYUSDX",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0x8dfb7c8ce5e67ace965520b134b4aca8fd71c5e0",
+      "implementationSourceVerified": true,
+      "note": "EIP-1967 implementation pinned at both audit boundaries and identity block. Runtime byte-identical to Ethereum."
+    },
+    "externalMatches": [
+      {
+        "source": "issuer",
+        "value": "0xebdb0942ce16386ab90718c7bd10c91cdb66b14d",
+        "matches": true,
+        "detail": "M0 PYUSDx platform address directory and chain-specific mint-authority review: https://docs.m0.org/resources/addresses/pyusdx-platform"
+      }
+    ],
+    "onChain": {
+      "block": 515035868,
+      "blockHash": "0x664615e01354163cb795d4bca6603ccb387742aaa19cd3909e608351791b327c",
+      "decimals": 6,
+      "symbol": "PYUSDx",
+      "name": "PYUSDx",
+      "totalSupplyRaw": "443589530573",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "mint / distributeReward",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true
+    },
+    {
+      "function": "claimFor and automatic yield claims",
+      "internal": "_claimFor",
+      "emitsZeroTransfer": true,
+      "sameAmount": true
+    },
+    {
+      "function": "burn",
+      "internal": "burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "PYUSDXStorage.totalSupply changes by mint and reward amounts, gross yieldWithFee on claim, and issuer burns. Each emits one matching zero-side Transfer. Unclaimed yield is outside the stored total. Both ordinary and forced transfers reject zero recipients."
+  },
+  "zeroRecipientTransferReverts": true,
+  "zeroRecipientTransferBurns": false,
+  "identityIssue": null,
+  "notes": "Archive eth_getCode checked at deployment and predecessor. Audit uses archive RPC for boundary state and Arbitrum One for logs.",
+  "windows": [
+    {
+      "fromBlock": 514821977,
+      "fromBlockHash": "0x3b7bb2dd693f6d66485f0e9d9ef2e7c9ec6c67d925ea5a3ed7c145c6c9d26d4d",
+      "fromTimestamp": 1792002379,
+      "toBlock": 514822977,
+      "toBlockHash": "0xf1a7e972ed2b7f7dfa81df6ef1df0691b0293aade17534d584bba7383eb00522",
+      "toTimestamp": 1792002649,
+      "mintRaw": "3690000",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "3690000",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "d5667b15d980f5881be34fa5126e6f7440cbd1d20395235947364246a57394bf"
+    }
+  ],
+  "reviewedAt": "2026-12-18",
+  "reviewer": "Codex"
+}

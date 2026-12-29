@@ -1,0 +1,122 @@
+{
+  "chainId": "ethereum",
+  "stablecoinId": "tbill-openeden",
+  "address": "0xdd50c053c096cb04a3e3362e2b622529ec5f2e8a",
+  "decimals": 6,
+  "disposition": "admitted",
+  "unsupportedReason": null,
+  "eventSet": "transfer",
+  "invariant": "transfer-supply",
+  "identity": {
+    "explorerSourceUrl": "https://eth.blockscout.com/address/0xdd50c053c096cb04a3e3362e2b622529ec5f2e8a?tab=contract",
+    "sourceVerified": true,
+    "contractName": "OpenEdenVaultV5 (proxy: ERC1967Proxy)",
+    "proxy": {
+      "isProxy": true,
+      "kind": "eip1967",
+      "implementation": "0xc4545bf80f935894cbe138d86b506923dab7c048",
+      "implementationSourceVerified": true
+    },
+    "externalMatches": [
+      {
+        "source": "coingecko",
+        "geckoId": "openeden-tbill",
+        "value": "0xdd50c053c096cb04a3e3362e2b622529ec5f2e8a",
+        "matches": true,
+        "decimalPlace": null
+      }
+    ],
+    "onChain": {
+      "block": 26035753,
+      "blockHash": "0xaff07ee75e5cf463d938f429351cb45d5c5b7f155b40ae329769aaa5c8eb605d",
+      "decimals": 6,
+      "symbol": "TBILL",
+      "totalSupplyRaw": "17182450126407",
+      "hasCode": true
+    }
+  },
+  "supplyPaths": [
+    {
+      "function": "deposit(uint256,address)",
+      "internal": "_processDeposit->_deposit->_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Takes USDC, converts via _convertToShares (chainlink tbill/usdc rate), then _mint(_receiver, _shares): OZ v4 _mint emits Transfer(address(0),_receiver,_shares) and _totalSupply += _shares. Share-denominated: Transfer amount == supply delta exactly."
+    },
+    {
+      "function": "mintTo(address,uint256)",
+      "internal": "_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyMaintainer, totalSupplyCap revert-check, KYC-checked; paired _mint of _amount."
+    },
+    {
+      "function": "reIssue(address,address,uint256)",
+      "internal": "_burn+_mint",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyMaintainer wallet migration: _burn(_oldWallet,_amount) then _mint(_newWallet,_amount); both sides paired with the identical amount, net supply change 0."
+    },
+    {
+      "function": "burnFrom(address,uint256)",
+      "internal": "_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "onlyMaintainer confiscation-style burn; paired _burn of _amount with Transfer(from,address(0),amount). No custom-event-only supply reduction exists."
+    },
+    {
+      "function": "redeem(uint256,address) -> processWithdrawalQueue(uint256)",
+      "internal": "_withdraw->_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "redeem escrows via _transfer(sender,address(this),_shares) (normal Transfer, no supply change); the queued operator call _withdraw burns exactly `shares` from address(this): Transfer(address(this),address(0),shares), _totalSupply -= shares."
+    },
+    {
+      "function": "redeemIns(uint256,address)",
+      "internal": "_processWithdrawIns->_withdraw->_burn",
+      "emitsZeroTransfer": true,
+      "sameAmount": true,
+      "note": "Instant redemption through IRedemption contract; _burn(address(this),_shares) paired."
+    }
+  ],
+  "unpairedPaths": [],
+  "totalSupplyView": {
+    "isStoredSum": true,
+    "note": "OZ v4 ERC20Upgradeable.totalSupply() returns the stored _totalSupply; the vault never overrides it. totalAssets() = totalSupply()*tbillUsdcRate() is a separate valuation view and does not feed totalSupply. Share-style ERC-4626 accounting: Transfer events and totalSupply are both in TBILL shares (rule 4 allows). _beforeTokenTransfer override is 'internal view' (KYC gate only, skips zero sides and vault escrow) and cannot mutate state. cancel(uint256) returns escrowed shares via _transfer(address(this),sender,shares) — both sides non-zero, no supply change, so it is not a supply path."
+  },
+  "zeroRecipientTransferReverts": true,
+  "identityIssue": null,
+  "notes": "Verified impl 0xc4545bf80f935894cbe138d86b506923dab7c048 (is_fully_verified=true). decimals() forwards to underlying USDC -> 6 == configDecimals (on-chain confirmed). OZ v4 _transfer requires to != address(0) ('ERC20: transfer to the zero address') and _mint/_burn require non-zero accounts -> no zero-address Transfer without the matching supply change; no direct 'emit Transfer' in the vault. Fees (tx fee, service fee) are taken in USDC, never in TBILL supply. CoinGecko platforms.ethereum matches the address exactly; detail_platforms.ethereum.decimal_place is absent (null) but symbol/name (TBILL / OpenEden TBILL) and source identity are unambiguous. UUPS upgrade gated by onlyOwner (recorded, non-blocking).",
+  "windows": [
+    {
+      "fromBlock": 26028679,
+      "fromBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "fromTimestamp": 1790027531,
+      "toBlock": 26035829,
+      "toBlockHash": "0x4df831986cf42d63dedd9b7a8fc200634d7447a170a79d7286de98c8fbc3df4c",
+      "toTimestamp": 1790113931,
+      "mintRaw": "0",
+      "burnRaw": "1348287000000",
+      "supplyDeltaRaw": "-1348287000000",
+      "residualRaw": "0",
+      "logCount": 1,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    },
+    {
+      "fromBlock": 26021533,
+      "fromBlockHash": "0x27c4caf42458c180212f9670de38e6bb407a9c566c4ff10ce88cab9980ede229",
+      "fromTimestamp": 1789941131,
+      "toBlock": 26028679,
+      "toBlockHash": "0x24efc4f3208829fd5ded31238fb3e71d5e364838e9173872bd330e484dcba931",
+      "toTimestamp": 1790027531,
+      "mintRaw": "0",
+      "burnRaw": "0",
+      "supplyDeltaRaw": "0",
+      "residualRaw": "0",
+      "logCount": 0,
+      "journalSha256": "24f31168d7fa9669e76e7977f4ca5c07c406aed563c7226b6bdb830976a6c1de"
+    }
+  ],
+  "reviewedAt": "2026-09-22",
+  "reviewer": "SemA35"
+}

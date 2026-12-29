@@ -1,0 +1,51 @@
+{
+  "reviews": [
+    {
+      "assetId": "vcred-vcred",
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-09-21",
+        "expiresAt": "2027-09-21",
+        "reviewer": "Claude curation campaign 2026-09-21 (ChainSupplyAttribution)",
+        "deploymentKey": "hemi:0x71881974e96152643c74a8e0214b877cfb2a0aa1",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Pinned contract code, totalSupply and decimals at block 5343983 (0x2f69750f587b3c2190fce209d794ed131f79e7f398270aa55424c9710cb55bf7); reviewed sole registry liability deployment, no representation routes",
+            "url": "https://rpc.hemi.network/rpc"
+          },
+          {
+            "label": "Exact deployed liability token",
+            "url": "https://explorer.hemi.xyz/address/0x71881974e96152643c74a8e0214b877cfb2a0aa1"
+          }
+        ]
+      },
+      "reviewedAt": "2026-07-30",
+      "reviewer": "Grok T55 ACCESS",
+      "deployments": [
+        {
+          "chainId": "hemi",
+          "contractOrTokenId": "0x71881974e96152643c74a8e0214b877cfb2a0aa1",
+          "scope": "canonical",
+          "posture": "permissionless",
+          "evidence": "At Hemi block 4965111 the VCRED deployment is non-proxy (EIP-1967 slots zero) with owner Safe 0x3edeef3ae2e9aa5b55e5ce4d324f9c24165c75be. Verified source is OpenZeppelin ERC20 + ERC20Burnable + Ownable stating free transferability; onlyOwner mint is the sole privileged path; transfer/transferFrom are unmodified and no pause, blacklist, freeze, seizure, or transfer hook exists. Sole catalogued deployment.",
+          "sources": [
+            {
+              "label": "Hemi explorer verified VCRED source (API)",
+              "url": "https://explorer.hemi.xyz/api/v2/smart-contracts/0x71881974e96152643c74a8e0214b877cfb2a0aa1"
+            },
+            {
+              "label": "Hemi public RPC observation block 4965111",
+              "url": "https://rpc.hemi.network/rpc"
+            },
+            {
+              "label": "Hemi explorer VCRED contract page",
+              "url": "https://explorer.hemi.xyz/address/0x71881974e96152643c74a8e0214b877cfb2a0aa1?tab=contract"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

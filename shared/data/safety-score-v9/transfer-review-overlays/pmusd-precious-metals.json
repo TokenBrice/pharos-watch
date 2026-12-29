@@ -1,0 +1,55 @@
+{
+  "reviews": [
+    {
+      "assetId": "pmusd-precious-metals",
+      "reviewedAt": "2026-10-20",
+      "reviewer": "FD09 bottom-up refinement 2026-10-21",
+      "deployments": [
+        {
+          "chainId": "ethereum",
+          "contractOrTokenId": "0xc0c17dd08263c16f6b64e772fb9b723bf1344ddf",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Ethereum block 26236717 (2026-10-20T22:14:35Z, hash 0x4a29e1be2ad1fd71dd4728efeb764474c8f2f4c2c37f98003e1768fda80aacfb), observed 2026-10-20T22:15:09.267Z, the pmUSD proxy implementation is verified FractionalToken 0x32d93b015562cc8da0ef3ccbccc3f8e1da8541d8 and its EIP-1967 admin is ProxyAdmin 0x89ab60d8fcd674b2b0b308e7fa63ff84a2682ce2. ProxyAdmin.owner() is RAAC Safe 0xca3144aad1f75557e68b16c8c7e893112418f13c. FractionalToken inherits ordinary ERC20 transfers without a holder list or pause hook, but verified ProxyAdmin.upgrade/upgradeAndCall let that owner replace the holder-facing logic. This retained mutable path makes transfers restrictable; it does not establish an active holder freeze.",
+          "sources": [
+            {
+              "label": "Verified FractionalToken implementation and inherited ERC20",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x32d93b015562cc8da0ef3ccbccc3f8e1da8541d8"
+            },
+            {
+              "label": "Verified owner-gated pmUSD ProxyAdmin",
+              "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x89ab60d8fcd674b2b0b308e7fa63ff84a2682ce2"
+            },
+            {
+              "label": "Pinned Ethereum implementation, admin and owner reads",
+              "url": "https://ethereum-rpc.publicnode.com"
+            }
+          ]
+        }
+      ],
+      "transferScopeAttestation": {
+        "kind": "single-deployment-attribution",
+        "version": 1,
+        "reviewedAt": "2026-10-20",
+        "expiresAt": "2027-10-19",
+        "reviewer": "FD09 bottom-up refinement 2026-10-21",
+        "deploymentKey": "ethereum:0xc0c17dd08263c16f6b64e772fb9b723bf1344ddf",
+        "exhaustiveLiability": true,
+        "sources": [
+          {
+            "label": "Issuer September report identifies pmUSD as Ethereum issuance",
+            "url": "https://blog.raac.io/research/market-report-september-2026"
+          },
+          {
+            "label": "Issuer exact pmUSD token address",
+            "url": "https://docs.raac.io/parameters-psm/"
+          },
+          {
+            "label": "Exact token-local totalSupply and transfer accounting",
+            "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x32d93b015562cc8da0ef3ccbccc3f8e1da8541d8"
+          }
+        ]
+      }
+    }
+  ]
+}
