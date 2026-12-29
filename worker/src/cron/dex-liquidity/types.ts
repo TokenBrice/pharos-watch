@@ -397,7 +397,7 @@ export type { SymbolLookups } from "./token-resolution-types";
 
 /** Counts by pool across both lookup phases. Project counts are distinct within each outcome. */
 export interface PoolIdentitySummary {
-  rateLimitedStatus?: 402 | 429;
+  rateLimitedStatus?: 402 | 410 | 429;
   deferred: number;
   deferredProjects: number;
   transport: number;

@@ -156,9 +156,9 @@ describe("fetchDataSources", () => {
     expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), "curve-liquidity-api", false);
   });
 
-  it("returns null when both DL and Curve fail (catastrophic)", async () => {
+  it("keeps independent sources eligible when both DL and Curve fail", async () => {
     vi.mocked(fetchJsonWithRetry).mockResolvedValue(null);
-    expect(await fetchPrimary()).toBeNull();
+    expect(await fetchPrimary()).toMatchObject({ pools: [], dlYieldsAvailable: false });
     expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), "defillama-yields", false);
   });
 
@@ -371,8 +371,10 @@ describe("fetchDataSources", () => {
     mockRaw([mkN("abort")], () => { caller.abort(new Error("caller stopped")); throw new TypeError("reset"); });
     await expect(fetchDataSources(null, makeNoopD1(), lk, caller.signal)).rejects.toThrow("caller stopped");
     setC({ [CK]: { warm: { poolAddress: a, chain: "ethereum", tokens: t.join(":") } } });
-    mockRaw([mkC("warm"), mkN("nc")], (o) => { o?.onResponse?.(new Response(null, { status: 402 })); return null; });
-    expect(await fetchPrimary(lk)).toMatchObject({ curveIdentityAttachment: { status: "ok" }, poolIdentityFailedProjects: [], poolIdentity: { refusal: 1, rateLimitedStatus: 402, deferred: 1 } });
+    for (const status of [402, 410]) {
+      mockRaw([mkC("warm"), mkN("nc")], (o) => { o?.onResponse?.(new Response(null, { status })); return null; });
+      expect(await fetchPrimary(lk)).toMatchObject({ curveIdentityAttachment: { status: "ok" }, poolIdentityFailedProjects: [], poolIdentity: { refusal: 1, rateLimitedStatus: status, deferred: 1 } });
+    }
     mockRaw([...Array.from({ length: 10 }, (_, i) => mkC(`r${i}`)), mkN("nc")], (o) => { const res = new Response("", { status: 429 }); o?.onResponse?.(res); return { response: res, body: null }; });
     const rl = await fetchPrimary(lk), rlHits = hits();
     expect([rlHits.includes("nc"), rlHits.length <= 4, rl!.poolIdentityFailedProjects]).toEqual([false, true, []]);
@@ -415,9 +417,55 @@ describe("fetchDataSources", () => {
     ]).toEqual([true, 96, true, [200, 200], true, [4, 4, 4], true]);
   });
 
-  it.each([null, { data: null }, { data: {} }])("keeps malformed transport envelopes source-wide (%j)", async (body) => {
+  it.each([402, 410, "transport", "disabled"] as const)("isolates %s, skips identity reads and preserves the last cache", async (failure) => {
+    vi.mocked(fetchJsonWithRetry).mockImplementation(async (input, _options, _attempts, opts) => {
+      const url = new URL(input);
+      if (url.hostname === "yields.llama.fi") {
+        if (typeof failure !== "number") throw new Error("transport");
+        opts?.onResponse?.(new Response(null, { status: failure }));
+        return null;
+      }
+      return { response: new Response(), body: url.pathname === "/protocols" ? [{ slug: "curve", category: "Dexs" }] : EMPTY_CURVE };
+    });
+    const result = await fetchDataSources(null, makeNoopD1(), PRIMARY_POOL_LOOKUPS, undefined, failure === "disabled");
+    expect(result).toMatchObject({ dlProtocolsAvailable: true, dlYieldsAvailable: false, pools: [], curveFailedChains: [] });
+    expect(result.curveIdentityAttachment).toBeUndefined();
+    const urls = vi.mocked(fetchJsonWithRetry).mock.calls.map(([url]) => new URL(url));
+    expect(urls.filter((url) => url.hostname === "yields.llama.fi").map((url) => url.pathname))
+      .toEqual(failure === "disabled" ? [] : ["/pools"]);
+    expect(vi.mocked(setCache).mock.calls.some(([, key]) => key === "dl-stablecoin-pools")).toBe(false);
+    expect(getCache).not.toHaveBeenCalled();
+    if (typeof failure === "number") {
+      expect(result.dlYieldsFailureReason).toBe(`http-${failure}`);
+      expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, false,
+        { openImmediately: true, cooldownSec: 86_400 });
+    }
+  });
+
+  it("propagates cancellation during the Yields request without caching or charging the breaker", async () => {
+    const controller = new AbortController();
+    vi.mocked(fetchJsonWithRetry).mockImplementation(async (input) => {
+      if (new URL(input).hostname === "yields.llama.fi") {
+        controller.abort(new Error("stop stage"));
+        throw new TypeError("interrupted");
+      }
+      return null;
+    });
+    await expect(fetchDataSources(null, makeNoopD1(), PRIMARY_POOL_LOOKUPS, controller.signal)).rejects.toThrow("stop stage");
+    expect(recordOutcome).not.toHaveBeenCalled();
+    expect(setCache).not.toHaveBeenCalled();
+  });
+
+  it("isolates an entirely invalid pool census and transport errors on Curve", async () => {
+    mockPrimaryFeeds({ yieldsBody: { data: Array(1000).fill(null) }, curve: async () => { throw new Error("offline"); } });
+    expect(await fetchPrimary()).toMatchObject({ dlYieldsAvailable: false, curveFailedChains: [...CURVE_CHAINS] });
+    expect(vi.mocked(setCache).mock.calls.some(([, key]) => key === "dl-stablecoin-pools")).toBe(false);
+  });
+
+  it.each([null, { data: null }, { data: {} }, { data: [FAKE_DL_POOLS[0]] }])("keeps malformed transport envelopes source-wide (%j)", async (body) => {
     mockPrimaryFeeds({ yieldsBody: body, curve: () => null });
-    expect(await fetchPrimary()).toBeNull();
+    expect(await fetchPrimary()).toMatchObject({ pools: [], dlYieldsAvailable: false });
+    expect(vi.mocked(setCache).mock.calls.some(([, key]) => key === "dl-stablecoin-pools")).toBe(false);
     expect(vi.mocked(recordOutcome)).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, false);
   });
 

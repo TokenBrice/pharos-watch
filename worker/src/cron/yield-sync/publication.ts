@@ -1,3 +1,4 @@
+import { usesDefiLlamaPools } from "@shared/lib/yield-pool-dependencies";
 import {
   type YieldSourceInputMeta,
   type YieldBenchmarkMeta,
@@ -154,6 +155,7 @@ export function buildPreviewYieldRankingsArtifacts(params: {
   publicationViews: Map<string, YieldCoinPublicationView>;
   acceptedSources: EvaluatedYieldSource[];
   quarantineReasons: string[];
+  publishedRowsUseDlPools: boolean;
 } {
   const selectedByCoin = new Map(params.evaluatedSources
     .filter((source) => params.bestSourceKeyByCoin.get(source.id) === source.sourceKey)
@@ -171,23 +173,26 @@ export function buildPreviewYieldRankingsArtifacts(params: {
     dlPoolsMeta: params.dlPoolsMeta,
   });
 
+  const previewRankingsPayload = buildYieldRankingsPayloadFromEvaluatedSources({
+    evaluatedSources: acceptedSources,
+    publicationViews: viewsByCoinId,
+    rankingProvenanceByKey: provenanceByKey,
+    riskFreeRate: params.riskFreeRate,
+    riskFreeRateMeta: params.riskFreeRateMeta,
+    riskFreeRateRegistry: toYieldBenchmarkRegistry(params.riskFreeRates),
+    dlPoolsMeta: params.dlPoolsMeta,
+    safetySnapshot: params.safetySnapshot,
+    medianApy: params.medianApy,
+    startSec: params.startSec,
+    previousPublication: params.previousPublication,
+  });
   return {
     acceptedSources,
     quarantineReasons,
     publicationViews: viewsByCoinId,
-    previewRankingsPayload: buildYieldRankingsPayloadFromEvaluatedSources({
-      evaluatedSources: acceptedSources,
-      publicationViews: viewsByCoinId,
-      rankingProvenanceByKey: provenanceByKey,
-      riskFreeRate: params.riskFreeRate,
-      riskFreeRateMeta: params.riskFreeRateMeta,
-      riskFreeRateRegistry: toYieldBenchmarkRegistry(params.riskFreeRates),
-      dlPoolsMeta: params.dlPoolsMeta,
-      safetySnapshot: params.safetySnapshot,
-      medianApy: params.medianApy,
-      startSec: params.startSec,
-      previousPublication: params.previousPublication,
-    }),
+    previewRankingsPayload,
+    // Cleanup depends on the final published cohort, including alternates. Quarantined inputs cannot block it.
+    publishedRowsUseDlPools: usesDefiLlamaPools(previewRankingsPayload.rankings),
   };
 }
 

@@ -76,6 +76,19 @@ function circuitCacheKeysTouched(db: { getHistory: () => Array<{ sql: string; bi
 }
 
 describe("circuit-breaker", () => {
+  it("honors a long cooldown across isolates and clears it on recovery", async () => {
+    const { db } = fixtures.open();
+    const source = CIRCUIT_SOURCE.DL_YIELDS;
+    await recordOutcome(db, source, false, { openImmediately: true, cooldownSec: 86_400 });
+    resetCircuitBreakerStateForTests();
+    await vi.advanceTimersByTimeAsync(86_399_000);
+    expect(await shouldAttemptFetch(db, source)).toBe(false);
+    expect((await claimCircuitProbe(db, source)).admitted).toBe(false);
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(await shouldAttemptFetch(db, source)).toBe(true);
+    expect((await recordOutcome(db, source, true)).after.probeAfter).toBeUndefined();
+  });
+
   beforeEach(() => {
     resetCircuitBreakerStateForTests();
     vi.useFakeTimers();

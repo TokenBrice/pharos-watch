@@ -154,6 +154,7 @@ export function buildYieldSyncMetadata(input: {
   optionalSourceFailures: readonly YieldOptionalSourceOutcome[];
   onChain: YieldOnChainSyncMeta;
   qualityReasons: string[];
+  advisoryReasons?: string[];
   reason?: string;
   validationFailures: number;
   riskFreeRate: number;
@@ -170,6 +171,7 @@ export function buildYieldSyncMetadata(input: {
     .filter((entry) => entry.disposition === "temporary" && Date.parse(entry.nextReviewAt) <= input.startSec * 1000)
     .map((entry) => `yield-opportunity-exclusion-review-due:${entry.projects[0]}`);
   const onChainEnvelopeRejections = onChain.envelopeRejections.slice(0, YIELD_METADATA_EXAMPLE_LIMIT);
+  advisoryReasons.push(...(input.advisoryReasons ?? []));
   if (input.safetySnapshotHeld) advisoryReasons.push("safety-snapshot-held");
   if (input.supplementalMeta.degradedFamilies.includes("pendle")) {
     const reason = input.supplementalMeta.degradedFamilyReasons?.pendle;

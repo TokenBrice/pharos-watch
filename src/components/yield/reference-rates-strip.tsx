@@ -26,6 +26,7 @@ interface ReferenceRatesStripProps {
   benchmarks?: YieldBenchmarkRegistry | null;
   fallbackBenchmark?: YieldBenchmarkMeta | null;
   poolInputMeta?: YieldSourceInputMeta | null;
+  hasPoolRows?: boolean;
   safetySnapshot?: YieldSafetySnapshotMeta | null;
   /** Count of tracked /yield rows per currency, keyed by 3-char ISO code. */
   currencyCounts?: Record<string, number> | null;
@@ -102,10 +103,12 @@ function formatPoolInputMode(meta: YieldSourceInputMeta): string {
 export function ReferenceRatesStrip({
   benchmarks,
   fallbackBenchmark,
-  poolInputMeta,
+  poolInputMeta: input,
+  hasPoolRows = true,
   safetySnapshot,
   currencyCounts,
 }: ReferenceRatesStripProps) {
+  const poolInputMeta = input?.mode === "unavailable" && !hasPoolRows ? null : input;
   const entries = getBenchmarkEntries(benchmarks, fallbackBenchmark);
   // Pool input ages from its original clock against the producer cadence; a null clock stays unavailable (ADR-42).
   const poolHealthInput = poolInputMeta?.updatedAt != null && poolInputMeta.updatedAt > 0 ? {

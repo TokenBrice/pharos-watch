@@ -298,6 +298,7 @@ export async function runYieldCoordinatorNormalizeStage(params: YieldCoordinator
 export type YieldCoordinatorNormalizeContext = Awaited<ReturnType<typeof runYieldCoordinatorNormalizeStage>>;
 
 export interface YieldCoordinatorFetchStageParams {
+  dlYieldsDisabled?: boolean;
   db: D1Database;
   signal?: AbortSignal;
   chainRpcs?: Map<string, ChainRpcConfig>;
@@ -402,6 +403,7 @@ export async function runYieldCoordinatorFetchStage(params: YieldCoordinatorFetc
     },
   );
   const loadedState = await loadYieldSyncState({
+    dlYieldsDisabled: params.dlYieldsDisabled,
     db: params.db,
     startSec,
     signal: params.signal,
@@ -618,7 +620,7 @@ export async function runYieldCoordinatorHealthTelemetryStage(
     methodologyVersion: fetched.safetySnapshot.methodologyVersion,
     publishedAt: fetched.safetySnapshot.publishedAt,
   });
-  const { previewRankingsPayload, publicationViews, acceptedSources, quarantineReasons } = buildPreviewYieldRankingsArtifacts({
+  const { previewRankingsPayload, publicationViews, acceptedSources, quarantineReasons, publishedRowsUseDlPools } = buildPreviewYieldRankingsArtifacts({
     evaluatedSources: normalized.evaluatedSources,
     bestSourceKeyByCoin: normalized.bestSourceKeyByCoin,
     riskFreeRate: fetched.riskFreeRate,
@@ -659,7 +661,10 @@ export async function runYieldCoordinatorHealthTelemetryStage(
     return { ok: false as const, result: publishedCoverageGuard.result };
   }
 
+  const advisoryReasons: string[] = [];
   const degradationReasons = buildYieldDegradationReasons({
+    publishedRowsUseDlPools,
+    advisoryReasons,
     safetyCoverageRatio: fetched.safetyCoverageRatio,
     riskFreeRateRegistryCacheState: fetched.riskFreeRateRegistryCacheState,
     defaultBenchmarkMeta: fetched.riskFreeRateMeta,
@@ -698,6 +703,7 @@ export async function runYieldCoordinatorHealthTelemetryStage(
       publicationViews,
       acceptedSources,
       degradationReasons,
+      advisoryReasons,
       previousYieldPublicationSnapshot,
       previousPublishedYieldBearingCount: publishedCoverageGuard.previousPublishedYieldBearingCount,
       currentPublishedYieldBearingCount: publishedCoverageGuard.currentPublishedYieldBearingCount,
@@ -919,6 +925,7 @@ export async function runYieldCoordinatorPersistStage(
         consecutiveMaskedAllFailRuns: health.nextOnChainHealthState.consecutiveMaskedAllFailRuns,
       },
       qualityReasons: publicationResult.degradationReasons,
+      advisoryReasons: health.advisoryReasons,
       ...(!publicationApplied ? { reason: publicationResult.skipReason ?? "yield-publication-not-applied" } : {}),
       validationFailures: publicationResult.validationFailures,
       riskFreeRate: fetched.riskFreeRate,

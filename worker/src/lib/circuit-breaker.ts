@@ -25,11 +25,13 @@ import { logWorkerEvent } from "./structured-log";
 
 const PersistedCircuitRecordSchema = CircuitRecordSchema.extend({
   firstOpenedAt: z.number().nullable().optional(),
+  probeAfter: z.number().int().nonnegative().optional(),
   stateToken: z.string().min(1).optional(),
 });
 
 export type CircuitRecord = SharedCircuitRecord & {
   firstOpenedAt?: number | null;
+  probeAfter?: number;
   stateToken?: string;
 };
 export type CircuitState = CircuitRecord["state"];
@@ -485,6 +487,7 @@ export async function shouldAttemptFetch(
   const now = Math.floor(Date.now() / 1000);
 
   if (record.state === "open") {
+    if (record.probeAfter != null && now < record.probeAfter) return false;
     if (record.openedAt === null) {
       // Read fresh D1 state and CAS-repair the missing cooldown clock so a stale
       // memoized row never overwrites another isolate's recovery.
@@ -501,7 +504,7 @@ export async function shouldAttemptFetch(
         return false;
       }
       if (fresh.record.state === "open") {
-        if (fresh.record.openedAt !== null && now - fresh.record.openedAt >= CIRCUIT_PROBE_INTERVAL_SEC) {
+        if (fresh.record.openedAt !== null && now >= (fresh.record.probeAfter ?? 0) && now - fresh.record.openedAt >= CIRCUIT_PROBE_INTERVAL_SEC) {
           if (options.allowHalfOpenProbe === "preview") return true;
           fresh.record.firstOpenedAt ??= fresh.record.openedAt;
           fresh.record.state = "half-open";
@@ -556,7 +559,7 @@ export async function shouldAttemptFetch(
       return true;
     }
     // fresh.record.state === "open"
-    if (fresh.record.openedAt !== null && now - fresh.record.openedAt >= CIRCUIT_PROBE_INTERVAL_SEC) {
+    if (fresh.record.openedAt !== null && now >= (fresh.record.probeAfter ?? 0) && now - fresh.record.openedAt >= CIRCUIT_PROBE_INTERVAL_SEC) {
       return options.allowHalfOpenProbe === "preview";
     }
     return false;
@@ -595,7 +598,7 @@ export async function claimCircuitProbe(
       void repaired;
       return { admitted: false, state: "open", probe: null, claimedHalfOpen: false };
     }
-    if (now - record.openedAt < CIRCUIT_PROBE_INTERVAL_SEC) {
+    if (now < (record.probeAfter ?? 0) || now - record.openedAt < CIRCUIT_PROBE_INTERVAL_SEC) {
       return { admitted: false, state: "open", probe: null, claimedHalfOpen: false };
     }
     const preClaimOpenedAt = record.openedAt;
@@ -668,7 +671,7 @@ export async function recordOutcome(
   db: D1Database,
   source: string,
   success: boolean,
-  options?: { openImmediately?: boolean },
+  options?: { openImmediately?: boolean; cooldownSec?: number },
 ): Promise<CircuitOutcomeRecord> {
   // A corrupt row is repaired to a fail-closed open record before the measured
   // outcome is applied; it never falls back to a closed/default record.
@@ -683,6 +686,7 @@ export async function recordOutcome(
     record.lastSuccessAt = now;
     record.openedAt = null;
     delete record.firstOpenedAt;
+    delete record.probeAfter;
     delete record.stateToken;
     await setCircuitRecord(db, source, record);
     if (wasOpen) {
@@ -693,6 +697,9 @@ export async function recordOutcome(
 
   record.consecutiveFailures++;
   record.lastFailureAt = now;
+  if (options?.openImmediately && options.cooldownSec) {
+    record.probeAfter = Math.max(record.probeAfter ?? 0, now + options.cooldownSec);
+  }
 
   if (record.state === "half-open") {
     record.firstOpenedAt ??= record.openedAt ?? now;
@@ -801,6 +808,7 @@ export async function recordFencedOutcomeDecision(
       record.lastSuccessAt = now;
       record.openedAt = null;
       delete record.firstOpenedAt;
+      delete record.probeAfter;
       delete record.stateToken;
       if (wasOpen) eventName = "circuit_recovered";
     } else if (decision === "failure") {

@@ -1,3 +1,4 @@
+import { usesDefiLlamaPools } from "@shared/lib/yield-pool-dependencies";
 import type { YieldBenchmarkMeta, YieldSourceInputMeta } from "@shared/types/yield";
 import { classifyYieldBenchmarkFreshness } from "@shared/lib/yield-benchmark-freshness";
 import { STATUS_YIELD_HEALTH_THRESHOLDS } from "@shared/lib/status-thresholds";
@@ -22,6 +23,8 @@ export function buildYieldDegradationReasons(params: {
   riskFreeRateRegistryCacheState?: string;
   selectedSources: readonly EvaluatedYieldSource[];
   dlPoolsMeta: YieldSourceInputMeta;
+  publishedRowsUseDlPools?: boolean;
+  advisoryReasons?: string[];
   supplementalMeta: YieldSupplementalCacheMeta;
   stablecoinSupplyMapState: StablecoinSupplyMapState;
   allDeterministicFailed: boolean;
@@ -63,7 +66,13 @@ export function buildYieldDegradationReasons(params: {
     degradationReasons.push(`yield-source:expired-selected:${staleSelectedSource.sourceKey}`);
   }
   if (params.dlPoolsMeta.mode === "unavailable" || params.dlPoolsMeta.fallbackMode === "cache-parse-failed") {
-    degradationReasons.push(`dl-pools:${params.dlPoolsMeta.fallbackMode ?? params.dlPoolsMeta.mode}`);
+    const reason = `dl-pools:${params.dlPoolsMeta.fallbackMode ?? params.dlPoolsMeta.mode}`;
+    const dependsOnDlPools = params.publishedRowsUseDlPools ?? usesDefiLlamaPools(selectedSources);
+    if (params.dlPoolsMeta.fallbackMode === "disabled" || !dependsOnDlPools) {
+      params.advisoryReasons?.push(reason);
+    } else {
+      degradationReasons.push(reason);
+    }
   }
   if (params.stablecoinSupplyMapState !== "ok") {
     degradationReasons.push(`yield-supply-map:${params.stablecoinSupplyMapState}`);

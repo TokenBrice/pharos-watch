@@ -100,10 +100,12 @@ export function ageYieldRankings(payload: YieldRankingsResponse, publishedAt: nu
     provenance: payload.provenance ? {
       ...payload.provenance,
       benchmark: ageBenchmark(payload.provenance.benchmark),
-      dlPools: {
-        ...payload.provenance.dlPools,
-        ageSeconds: age(payload.provenance.dlPools.updatedAt, null),
-      },
+      ...(payload.provenance.dlPools ? {
+        dlPools: {
+          ...payload.provenance.dlPools,
+          ageSeconds: age(payload.provenance.dlPools.updatedAt, null),
+        },
+      } : {}),
       ...(benchmarks ? { benchmarks } : {}),
     } : payload.provenance,
     rankings: payload.rankings.map((row) => {

@@ -15,6 +15,7 @@ import { compactCronMetadataForPersistence, MAX_PERSISTED_CRON_METADATA_BYTES } 
 function metadataParams(): Parameters<typeof buildDexLiquidityCronMetadata>[0] {
   return {
     sourceState: {
+      sourceMode: "full",
       primaryRawPoolCount: 4_000,
       failedSources: [],
       fallbackSignals: [],

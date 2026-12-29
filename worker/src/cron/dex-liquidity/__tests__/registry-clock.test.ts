@@ -88,6 +88,7 @@ function sourceState(): DexLiquidityScoringSourceState {
     stablecoinMcapById: new Map(),
     protocolTvlCaps: new Map(),
     priceObservations: new Map(),
+    sourceMode: "full",
     dlYieldsAvailable: true,
     dlProtocolsAvailable: true,
     primaryRawPoolCount: 0,

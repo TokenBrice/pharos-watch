@@ -248,6 +248,12 @@ Continuity gaps do not prove lost observations: source inactivity may explain th
 
 ## Failure Semantics
 
+A 402 or 410 on the free Yields pool feed immediately opens the shared DEX and Yield breaker for 24 hours. The original cache clock still bounds cached rows. Set `DL_YIELDS_DISABLED=true` or `1` on both Worker roles to bypass the cache and network reads, including manual audits. Remove it to resume ordinary cache and breaker handling. The separate Protocols index stays enabled.
+
+With Yields disabled or no published DeFiLlama rows (including alternates), pool input loss appears in `quality.advisoryReasons` and leaves other publication and cleanup checks in force. The rankings envelope may omit `provenance.dlPools`. An audit with `dlPoolChecksSkipped` still evaluates the manifest, published venues, lifecycle and coverage gaps. Empty pin findings in that report cannot verify that a pool is active or dead.
+
+Base rate reads pin the head and call contracts in the same provider order, starting with keyed Alchemy when available, then PublicNode and the Base public endpoint. Failed batches retry through other providers before serial calls. Stable uses the two public supply RPCs for near-head yield reads only. Hermetica staking reads the Stacks contract independently of any pool variant.
+
 [Persistence and Publication](#persistence-and-publication) owns applied/unapplied results, atomic generation/sentinel writes, admission, safety hydration bounds, and cleanup eligibility. Missing history yields an immature or NR result without fabrication; failed source resolution omits rows rather than inventing APY; unreadable persisted warnings stay `warningSignalsStatus: "unreadable"`; monthly coverage audits defer on unavailable or malformed rankings/supply while preserving prior reports. For diagnosis:
 
 - Start with the [shared read-only status/cron checks](./runbooks/yield-health.md#first-checks). Read `metadata.quality.reasons` / `advisoryReasons` separately from `metadata.reason` and inspect the latest concrete cache/dependency reason, not a generic degraded streak.

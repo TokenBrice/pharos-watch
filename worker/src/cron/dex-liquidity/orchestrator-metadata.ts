@@ -61,6 +61,9 @@ export function dexLiquidityDegradedReason(params: {
   historicalSnapshot: HistoricalSnapshotWriteResult;
 }): string | null {
   if (params.criticalSourceFailures.length > 0) return "critical-source-failures";
+  if (params.analysis.sourceCoverage?.dlYieldsAvailable === false) {
+    return params.persistence.skipped ? "dl-yields-unavailable" : "yields-absent-emergency-publish";
+  }
   const rejectionReason = params.analysis.sourceCoverage?.poolRejectionCoverage?.reason;
   if (rejectionReason) return rejectionReason;
   if (!params.analysis.previousCoverageBaselineAvailable) return "previous-coverage-baseline-unavailable";
@@ -79,7 +82,7 @@ export function dexLiquidityDegradedReason(params: {
 
 export function buildDexLiquidityCronMetadata(params: {
   sourceState: Pick<DexLiquidityScoringSourceState,
-    "primaryRawPoolCount" | "failedSources" | "degradedSources" |
+    "sourceMode" | "sourceModeReason" | "primaryRawPoolCount" | "failedSources" | "degradedSources" |
     "fallbackSignals" | "directApiSourceSummary" | "subgraphFailures" | "curveIdentityAttachment" | "poolIdentity">;
   poolState: Pick<DexLiquidityPoolState,
     "stagedMergedCount" | "stagedSkippedCount" | "stagedSkippedByExactIdentityCount" |
@@ -134,6 +137,9 @@ export function buildDexLiquidityCronMetadata(params: {
     ...(qualityReasons.length > 0
       ? { quality: { ...(sourceFamilyDriftFlags.length > 0 ? { degraded: true } : {}), reasons: qualityReasons } }
       : {}),
+    sourceMode: sourceState.sourceMode,
+    sourceModeReason: sourceState.sourceModeReason,
+    ...(params.degradedReason ? { degradedReason: params.degradedReason } : {}),
     methodologyVersion: LIQUIDITY_METHODOLOGY_VERSION,
     rowsRead: sourceState.primaryRawPoolCount,
     rowsWritten: persistence.skipped || persistence.skippedReason === "liquidity-cadence-reuse"

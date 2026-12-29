@@ -31,11 +31,14 @@ export type DexLiquidityStageProducer = (
   sourceSlotStartedAt?: number,
   deadline?: SlotDeadline,
   readinessDeadlineMs?: number,
+  runDeadlineMs?: number,
+  dlYieldsDisabled?: boolean,
 ) => Promise<CronResult>;
 
 /** Credentials for the bounded same-hour stage re-run a scoring tick performs
  *  when the hourly source stage for its expected slot failed or never started. */
 export interface DexLiquidityStageRecoveryInput {
+  dlYieldsDisabled?: boolean;
   graphApiKey: string | null;
   coingeckoApiKey?: string | null;
   chainRpcs?: Map<string, ChainRpcConfig>;
@@ -211,6 +214,8 @@ async function recoverDexLiquidityScoringStageOutput(
         expectedSourceSlotStartedAt,
         sourceDeadline,
         sourceDeadline?.platformDeadlineMs ?? Infinity,
+        undefined,
+        recovery.dlYieldsDisabled,
       );
     } finally {
       try {

@@ -614,7 +614,7 @@ export function buildYieldRankingsPayloadFromEvaluatedSources(
         recordAgeSec: benchmarkRecordAgeSeconds(input.riskFreeRateMeta.recordDate, input.startSec),
       },
       benchmarks,
-      dlPools: input.dlPoolsMeta,
+      ...(input.dlPoolsMeta.fallbackMode === "disabled" ? {} : { dlPools: input.dlPoolsMeta }),
       safetySnapshot: input.safetySnapshot,
     },
   };

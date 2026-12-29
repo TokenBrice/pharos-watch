@@ -264,6 +264,21 @@ describe("coverage detector pre-cap cohorts", () => {
 });
 
 describe("runYieldCoverageAudit", () => {
+  it("publishes independent checks without declaring pins dead when DL pools are unavailable", async () => {
+    mockLoadDlStablecoinPools.mockResolvedValue({ pools: [], meta: {
+      mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode: "http-410",
+    } });
+    mockCaches({ "yield-rankings": EMPTY_RANKINGS, stablecoins: freshZeroRow() });
+    mockSafetySnapshot();
+    const result = await runYieldCoverageAudit(mockD1());
+    expect(result.status).toBe("ok");
+    expect(metadataOf(result)).toMatchObject({ dlPoolChecksSkipped: true, advisoryReasons: ["dl-pool-checks-skipped"] });
+    const report = publishedReport();
+    expect(report).toMatchObject({ dlPoolChecksSkipped: true, deadCuratedPinCount: 0,
+      staleAutoLendingOverrideCount: 0, ineligibleExplicitPoolCount: 0 });
+    expect(report.yieldBearingMissingFromRankings.length).toBeGreaterThan(0);
+  });
+
   it.each([
     ["missing", null, 0],
     ["malformed", "{", 0],

@@ -194,7 +194,7 @@ const YieldRankingsProvenanceSchema = z.object({
   selectionMethod: z.literal("confidence-weighted"),
   benchmark: YieldBenchmarkMetaSchema,
   benchmarks: YieldBenchmarkRegistrySchema.optional(),
-  dlPools: YieldSourceInputMetaSchema,
+  dlPools: YieldSourceInputMetaSchema.optional(),
   safetySnapshot: YieldSafetySnapshotMetaSchema,
   liveSafetyHydration: YieldLiveSafetyHydrationMetaSchema.optional(),
 });

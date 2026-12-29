@@ -364,6 +364,7 @@ export function buildChainRpcs(
     if (alchemyApiKey) {
       configs.push(rpcConfig(chainId, "evm", [
         registryEndpoint(buildAlchemyRpcUrl(slug, alchemyApiKey), "alchemy"),
+        ...(chainId === "base" ? publicRegistryEndpoints(getSecondaryFallbackRpcUrl(chainId)) : []),
         registryEndpoint(publicRpc, "public"),
       ]));
     } else {

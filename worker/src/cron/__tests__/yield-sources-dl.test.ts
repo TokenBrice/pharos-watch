@@ -39,6 +39,28 @@ describe("loadDlStablecoinPools", () => {
     vi.useRealTimers();
   });
 
+  it.each([402, 410])("opens the breaker immediately when /pools returns HTTP %i and the body is drained", async (status) => {
+    vi.mocked(fetchJsonWithRetry).mockImplementationOnce(async (_input, _init, _count, options) => {
+      options?.onResponse?.(new Response(null, { status }));
+      return null;
+    });
+    expect(await loadDlStablecoinPools({} as D1Database)).toMatchObject({
+      pools: [], meta: { mode: "unavailable", fallbackMode: `http-${status}` },
+    });
+    expect(recordOutcome).toHaveBeenCalledExactlyOnceWith(expect.anything(), "defillama-yields", false,
+      { openImmediately: true, cooldownSec: 86_400 });
+  });
+
+  it("honors the switch even with a fresh cache and never charges a circuit failure", async () => {
+    vi.mocked(getCache).mockResolvedValue({ value: buildDlStablecoinPoolsCache([makeDlYieldPool({ pool: "p" })], nowSec), updatedAt: nowSec });
+    expect(await loadDlStablecoinPools({} as D1Database, undefined, true)).toMatchObject({
+      pools: [], meta: { mode: "unavailable", fallbackMode: "disabled", updatedAt: null },
+    });
+    expect(getCache).not.toHaveBeenCalled();
+    expect(fetchJsonWithRetry).not.toHaveBeenCalled();
+    expect(recordOutcome).not.toHaveBeenCalled();
+  });
+
   it("filters non-yield-relevant cached DL rows before returning cache hits", async () => {
     vi.mocked(getCache).mockResolvedValue({
       updatedAt: nowSec - 60,

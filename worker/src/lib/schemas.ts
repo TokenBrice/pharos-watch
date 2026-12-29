@@ -161,7 +161,27 @@ const DexSubgraphFailuresSchema = z.array(z.object({
   isolatedPoolIds: z.array(z.string()).max(5).optional(),
 })).max(32);
 
+export const DexLiquiditySourceModeSchema = z.enum(["full", "yields-absent", "direct-only"]);
+
+/** Bounded carry across degraded runs, including outages longer than the cron history window. */
+export const DexLiquidityCleanReferenceSchema = z.object({
+  generationId: z.string().min(1),
+  coverage: z.number().int().positive(),
+  ratedCoverage: z.number().int().positive(),
+  globalTvl: z.number().positive(),
+  topTen: z.array(z.object({
+    stablecoin_id: z.string().min(1),
+    total_tvl_usd: z.number().positive(),
+    effective_tvl_usd: z.number().nonnegative(),
+  })).length(10),
+  watchlistTvl: z.record(z.string(), z.number().positive()),
+});
+
 export const DexLiquidityCronMetadataSchema = z.object({
+  sourceMode: DexLiquiditySourceModeSchema.optional(),
+  quality: z.object({ degraded: z.boolean().optional() }).optional(),
+  sourceModeReason: z.string().optional(),
+  degradedReason: z.string().optional(),
   /** Absent before Liquidity v7.68. */
   methodologyVersion: z.string().optional(),
   rowsDropped: z.number().optional(),
@@ -200,6 +220,10 @@ export const DexLiquidityCronMetadataSchema = z.object({
   degradedSources: z.array(z.string()).optional().default([]),
   sourceCoverage: z
     .object({
+      cleanReference: DexLiquidityCleanReferenceSchema.optional(),
+      emergencyFloorFailures: z.array(z.string()).optional(),
+      ratedCoverage: z.number().int().nonnegative().optional(),
+      activityCoverage: z.number().nullable().optional(),
       currentCoverage: z.number().optional(),
       previousCoverage: z.number().nullable().optional(),
       previousCoverageBaselineAvailable: z.boolean().optional(),

@@ -141,6 +141,20 @@ describe("buildYieldDegradationReasons", () => {
     previousTvlRowsTruncated: false,
   };
 
+  it.each([
+    ["onchain", null, true], ["defillama", "disabled", true],
+    ["defillama", "http-402", false], ["defillama-auto", null, false],
+  ] as const)("classifies pool loss with %s and %s", (dataSource, fallbackMode, advisory) => {
+    const advisoryReasons: string[] = [];
+    const degraded = buildYieldDegradationReasons({
+      ...baseParams, selectedSources: [makeEvaluatedSource({ dataSource })], advisoryReasons,
+      dlPoolsMeta: { ...baseParams.dlPoolsMeta, mode: "unavailable", fallbackMode },
+    });
+    const reason = `dl-pools:${fallbackMode ?? "unavailable"}`;
+    expect(advisoryReasons).toEqual(advisory ? [reason] : []);
+    expect(degraded.includes(reason)).toBe(!advisory);
+  });
+
   it.each([0, 0.7499, 0.75, 0.7501])("uses raw coverage %s against the shared floor", (safetyCoverageRatio) => {
     expect(buildYieldDegradationReasons({ ...baseParams, safetyCoverageRatio }).includes("safety-snapshot-coverage"))
       .toBe(safetyCoverageRatio < 0.75);
