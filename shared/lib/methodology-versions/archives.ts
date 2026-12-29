@@ -1,6 +1,6 @@
-import { methodologyChangelogEntryId } from "./base";
+import { methodologyArchiveKey, methodologyChangelogEntryId } from "./base";
 import type { MethodologyChangelogDetailBlock } from "../../types/editorial-content";
-import { METHODOLOGY_CHANGELOG_REGISTRY, type MethodologyChangelogRegistryEntry } from "./registry";
+import { METHODOLOGY_CHANGELOG_REGISTRY, type MethodologyChangelogRegistryEntry } from "./registry.generated";
 
 /** Bound the overview independently of the amount of retained history. */
 export const METHODOLOGY_RECENT_VERSIONS = 2;
@@ -9,10 +9,6 @@ export function methodologyHistoryAnchor(changelog: MethodologyChangelogRegistry
   return changelog.key === "safety-score"
     ? `scoring-v${version.replaceAll(".", "-")}`
     : methodologyChangelogEntryId(version);
-}
-
-function methodologyArchiveKey(version: string): string {
-  return `v${version.replace(/^v/, "").split(".")[0]}`;
 }
 
 export function methodologyArchivePath(changelog: MethodologyChangelogRegistryEntry, version: string): string {
@@ -35,5 +31,3 @@ export function methodologyDetailAnchors(blocks: readonly MethodologyChangelogDe
     ? [{ id: block.tableId, label: block.ariaLabel }]
     : block.kind === "section" ? methodologyDetailAnchors(block.blocks) : []);
 }
-
-export const METHODOLOGY_ARCHIVE_PATHS = METHODOLOGY_HISTORY_ARCHIVES.map((archive) => archive.path);

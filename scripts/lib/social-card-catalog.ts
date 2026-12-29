@@ -40,7 +40,7 @@ import {
   trimTextAtWordBoundary,
 } from "../../shared/lib/metadata-copy";
 import { METHODOLOGY_HISTORY_ARCHIVES } from "../../shared/lib/methodology-versions/archives";
-import { METHODOLOGY_CHANGELOG_REGISTRY } from "../../shared/lib/methodology-versions/registry";
+import { METHODOLOGY_CHANGELOG_REGISTRY } from "../../shared/lib/methodology-versions/registry.generated";
 import { PUBLIC_DOCS } from "../../shared/lib/public-docs";
 import { formatApproxDurationSeconds } from "../../shared/lib/relative-time";
 import type {

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import * as editorial from "../lib/editorial-content";
 import { buildMethodologyChangelogMarkdown, buildMethodologyIndexMarkdown } from "../lib/methodology-to-markdown";
 import { absolutizeMarkdownLinks, iterateExportedFamilyRoutes, iterateStablecoinRoutes, renderChangelogIndex, renderStablecoinDetail, renderWithdrawnFailureScenarioMarkdown } from "../lib/markdown-renderers";
 import { iterateAllMarkdownRoutes, writeMarkdownRoute } from "../maintenance/generate-markdown-exports";
@@ -22,7 +23,7 @@ import { ARCHETYPE_CONTENT } from "../../src/lib/mechanism-explainers";
 import { METHODOLOGY_INDEX_SECTION_CONTENT } from "../../src/lib/methodology-content";
 import { REDEMPTION_BACKSTOP_CONFIGS } from "@shared/lib/redemption-backstop-configs";
 import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evidence";
-import { METHODOLOGY_CHANGELOG_REGISTRY } from "@shared/lib/methodology-versions/registry";
+import { METHODOLOGY_CHANGELOG_REGISTRY } from "@shared/lib/methodology-versions/registry.generated";
 import { METHODOLOGY_HISTORY_ARCHIVES } from "@shared/lib/methodology-versions/archives";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { ACTIVE_STABLECOINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -188,7 +189,11 @@ describe("stablecoin markdown", () => {
   });
 
   it("emits valid URN front matter, zero root-relative links, depeg/chain/scenario twins, and unique stablecoin routes", () => {
+    const validate = vi.spyOn(editorial, "validateMethodologyVersion");
     const allRoutes = [...iterateAllMarkdownRoutes()], byPath = new Map(allRoutes.map((r) => [r.path, r.body]));
+    expect(validate.mock.calls.map(([lane]) => lane.changelogPath)).toEqual(
+      METHODOLOGY_CHANGELOG_REGISTRY.map((lane) => lane.publicPath),
+    );
     expect(byPath.size).toBe(allRoutes.length);
     for (const { path, body } of allRoutes) {
       expect(isNegotiableMarkdownRoute(path), path).toBe(true);

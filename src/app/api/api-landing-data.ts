@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
 import { getSnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
 import { GENIUS_REGIME_STATE, isGeniusRegimeEffective } from "@shared/lib/compliance-regime-state";
-import { SAFETY_SCORE_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
+import { SAFETY_SCORE_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/safety-score";
 import { formatSafetyBadgeIsoDate } from "@shared/lib/safety-badge-svg";
 import { getRegisteredLogoPath } from "@shared/lib/registered-logos";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";

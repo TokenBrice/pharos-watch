@@ -1,8 +1,8 @@
+import { DDR_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/depeg-resolver.generated";
 import {
-  DDR_METHODOLOGY_VERSION,
   DDRR_REVIEWER_VERSION,
   DDRR_SNAPSHOT_CACHE_GENERATION as CURRENT_DDRR_SNAPSHOT_CACHE_GENERATION,
-} from "@shared/lib/methodology-versions/depeg-resolver";
+} from "@shared/lib/methodology-versions/depeg-resolver-constants";
 import { DdrrResponseSchema, type DdrrResponse } from "@shared/types/depeg-resolver-review";
 import {
   loadVersionedSnapshotCache,

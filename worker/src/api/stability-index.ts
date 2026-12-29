@@ -9,7 +9,7 @@ import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-prof
 import { decodeJsonString } from "../lib/cache-json";
 import { logMalformedJsonPath } from "../lib/json-decode-observability";
 import { getConditionBand } from "@shared/lib/psi-policy";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { buildPsiChartData, getDisplayedPsi, getPsiBandStreak, upsertPsiHistoryPoint } from "@shared/lib/psi-view-model";
 import { getPsiEventScores } from "@shared/lib/psi-events";
 import { round1 } from "@shared/lib/math";

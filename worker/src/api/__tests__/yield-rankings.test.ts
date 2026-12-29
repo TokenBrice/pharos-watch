@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { YieldRankingsResponseSchema as RespSchema, type YieldRanking, type YieldRankingsResponse } from "@shared/types/yield";
 import { YieldRankingsSummaryResponseSchema as SumSchema } from "@shared/types/yield-summary";
-import { YIELD_METHODOLOGY_VERSION as Y_VER } from "@shared/lib/methodology-versions/constants";
+import { YIELD_METHODOLOGY_VERSION as Y_VER } from "@shared/lib/methodology-versions/yield.generated";
 import type { SafetyScoreV9PublicationIdentity as V9Id } from "@shared/types/safety-score-publication";
 import { computePYS, yieldStabilityToApyVarianceScore as varScore } from "@shared/lib/yield-scoring";
 import { makeAltYieldSource as mkAlt, makeYieldRanking as mkRank, makeYieldProvenance as mkProv } from "@shared/test-utils/yield-ranking-fixtures";

@@ -1,4 +1,4 @@
-import { REDEMPTION_BACKSTOP_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { REDEMPTION_BACKSTOP_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/redemption-backstop.generated";
 import { V9_REASON_CODES } from "@shared/types/safety-score-v9";
 import { describe, expect, it } from "vitest";
 import {

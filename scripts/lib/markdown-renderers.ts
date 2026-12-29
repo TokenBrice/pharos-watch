@@ -34,7 +34,7 @@ import { MICA_AUTHORIZATION_TYPE_LABELS, MICA_STATUS_BADGE_STYLES } from "@share
 import {
   CHAIN_HEALTH_METHODOLOGY_CHANGELOG_PATH,
   CHAIN_HEALTH_METHODOLOGY_VERSION,
-} from "@shared/lib/methodology-versions/constants";
+} from "@shared/lib/methodology-versions/chain-health.generated";
 import { CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import type { FailureScenario, FailureScenariosById, FailureScenarioStage } from "@shared/types/failure-scenarios";

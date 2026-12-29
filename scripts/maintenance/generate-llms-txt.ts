@@ -34,7 +34,7 @@ import type { FailureScenariosById } from "@shared/types/failure-scenarios";
 import failureScenarios from "../../data/failure-scenarios.json";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { PUBLIC_DOCS } from "@shared/lib/public-docs";
-import { METHODOLOGY_CHANGELOG_REGISTRY } from "@shared/lib/methodology-versions/registry";
+import { METHODOLOGY_CHANGELOG_REGISTRY } from "@shared/lib/methodology-versions/registry.generated";
 import { MECHANISM_ARCHETYPE_VALUES } from "@shared/types/stablecoin-taxonomy";
 import {
   DigestStoredSnapshotSchema,

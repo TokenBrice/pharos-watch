@@ -1,9 +1,7 @@
 import {
   getYieldHistorySampleAt,
 } from "@shared/lib/yield-source-history";
-import {
-  YIELD_METHODOLOGY_VERSION,
-} from "@shared/lib/methodology-versions/constants";
+import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/yield.generated";
 import {
   YIELD_PYS_INPUTS_AT_PUBLISH_SCHEMA_VERSION,
 } from "@shared/types/yield";

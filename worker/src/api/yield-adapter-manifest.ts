@@ -3,8 +3,8 @@ import { addFreshnessHeaders } from "../lib/api-freshness-headers";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
 import { YIELD_ADAPTER_MANIFEST } from "../lib/yield-config/yield-config";
 import { YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin-utils";
-import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
-import { getMethodologyVersionAt, YIELD_METHODOLOGY_CHANGELOG } from "@shared/lib/methodology-versions/registry";
+import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/yield.generated";
+import { getMethodologyEffectiveAt, getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import type {
   YieldAdapterManifestFamily,
@@ -55,11 +55,9 @@ const MANIFEST_LIFECYCLE_REVIEWS_SEC = YIELD_ADAPTER_MANIFEST.flatMap((entry) =>
 
 function manifestUpdatedAtSec(nowSec: number): number {
   const effectiveVersion = getMethodologyVersionAt("yield", nowSec);
-  const methodologyRevision = YIELD_METHODOLOGY_CHANGELOG.find(
-    (entry) => entry.version === effectiveVersion && entry.effectiveAt <= nowSec,
-  );
+  const activation = getMethodologyEffectiveAt("yield", effectiveVersion);
   const lifecycleReviewAtSec = Math.max(0, ...MANIFEST_LIFECYCLE_REVIEWS_SEC.filter((seconds) => seconds <= nowSec));
-  const updatedAtSec = Math.max(lifecycleReviewAtSec, methodologyRevision?.effectiveAt ?? 0);
+  const updatedAtSec = Math.max(lifecycleReviewAtSec, activation != null && activation <= nowSec ? activation : 0);
   if (updatedAtSec <= 0) {
     throw new Error("Yield adapter manifest has no registry revision date to publish");
   }

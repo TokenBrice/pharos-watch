@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { DDR_METHODOLOGY_CHANGELOG_PATH, DDR_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
+import {
+  DDR_METHODOLOGY_CHANGELOG_PATH,
+  DDR_METHODOLOGY_VERSION_LABEL,
+} from "@shared/lib/methodology-versions/depeg-resolver.generated";
 import {
   METHODOLOGY_LINK_CLASS,
   MethodologyDetails,

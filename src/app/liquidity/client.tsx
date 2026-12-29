@@ -32,7 +32,7 @@ import { buildStablecoinUrl } from "@shared/lib/urls";
 import { PEG_LABELS_SHORT } from "@shared/lib/classification";
 import { formatDateTimeLocale, timeAgo } from "@shared/lib/format";
 import { dexVolumeToTvlRatio } from "@shared/lib/dex-volume-availability";
-import { LIQUIDITY_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
+import { LIQUIDITY_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/liquidity-score.generated";
 import { normalizeChain, prettifyProtocol } from "@/lib/dex-display-constants";
 import type { CsvColumn } from "@/lib/exports/csv";
 import { LiquidityStatusChip } from "./status-chip";

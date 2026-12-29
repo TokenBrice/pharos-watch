@@ -9,12 +9,13 @@ vi.mock("next/font/local", () => ({
 vi.mock("next/link", async () => (await import("@/test-utils/frontend")).createNextLinkMock());
 
 import MethodologyPage, { metadata } from "@/app/methodology/page";
-import { SAFETY_SCORE_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
+import { SAFETY_SCORE_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/safety-score";
+import { METHODOLOGY_LANES } from "@shared/lib/methodology-versions/metadata.mts";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import {
-  getMethodologyVersionAt,
   METHODOLOGY_CHANGELOG_REGISTRY,
-  SAFETY_SCORE_METHODOLOGY_CHANGELOG,
-} from "@shared/lib/methodology-versions/registry";
+  METHODOLOGY_HISTORIES,
+} from "@shared/lib/methodology-versions/registry.generated";
 import { METHODOLOGY_CONTEXT } from "@/lib/methodology-context";
 import { PSI_COMPONENT_LIMITS, PSI_CONDITION_BANDS, getConditionBand } from "@shared/lib/psi-policy";
 import { GAUGE_BAND_RANGES, getGaugeBand } from "@shared/lib/mint-burn-gauge-bands";
@@ -25,6 +26,7 @@ import { PYS_BENCHMARK_SPREAD_WEIGHT, PYS_RISK_PENALTY_EXPONENT, PYS_RISK_PENALT
 import { DEFINITIONS } from "@/lib/definitions";
 import {
   DEPEG_RESOLVER_SECTION_CONTENT,
+  METHODOLOGY_SECTION_ROSTER,
   LIQUIDITY_SECTION_CONTENT,
   MINT_BURN_FLOW_SECTION_CONTENT,
   PEGSCORE_DEWS_SECTION_CONTENT,
@@ -65,6 +67,13 @@ const jsonLd = () => [...methodologyDocument().querySelectorAll('script[type="ap
   .map((script) => JSON.parse(script.textContent!));
 
 describe("MethodologyPage", () => {
+  it("links each lane to its corresponding section", () => {
+    for (const { key, uiSectionKey, methodologyAnchor } of METHODOLOGY_LANES) {
+      const section = METHODOLOGY_SECTION_ROSTER.find((item) => item.key === uiSectionKey);
+      expect(section?.section.id, key).toBe(methodologyAnchor);
+    }
+  });
+
   it("activates the eleven coordinated methodology releases at the same timed boundary", () => {
     const depegRelease = METHODOLOGY_CHANGELOG_REGISTRY
       .find(({ key }) => key === "depeg-dews")!.entries.find(({ version }) => version === "6.50")!;
@@ -111,7 +120,7 @@ describe("MethodologyPage", () => {
 
   it.each([
     ["methodology", () => methodologyDocument().querySelector(`#${SAFETY_SCORES_SECTION_CONTENT.id}`)?.textContent],
-    ["changelog", () => SAFETY_SCORE_METHODOLOGY_CHANGELOG.find(entry => entry.version === "10.47")?.summary],
+    ["changelog", () => METHODOLOGY_HISTORIES["safety-score"].changelog.find(entry => entry.version === "10.47")?.summary],
   ] as const)("qualifies the own-liability denominator in the %s", (_source, copy) => {
     expect(copy()).toContain("scoped issuer report");
   });
@@ -139,7 +148,7 @@ describe("MethodologyPage", () => {
   });
 
   it("names the Safety Score version, weights and changelog dates in metadata and the header", () => {
-    const latest = SAFETY_SCORE_METHODOLOGY_CHANGELOG[0];
+    const latest = METHODOLOGY_HISTORIES["safety-score"].changelog[0];
     expect(metadata.title).toBe(`Stablecoin Safety Score Methodology (${SAFETY_SCORE_METHODOLOGY_VERSION_LABEL})`);
     expect(metadata.description).toBe(
       `How Pharos grades stablecoins A+ to F: Backing 40%, Exit 35%, Economic Control 25%, with peg, liquidity and dependency inputs. Safety Score ${SAFETY_SCORE_METHODOLOGY_VERSION_LABEL}.`,
@@ -147,7 +156,7 @@ describe("MethodologyPage", () => {
     const root = methodologyDocument();
     const article = jsonLd().find((entry) => entry.headline === metadata.title);
     expect(article).toMatchObject({
-      datePublished: `${SAFETY_SCORE_METHODOLOGY_CHANGELOG.at(-1)!.date}T00:00:00Z`,
+      datePublished: `${METHODOLOGY_HISTORIES["safety-score"].changelog.at(-1)!.date}T00:00:00Z`,
       dateModified: `${latest.date}T00:00:00Z`,
     });
     const versionLine = root.querySelector(`time[datetime="${latest.date}"]`)?.parentElement?.textContent;

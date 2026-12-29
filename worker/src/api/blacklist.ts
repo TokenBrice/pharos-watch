@@ -4,7 +4,7 @@ import { blacklistEnvelope } from "./methodology-envelopes";
 import { buildPaginatedEventResponse } from "../lib/api-pagination";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
 import { CHAIN_META } from "@shared/types/chain-identity";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { toMethodologyVersionLabel } from "@shared/lib/methodology-versions/base";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { getSupportedBlacklistChainIds, getSupportedBlacklistChainNames } from "../lib/blacklist-coverage-manifest";

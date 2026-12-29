@@ -23,7 +23,10 @@ import { projectYieldRankingsSummary } from "@shared/lib/yield-rankings-summary"
 import * as abort from "../../lib/abort";
 import * as dbCache from "../../lib/db-cache";
 import * as cohortCache from "../../lib/yield-rankings-coin-cache";
-import { YIELD_METHODOLOGY_VERSION, YIELD_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
+import {
+  YIELD_METHODOLOGY_VERSION,
+  YIELD_METHODOLOGY_VERSION_LABEL,
+} from "@shared/lib/methodology-versions/yield.generated";
 import { OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { buildYieldMethodology } from "../../cron/yield-sync/publication-generation";
 

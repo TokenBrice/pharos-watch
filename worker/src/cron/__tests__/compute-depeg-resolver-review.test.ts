@@ -1,7 +1,9 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import {
-  DDR_METHODOLOGY_VERSION, DDR_METHODOLOGY_VERSION_LABEL, DDR_V2_EFFECTIVE_AT,
-} from "@shared/lib/methodology-versions/depeg-resolver";
+  DDR_METHODOLOGY_VERSION,
+  DDR_METHODOLOGY_VERSION_LABEL,
+} from "@shared/lib/methodology-versions/depeg-resolver.generated";
+import { DDR_V2_EFFECTIVE_AT } from "@shared/lib/methodology-versions/windows.generated";
 import { DdrrResponseSchema } from "@shared/types/depeg-resolver-review";
 import { matchCacheLookup, matchRows, mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { buildDepegResolverReviewSnapshot, computeAndStoreDepegResolverReview } from "../compute-depeg-resolver-review";

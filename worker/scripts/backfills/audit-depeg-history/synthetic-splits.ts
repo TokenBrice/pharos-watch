@@ -3,7 +3,7 @@ import type { DepegRow } from "../../../src/lib/depeg-helpers";
 import type { PsiDepegEventRow } from "../../../src/lib/psi-recompute";
 import { formatDuration, formatPrice } from "@shared/lib/format";
 import { DEPEG_CLAIM_RETRACTED_REASON } from "@shared/types/tape-event-constants";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { severityForDepegOpened } from "../../../src/lib/tape-event-helpers";
 import { admittedDepegRecoveryAt } from "../../../src/lib/tape-projectors/depeg";
 import { addAffectedDays, getDeviationSignal } from "./shared";

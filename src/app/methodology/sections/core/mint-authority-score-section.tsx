@@ -1,5 +1,5 @@
 import { ContentTable } from "@/components/table";
-import { MINT_AUTHORITY_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
+import { MINT_AUTHORITY_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/mint-authority.generated";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { MethodologyDetails, MethodologyFacts, MethodologySectionShell } from "../../methodology-shared";
 import { MINT_AUTHORITY_SCORE_SECTION_CONTENT } from "@/lib/methodology-content";

@@ -27,7 +27,7 @@ import {
   DURABILITY_COMPONENT_WEIGHTS,
   LIQUIDITY_SCORE_WEIGHTS,
 } from "@shared/lib/liquidity-score-weights";
-import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { PSI_COMPONENT_LIMITS } from "@shared/lib/psi-policy";
 import {
@@ -45,7 +45,8 @@ import { DYNAMIC_ENDPOINT_DESCRIPTORS } from "@shared/lib/api-endpoints/dynamic"
 import { DYNAMIC_API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { QUALITY_MULTIPLIERS } from "@shared/lib/dex-quality-multipliers";
 import { FRESHNESS_RATIOS, getCacheHealthyMaxRatio, getCacheRatioThresholds, STATUS_BLACKLIST_THRESHOLDS } from "@shared/lib/status-thresholds";
-import { METHODOLOGY_MANIFEST } from "./methodology-manifest";
+import { METHODOLOGY_LANES } from "@shared/lib/methodology-versions/metadata.mts";
+import { getCurrentMethodologyVersionLabel } from "@shared/lib/methodology-versions/windows.generated";
 import { read } from "./shared";
 import { parseMarkdownSections } from "../doc-markdown.mts";
 import { assignmentKey, buildAssignmentMap, parseAssignments } from "../wrangler-toml.mjs";
@@ -94,11 +95,13 @@ function integer(value: number): string {
   return value.toLocaleString("en-US");
 }
 
-const methodologyBlocks: readonly DocContractBlock[] = METHODOLOGY_MANIFEST.map((entry) => ({
-  id: `methodology-version-${entry.key}`,
-  file: entry.doc,
-  value: `\`${entry.expectedLabel}\``,
-}));
+const methodologyBlocks: readonly DocContractBlock[] = METHODOLOGY_LANES.flatMap((lane) =>
+  lane.documents.map(({ key, doc }) => ({
+    id: `methodology-version-${key}`,
+    file: doc,
+    value: `\`${getCurrentMethodologyVersionLabel(lane.key)}\``,
+  })),
+);
 
 const v10Policy = V9_CANDIDATE_POLICY_V1.policy.semantic;
 const v10Formula = v10Policy.formula;

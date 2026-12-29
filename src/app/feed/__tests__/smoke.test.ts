@@ -2,7 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { METHODOLOGY_CHANGELOG_REGISTRY } from "@shared/lib/methodology-versions/registry";
+import { METHODOLOGY_CHANGELOG_REGISTRY } from "@shared/lib/methodology-versions/registry.generated";
 import { STATIC_DIGEST_DATES } from "@/lib/digest-registry";
 import { DEPEG_CLOSURE_LABELS } from "@shared/lib/classification";
 
@@ -182,7 +182,7 @@ describe("feed routes smoke", () => {
       vi.useFakeTimers({ toFake: ["Date"] });
       vi.setSystemTime(new Date("2026-01-03T12:00:00Z"));
       vi.resetModules();
-      vi.doMock("@shared/lib/methodology-versions/registry", () => ({ METHODOLOGY_CHANGELOG_REGISTRY: [{
+      vi.doMock("@shared/lib/methodology-versions/registry.generated", () => ({ METHODOLOGY_CHANGELOG_REGISTRY: [{
         feedLabel: "Example", feedKey: "example", publicPath: "/methodology/example/",
         entries: [
           { version: "1.0", title: "Older", date: "2026-01-01", effectiveAt: Date.UTC(2027, 0, 1) / 1_000, summary: "Older release", impact: [] },
@@ -192,7 +192,7 @@ describe("feed routes smoke", () => {
     });
 
     afterEach(() => {
-      vi.doUnmock("@shared/lib/methodology-versions/registry");
+      vi.doUnmock("@shared/lib/methodology-versions/registry.generated");
       vi.resetModules();
       vi.useRealTimers();
     });

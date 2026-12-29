@@ -2,8 +2,8 @@ import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { handleYieldAdapterManifest } from "../yield-adapter-manifest";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
-import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
-import { YIELD_METHODOLOGY_CHANGELOG } from "@shared/lib/methodology-versions/registry";
+import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/yield.generated";
+import { METHODOLOGY_HISTORIES } from "@shared/lib/methodology-versions/registry.generated";
 import { YIELD_ADAPTER_MANIFEST } from "../../lib/yield-config/yield-config";
 import { RATE_DERIVED_CONFIGS } from "../../lib/yield-config/yield-config-rate-sources";
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
@@ -46,7 +46,7 @@ describe("handleYieldAdapterManifest", () => {
     expect(body.updatedAt).toBeGreaterThan(1_700_000_000);
     const nowSec = Math.floor(Date.now() / 1000);
     const newestMethodologySec = Math.max(
-      ...YIELD_METHODOLOGY_CHANGELOG
+      ...METHODOLOGY_HISTORIES["yield"].changelog
         .filter((entry) => entry.effectiveAt <= nowSec)
         .map((entry) => entry.effectiveAt),
     );
@@ -62,11 +62,11 @@ describe("handleYieldAdapterManifest", () => {
   });
 
   it("ignores a future methodology revision until its serve-clock activation boundary", async () => {
-    const latestEntry = YIELD_METHODOLOGY_CHANGELOG.reduce(
+    const latestEntry = METHODOLOGY_HISTORIES["yield"].changelog.reduce(
       (latest, entry) => entry.effectiveAt > latest.effectiveAt ? entry : latest,
     );
     const priorRevisionSec = Math.max(
-      ...YIELD_METHODOLOGY_CHANGELOG
+      ...METHODOLOGY_HISTORIES["yield"].changelog
         .filter((entry) => entry.effectiveAt < latestEntry.effectiveAt)
         .map((entry) => entry.effectiveAt),
     );

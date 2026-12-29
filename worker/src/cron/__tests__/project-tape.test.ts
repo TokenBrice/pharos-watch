@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { matchRows, type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { CEMETERY_ENTRIES } from "@shared/lib/cemetery-merged";
-import { YIELD_METHODOLOGY_CHANGELOG } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyTapeDomains, type MethodologyTapeEntry } from "@shared/lib/methodology-versions/tape";
 import { WORKER_FROZEN_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { PlacedProjectTapeResultSchema as TapeResult } from "@shared/types/placed-executor";
 import * as abort from "../../lib/abort";
@@ -341,7 +341,7 @@ describe("projectTape", () => {
     });
     expect(visible.rows.map((row) => row.methodology_version)).toEqual(["8.56"]);
 
-    const entries = YIELD_METHODOLOGY_CHANGELOG as Array<(typeof YIELD_METHODOLOGY_CHANGELOG)[number]>;
+    const entries = getMethodologyTapeDomains().find((lane) => lane.domain === "yield")!.changelog as MethodologyTapeEntry[];
     entries.push({ ...entries[0]!, version: "0.0-invalid", effectiveAt: 0 });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     try {

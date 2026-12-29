@@ -103,7 +103,7 @@ describe("V9 contagion input decision", () => {
       "shared/data/business-calendars/physical.ts", "package.json", "package-lock.json", "worker/package-lock.json",
       "worker/wrangler.heavy.toml", "tsconfig.base.json", ".nvmrc"]) expect(hasV9ContagionInput([f]), f).toBe(true);
     expect(hasV9ContagionInput(["README.md", "src/app/page.tsx", "shared/lib/blacklist.ts",
-      "shared/lib/methodology-versions/constants.ts", "worker/scripts/lib/v9-resource-heavy-warm-probe.ts"])).toBe(false);
+      "shared/lib/methodology-versions/yield.generated.ts", "worker/scripts/lib/v9-resource-heavy-warm-probe.ts"])).toBe(false);
   });
 });
 

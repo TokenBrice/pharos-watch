@@ -6,16 +6,16 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { ENDPOINT_DEFINITIONS, type EndpointDefinition } from "@shared/lib/api-endpoints/definitions";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { CACHE_FRESHNESS_LANES } from "@shared/lib/data-surface-descriptors";
+import { BLACKLIST_TRACKER_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/blacklist-tracker.generated";
+import { CHAIN_HEALTH_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/chain-health.generated";
+import { DEPEG_DEWS_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/depeg-dews.generated";
+import { PSI_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/stability-index.generated";
 import {
-  BLACKLIST_TRACKER_METHODOLOGY_VERSION,
-  CHAIN_HEALTH_METHODOLOGY_VERSION,
-  DEPEG_DEWS_METHODOLOGY_VERSION,
-  PSI_METHODOLOGY_VERSION,
   REDEMPTION_BACKSTOP_METHODOLOGY_CHANGELOG_PATH,
   REDEMPTION_BACKSTOP_METHODOLOGY_VERSION,
-  SAFETY_SCORE_METHODOLOGY_VERSION,
-  YIELD_METHODOLOGY_VERSION,
-} from "@shared/lib/methodology-versions/constants";
+} from "@shared/lib/methodology-versions/redemption-backstop.generated";
+import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
+import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/yield.generated";
 import {
   REDEMPTION_BACKSTOP_COMPONENT_WEIGHTS,
   REDEMPTION_ROUTE_FAMILY_CAPS,

@@ -1,7 +1,7 @@
 import failureScenarios from "@data/failure-scenarios.json";
 import { getMechanismExplainerPath } from "@shared/lib/classification";
 import { failureScenarioDossierPath, partitionFailureScenarioDossiers } from "@shared/lib/failure-scenarios";
-import { METHODOLOGY_CHANGELOG_SITEMAP_PATHS } from "@shared/lib/methodology-versions/registry";
+import { METHODOLOGY_CHANGELOG_SITEMAP_PATHS } from "@shared/lib/methodology-versions/windows.generated";
 import { PUBLIC_DOCS } from "@shared/lib/public-docs";
 import { CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 import type { FailureScenariosById } from "@shared/types/failure-scenarios";

@@ -29,7 +29,7 @@ import { DEWS_SIGNAL_WEIGHTS } from "@shared/lib/dews-config";
 import {
   DEPEG_DEWS_METHODOLOGY_CHANGELOG_PATH,
   DEPEG_DEWS_METHODOLOGY_VERSION_LABEL,
-} from "@shared/lib/methodology-versions/constants";
+} from "@shared/lib/methodology-versions/depeg-dews.generated";
 import { HEADLINE_STABLECOIN_COUNT } from "@/lib/universe-vocabulary";
 import { DEPEG_EVENT_ENTRIES } from "@/lib/depeg-event-page-data";
 

@@ -46,7 +46,7 @@ import {
   THREAT_BAND_STYLES,
   type ThreatBand,
 } from "@shared/lib/classification";
-import { SAFETY_SCORE_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
+import { SAFETY_SCORE_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/safety-score";
 import type { ScreenerRow, ScreenerSortKey } from "@/lib/screener-filters";
 import type { QueryKey } from "@tanstack/react-query";
 import { describePartialEvidence, formatPartialEvidenceGap } from "@/lib/safety-score-reason-labels";

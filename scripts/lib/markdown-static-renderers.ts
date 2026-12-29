@@ -33,9 +33,9 @@ import {
   summarizeDonations,
 } from "@shared/lib/funding/helpers";
 import { CostsFileSchema, TransferDonationsFileSchema } from "@shared/lib/funding/schema";
-import { DEPEG_DEWS_METHODOLOGY_CHANGELOG_PATH } from "@shared/lib/methodology-versions/constants";
+import { DEPEG_DEWS_METHODOLOGY_CHANGELOG_PATH } from "@shared/lib/methodology-versions/depeg-dews.generated";
 import { toMethodologyVersionLabel } from "@shared/lib/methodology-versions/base";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import {
   API_KEY_COMMERCIAL_MONTHLY_REQUEST_QUOTA,
   API_KEY_COMMERCIAL_RATE_LIMIT_PER_MINUTE,

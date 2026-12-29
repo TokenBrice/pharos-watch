@@ -8,7 +8,7 @@ import {
   METHODOLOGY_CHANGELOG_REGISTRY,
   type MethodologyChangelogRegistryEntry,
   type MethodologyChangelogRegistryKey,
-} from "@shared/lib/methodology-versions/registry";
+} from "@shared/lib/methodology-versions/registry.generated";
 import { methodologyArchivePath, methodologyHistoryAnchor } from "@shared/lib/methodology-versions/archives";
 import { ScoringChangelogSummaryTables } from "../changelog-content/scoring/content-summary";
 import { CHANGELOG_ROUTE_META, getSiblingArchives } from "./changelog-meta";
@@ -17,7 +17,6 @@ interface ChangelogDisplayConfig {
   metadataTitle: string;
   metadataDescription: (changelog: MethodologyChangelogRegistryEntry) => string;
   breadcrumbName: string;
-  title: string;
   lead: (changelog: MethodologyChangelogRegistryEntry) => ReactNode;
 }
 
@@ -37,7 +36,6 @@ const DISPLAY_CONFIG: Record<MethodologyChangelogRegistryKey, ChangelogDisplayCo
     metadataDescription: (changelog) =>
       `Safety Score methodology history from V1 through active ${changelog.currentLabel.toUpperCase()}, including the retained historical V8 methodology.`,
     breadcrumbName: "Scoring Changelog",
-    title: "Safety Scores Changelog",
     lead: () => (
       <>
         The active V10 identity and the full numeric V8-and-earlier grading history
@@ -50,7 +48,6 @@ const DISPLAY_CONFIG: Record<MethodologyChangelogRegistryKey, ChangelogDisplayCo
     metadataDescription: (changelog) =>
       `Full version history of the Pharos Depeg Tracker + DEWS methodology, from v1.0 through ${changelog.currentLabel}. Every threshold, formula, and confirmation-policy revision documented.`,
     breadcrumbName: "Depeg Tracker + DEWS Changelog",
-    title: "Depeg Tracker + DEWS Changelog",
     lead: standardLead("Depeg Tracker and DEWS"),
   },
   "depeg-resolver": {
@@ -58,7 +55,6 @@ const DISPLAY_CONFIG: Record<MethodologyChangelogRegistryKey, ChangelogDisplayCo
     metadataDescription: (changelog) =>
       `Full version history of the Pharos Depeg Duration Resolver methodology, from v1.0 through ${changelog.currentLabel}. Every resolution-rubric, stratification, and support-gate revision documented.`,
     breadcrumbName: "Depeg Duration Resolver Changelog",
-    title: "Depeg Duration Resolver Changelog",
     lead: standardLead("DDR"),
   },
   "liquidity-score": {
@@ -66,7 +62,6 @@ const DISPLAY_CONFIG: Record<MethodologyChangelogRegistryKey, ChangelogDisplayCo
     metadataDescription: (changelog) =>
       `Full version history of the Pharos Liquidity Score methodology, from v1.0 through ${changelog.currentLabel}. Every scoring and normalization revision documented.`,
     breadcrumbName: "Liquidity Score Changelog",
-    title: "Liquidity Score Changelog",
     lead: standardLead("Liquidity Score"),
   },
   "redemption-backstop": {
@@ -74,7 +69,6 @@ const DISPLAY_CONFIG: Record<MethodologyChangelogRegistryKey, ChangelogDisplayCo
     metadataDescription: (changelog) =>
       `Full version history of the Pharos Redemption Backstop route methodology, including its v1.0 through ${changelog.currentLabel} scoring changes.`,
     breadcrumbName: "Redemption Backstop Changelog",
-    title: "Redemption Backstop Changelog",
     lead: standardLead("Redemption Backstop"),
   },
   "stability-index": {
@@ -82,7 +76,6 @@ const DISPLAY_CONFIG: Record<MethodologyChangelogRegistryKey, ChangelogDisplayCo
     metadataDescription: (changelog) =>
       `Full version history of the Pharos Stability Index methodology, from v1.0 through ${changelog.currentLabel}. Every formula, cap, and component revision documented.`,
     breadcrumbName: "Stability Index Changelog",
-    title: "Stability Index Changelog",
     lead: standardLead("PSI"),
   },
   "chain-health": {
@@ -90,7 +83,6 @@ const DISPLAY_CONFIG: Record<MethodologyChangelogRegistryKey, ChangelogDisplayCo
     metadataDescription: (changelog) =>
       `Full version history of the Pharos Chain Health Score methodology, from v1.0 through ${changelog.currentLabel}. Every weight, factor, and tier revision documented.`,
     breadcrumbName: "Chain Health Changelog",
-    title: "Chain Health Score Changelog",
     lead: standardLead("Chain Health Score"),
   },
   yield: {
@@ -98,7 +90,6 @@ const DISPLAY_CONFIG: Record<MethodologyChangelogRegistryKey, ChangelogDisplayCo
     metadataDescription: (changelog) =>
       `Full version history of the Pharos Yield Intelligence methodology, from v1.0 through ${changelog.currentLabel}. Every source-resolution and scoring revision documented.`,
     breadcrumbName: "Yield Intelligence Changelog",
-    title: "Yield Intelligence Changelog",
     lead: standardLead("Yield Intelligence"),
   },
   "blacklist-tracker": {
@@ -106,7 +97,6 @@ const DISPLAY_CONFIG: Record<MethodologyChangelogRegistryKey, ChangelogDisplayCo
     metadataDescription: (changelog) =>
       `Full version history of the Pharos Blacklist Tracker methodology, from v1.0 through ${changelog.currentLabel}. Every event-coverage, cursor, and enrichment revision documented.`,
     breadcrumbName: "Blacklist Tracker Changelog",
-    title: "Blacklist Tracker Changelog",
     lead: standardLead("Blacklist Tracker"),
   },
   "mint-burn-flow": {
@@ -114,7 +104,6 @@ const DISPLAY_CONFIG: Record<MethodologyChangelogRegistryKey, ChangelogDisplayCo
     metadataDescription: (changelog) =>
       `Full version history of the Pharos Mint/Burn Flow methodology, from v1.0 through ${changelog.currentLabel}. Every scoring and ingestion-policy revision documented.`,
     breadcrumbName: "Mint/Burn Flow Changelog",
-    title: "Mint/Burn Flow Changelog",
     lead: standardLead("Mint/Burn Flow"),
   },
   "pricing-pipeline": {
@@ -122,7 +111,6 @@ const DISPLAY_CONFIG: Record<MethodologyChangelogRegistryKey, ChangelogDisplayCo
     metadataDescription: (changelog) =>
       `Full version history of the Pharos Pricing Pipeline methodology, from v1.0 through ${changelog.currentLabel}. Every source addition and consensus algorithm revision documented.`,
     breadcrumbName: "Pricing Pipeline Changelog",
-    title: "Pricing Pipeline Changelog",
     lead: standardLead("Pricing Pipeline"),
   },
 };
@@ -169,7 +157,7 @@ export default async function MethodologyChangelogRoute({ params }: MethodologyC
     <MethodologyChangelogPage
       breadcrumbName={display.breadcrumbName}
       path={changelog.publicPath}
-      title={display.title}
+      title={changelog.displayTitle}
       lead={display.lead(changelog)}
       entries={changelog.entries}
       methodologyAnchor={routeMeta.methodologyAnchor}

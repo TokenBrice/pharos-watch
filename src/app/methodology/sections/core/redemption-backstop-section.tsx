@@ -1,7 +1,7 @@
 import {
   REDEMPTION_BACKSTOP_METHODOLOGY_CHANGELOG_PATH,
   REDEMPTION_BACKSTOP_METHODOLOGY_VERSION_LABEL,
-} from "@shared/lib/methodology-versions/constants";
+} from "@shared/lib/methodology-versions/redemption-backstop.generated";
 import { EXIT_ROUTE_SCORING_TABLES } from "@shared/lib/exit-route-scoring";
 import {
   MethodologyDetails,

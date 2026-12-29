@@ -14,8 +14,8 @@ import type { FaqItem } from "@/lib/faq";
 import { buildPageMetadata, getPageSocialPreview } from "@/lib/page-metadata";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import { formatUtcDayLabel } from "@shared/lib/format";
-import { SAFETY_SCORE_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
-import { SAFETY_SCORE_METHODOLOGY_CHANGELOG } from "@shared/lib/methodology-versions/registry";
+import { SAFETY_SCORE_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/safety-score";
+import { METHODOLOGY_HISTORIES } from "@shared/lib/methodology-versions/registry.generated";
 import { V9_PROVISIONAL_UNKNOWN_WEIGHT_THRESHOLD } from "@shared/types/safety-score-v9-public";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { METHODOLOGY_LINK_CLASS, METHODOLOGY_READING_STEPS, READER_GUIDE_COPY } from "./methodology-shared";
@@ -29,8 +29,8 @@ const METHODOLOGY_TITLE = `Stablecoin Safety Score Methodology (${SAFETY_SCORE_M
 const METHODOLOGY_DESCRIPTION = `How Pharos grades stablecoins ${gradeThresholds[0].grade} to ${gradeThresholds.at(-1)!.grade}: Backing ${formatWeight(pillarWeights.backing)}, Exit ${formatWeight(pillarWeights.exit)}, Economic Control ${formatWeight(pillarWeights.control)}, with peg, liquidity and dependency inputs. Safety Score ${SAFETY_SCORE_METHODOLOGY_VERSION_LABEL}.`;
 // Freshness comes from the Safety Score changelog (newest entry first), the
 // same source the scoring-changelog page uses for its TechArticle dates.
-const SAFETY_SCORE_FIRST_ENTRY_DATE = SAFETY_SCORE_METHODOLOGY_CHANGELOG.at(-1)!.date;
-const SAFETY_SCORE_LATEST_ENTRY_DATE = SAFETY_SCORE_METHODOLOGY_CHANGELOG[0].date;
+const SAFETY_SCORE_FIRST_ENTRY_DATE = METHODOLOGY_HISTORIES["safety-score"].changelog.at(-1)!.date;
+const SAFETY_SCORE_LATEST_ENTRY_DATE = METHODOLOGY_HISTORIES["safety-score"].changelog[0].date;
 
 export const metadata: Metadata = buildPageMetadata({
   title: METHODOLOGY_TITLE,

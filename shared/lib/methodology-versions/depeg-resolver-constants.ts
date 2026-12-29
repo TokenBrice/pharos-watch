@@ -1,32 +1,4 @@
-import DEPEG_RESOLVER_V1 from "../../data/methodology-changelogs/depeg-resolver/v1.json";
-import DEPEG_RESOLVER_V2 from "../../data/methodology-changelogs/depeg-resolver/v2.json";
-import DEPEG_RESOLVER_V3 from "../../data/methodology-changelogs/depeg-resolver/v3.json";
-import DEPEG_RESOLVER_V4 from "../../data/methodology-changelogs/depeg-resolver/v4.json";
-import DEPEG_RESOLVER_V5 from "../../data/methodology-changelogs/depeg-resolver/v5.json";
-import type { MethodologyChangelogEntry } from "../../types/editorial-content";
-import { createMethodologyVersion } from "./base";
-import {
-  DDR_METHODOLOGY_CHANGELOG_PATH,
-  DDR_METHODOLOGY_VERSION,
-  DDR_METHODOLOGY_VERSION_LABEL,
-} from "./constants";
-
-const ddr = createMethodologyVersion({
-  currentVersion: DDR_METHODOLOGY_VERSION,
-  changelogPath: DDR_METHODOLOGY_CHANGELOG_PATH,
-  changelog: [...DEPEG_RESOLVER_V5, ...DEPEG_RESOLVER_V4, ...DEPEG_RESOLVER_V3, ...DEPEG_RESOLVER_V2, ...DEPEG_RESOLVER_V1] as MethodologyChangelogEntry[],
-});
-const ddrV2ChangelogEntry = ddr.changelog.find((entry) => entry.version === "2.0");
-
-export {
-  DDR_METHODOLOGY_CHANGELOG_PATH,
-  DDR_METHODOLOGY_VERSION,
-  DDR_METHODOLOGY_VERSION_LABEL,
-} from "./constants";
-
-export const DDR_METHODOLOGY_CHANGELOG = ddr.changelog;
-
-export const getDepegResolverMethodologyVersionAt = ddr.getVersionAt;
+import { DDR_METHODOLOGY_VERSION, DDR_METHODOLOGY_VERSION_LABEL } from "./depeg-resolver.generated";
 
 /** Sub-component versions surfaced in the API _meta for reproducibility. */
 export const DDR_RESOLUTION_RUBRIC_VERSION = "resolution-rubric-v4";
@@ -63,13 +35,6 @@ export const DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC = 72 * 3600;
 
 /** Active public-lock backstop delay for pending canonical incidents under DDRv3. */
 export const DDR_PUBLIC_PREDICTION_BACKSTOP_DELAY_SEC = DDR_FORECAST_READINESS_BACKSTOP_DELAY_SEC;
-
-const ddrV2EffectiveAt = ddrV2ChangelogEntry?.effectiveAt;
-if (ddrV2EffectiveAt == null) {
-  throw new Error("DDR v2 changelog entry is missing its effectiveAt timestamp");
-}
-/** Effective timestamp of the DDR v2 methodology landmark (sourced from the v2 changelog entry). */
-export const DDR_V2_EFFECTIVE_AT = ddrV2EffectiveAt;
 
 /** Normal quarter-hour cron cadence plus edge jitter for on-time lock labeling. */
 export const DDR_LOCK_ON_TIME_GRACE_SEC = 20 * 60;

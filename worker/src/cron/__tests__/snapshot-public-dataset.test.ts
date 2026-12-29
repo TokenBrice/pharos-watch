@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import { makeReportCardsV9PipelineGapCard, makeReportCardsV9PartialCard } from "@shared/test-utils/report-cards-v9";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { matchCacheLookup, matchFirst, findD1HistoryEntry } from "@shared/test-utils/mock-d1";
-import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import { ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
 import {
   makePublicDatasetDb,

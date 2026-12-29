@@ -1,7 +1,7 @@
 import {
   SAFETY_SCORE_METHODOLOGY_CHANGELOG_PATH,
   SAFETY_SCORE_METHODOLOGY_VERSION_LABEL,
-} from "@shared/lib/methodology-versions/constants";
+} from "@shared/lib/methodology-versions/safety-score";
 import { MethodologySectionShell } from "../../methodology-shared";
 import { SAFETY_SCORES_SECTION_CONTENT } from "@/lib/methodology-content";
 import { SafetyScoresOverview } from "./safety-scores-overview";

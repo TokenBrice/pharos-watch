@@ -1,6 +1,6 @@
 import { projectMentoMarketPhase } from "../redemption-backstop-capacity/mento-phase";
 import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
-import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import { isScoredPegEvent, resolveAdmittedLiveBlindOpenDeviationBps, resolveHeldBlindOpenDeviation, type LastAdmittedDeviation, type LiveBlindOpenContext } from "@shared/lib/peg-utils";
 import { deriveDepegSignal } from "@shared/lib/depeg-signals";
 import { DAY_SECONDS } from "@shared/lib/time-constants";

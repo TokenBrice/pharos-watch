@@ -1,8 +1,7 @@
 /**
  * methodology.bumped:<domain> projectors.
  *
- * Source: the `*-version.ts` constants in `shared/lib/`. Each domain exposes a
- * changelog of `{ version, title, date, effectiveAt, summary, ... }` entries.
+ * Source: the generated tape projection of the structured methodology histories.
  *
  * Pattern: first-observation plus in-place clock/payload reconciliation. Each
  * bounded changelog is driven through the static-catalog projector to insert
@@ -14,31 +13,10 @@
  * in §3.3 of the implementation plan; `<domain>` is a short lowercase tag.
  */
 import {
-  BLACKLIST_TRACKER_METHODOLOGY_CHANGELOG,
-  CHAIN_HEALTH_METHODOLOGY_CHANGELOG,
-  DEPEG_DEWS_METHODOLOGY_CHANGELOG,
-  LIQUIDITY_METHODOLOGY_CHANGELOG,
-  MINT_BURN_FLOW_METHODOLOGY_CHANGELOG,
-  PRICING_PIPELINE_METHODOLOGY_CHANGELOG,
-  PSI_METHODOLOGY_CHANGELOG,
-  REDEMPTION_BACKSTOP_METHODOLOGY_CHANGELOG,
-  SAFETY_SCORE_METHODOLOGY_CHANGELOG,
-  YIELD_METHODOLOGY_CHANGELOG,
-} from "@shared/lib/methodology-versions/registry";
-import {
-  BLACKLIST_TRACKER_METHODOLOGY_CHANGELOG_PATH,
-  CHAIN_HEALTH_METHODOLOGY_CHANGELOG_PATH,
-  DEPEG_DEWS_METHODOLOGY_CHANGELOG_PATH,
-  LIQUIDITY_METHODOLOGY_CHANGELOG_PATH,
-  MINT_BURN_FLOW_METHODOLOGY_CHANGELOG_PATH,
-  PRICING_PIPELINE_METHODOLOGY_CHANGELOG_PATH,
-  PSI_METHODOLOGY_CHANGELOG_PATH,
-  REDEMPTION_BACKSTOP_METHODOLOGY_PATH,
-  SAFETY_SCORE_METHODOLOGY_CHANGELOG_PATH,
-  YIELD_METHODOLOGY_CHANGELOG_PATH,
-} from "@shared/lib/methodology-versions/constants";
-import type { MethodologyChangelogEntry } from "@shared/types/editorial-content";
-
+  getMethodologyTapeDomains,
+  type MethodologyDomain,
+  type MethodologyTapeEntry,
+} from "@shared/lib/methodology-versions/tape";
 import { runWithOverloadRetry } from "../d1-overload-retry";
 import { batchExecute } from "../db";
 import {
@@ -52,79 +30,6 @@ import {
   type ProjectorOptions,
   type ProjectorResult,
 } from "./types";
-
-interface MethodologyDomain {
-  /** Short lowercase tag used in the wire slug `methodology.bumped:<domain>`. */
-  domain: string;
-  /** Display label inside the event title. */
-  label: string;
-  /** Public changelog route (relative path). */
-  href: string;
-  changelog: readonly MethodologyChangelogEntry[];
-}
-
-const METHODOLOGY_DOMAINS: readonly MethodologyDomain[] = [
-  {
-    domain: "blacklist-tracker",
-    label: "Blacklist Tracker",
-    href: BLACKLIST_TRACKER_METHODOLOGY_CHANGELOG_PATH,
-    changelog: BLACKLIST_TRACKER_METHODOLOGY_CHANGELOG,
-  },
-  {
-    domain: "chain-health",
-    label: "Chain Health",
-    href: CHAIN_HEALTH_METHODOLOGY_CHANGELOG_PATH,
-    changelog: CHAIN_HEALTH_METHODOLOGY_CHANGELOG,
-  },
-  {
-    domain: "depeg-dews",
-    label: "Depeg & DEWS",
-    href: DEPEG_DEWS_METHODOLOGY_CHANGELOG_PATH,
-    changelog: DEPEG_DEWS_METHODOLOGY_CHANGELOG,
-  },
-  {
-    domain: "liquidity-score",
-    label: "Liquidity Score",
-    href: LIQUIDITY_METHODOLOGY_CHANGELOG_PATH,
-    changelog: LIQUIDITY_METHODOLOGY_CHANGELOG,
-  },
-  {
-    domain: "mint-burn-flow",
-    label: "Mint/Burn Flow",
-    href: MINT_BURN_FLOW_METHODOLOGY_CHANGELOG_PATH,
-    changelog: MINT_BURN_FLOW_METHODOLOGY_CHANGELOG,
-  },
-  {
-    domain: "pricing-pipeline",
-    label: "Pricing Pipeline",
-    href: PRICING_PIPELINE_METHODOLOGY_CHANGELOG_PATH,
-    changelog: PRICING_PIPELINE_METHODOLOGY_CHANGELOG,
-  },
-  {
-    domain: "redemption-backstop",
-    label: "Redemption Backstop",
-    href: REDEMPTION_BACKSTOP_METHODOLOGY_PATH,
-    changelog: REDEMPTION_BACKSTOP_METHODOLOGY_CHANGELOG,
-  },
-  {
-    domain: "safety-score",
-    label: "Safety Score",
-    href: SAFETY_SCORE_METHODOLOGY_CHANGELOG_PATH,
-    changelog: SAFETY_SCORE_METHODOLOGY_CHANGELOG,
-  },
-  {
-    domain: "stability-index",
-    label: "Pharos Stability Index",
-    href: PSI_METHODOLOGY_CHANGELOG_PATH,
-    changelog: PSI_METHODOLOGY_CHANGELOG,
-  },
-  {
-    domain: "yield",
-    label: "Yield Intelligence",
-    href: YIELD_METHODOLOGY_CHANGELOG_PATH,
-    changelog: YIELD_METHODOLOGY_CHANGELOG,
-  },
-];
 
 interface ExistingMethodologyRow {
   event_id: string;
@@ -140,12 +45,12 @@ interface ExistingMethodologyRow {
 
 const METHODOLOGY_TRANSITION = "updated";
 
-function hasValidEffectiveAt(entry: MethodologyChangelogEntry): boolean {
+function hasValidEffectiveAt(entry: MethodologyTapeEntry): boolean {
   return Number.isSafeInteger(entry.effectiveAt) && entry.effectiveAt > 0;
 }
 
-function validChangelogEntries(spec: MethodologyDomain): MethodologyChangelogEntry[] {
-  const valid: MethodologyChangelogEntry[] = [];
+function validChangelogEntries(spec: MethodologyDomain): MethodologyTapeEntry[] {
+  const valid: MethodologyTapeEntry[] = [];
   for (const entry of spec.changelog) {
     if (!hasValidEffectiveAt(entry)) {
       console.warn(
@@ -160,7 +65,7 @@ function validChangelogEntries(spec: MethodologyDomain): MethodologyChangelogEnt
 
 function buildMethodologyEvent(
   spec: MethodologyDomain,
-  entry: MethodologyChangelogEntry,
+  entry: MethodologyTapeEntry,
 ): TapeEventInsert {
   const type = `methodology.bumped:${spec.domain}`;
   const tsMs = entry.effectiveAt * 1000;
@@ -204,8 +109,8 @@ export async function projectMethodologyBumps(
   options?: ProjectorOptions,
 ): Promise<ProjectorResult> {
   let total = 0;
-  const validByDomain: Array<{ spec: MethodologyDomain; entries: MethodologyChangelogEntry[] }> = [];
-  for (const spec of METHODOLOGY_DOMAINS) {
+  const validByDomain: Array<{ spec: MethodologyDomain; entries: MethodologyTapeEntry[] }> = [];
+  for (const spec of getMethodologyTapeDomains()) {
     const entries = validChangelogEntries(spec);
     if (entries.length === 0) continue;
     validByDomain.push({ spec, entries });

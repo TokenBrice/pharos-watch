@@ -2,7 +2,7 @@ import {
   attachDdrPublicRowHash,
   computeDdrPublicRowHash,
 } from "@shared/lib/depeg-resolver/public-contract";
-import { DDR_PUBLIC_PREDICTION_BACKSTOP_DELAY_SEC } from "@shared/lib/methodology-versions/depeg-resolver";
+import { DDR_PUBLIC_PREDICTION_BACKSTOP_DELAY_SEC } from "@shared/lib/methodology-versions/depeg-resolver-constants";
 import {
   type DdrCanonicalIncidentInput,
   type DdrFirstPublicationMembership,

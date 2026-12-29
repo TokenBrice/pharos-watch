@@ -33,7 +33,7 @@ const groups = [
   ["local-write", "none", "write", "local-workspace-preparation", "agent:setup prepare"],
   ["local-write", "none", "write", "build-and-generated-artifacts", `
     bootstrap:generated bootstrap:generated:all bootstrap:generated:history bootstrap:generated:worker
-    generated:compile-input postbuild build:world-map
+    generated:compile-input methodology:sync postbuild build:world-map
     generate:safety-score-v9-evaluation-build generate:wrangler-crons logos:compact
     subset:fonts build:daily-social build:og-cemetery build:og-evergreen`],
   ["local-write", "remote", "write", "build-and-generated-artifacts", `

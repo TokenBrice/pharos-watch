@@ -21,7 +21,7 @@
 // (The .ts imports resolve through tsconfig paths, so run via the npm script's
 // `node --import tsx` — bare `node` cannot resolve @shared/lib.)
 import { readFileSync, writeFileSync } from "node:fs";
-import { REDEMPTION_BACKSTOP_METHODOLOGY_VERSION } from "../../shared/lib/methodology-versions/constants.ts";
+import { REDEMPTION_BACKSTOP_METHODOLOGY_VERSION } from "../../shared/lib/methodology-versions/redemption-backstop.generated.ts";
 import {
   buildV9EvidenceGapQueue,
   isV9DocumentationGapEntry,

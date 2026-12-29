@@ -1,4 +1,4 @@
-import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/yield.generated";
 import { buildYieldMethodology } from "./publication-generation";
 import {
   type YieldPublicationMetadata,

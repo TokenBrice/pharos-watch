@@ -15,7 +15,7 @@ import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import {
   CHAIN_HEALTH_METHODOLOGY_CHANGELOG_PATH,
   CHAIN_HEALTH_METHODOLOGY_VERSION,
-} from "@shared/lib/methodology-versions/constants";
+} from "@shared/lib/methodology-versions/chain-health.generated";
 import { FeaturePageShell } from "@/components/feature-page-shell";
 import { ShareButton } from "@/components/share-button";
 import { JsonLdScript } from "@/components/json-ld-script";

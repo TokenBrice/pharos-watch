@@ -30,7 +30,7 @@ export const BUILD_ID_INPUT_FILES = [
  * Server-only and Worker-only `shared/data/` inputs that never enter client
  * JavaScript/CSS (`src/app/globals.css` already excludes `shared/data/` from
  * Tailwind scanning). Client-imported siblings stay hashed so client bundle
- * changes still rotate the ID: `methodology-changelogs/depeg-resolver`,
+ * changes still rotate the ID, including
  * `safety-score-v9/chain-maturity-reviews-v1.ts`,
  * `safety-score-v9/methodology-policy-candidate-v1.json`, and the client
  * `stablecoins/` catalogs (`canonical-order`, `coins.client.*`,
@@ -42,6 +42,7 @@ const SERVER_ONLY_SHARED_BUILD_ID_EXCLUSIONS = [
   "shared/data/methodology-changelogs/blacklist-tracker",
   "shared/data/methodology-changelogs/chain-health",
   "shared/data/methodology-changelogs/depeg-dews",
+  "shared/data/methodology-changelogs/depeg-resolver",
   "shared/data/methodology-changelogs/liquidity-score",
   "shared/data/methodology-changelogs/mint-authority",
   "shared/data/methodology-changelogs/mint-burn-flow",
@@ -50,6 +51,7 @@ const SERVER_ONLY_SHARED_BUILD_ID_EXCLUSIONS = [
   "shared/data/methodology-changelogs/safety-score",
   "shared/data/methodology-changelogs/stability-index",
   "shared/data/methodology-changelogs/yield-methodology",
+  "shared/lib/methodology-versions/tape.generated.json",
   "shared/data/safety-score-v9/AGENTS.md",
   "shared/data/safety-score-v9/access-lookthrough-reviews-v1.json",
   "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts",

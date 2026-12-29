@@ -10,7 +10,7 @@ import { TermText } from "@/components/term-text";
 import { CoinMentionText } from "@/components/coin-mention-text";
 import { parseCoinMentionText } from "@/lib/coin-mentions";
 import { splitDigestParagraphs, EDITORIAL_BODY_STYLE, formatDigestDateLabel, parseDigestParagraph } from "@/lib/digest";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { toMethodologyVersionLabel } from "@shared/lib/methodology-versions/base";
 import { digestDisplay } from "@/lib/fonts/digest";
 import { buildArticleJsonLd, safeJsonLd } from "@/lib/json-ld";

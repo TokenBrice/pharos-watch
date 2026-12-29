@@ -4,7 +4,7 @@ import {
   getEndpointCacheKeyQueryParams,
 } from "@shared/lib/api-endpoints";
 import { YIELD_SUMMARY_QUERY } from "@shared/lib/api-endpoints/queries";
-import { YIELD_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
+import { YIELD_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/yield.generated";
 import { isCacheableGetRequest } from "./cache-eligibility";
 import { logWorkerEvent } from "../../lib/structured-log";
 import { isResponseWithinFreshLifetime } from "../../lib/api-response";

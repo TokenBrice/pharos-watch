@@ -2,6 +2,7 @@ import {
   V9_EVALUATION_BUILD_SOURCE_PATHS,
   V9_SCORE_EVALUATOR_SOURCE_PATHS,
 } from "./safety-score-v9-evaluation-inputs.mts";
+import { METHODOLOGY_LANES, methodologyLeafName } from "../../shared/lib/methodology-versions/metadata.mts";
 import { SITEMAP_COMMIT_DERIVED_SOURCE_PATHS } from "./sitemap-source-paths.mts";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -186,8 +187,12 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     command: "node --import tsx scripts/build-data/generate-methodology-versions.ts",
     dependsOn: [],
     outputPaths: [
-      "shared/lib/methodology-versions/constants.ts",
-      "shared/lib/methodology-versions/current-version.json",
+      ...METHODOLOGY_LANES.map(({ key }) => key === "safety-score"
+        ? "shared/lib/methodology-versions/current-version.json"
+        : `shared/lib/methodology-versions/${methodologyLeafName(key)}.ts`),
+      "shared/lib/methodology-versions/registry.generated.ts",
+      "shared/lib/methodology-versions/windows.generated.ts",
+      "shared/lib/methodology-versions/tape.generated.json",
     ],
     phase: 0,
     script: "scripts/build-data/generate-methodology-versions.ts",
@@ -195,6 +200,8 @@ export const GENERATED_ARTIFACT_REGISTRY = [
       "shared/data/methodology-changelogs/**",
       "shared/lib/methodology-versions/metadata.mts",
       "shared/lib/methodology-versions/base.ts",
+      "shared/types/editorial-content.ts",
+      "scripts/lib/editorial-content.ts",
       "scripts/lib/cli-args.mjs",
       "scripts/lib/generated-artifacts.ts",
       "scripts/lib/smoke-runtime.mjs",
@@ -241,10 +248,6 @@ export const GENERATED_ARTIFACT_REGISTRY = [
   }),
   generatedArtifact({
     id: "sitemap-dates",
-    importExceptions: [{
-      outputPath: "shared/lib/methodology-versions/constants.ts",
-      reason: "Reads the committed methodology-version constants for route inventory; methodology-versions checks constants.ts independently.",
-    }],
     buildLifecycle: "compile-input",
     checkCommand: "node --import tsx scripts/maintenance/generate-sitemap-dates.ts --check",
     command: "node --import tsx scripts/maintenance/generate-sitemap-dates.ts",

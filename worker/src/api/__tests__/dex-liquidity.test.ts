@@ -6,7 +6,7 @@ import { makeDexLiquidityRow } from "../../test-helpers/__shared/fixtures";
 import { handleDexLiquidity } from "../dex-liquidity";
 import { DEX_TVL_NULL_EFFECTIVE_SEC } from "../../lib/dex-liquidity-response";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
-import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/liquidity-score.generated";
 import { summarizeDexVolumeWindow, type DexPoolVolumeObservationInput } from "@shared/lib/dex-volume-availability";
 import { DexLiquidityMapSchema } from "@shared/types/dex-liquidity";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";

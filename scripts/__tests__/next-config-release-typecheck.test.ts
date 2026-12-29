@@ -190,11 +190,13 @@ describe("deterministic Next.js build ID", () => {
     writeFixtureFile(root, "src/data/blog/posts/article.md", "post\n");
     let prev = nextBuildId(root, {});
     writeExcludedPaths(root, "refreshed\n");
+    writeFixtureFile(root, "shared/data/methodology-changelogs/depeg-resolver/v1.json", "history\n");
+    writeFixtureFile(root, "shared/lib/methodology-versions/tape.generated.json", "tape\n");
     for (const dir of ["src", "shared", "src/app"]) writeFixtureFile(root, `${dir}/AGENTS.md`, "instructions\n");
     expect(nextBuildId(root, {})).toBe(prev);
     for (const p of [
       "src/data/blog/posts/article.md",
-      "shared/data/methodology-changelogs/depeg-resolver/v1.json",
+      "shared/lib/methodology-versions/depeg-resolver.generated.ts",
       "shared/data/safety-score-v9/chain-maturity-reviews-v1.ts",
       "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
     ]) {

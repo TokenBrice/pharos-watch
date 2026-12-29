@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { URL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
-import { MINT_BURN_FLOW_METHODOLOGY_CHANGELOG } from "@shared/lib/methodology-versions/registry";
+import { METHODOLOGY_HISTORIES } from "@shared/lib/methodology-versions/registry.generated";
 import { syncMintBurnConfig } from "../../cron/mint-burn/sync-config";
 import { mintBurnAlchemyEndpoint } from "../mint-burn-pipeline/rpc";
 
@@ -91,7 +91,7 @@ function makeRow(overrides: Partial<MintBurnRow> = {}): MintBurnRow {
   });
 }
 const agoraBurner = "0xf3c1cc8eef9f4a38cd7a8de03c51ea2cf09ed0b0";
-const flowRuleAt = (version = "6.56") => MINT_BURN_FLOW_METHODOLOGY_CHANGELOG.find((entry) => entry.version === version)!.effectiveAt;
+const flowRuleAt = (version = "6.56") => METHODOLOGY_HISTORIES["mint-burn-flow"].changelog.find((entry) => entry.version === version)!.effectiveAt;
 const bridgeConfig = makeMintBurnConfig({
   asset: { contractAddress: "0xdac17f958d2ee523a2206206994597c13d831ec7" },
   adapter: "transfer-zero-address",

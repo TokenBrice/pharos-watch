@@ -11,7 +11,7 @@ import { YIELD_RANKINGS_READ_KEYS, YIELD_SERVED_GENERATION_SQL } from "../../yie
  */
 
 import { DAY_SECONDS, HOUR_SECONDS } from "@shared/lib/time-constants";
-import { MINT_BURN_FLOW_METHODOLOGY_CHANGELOG } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyEffectiveAt } from "@shared/lib/methodology-versions/windows.generated";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { parseDexVolumeAvailabilityRecord } from "@shared/lib/dex-volume-availability";
 import { DEWS_USDT_FLOW_ID } from "@shared/lib/dews-config";
@@ -596,7 +596,7 @@ export async function hydratePreviousStressSignals(ctx: HydrationContext): Promi
   return { prevSignals, referenceDivergenceById, prevSignalStaleIds, generationUnavailable, rowsRead: prevSignalRowsRead };
 }
 
-const dustInclusiveActivation = MINT_BURN_FLOW_METHODOLOGY_CHANGELOG.find((entry) => entry.version === "6.41")?.effectiveAt;
+const dustInclusiveActivation = getMethodologyEffectiveAt("mint-burn-flow", "6.41");
 
 function knownFlowAccountingTransition(end: number): MintBurnSnapshot["epochIssue"] {
   // v6.41 changed the population prospectively. Exclude the entire activation hour from both epochs.

@@ -3,7 +3,7 @@ import { errorResponse, jsonResponse } from "../../src/lib/api-response";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { batchExecute } from "../../src/lib/db";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { historicalPsiInputSnapshot, replayHistoricalPsiForDay } from "../../src/lib/psi-replay";
 import { loadHistoricalPsiArchives, loadHistoricalPsiReferences, loadHistoricalPsiSampleSlots, loadPsiEligibleDepegEvents } from "../../src/lib/psi-replay-inputs";
 import type { PsiUniverseCache } from "../../src/lib/psi-history-universe";

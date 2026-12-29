@@ -7,7 +7,7 @@ import type { FullScoreResult } from "../dex-liquidity/types";
 import { summarizeRetainedPoolVolume } from "../dex-liquidity/scoring-helpers";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/dex-volume-availability";
 import { DEX_ROUTE_CAPABILITY_MATRIX_VERSION } from "@shared/lib/p4-exit-route-capability-policy";
-import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/liquidity-score.generated";
 
 /** Reads through the returned database answer as if every earlier run was measured on the current TVL basis. */
 export function onCurrentTvlBasis(db: D1Database): D1Database {

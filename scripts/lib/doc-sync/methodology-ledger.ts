@@ -8,8 +8,8 @@ import { EXIT_ROUTE_SCORING_TABLES, PHYSICAL_TO_USD_EXIT_POLICY } from "@shared/
 import { FREEZABLE_BLACKLIST_STATUS_BUCKETS } from "@shared/lib/freezewatch/freezable-summary";
 import { BLACKLIST_STATUS_BUCKET_ORDER } from "@shared/lib/blacklist-status-buckets";
 import * as liquidityWeights from "@shared/lib/liquidity-score-weights";
-import * as methodologyVersions from "@shared/lib/methodology-versions/constants";
-import { METHODOLOGY_LANES } from "@shared/lib/methodology-versions/metadata.mts";
+import { getCurrentMethodologyVersionLabel } from "@shared/lib/methodology-versions/windows.generated";
+import { METHODOLOGY_LANES, type MethodologyLaneKey } from "@shared/lib/methodology-versions/metadata.mts";
 import { GAUGE_BAND_RANGES } from "@shared/lib/mint-burn-gauge-bands";
 import { MINT_BURN_RECONCILIATION_POLICY } from "@shared/lib/mint-burn-reconciliation-policy";
 import { PRESSURE_SHIFT_MIN_BASELINE_DAYS } from "@shared/lib/mint-burn-signals";
@@ -28,7 +28,7 @@ import { GT_DEX_QUALITY, QUALITY_MULTIPLIERS } from "@shared/lib/dex-quality-mul
 
 export const METHODOLOGY_LEDGER_FILE = ".ci/adr3-methodology-ledger.json";
 
-export type MethodologyLaneKey = (typeof METHODOLOGY_LANES)[number]["key"];
+export type { MethodologyLaneKey };
 
 export interface MethodologyLedgerEntry {
   readonly version: string;
@@ -128,7 +128,7 @@ export function currentMethodologyLedger(): MethodologyLedger {
   return {
     schemaVersion: 1,
     lanes: Object.fromEntries(METHODOLOGY_LANES.map((lane) => [lane.key, {
-      version: methodologyVersions[lane.versionLabelExport],
+      version: getCurrentMethodologyVersionLabel(lane.key),
       semanticDigest: methodologySemanticDigest(lane.key),
     }])),
   };

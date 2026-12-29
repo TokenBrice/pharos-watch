@@ -1,7 +1,10 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { getActiveChainIds } from "@shared/lib/chains";
-import { CHAIN_HEALTH_METHODOLOGY_CHANGELOG_PATH, CHAIN_HEALTH_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import {
+  CHAIN_HEALTH_METHODOLOGY_CHANGELOG_PATH,
+  CHAIN_HEALTH_METHODOLOGY_VERSION,
+} from "@shared/lib/methodology-versions/chain-health.generated";
 import ChainsPage from "./page";
 
 vi.mock("next/link", async (original) => {

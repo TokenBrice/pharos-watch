@@ -6,8 +6,7 @@ import ts from "typescript";
 import { z } from "zod";
 import { createHash } from "node:crypto";
 import type { CaseStudy, ChangelogEntry, MethodologyChangelogDetailBlock } from "@shared/types/editorial-content";
-import { METHODOLOGY_CHANGELOG_REGISTRY } from "@shared/lib/methodology-versions/registry";
-import { MINT_AUTHORITY_METHODOLOGY_PATH, MINT_AUTHORITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { METHODOLOGY_HISTORIES } from "@shared/lib/methodology-versions/registry.generated";
 import { CaseStudyContentSchema, DependencyExposureContentSchema, DependencyMapContentSchema, MethodologyContentSchema, WeeklyContentSchema } from "@shared/types/editorial-content";
 import { editorialReferenceIssues, validateMethodologyVersion } from "../lib/editorial-content";
 import { assertMonotonicPolicyVersion, validatePolicy } from "../maintenance/generate-editorial-style";
@@ -735,11 +734,10 @@ export async function checkEditorialContent(repoRoot = process.cwd()): Promise<s
     cemeteryIds: new Set<string>((JSON.parse(readFileSync(join(repoRoot, "public/datasets/stablecoin-cemetery.json"), "utf8")).rows as { id: string }[]).map((row) => row.id)),
   };
   const surfaces = [
-    { dir: "shared/data/methodology-changelogs", schema: MethodologyContentSchema, owners: ["shared/lib/methodology-versions/registry.ts", "shared/lib/methodology-versions/depeg-resolver.ts", "shared/lib/methodology-versions/mint-authority.ts"] },
+    { dir: "shared/data/methodology-changelogs", schema: MethodologyContentSchema, owners: ["shared/lib/methodology-versions/registry.generated.ts"] },
     { dir: "src/data/changelogs", schema: WeeklyContentSchema, owners: ["src/data/changelogs/index.ts"] },
     { dir: "src/lib/case-studies", schema: CaseStudyContentSchema, owners: ["src/lib/case-studies/index.ts"] },
   ];
-  const validData = new Map<string, unknown>();
   for (const surface of surfaces) {
     const registered = registeredJsonFiles(repoRoot, surface.owners);
     const sources = collectSourceFiles(join(repoRoot, surface.dir), {
@@ -764,7 +762,6 @@ export async function checkEditorialContent(repoRoot = process.cwd()): Promise<s
         issues.push(...parsed.error.issues.map((issue) => `${label}:${issue.path.join(".")}: ${issue.message}`));
         continue;
       }
-      validData.set(label, parsed.data);
       issues.push(...editorialReferenceIssues(parsed.data, references).map((issue) => `${label}:${issue}`));
       if (surface.dir === "src/data/changelogs") {
         const entry = WeeklyContentSchema.parse(parsed.data);
@@ -789,16 +786,11 @@ export async function checkEditorialContent(repoRoot = process.cwd()): Promise<s
     else issues.push(...editorialReferenceIssues(parsed.data, references).map((issue) => `${path}:${issue}`));
   }
   // Validate ADR-3 declarations here even when generation/checks run in production mode.
-  for (const lane of METHODOLOGY_CHANGELOG_REGISTRY) {
-    try { validateMethodologyVersion({ currentVersion: lane.currentLabel.slice(1), changelogPath: lane.publicPath, changelog: lane.entries }); }
-    catch (error) { issues.push(`${lane.publicPath}: ${String(error)}`); }
+  for (const lane of Object.values(METHODOLOGY_HISTORIES)) {
+    try { validateMethodologyVersion(lane); }
+    catch (error) { issues.push(`${lane.changelogPath}: ${String(error)}`); }
   }
   issues.push(...mechanismExplainerIssues());
-  const mint = validData.get("shared/data/methodology-changelogs/mint-authority/v1.json");
-  if (mint) {
-    try { validateMethodologyVersion({ currentVersion: MINT_AUTHORITY_METHODOLOGY_VERSION, changelogPath: MINT_AUTHORITY_METHODOLOGY_PATH, changelog: MethodologyContentSchema.parse(mint) }); }
-    catch (error) { issues.push(`mint-authority: ${String(error)}`); }
-  }
   try {
     for (const file of discoverSelectorEditorialCorpus(repoRoot)) {
       for (const finding of await scanSelectorEditorialSource(file, readFileSync(file, "utf8"))) {

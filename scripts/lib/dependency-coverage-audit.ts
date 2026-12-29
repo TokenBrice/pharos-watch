@@ -19,7 +19,7 @@ import {
 import { getL2BeatInfrastructureContext } from "@shared/lib/chains/l2beat-audit";
 import { buildReserveSymbolMatcher } from "@shared/lib/reserve-symbol-matchers";
 import { ACTIVE_STABLECOINS, TRACKED_SOURCE_COINS, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
-import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import type {
   DependencyType,
 } from "@shared/types/dependency-types";

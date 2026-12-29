@@ -20,7 +20,7 @@ import { PublicSnapshotEnvelopeSchema } from "@shared/types/public-snapshot";
 import * as depegSnapshot from "../../src/lib/depeg-event-snapshot";
 import { copyDatasetWorkspace, datasetBytes } from "./generate-public-datasets.test-support";
 import * as depegCapture from "../lib/depeg-ledger-capture";
-import { DEPEG_DEWS_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
+import { DEPEG_DEWS_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/depeg-dews.generated";
 import { RETIRED_PUBLIC_ROUTE_REDIRECTS, projectRetiredPublicRouteRedirects } from "../lib/retired-public-routes.mjs";
 
 beforeEach(() => {

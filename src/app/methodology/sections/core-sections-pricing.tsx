@@ -3,7 +3,7 @@ import { median } from "@shared/lib/stats";
 import {
   PRICING_PIPELINE_METHODOLOGY_CHANGELOG_PATH,
   PRICING_PIPELINE_METHODOLOGY_VERSION_LABEL,
-} from "@shared/lib/methodology-versions/constants";
+} from "@shared/lib/methodology-versions/pricing-pipeline.generated";
 import { ContentTable } from "@/components/table";
 import {
   METHODOLOGY_LINK_CLASS,

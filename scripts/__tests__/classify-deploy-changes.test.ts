@@ -248,7 +248,7 @@ describe("V9 resource selection", () => {
     "src/components/header.tsx", "worker/src/api/health.ts", "worker/src/cron/sync-blacklist.ts",
     "worker/src/cron/dex-liquidity/persistence.ts", "worker/src/cron/sync-stablecoins/enrich-prices-shared.ts",
     "worker/scripts/list-curation-expiry-queue.ts", "scripts/build-data/build-stablecoin-detail-snapshots.ts", "docs/testing.md",
-    "worker/src/lib/native-token-supply.ts", "shared/lib/methodology-versions/constants.ts", "shared/lib/request-attribution.ts",
+    "worker/src/lib/native-token-supply.ts", "shared/lib/methodology-versions/yield.generated.ts", "shared/lib/request-attribution.ts",
     "shared/lib/api-endpoints/definitions.ts", "worker/scripts/lib/v9-resource-heavy-warm-probe.ts",
   ])("does not select the resource lane for unrelated input %s", (file) => {
     expect(classifyChangedFiles([file]).v9ResourceRequired).toBe(false);

@@ -3,7 +3,8 @@ import { attachDdrPublicRowHash, computeDdrPublicRowHash } from "@shared/lib/dep
 import type { DdrRow } from "@shared/types/depeg-resolver";
 import { matchCacheLookup, matchRows, mockD1, type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import type { DdrCanonicalIncident, DdrSealedPublicPrediction } from "../depeg-resolver-v2-contracts";
-import { DDR_METHODOLOGY_VERSION, DDR_SNAPSHOT_CACHE_GENERATION } from "@shared/lib/methodology-versions/depeg-resolver";
+import { DDR_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/depeg-resolver.generated";
+import { DDR_SNAPSHOT_CACHE_GENERATION } from "@shared/lib/methodology-versions/depeg-resolver-constants";
 import { buildDdrResponse, buildDiagnosticSnapshot } from "../depeg-resolver/public-projection";
 import { sealEligibleLocks, writePublicationBeforeCache } from "../depeg-resolver/publication";
 import { DEFAULT_DDR_V2_STORE_CONTRACTS } from "../depeg-resolver/storage-adapters";

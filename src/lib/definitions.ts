@@ -31,25 +31,41 @@ import { SAFETY_SCORE_GRADE_FLOORS, SAFETY_SCORE_PILLAR_WEIGHTS } from "@shared/
 import {
   CHAIN_HEALTH_METHODOLOGY_CHANGELOG_PATH,
   CHAIN_HEALTH_METHODOLOGY_VERSION_LABEL,
+} from "@shared/lib/methodology-versions/chain-health.generated";
+import {
   DDR_METHODOLOGY_CHANGELOG_PATH,
   DDR_METHODOLOGY_VERSION_LABEL,
+} from "@shared/lib/methodology-versions/depeg-resolver.generated";
+import {
   DEPEG_DEWS_METHODOLOGY_CHANGELOG_PATH,
   DEPEG_DEWS_METHODOLOGY_VERSION_LABEL,
+} from "@shared/lib/methodology-versions/depeg-dews.generated";
+import {
   LIQUIDITY_METHODOLOGY_CHANGELOG_PATH,
   LIQUIDITY_METHODOLOGY_VERSION_LABEL,
-  MINT_AUTHORITY_METHODOLOGY_PATH,
+} from "@shared/lib/methodology-versions/liquidity-score.generated";
+import { MINT_AUTHORITY_METHODOLOGY_PATH } from "@shared/lib/methodology-versions/mint-authority.generated";
+import {
   MINT_BURN_FLOW_METHODOLOGY_CHANGELOG_PATH,
   MINT_BURN_FLOW_METHODOLOGY_VERSION_LABEL,
+} from "@shared/lib/methodology-versions/mint-burn-flow.generated";
+import {
   PSI_METHODOLOGY_CHANGELOG_PATH,
   PSI_METHODOLOGY_VERSION_LABEL,
+} from "@shared/lib/methodology-versions/stability-index.generated";
+import {
   REDEMPTION_BACKSTOP_METHODOLOGY_PATH,
   REDEMPTION_BACKSTOP_METHODOLOGY_CHANGELOG_PATH,
   REDEMPTION_BACKSTOP_METHODOLOGY_VERSION_LABEL,
+} from "@shared/lib/methodology-versions/redemption-backstop.generated";
+import {
   SAFETY_SCORE_METHODOLOGY_CHANGELOG_PATH,
   SAFETY_SCORE_METHODOLOGY_VERSION_LABEL,
+} from "@shared/lib/methodology-versions/safety-score";
+import {
   YIELD_METHODOLOGY_CHANGELOG_PATH,
   YIELD_METHODOLOGY_VERSION_LABEL,
-} from "@shared/lib/methodology-versions/constants";
+} from "@shared/lib/methodology-versions/yield.generated";
 
 const NEUTRAL_GAUGE_RANGE = GAUGE_BAND_RANGES.find(({ band }) => band === "NEUTRAL")!;
 

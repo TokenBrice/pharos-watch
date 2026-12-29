@@ -52,7 +52,7 @@ vi.mock("@shared/lib/peg-score", async (importOriginal) => {
   };
 });
 
-vi.mock("@shared/lib/methodology-versions/registry", () => ({ getMethodologyVersionAt: vi.fn(() => "test-methodology") }));
+vi.mock("@shared/lib/methodology-versions/windows.generated", () => ({ getMethodologyVersionAt: vi.fn(() => "test-methodology") }));
 vi.mock("../supply-history-db", async (importOriginal) => ({
   ...await importOriginal<typeof import("../supply-history-db")>(),
   getFirstSeenDates: vi.fn(async () => new Map<string, number>()),

@@ -14,7 +14,7 @@ import {
   NULL_PEG_SCORE_RESULT,
   PEG_SCORE_LOOKBACK_SEC,
 } from "@shared/lib/peg-score";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { fuzzyDateRange } from "@shared/lib/classification/resolve-implementation-launch-date";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";

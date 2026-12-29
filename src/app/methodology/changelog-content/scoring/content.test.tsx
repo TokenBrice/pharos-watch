@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { SAFETY_SCORE_METHODOLOGY_CHANGELOG } from "@shared/lib/methodology-versions/registry";
+import { METHODOLOGY_HISTORIES } from "@shared/lib/methodology-versions/registry.generated";
 import type { MethodologyChangelogDetailBlock } from "@shared/types/editorial-content";
 import { ScoringChangelogContent, scoringAnchorId } from "./content";
 
@@ -33,7 +33,7 @@ describe("ScoringChangelogContent", () => {
       if (block.kind === "formula") expect(html).toContain(escaped(block.text));
     };
 
-    for (const entry of SAFETY_SCORE_METHODOLOGY_CHANGELOG) {
+    for (const entry of METHODOLOGY_HISTORIES["safety-score"].changelog) {
       for (const block of entry.detail ?? []) assertBlock(block);
     }
 
@@ -43,7 +43,7 @@ describe("ScoringChangelogContent", () => {
 
   it("renders version-card anchors in machine changelog order", () => {
     const html = renderToStaticMarkup(<ScoringChangelogContent />);
-    const expectedAnchors = SAFETY_SCORE_METHODOLOGY_CHANGELOG.map((entry) => scoringAnchorId(`v${entry.version}`));
+    const expectedAnchors = METHODOLOGY_HISTORIES["safety-score"].changelog.map((entry) => scoringAnchorId(`v${entry.version}`));
     const expectedAnchorSet = new Set(expectedAnchors);
     const anchors = Array.from(html.matchAll(/id="([^"]+)"/g), (match) => match[1]).filter((id) =>
       expectedAnchorSet.has(id),

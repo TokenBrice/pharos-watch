@@ -2,10 +2,8 @@ import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import { describe, expect, it, afterEach, vi } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { WORKER_FROZEN_IDS as FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
-import {
-  DDR_PUBLIC_PREDICTION_BACKSTOP_DELAY_SEC,
-  DDR_V2_EFFECTIVE_AT,
-} from "@shared/lib/methodology-versions/depeg-resolver";
+import { DDR_PUBLIC_PREDICTION_BACKSTOP_DELAY_SEC } from "@shared/lib/methodology-versions/depeg-resolver-constants";
+import { DDR_V2_EFFECTIVE_AT } from "@shared/lib/methodology-versions/windows.generated";
 import {
   fallbackIncidentForEvent,
   fallbackStructural,

@@ -65,7 +65,7 @@ import { AUTO_LENDING_POOL_MAP } from "../../lib/yield-config/yield-config-lendi
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import { loadDlStablecoinPools } from "../yield-sync/sources-dl";
-import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import type { YieldAdapterLifecycleEntry } from "../../lib/yield-config/yield-config-registry";
 import type { DlPool } from "../yield-sync/types";
 import { applyYieldReviewLedger, buildYieldCoverageEvidenceFingerprint } from "../yield-coverage-audit/review-ledger";

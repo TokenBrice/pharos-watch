@@ -5,7 +5,7 @@ import { buildPageMetadata } from "@/lib/page-metadata";
 import {
   SAFETY_SCORE_METHODOLOGY_CHANGELOG_PATH,
   SAFETY_SCORE_METHODOLOGY_VERSION_LABEL,
-} from "@shared/lib/methodology-versions/constants";
+} from "@shared/lib/methodology-versions/safety-score";
 import { SafetyMapPoster } from "./poster";
 
 const title = "Stablecoin Safety Map by Grade Band";

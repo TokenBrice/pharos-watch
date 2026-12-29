@@ -38,7 +38,7 @@ import {
   buildYieldRankChangeAttribution,
   compareYieldRankRows,
 } from "../lib/yield-rank-attribution";
-import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/yield.generated";
 import { type ActiveSafetyScoreIndex, type SafetyScoreGradeSnapshot } from "../lib/safety-score-index";
 import { resolveYieldBenchmarkDependencies } from "../lib/yield-config/yield-benchmark-dependencies";
 import { resolveLinkedVariantSourceOwnerId } from "../lib/yield-source-links";

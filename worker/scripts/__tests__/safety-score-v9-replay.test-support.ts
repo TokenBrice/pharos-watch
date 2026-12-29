@@ -1,4 +1,4 @@
-import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import { createReportCardsFixedInput } from "../../src/test-helpers/report-cards-fixed-input";
 
 export interface ReplayFixedInputOptions {

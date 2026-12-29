@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, onTestFinished } from "vitest";
 import type { RedemptionBackstopEntry, RedemptionBackstopMap } from "@shared/types/redemption";
-import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { toMethodologyVersionLabel } from "@shared/lib/methodology-versions/base";
 import { assertAllD1MatchesUsed, mockD1Strict, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";

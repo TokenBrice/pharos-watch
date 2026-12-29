@@ -27,8 +27,7 @@ import {
   type YieldSourceRisk,
 } from "@shared/types/yield";
 import { computePYS } from "@shared/lib/yield-scoring";
-import {
-} from "@shared/lib/methodology-versions/constants";interface YieldHistoryRow {
+interface YieldHistoryRow {
   recorded_at: number;
   apy: number;
   apy_base: number | null;

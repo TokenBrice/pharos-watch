@@ -11,7 +11,8 @@ import {
   resolveDeploymentChainId,
 } from "@shared/lib/deployment-resolver";
 import { computeDdrManifestBasePayloadHash } from "@shared/lib/depeg-resolver/public-contract";
-import { DDR_METHODOLOGY_VERSION, DDR_SNAPSHOT_CACHE_GENERATION } from "@shared/lib/methodology-versions/depeg-resolver";
+import { DDR_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/depeg-resolver.generated";
+import { DDR_SNAPSHOT_CACHE_GENERATION } from "@shared/lib/methodology-versions/depeg-resolver-constants";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { WORKER_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {

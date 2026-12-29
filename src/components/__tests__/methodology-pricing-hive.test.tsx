@@ -5,7 +5,7 @@ import { render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PricingPipelineMethodologySection } from "@/app/methodology/sections/core-sections-pricing";
 import { PRICING_PIPELINE_SECTION_CONTENT } from "@/lib/methodology-content";
-import { PRICING_PIPELINE_METHODOLOGY_CHANGELOG } from "@shared/lib/methodology-versions/registry";
+import { METHODOLOGY_HISTORIES } from "@shared/lib/methodology-versions/registry.generated";
 
 describe("native Hive public methodology", () => {
   it("renders dependency-capped trust and keeps the markdown summary aligned", () => {
@@ -18,7 +18,7 @@ describe("native Hive public methodology", () => {
     const summary = PRICING_PIPELINE_SECTION_CONTENT.markdownParagraphs.join(" ");
     expect(summary).toContain("one CoinGecko-dependent soft observation");
     expect(summary).toContain("not two independent votes");
-    expect(PRICING_PIPELINE_METHODOLOGY_CHANGELOG.find(({ version }) => version === "6.53")?.effectiveAt).toBe(1792368000);
+    expect(METHODOLOGY_HISTORIES["pricing-pipeline"].changelog.find(({ version }) => version === "6.53")?.effectiveAt).toBe(1792368000);
     expect(summary).toContain("HBD supply is the protocol's own debt perimeter");
   });
 

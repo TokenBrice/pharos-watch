@@ -7,15 +7,22 @@ import {
   toMethodologyVersionLabel,
 } from "../methodology-versions/base";
 import type { MethodologyChangelogEntry } from "../../types/editorial-content";
-import { DDR_METHODOLOGY_CHANGELOG, DDR_V2_EFFECTIVE_AT } from "../methodology-versions/depeg-resolver";
-import { LIQUIDITY_METHODOLOGY_VERSION, SAFETY_SCORE_METHODOLOGY_VERSION } from "../methodology-versions/constants";
+import { LIQUIDITY_METHODOLOGY_VERSION } from "../methodology-versions/liquidity-score.generated";
+import { SAFETY_SCORE_METHODOLOGY_VERSION } from "../methodology-versions/safety-score";
 import LIQUIDITY_SCORE_V6 from "../../data/methodology-changelogs/liquidity-score/v6.json";
 import { liquidityTvlBasisEpoch as basisEpoch } from "../dex-liquidity-evidence";
 import {
+  DDR_V2_EFFECTIVE_AT,
+  getCurrentMethodologyVersionLabel,
+  getMethodologyEffectiveAt,
   getMethodologyVersionAt,
-  METHODOLOGY_CHANGELOG_REGISTRY,
-  SAFETY_SCORE_METHODOLOGY_CHANGELOG,
-} from "../methodology-versions/registry";
+  METHODOLOGY_ARCHIVE_PATHS,
+  METHODOLOGY_CHANGELOG_SITEMAP_PATHS,
+} from "../methodology-versions/windows.generated";
+import { METHODOLOGY_HISTORY_ARCHIVES } from "../methodology-versions/archives";
+import { METHODOLOGY_LANES } from "../methodology-versions/metadata.mts";
+import { getMethodologyTapeDomains } from "../methodology-versions/tape";
+import { METHODOLOGY_CHANGELOG_REGISTRY, METHODOLOGY_HISTORIES } from "../methodology-versions/registry.generated";
 import {
   CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_DATE,
   CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC,
@@ -107,16 +114,48 @@ describe("Safety Score methodology head entry", () => {
   // the entry, the current version, and the score migration land together --
   // is what generation validation enforces and what 9.13 set as precedent.
   it("is the newest changelog entry and matches the current version", () => {
-    const head = SAFETY_SCORE_METHODOLOGY_CHANGELOG[0];
+    const head = METHODOLOGY_HISTORIES["safety-score"].changelog[0];
     expect(head).toBeDefined();
     expect(head!.version).toBe(SAFETY_SCORE_METHODOLOGY_VERSION);
   });
 
   it("orders every changelog entry strictly newest-first", () => {
-    for (let index = 1; index < SAFETY_SCORE_METHODOLOGY_CHANGELOG.length; index += 1) {
-      const newer = SAFETY_SCORE_METHODOLOGY_CHANGELOG[index - 1]!;
-      const older = SAFETY_SCORE_METHODOLOGY_CHANGELOG[index]!;
+    for (let index = 1; index < METHODOLOGY_HISTORIES["safety-score"].changelog.length; index += 1) {
+      const newer = METHODOLOGY_HISTORIES["safety-score"].changelog[index - 1]!;
+      const older = METHODOLOGY_HISTORIES["safety-score"].changelog[index]!;
       expect(compareMethodologyVersions(newer.version, older.version), `${newer.version} must sort after ${older.version}`).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe("generated methodology projections", () => {
+  it("keeps labels, paths and activation windows aligned with every history", () => {
+    expect(METHODOLOGY_ARCHIVE_PATHS).toEqual(METHODOLOGY_HISTORY_ARCHIVES.map(({ path }) => path));
+    expect(METHODOLOGY_CHANGELOG_SITEMAP_PATHS).toEqual(METHODOLOGY_CHANGELOG_REGISTRY.map(({ publicPath }) => publicPath));
+    for (const { key, publicPath } of METHODOLOGY_LANES) {
+      const history = METHODOLOGY_HISTORIES[key];
+      expect(getCurrentMethodologyVersionLabel(key)).toBe(history.versionLabel);
+      if (publicPath) expect(history.changelogPath).toBe(publicPath);
+      for (const { version, effectiveAt } of history.changelog) {
+        expect(getMethodologyEffectiveAt(key, version)).toBe(effectiveAt);
+      }
+      expect(getMethodologyEffectiveAt(key, "999.0")).toBeUndefined();
+      for (const time of [0, NaN, Infinity, -Infinity]) {
+        expect(getMethodologyVersionAt(key, time)).toBe(history.getVersionAt(time));
+      }
+    }
+  });
+
+  it("retains the tape domains and losslessly projects the event fields", () => {
+    const domains = getMethodologyTapeDomains();
+    const projected = METHODOLOGY_CHANGELOG_REGISTRY.filter(({ key }) => key !== "depeg-resolver");
+    expect(domains.map(({ domain }) => domain)).toEqual(projected.map(({ key }) => key).sort());
+    for (const lane of projected) {
+      const domain = domains.find(({ domain }) => domain === lane.key)!;
+      expect(domain.label).toBe(lane.key === "depeg-dews" ? "Depeg & DEWS" : lane.feedLabel);
+      expect(domain.href).toBe(lane.key === "redemption-backstop" ? "/methodology/#redemption-backstop-methodology" : lane.publicPath);
+      expect(domain.changelog).toEqual(lane.entries.map(({ version, effectiveAt, title, date, summary, impact }) =>
+        ({ version, effectiveAt, title, date, summary, impact })));
     }
   });
 });
@@ -185,7 +224,7 @@ describe("methodology registry", () => {
 
 describe("DDR methodology version constants", () => {
   it("derives the v2 effective timestamp from the changelog entry", () => {
-    const v2 = DDR_METHODOLOGY_CHANGELOG.find((entry) => entry.version === "2.0");
+    const v2 = METHODOLOGY_HISTORIES["depeg-resolver"].changelog.find((entry) => entry.version === "2.0");
 
     expect(DDR_V2_EFFECTIVE_AT).toBe(1_779_897_600);
     expect(DDR_V2_EFFECTIVE_AT).toBe(v2?.effectiveAt);
