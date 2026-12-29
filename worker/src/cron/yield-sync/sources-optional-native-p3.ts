@@ -4,7 +4,6 @@ import { USER_AGENT } from "../../lib/constants";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { fetchJsonWithSchema } from "../../lib/fetch-retry";
 import { MIN_LENDING_POOL_APY, meetsYieldSafetyFloor } from "../../lib/yield-config/policy";
-import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import { getComparisonAnchorStaleThresholdMs, STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
 import { isDeterministicApyWithinSanityBounds } from "../yield-helpers";
@@ -191,10 +190,6 @@ export async function fetchHermeticaStakingSource(
 ): Promise<ResolvedYield | null> {
   if (!meetsYieldSafetyFloor(safetyScore)) return null;
   const id = "usdh-hermetica";
-  const variant = YIELD_VARIANT_MAP[id];
-  if (variant?.variantSymbol !== "sUSDh" || variant.variantChain !== "stacks" || !variant.yieldSource) {
-    throw new Error("hermetica:variant-mismatch");
-  }
   const block = await read("https://api.hiro.so/extended/v2/blocks/latest", stacksBlock, signal);
   const observedAt = block.block_time;
   requireFresh(observedAt, startSec);
@@ -238,7 +233,7 @@ export async function fetchHermeticaStakingSource(
   if (!source) throw new Error("hermetica:invalid-return");
   if (source.observationKind !== "anchor-only" && sourceTvlUsd == null) return null;
   return {
-    ...source, chain: variant.variantChain, yieldSource: variant.yieldSource,
+    ...source, chain: "stacks", yieldSource: "Hermetica staking (sUSDh)",
     yieldType: "lending-opportunity", venueProtocol: "hermetica",
   };
 }

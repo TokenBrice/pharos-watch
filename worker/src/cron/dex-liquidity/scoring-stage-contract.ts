@@ -24,6 +24,8 @@ export interface DexLiquidityDirectApiSourceSummary {
 }
 
 export interface DexLiquidityScoringSourceState {
+  sourceMode: NonNullable<import("../../lib/schemas").DexLiquidityCronMetadata["sourceMode"]>;
+  sourceModeReason?: string;
   validationReferences: PriceValidationReferences;
   stablecoinPriceById: Map<string, number>;
   /** Target-only comparison anchors; absent in stages written before Pricing v6.72. */

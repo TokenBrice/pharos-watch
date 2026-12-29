@@ -585,27 +585,35 @@ function sumKnown(values: Array<number | null>): number | null {
   return hasKnownValue ? total : null;
 }
 
-const COVERAGE_AUDIT_COUNT_FIELDS = [
-  ["manifestMissingCount", "manifestMissingIds"],
-  ["yieldBearingMissingFromRankingsCount", "yieldBearingMissingFromRankings"],
+const DL_POOL_AUDIT_COUNT_FIELDS = [
   ["unmatchedHighTvlPoolCount", "unmatchedHighTvlPools"],
   ["missingProtocolCount", "missingProtocols"],
   ["nativeExactPoolRecommendationCount", "nativeExactPoolRecommendations"],
   ["sourceFamilyAdapterRecommendationCount", "sourceFamilyAdapterRecommendations"],
   ["lendingAllowlistRecommendationCount", "lendingAllowlistRecommendations"],
-  ["venueRiskConfigMissingCount", "venueRiskConfigMissing"],
   ["staleAutoLendingOverrideCount", "staleAutoLendingOverrides"],
+] as const;
+
+const COVERAGE_AUDIT_COUNT_FIELDS = [
+  ...DL_POOL_AUDIT_COUNT_FIELDS,
+  ["manifestMissingCount", "manifestMissingIds"],
+  ["yieldBearingMissingFromRankingsCount", "yieldBearingMissingFromRankings"],
+  ["venueRiskConfigMissingCount", "venueRiskConfigMissing"],
   ["staleVenueRiskScoreCount", "staleVenueRiskScores"],
 ] as const;
 
 type CoverageAuditCountKey = typeof COVERAGE_AUDIT_COUNT_FIELDS[number][0];
 type CoverageAuditCounts = Record<CoverageAuditCountKey, number | null>;
 
+function skippedPoolCount(payload: Record<string, unknown> | null, key: CoverageAuditCountKey): boolean {
+  return payload?.dlPoolChecksSkipped === true && DL_POOL_AUDIT_COUNT_FIELDS.some(([field]) => field === key);
+}
+
 function buildCoverageAuditCounts(payload: Record<string, unknown> | null): CoverageAuditCounts {
   return Object.fromEntries(
     COVERAGE_AUDIT_COUNT_FIELDS.map(([countKey, arrayKey]) => [
       countKey,
-      getCount(payload, countKey, arrayKey),
+      skippedPoolCount(payload, countKey) ? null : getCount(payload, countKey, arrayKey),
     ]),
   ) as CoverageAuditCounts;
 }
@@ -613,6 +621,7 @@ function buildCoverageAuditCounts(payload: Record<string, unknown> | null): Cove
 function hasCoverageAuditEvidence(payload: Record<string, unknown> | null): boolean {
   if (payload == null) return false;
   return COVERAGE_AUDIT_COUNT_FIELDS.every(([countKey, arrayKey]) => {
+    if (skippedPoolCount(payload, countKey)) return true;
     const count = payload[countKey];
     const rows = payload[arrayKey];
     return (count == null || (typeof count === "number" && Number.isSafeInteger(count) && count >= 0))
@@ -1006,6 +1015,9 @@ export async function loadYieldHealthSummary(
     STATUS_YIELD_HEALTH_THRESHOLDS.coverageAuditMaxAgeSec,
     { missingIs: "unknown", degradedAfterOne: true },
   );
+  const dlPoolChecksSkipped = coverageAuditPayload?.dlPoolChecksSkipped === true;
+  const poolFallback = getString(getObject(coverageAuditPayload?.poolMeta)?.fallbackMode);
+  const poolFailure = dlPoolChecksSkipped && poolFallback !== "disabled";
   const coverageAuditCounts = buildCoverageAuditCounts(coverageAuditPayload);
   const reviewSummary = getObject(coverageAuditPayload?.operatorReviewSummary);
   const visibleHeadlineGapCount = getNumber(reviewSummary?.visibleHeadlineGapCount);
@@ -1032,7 +1044,7 @@ export async function loadYieldHealthSummary(
     (headlineGapCount ?? 0) > COVERAGE_AUDIT_QUEUE_BUDGET.headlineGaps ||
     (recommendationCandidateCount ?? 0) > COVERAGE_AUDIT_QUEUE_BUDGET.recommendationCandidates;
   const coverageAuditStatus: YieldHealthFieldStatus =
-    queueOverBudget && coverageAuditFreshness === "healthy" ? "degraded" : coverageAuditFreshness;
+    (queueOverBudget || poolFailure) && coverageAuditFreshness === "healthy" ? "degraded" : coverageAuditFreshness;
   const coverageAuditQueue = buildCoverageAuditQueue(coverageAuditPayload);
   const comparisonAnchorFreshness = buildComparisonAnchorFreshnessSummary(crons);
   const liveSafetyHydration = await buildLiveSafetyHydration(db, now, safetySnapshot, rankingUpdatedAt);
@@ -1083,7 +1095,8 @@ export async function loadYieldHealthSummary(
       timestampReason: assessFreshnessTimestamp(now, coverageAuditUpdatedAt).reason,
       maxAgeSec: STATUS_YIELD_HEALTH_THRESHOLDS.coverageAuditMaxAgeSec,
       status: coverageAuditStatus,
-      unavailableReason: coverageAuditUnavailableReason,
+      dlPoolChecksSkipped,
+      unavailableReason: coverageAuditUnavailableReason ?? (poolFailure ? `dl-pools:${poolFallback ?? "unavailable"}` : null),
       headlineGapCount,
       recommendationCandidateCount,
       queueBudget: COVERAGE_AUDIT_QUEUE_BUDGET,

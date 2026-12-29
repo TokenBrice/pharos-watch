@@ -96,6 +96,7 @@ export interface StagedPoolRow {
 }
 
 export type StagedPoolSkipReason =
+  | "unknown_source"
   | "future_observation"
   | "blocked_dex"
   | "malformed_identity"
@@ -692,10 +693,8 @@ function incrementSkipDimension(
 
 // Exhaustive staged-source → published source-family mapping: adding a staged
 // source without a row fails this record's type. `dl` and `direct_api` rows are
-// this repo's own live-lane write-back, so they map to their own family. The
-// gecko_terminal fallback still covers staged rows whose persisted source
-// string outlives this deploy, including prototype-named keys that plain
-// Record indexing would inherit.
+// this repo's own live-lane write-back, so they map to their own family.
+// D1 may contain other strings. Quarantine them before resolving any views.
 const STAGED_SOURCE_FAMILY: Record<StagedPool["source"], LiquidityPoolSourceFamily> = {
   dl: "dl",
   direct_api: "direct_api",
@@ -806,6 +805,11 @@ export async function mergeStagedPools(
     const row = rows[rowIndex];
     rows[rowIndex] = undefined;
     if (!row) continue;
+    if (!Object.prototype.hasOwnProperty.call(STAGED_SOURCE_FAMILY, row.source)) {
+      skippedCount++;
+      incrementSkipDimension(skipDimensions, "unknown_source", row);
+      continue;
+    }
     if (row.refreshed_at > registryEvaluatedAtSec) {
       skippedCount++;
       incrementSkipDimension(skipDimensions, "future_observation", row);
@@ -1027,9 +1031,7 @@ export async function mergeStagedPools(
     }
     const crossSourcePriceProvenance = crossSourcePrice && priceEligible
       ? {
-          priceSourceFamily: Object.prototype.hasOwnProperty.call(STAGED_SOURCE_FAMILY, view.price!.source)
-            ? STAGED_SOURCE_FAMILY[view.price!.source]
-            : ("gecko_terminal" as const),
+          priceSourceFamily: STAGED_SOURCE_FAMILY[view.price!.source],
           ...(view.price!.tvlUsd != null && Number.isFinite(view.price!.tvlUsd)
             ? { priceEvidenceTvlUsd: view.price!.tvlUsd }
             : {}),
@@ -1283,9 +1285,7 @@ export async function mergeStagedPools(
       symbol: stagedPool.symbol,
       tokenIds: [stagedPool.baseToken, stagedPool.quoteToken].map((token) =>
         token ? trackedDeployments.get(buildChainAddressKey(stagedPool.chain, token)) : undefined),
-      sourceFamily: Object.prototype.hasOwnProperty.call(STAGED_SOURCE_FAMILY, stagedPool.source)
-        ? STAGED_SOURCE_FAMILY[stagedPool.source]
-        : "gecko_terminal",
+      sourceFamily: STAGED_SOURCE_FAMILY[stagedPool.source],
       ...(crossSourcePriceProvenance ?? {}),
       balanceRatio: stagedPool.balanceRatio,
       lockedLiquidityPct: stagedPool.lockedLiqPct,

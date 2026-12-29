@@ -583,6 +583,7 @@ async function loadStablecoinInputs(
 }
 
 export async function loadYieldSyncState(params: {
+  dlYieldsDisabled?: boolean;
   db: D1Database;
   startSec: number;
   signal?: AbortSignal;
@@ -599,7 +600,7 @@ export async function loadYieldSyncState(params: {
       prevWeekSupplyById: stablecoinPrevWeekSupplyById,
     },
   ] = await Promise.all([
-    loadDlStablecoinPools(params.db, params.signal),
+    loadDlStablecoinPools(params.db, params.signal, params.dlYieldsDisabled),
     loadYieldSupplementalCandidates(params.db, params.startSec),
     getCache(params.db, DETERMINISTIC_ONCHAIN_HEALTH_CACHE_KEY),
     loadRiskFreeRateRegistryWithState(params.db, params.startSec),

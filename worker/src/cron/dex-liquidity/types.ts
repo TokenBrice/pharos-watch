@@ -190,7 +190,7 @@ export type { SymbolLookups } from "../../lib/dex-market-primitives/token-resolu
 
 /** Counts by pool across both lookup phases. Project counts are distinct within each outcome. */
 export interface PoolIdentitySummary {
-  rateLimitedStatus?: 402 | 429;
+  rateLimitedStatus?: 402 | 410 | 429;
   deferred: number;
   deferredProjects: number;
   transport: number;

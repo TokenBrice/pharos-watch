@@ -390,6 +390,8 @@ export const SHARED_DEFS_PART_2: Record<string, Record<string, string>> = {
       "Registry of currency-specific risk-free benchmark rate snapshots keyed by benchmark code.",
     dlPools:
       "Ingestion provenance for the DefiLlama yield-pool feed consumed during rankings publication.",
+    hasDlPoolRows:
+      "True when any published primary or alternate yield row in the complete rankings cohort depends on DefiLlama yield pools.",
     mode:
       "Acquisition mode used for DefiLlama pool inputs (`dex-cache`, `direct-fetch`, or `unavailable`).",
     fallbackMode:

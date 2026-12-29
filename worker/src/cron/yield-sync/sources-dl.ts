@@ -1,9 +1,10 @@
 import { z } from "zod";
+import { throwIfAborted } from "../../lib/abort";
+import { admitDlYieldsFetch, dlYieldsCutoff, MIN_DL_YIELDS_DISTINCT_POOLS } from "../../lib/dl-yields-policy";
 import type {
   YieldSourceInputMeta,
 } from "@shared/types/yield";
 import {
-  CIRCUIT_SOURCE,
   USER_AGENT,
 } from "../../lib/constants";
 import {
@@ -12,10 +13,6 @@ import {
 import {
   fetchJsonWithRetry,
 } from "../../lib/fetch-retry";
-import {
-  recordOutcome,
-  shouldAttemptFetch,
-} from "../../lib/circuit-breaker";
 import {
   logWorkerEvent,
 } from "../../lib/structured-log";
@@ -49,6 +46,7 @@ const MAX_DL_CACHE_AGE_SEC = STALE_THRESHOLD_MS / 1000;
 export async function loadDlStablecoinPools(
   db: D1Database,
   signal?: AbortSignal,
+  disabled = false,
 ): Promise<{
   pools: DlPool[];
   meta: YieldSourceInputMeta;
@@ -67,7 +65,8 @@ export async function loadDlStablecoinPools(
   let envelopeRejectedCount = 0;
   let envelopeRejectedPoolIds: string[] = [];
   let rejectedPoolIds: string[] = [];
-  const cachedPools = await getCache(db, "dl-stablecoin-pools");
+  throwIfAborted(signal);
+  const cachedPools = disabled ? null : await getCache(db, "dl-stablecoin-pools", signal);
   const parsed = cachedPools ? parseDlStablecoinPoolsCache(cachedPools.value, nowSec) : null;
   const unavailableResult = (pools: DlPool[] = []) => ({
     pools,
@@ -82,6 +81,10 @@ export async function loadDlStablecoinPools(
       fallbackMode,
     },
   });
+  if (disabled) {
+    fallbackMode = "disabled";
+    return unavailableResult();
+  }
   if (cachedPools) {
     if (parsed) {
       const cacheAgeSec = parsed.meta.ageSeconds ?? 0;
@@ -146,12 +149,22 @@ export async function loadDlStablecoinPools(
     }
   }
 
-  if (dlPools.length === 0 && (await shouldAttemptFetch(db, CIRCUIT_SOURCE.DL_YIELDS))) {
+  const admission = await admitDlYieldsFetch(db, signal);
+  if (admission) {
     try {
+      let status: number | undefined;
       const result = await fetchJsonWithRetry<unknown>(DL_YIELDS_URL, {
         headers: { "User-Agent": USER_AGENT },
         signal,
-      });
+      }, 2, { onResponse: (response) => { status = response.status; } });
+      throwIfAborted(signal);
+      status ??= result?.response.status;
+      const cutoff = dlYieldsCutoff(status);
+      if (cutoff) {
+        await admission.settle(false, status);
+        fallbackMode = `http-${status}`;
+        return unavailableResult();
+      }
       if (result?.response.ok) {
         const payload = DlYieldsEnvelopeSchema.safeParse(result.body);
         if (!payload.success) {
@@ -164,7 +177,7 @@ export async function loadDlStablecoinPools(
             message: "DL yields direct fetch returned an invalid payload shape",
             metadata: { issue: issue ? `${issue.path.join(".") || "root"}: ${issue.message}` : "unknown" },
           });
-          await recordOutcome(db, CIRCUIT_SOURCE.DL_YIELDS, false);
+          await admission.settle(false);
           fallbackMode = "direct-fetch-invalid-payload";
           return unavailableResult();
         }
@@ -172,6 +185,11 @@ export async function loadDlStablecoinPools(
         envelopeRejectedCount = validated.envelopeRejectedCount;
         envelopeRejectedPoolIds = validated.envelopeRejectedPoolIds;
         rejectedPoolIds = validated.rejectedPoolIds;
+        if (validated.pools.length < MIN_DL_YIELDS_DISTINCT_POOLS) {
+          await admission.settle(false);
+          fallbackMode = payload.data.data.length === 0 ? "direct-fetch-empty" : "direct-fetch-short";
+          return unavailableResult();
+        }
         dlPools = validated.pools.filter(createYieldRelevantDlPoolPredicate());
         if (dlPools.length === 0) {
           logWorkerEvent({
@@ -181,11 +199,11 @@ export async function loadDlStablecoinPools(
             event: "dl-yields-no-relevant-pools",
             message: "DL yields direct fetch returned no relevant stablecoin pools",
           });
-          await recordOutcome(db, CIRCUIT_SOURCE.DL_YIELDS, false);
+          await admission.settle(false);
           fallbackMode = "direct-fetch-empty";
           return unavailableResult();
         }
-        await recordOutcome(db, CIRCUIT_SOURCE.DL_YIELDS, true);
+        await admission.settle(true);
         return {
           pools: dlPools,
           envelopeRejectedCount,
@@ -200,9 +218,11 @@ export async function loadDlStablecoinPools(
           },
         };
       }
-      await recordOutcome(db, CIRCUIT_SOURCE.DL_YIELDS, false);
+      await admission.settle(false);
       fallbackMode = "direct-fetch-failed";
     } catch (error) {
+      if (signal?.aborted) await admission.cancel();
+      throwIfAborted(signal);
       logWorkerEvent({
         scope: "lib",
         job: "sync-yield-data",
@@ -211,10 +231,10 @@ export async function loadDlStablecoinPools(
         message: "DL yields direct fetch failed",
         error,
       });
-      await recordOutcome(db, CIRCUIT_SOURCE.DL_YIELDS, false);
+      await admission.settle(false);
       fallbackMode = "direct-fetch-exception";
     }
-  } else if (dlPools.length === 0) {
+  } else {
     fallbackMode = "circuit-open";
   }
 

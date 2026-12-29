@@ -267,6 +267,7 @@ export async function stageDexLiquidityScoring(
   readinessDeadlineMs?: number,
   /** The runner's own stop instant for a leased run; stage recovery is stopped by `deadline` instead. */
   runDeadlineMs?: number,
+  dlYieldsDisabled?: boolean,
 ): Promise<CronResult> {
   const syncStartSec = Math.floor(Date.now() / 1000);
   const d1Cost = createD1CostTracker(db, DEX_D1_COST_EXCLUSIONS);
@@ -292,6 +293,7 @@ export async function stageDexLiquidityScoring(
     sourceSlotStartedAt,
     deadline,
     runDeadlineMs,
+    dlYieldsDisabled,
     readinessDeadlineMs: readinessDeadlineMs ?? dexLiquidityStageReadyDeadlineMs(sourceSlotStartedAt ?? syncStartSec),
     fallbackCounters,
     phaseTimingsMs,
@@ -326,9 +328,9 @@ export async function stageDexLiquidityScoring(
     ? "pagination-cursor-acknowledgement-failed"
     : scoringSourceState.criticalSourceFailures.length > 0
       ? `${scoringSourceState.criticalSourceFailures[0]}-unavailable`
-      : stored.retention.error
-        ? "stage-retention-failed"
-        : null;
+      : !scoringSourceState.dlYieldsAvailable
+        ? "dl-yields-unavailable"
+        : stored.retention.error ? "stage-retention-failed" : null;
 
   return {
     status: degradedReason == null ? "ok" : "degraded",
@@ -348,7 +350,9 @@ export async function stageDexLiquidityScoring(
       payloadBytes: stored.payloadBytes,
       retention: stored.retention,
       cursorPersistence,
-      ...(degradedReason != null ? { reason: degradedReason } : {}),
+      sourceMode: scoringSourceState.sourceMode,
+      sourceModeReason: scoringSourceState.sourceModeReason,
+      ...(degradedReason != null ? { reason: degradedReason, degradedReason } : {}),
       rowsRead: scoringSourceState.primaryRawPoolCount,
       failedSources: scoringSourceState.failedSources,
       dlProtocolsFailureReason: scoringSourceState.dlProtocolsFailureReason,
@@ -396,7 +400,9 @@ async function resolveCurveIdentityOutageHold(
   signal?: AbortSignal,
 ): Promise<{ generationId: string; ageSec: number } | null> {
   if (
+    staged.sourceState.sourceMode !== "full" ||
     staged.sourceState.curveIdentityAttachment?.status !== "unavailable" ||
+    !(staged.sourceState.curveIdentityAttachment.curvePoolCount > 0) ||
     staged.sourceState.criticalSourceFailures.length > 0
   ) {
     return null;
@@ -439,6 +445,7 @@ async function consumeLoadedDexLiquidityScoringStage(
     // Preserve the previous publication; never seed sticky unknown coverage from an old header.
     const reason = "pool-rejection-scope-unavailable";
     return createCronResult({ status: "degraded", itemCount: 0, metadata: {
+      sourceMode: staged.sourceState.sourceMode, sourceModeReason: staged.sourceState.sourceModeReason,
       reason, sourceSlotStartedAt: staged.sourceSlotStartedAt, sourceState: "ready", acceptedGeneration: null,
       failedSources: staged.sourceState.failedSources, subgraphFailures: staged.sourceState.subgraphFailures,
       ...buildPoolRejectionMetadata(staged.poolState.poolRejections,
@@ -458,6 +465,7 @@ async function consumeLoadedDexLiquidityScoringStage(
         ...(qualityReasons.length > 0 ? { quality: { reasons: qualityReasons } } : {}),
         sourceSlotStartedAt: staged.sourceSlotStartedAt,
         sourceState: "ready",
+        sourceMode: staged.sourceState.sourceMode,
         acceptedGeneration: curveIdentityHold.generationId,
         heldGenerationAgeSec: curveIdentityHold.ageSec,
         curveIdentityHoldMaxAgeSec: CURVE_IDENTITY_OUTAGE_HOLD_MAX_AGE_SEC,
@@ -481,6 +489,7 @@ async function consumeLoadedDexLiquidityScoringStage(
       totalStablecoins: WORKER_ACTIVE_STABLECOINS.length,
     }),
     syncStartSec: staged.syncStartSec,
+    sourceSlotStartedAt: staged.sourceSlotStartedAt,
     deadline: options.deadline,
   };
   const measuredTargetPublicationMode: MeasuredTargetPublicationMode =
@@ -551,6 +560,7 @@ export interface DexLiquidityPhaseTimingsMs {
 }
 
 export interface DexLiquidityRunContext {
+  dlYieldsDisabled?: boolean;
   db: D1Database;
   graphApiKey: string | null;
   syncStartSec: number;
@@ -644,6 +654,9 @@ function buildDexLiquidityScoringSourceState(
     stablecoinMcapById: sourceState.stablecoinMcapById,
     protocolTvlCaps: sourceState.dataSources.protocolTvlCaps,
     priceObservations: sourceState.priceObservations,
+    sourceMode: sourceState.dataSources.dlYieldsAvailable ? "full"
+      : sourceState.dataSources.dlYieldsFailureReason === "disabled" ? "direct-only" : "yields-absent",
+    sourceModeReason: sourceState.dataSources.dlYieldsFailureReason,
     dlYieldsAvailable: sourceState.dataSources.dlYieldsAvailable,
     dlProtocolsAvailable: sourceState.dataSources.dlProtocolsAvailable,
     dlProtocolsFailureReason: sourceState.dataSources.dlProtocolsFailureReason,
@@ -863,11 +876,8 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   directApiFetchers.length = 0;
 
   const primarySourcesStartedAtMs = Date.now();
-  const dataSources = await fetchDataSources(ctx.graphApiKey, ctx.db, lookups, ctx.signal);
+  const dataSources = await fetchDataSources(ctx.graphApiKey, ctx.db, lookups, ctx.signal, ctx.dlYieldsDisabled);
   if (ctx.phaseTimingsMs) ctx.phaseTimingsMs.primarySourcesMs = Date.now() - primarySourcesStartedAtMs;
-  if (!dataSources) {
-    throw new Error("dex-liquidity: catastrophic source failure (DL yields + Curve unavailable)");
-  }
   await ctx.reportDexProgress("primary-sources-loaded", {
     message: "Loaded DefiLlama and Curve liquidity sources", providerFamily: "defillama",
     done: dataSources.rawPoolCount, total: Math.max(dataSources.rawPoolCount, WORKER_ACTIVE_STABLECOINS.length),
@@ -895,7 +905,6 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   if (!dataSources.dlYieldsAvailable) {
     logWorkerEventArgs("handler", "info", "[dex-liquidity] DL yields unavailable — pool coverage may be reduced");
     failedSources.push("defillama-yields");
-    criticalSourceFailures.push("defillama-yields");
     fallbackSignals.push("dl-yields-unavailable");
   }
   if (!dataSources.dlProtocolsAvailable) {
@@ -1216,6 +1225,13 @@ async function buildDexLiquidityPoolState(
 
   const fluidIndex = sourceState.directApiPhase.results.find((entry) => entry.normalizedProtocol === "fluid")?.result.fluidSwapStatuses;
   attachFluidSwapStatuses(metrics, fluidIndex);
+  // Remembered direct rows have full confidence for their first 24 hours.
+  // Mark live evidence on the actual row before any registry rows enter the graph.
+  if (!sourceState.dataSources.dlYieldsAvailable) {
+    for (const metric of metrics.values()) {
+      for (const pool of metric.pools) if (pool.source === "direct_api") pool.liveDirectApi = true;
+    }
+  }
   const staged = await mergeStagedPools(
     ctx.db,
     metrics,
@@ -1567,6 +1583,10 @@ async function scoreDexLiquidityPoolState(
     poolIdentity: sourceState.poolIdentity,
     priceObservations: sourceState.priceObservations,
     diagnostics,
+    sourceSlotStartedAt: ctx.sourceSlotStartedAt,
+    registryRowsRead: poolState.registryRowsRead,
+    directPoolsAccepted: Object.values(poolState.directApiIntegration.acceptedByProtocolChain)
+      .reduce((total, count) => total + count, 0),
     stagedMergedCount: poolState.stagedMergedCount,
     stagedSkippedCount: poolState.stagedSkippedCount,
     weakCoverageCoinsBeforeFallback: poolState.fallback.weakCoverageCoinsBeforeFallback,
@@ -1584,20 +1604,20 @@ async function scoreDexLiquidityPoolState(
   // failure already forces `degraded` and skipped persistence, so it keeps
   // suppressing the hard abort that would otherwise replace that metadata with
   // a thrown error.
-  const hasCriticalSourceFailure = sourceState.criticalSourceFailures.length > 0 ||
-    analysis.requiredBaselineUnavailable;
-  if (!hasCriticalSourceFailure && analysis.hardCoverageGuard) {
+  const publicationBlocked = sourceState.criticalSourceFailures.length > 0 ||
+    analysis.requiredBaselineUnavailable || !!analysis.sourceCoverage.emergencyFloorFailures?.length;
+  if (!publicationBlocked && analysis.hardCoverageGuard) {
     throw new Error(
       `[dex-liquidity] coverage guard tripped: current=${analysis.currentCoverage}, baseline=${analysis.previousCoverage}, minExpected=${analysis.minExpectedCoverage}`,
     );
   }
-  if (!hasCriticalSourceFailure && analysis.hardValueGuard) {
+  if (!publicationBlocked && analysis.hardValueGuard) {
     throw new Error(
       `[dex-liquidity] value coverage guard tripped: currentGlobalTvl=${Math.round(analysis.currentGlobalTvl)}, ` +
         `previousGlobalTvl=${Math.round(analysis.previousGlobalTvl ?? 0)}, minExpectedGlobalTvl=${Math.round(analysis.minExpectedGlobalTvl ?? 0)}`,
     );
   }
-  if (!hasCriticalSourceFailure && analysis.hardMajorCoverageGuard) {
+  if (!publicationBlocked && analysis.hardMajorCoverageGuard) {
     throw new Error(
       `[dex-liquidity] major coverage guard tripped: currentTop10GuardTvl=${Math.round(analysis.currentTop10GuardTvl!)}, ` +
         `previousTop10GuardTvl=${Math.round(analysis.previousTop10GuardTvl!)}, ` +
@@ -1641,7 +1661,8 @@ async function persistDexLiquidityScoreState(
 ): Promise<DexLiquidityPersistenceState> {
   const skippedReason = scoreState.analysis.requiredBaselineUnavailable
     ? "required-baseline-read-failed"
-    : getPersistenceSkipReason(sourceState.criticalSourceFailures);
+    : getPersistenceSkipReason(sourceState.criticalSourceFailures) ??
+      (scoreState.analysis.sourceCoverage.emergencyFloorFailures?.length ? "dl-yields-unavailable" : null);
   if (skippedReason) {
     scoreState.measuredTargetInventory.active.length = 0;
     scoreState.measuredTargetInventory.shadow.length = 0;

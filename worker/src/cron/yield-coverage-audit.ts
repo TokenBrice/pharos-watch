@@ -230,6 +230,7 @@ export async function runYieldCoverageAudit(
   db: D1Database,
   signal?: AbortSignal,
   reportProgress?: CronProgressReporter,
+  dlYieldsDisabled?: boolean,
 ): Promise<CronResult> {
   const startSec = Math.floor(Date.now() / 1000);
   const reportAuditProgress = async (
@@ -258,13 +259,17 @@ export async function runYieldCoverageAudit(
     envelopeRejectedCount: dlApyEnvelopeRejectedCount = 0,
     envelopeRejectedPoolIds = [],
     rejectedPoolIds = [],
-  } = await loadDlStablecoinPools(db, signal);
+  } = await loadDlStablecoinPools(db, signal, dlYieldsDisabled);
+  const dlPoolChecksSkipped = dlYieldsDisabled === true || poolMeta.mode === "unavailable" || dlPools.length === 0;
+  const dlPoolFailure = dlPoolChecksSkipped && !dlYieldsDisabled
+    ? `dl-pools:${poolMeta.fallbackMode ?? "unavailable"}` : null;
+  const measuredPoolCount = (count: number) => dlPoolChecksSkipped ? null : count;
   const unavailablePoolIds = new Set([...envelopeRejectedPoolIds, ...rejectedPoolIds]);
   await reportAuditProgress("pool-load", "Loaded DeFiLlama stablecoin yield pools", 1, {
     providerFamilies: ["defillama-yields"],
     countTotals: {
-      dlPools: dlPools.length,
-      dlApyEnvelopeRejectedCount,
+      dlPools: measuredPoolCount(dlPools.length),
+      dlApyEnvelopeRejectedCount: measuredPoolCount(dlApyEnvelopeRejectedCount),
     },
     poolMeta,
   });
@@ -285,21 +290,6 @@ export async function runYieldCoverageAudit(
       highConfidenceCategories: protocolCategoryLookup.meta.highConfidenceCategoryCount,
     },
   });
-
-  if (dlPools.length === 0) {
-    await reportAuditProgress("complete", "Yield coverage audit completed without DeFiLlama pools", 5, {
-      reason: "no-dl-pools",
-      poolMeta,
-    });
-    return createCronResult({
-      status: "degraded",
-      itemCount: 0,
-      metadata: {
-        reason: "no-dl-pools", poolMeta, dlRejectedPoolCount: unavailablePoolIds.size,
-        dlRejectedPoolIds: [...unavailablePoolIds].slice(0, REPORT_HEADLINE_ITEM_LIMIT),
-      },
-    });
-  }
 
   const rankingsCacheRow = await readYieldRankingsCache(db);
   const rankingsCache = readCachedJson<unknown>(
@@ -404,7 +394,8 @@ export async function runYieldCoverageAudit(
   }
   // Every identifiable row the validator rejected (envelope, missing symbol,
   // null TVL, ...) was read this run, so its pin is unavailable rather than dead.
-  const explicit = auditExplicitYieldPools(dlPools, stablecoinSupplyById, unavailablePoolIds, safetySnapshot.scores);
+  const explicit = dlPoolChecksSkipped ? { eligible: new Set<string>(), failures: [] }
+    : auditExplicitYieldPools(dlPools, stablecoinSupplyById, unavailablePoolIds, safetySnapshot.scores);
   // Failed pins have their own findings. Do not recommend adding them again.
   const failedExplicitIds = new Set(explicit.failures.map((row) => row.pool));
   const coveredPools = new Set([
@@ -412,20 +403,21 @@ export async function runYieldCoverageAudit(
     ...Object.values(AUTO_LENDING_POOL_MAP),
     ...explicit.eligible,
   ]);
+  // This detector also checks published venue risk independently of the DL pool loop.
   const gaps = identifyCoverageGaps(
-    dlPools.filter((pool) => !failedExplicitIds.has(pool.pool)),
+    dlPoolChecksSkipped ? [] : dlPools.filter((pool) => !failedExplicitIds.has(pool.pool)),
     coveredPools,
     LENDING_PROTOCOL_ALLOWLIST,
     protocolCategoryLookup.categoriesByProject,
     { publishedVenueRows, publishedStablecoinIds: publishedYieldIds },
   );
-  const staleAutoLendingOverrides = identifyStaleAutoLendingOverrides(dlPools, {
+  const staleAutoLendingOverrides = dlPoolChecksSkipped ? [] : identifyStaleAutoLendingOverrides(dlPools, {
     stablecoinSupplyById,
     stablecoinSupplyMapState: supplySnapshot.state,
     safetyScores: safetySnapshot.scores,
     rejectedPoolIds: unavailablePoolIds,
   });
-  const deadCuratedPins = identifyDeadCuratedPins(dlPools, {
+  const deadCuratedPins = dlPoolChecksSkipped ? [] : identifyDeadCuratedPins(dlPools, {
     publishedStablecoinIds: publishedYieldIds,
     unavailablePoolIds,
     publishedVenueRows,
@@ -500,23 +492,25 @@ export async function runYieldCoverageAudit(
   // Count fields shared between the persisted report payload and the CronResult
   // metadata. The two payloads otherwise diverge deliberately.
   const auditCounts = {
-    totalDlPools: dlPools.length,
-    dlRejectedPoolCount: unavailablePoolIds.size,
-    dlApyEnvelopeRejectedCount,
-    coveredPoolCount: coveredPools.size,
+    totalDlPools: measuredPoolCount(dlPools.length),
+    dlPoolChecksSkipped,
+    advisoryReasons: dlPoolChecksSkipped ? ["dl-pool-checks-skipped"] : [],
+    dlRejectedPoolCount: measuredPoolCount(unavailablePoolIds.size),
+    dlApyEnvelopeRejectedCount: measuredPoolCount(dlApyEnvelopeRejectedCount),
+    coveredPoolCount: measuredPoolCount(coveredPools.size),
     manifestYieldBearingCount: YIELD_ADAPTER_MANIFEST.length,
-    unmatchedHighTvlPoolCount: gaps.unmatchedHighTvlPools.length,
-    missingProtocolCount: gaps.missingProtocols.length,
-    protocolRecommendationCount: gaps.protocolRecommendations.length,
-    nativeExactPoolRecommendationCount: gaps.nativeExactPoolRecommendations.length,
-    sourceFamilyAdapterRecommendationCount: gaps.sourceFamilyAdapterRecommendations.length,
-    lendingAllowlistRecommendationCount: gaps.lendingAllowlistRecommendations.length,
+    unmatchedHighTvlPoolCount: measuredPoolCount(gaps.unmatchedHighTvlPools.length),
+    missingProtocolCount: measuredPoolCount(gaps.missingProtocols.length),
+    protocolRecommendationCount: measuredPoolCount(gaps.protocolRecommendations.length),
+    nativeExactPoolRecommendationCount: measuredPoolCount(gaps.nativeExactPoolRecommendations.length),
+    sourceFamilyAdapterRecommendationCount: measuredPoolCount(gaps.sourceFamilyAdapterRecommendations.length),
+    lendingAllowlistRecommendationCount: measuredPoolCount(gaps.lendingAllowlistRecommendations.length),
     venueRiskConfigMissingCount: gaps.venueRiskConfigMissing.length,
-    staleAutoLendingOverrideCount: staleAutoLendingOverrides.length,
-    deadCuratedPinCount: deadCuratedPins.length,
+    staleAutoLendingOverrideCount: measuredPoolCount(staleAutoLendingOverrides.length),
+    deadCuratedPinCount: measuredPoolCount(deadCuratedPins.length),
     lifecycleReviewDueCount: lifecycleBuckets.reviewDueAdapterCount,
     exactPoolOverrideCount: explicitPoolOverrides.length,
-    ineligibleExplicitPoolCount: explicit.failures.length,
+    ineligibleExplicitPoolCount: measuredPoolCount(explicit.failures.length),
     exactPoolOverrideNonYieldBearingOpportunityCount: exactPoolOverrideNonYieldBearingOpportunityIds.length,
     staleVenueRiskScoreCount: staleVenueRiskScores.length,
   };
@@ -644,10 +638,11 @@ export async function runYieldCoverageAudit(
     yieldBearingMissingFromRankings.length;
 
   const protocolCategoryStatus = protocolCategoryLookup.meta.status;
-  const degradedReason = protocolCategoryStatus === "ok" ? null : `protocol-category-cache-${protocolCategoryStatus}`;
+  const degradedReason = dlPoolFailure ??
+    (dlPoolChecksSkipped || protocolCategoryStatus === "ok" ? null : `protocol-category-cache-${protocolCategoryStatus}`);
 
   return createCronResult({
-    status: protocolCategoryStatus === "ok" ? "ok" : "degraded",
+    status: degradedReason == null ? "ok" : "degraded",
     itemCount,
     productivity: { productive: true },
     metadata: {

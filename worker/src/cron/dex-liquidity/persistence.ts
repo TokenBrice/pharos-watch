@@ -86,6 +86,7 @@ export function buildStoredTopPoolsJson(
   );
   return JSON.stringify(topPools.map((entry) => {
     const {
+      liveDirectApi: _liveDirectApi,
       volumeReading: _volumeReading,
       verifiedMeasuredPhysicalPoolId: _verifiedMeasuredPhysicalPoolId,
       price,

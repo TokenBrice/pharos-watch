@@ -29,7 +29,7 @@ import { aeroTarget } from "../measured-execution/__tests__/measured-execution.t
 afterEach(() => { vi.restoreAllMocks(); });
 
 const fx = vi.hoisted(() => {
-  const primary = (o: Record<string, unknown> = {}) => ({ pools: [], rawPoolCount: 0, poolRejections: [] as PoolProcessingRejection[], dexProjects: new Set<string>(), protocolTvlCaps: new Map<string, number>(), curvePayloads: [], curveFailedChains: [], graphApiKey: "graph-key", dlYieldsAvailable: true, dlProtocolsAvailable: true, ...o });
+  const primary = (o: Record<string, unknown> = {}) => ({ pools: [], rawPoolCount: o.dlYieldsAvailable === false ? 0 : 1_000, poolRejections: [] as PoolProcessingRejection[], dexProjects: new Set<string>(), protocolTvlCaps: new Map<string, number>(), curvePayloads: [], curveFailedChains: [], graphApiKey: "graph-key", dlYieldsAvailable: true, dlProtocolsAvailable: true, ...o });
   const stagedPools = () => ({ registryEvaluatedAtSec: Math.floor(Date.now() / 1e3), mergedCount: 0, skippedCount: 0, skippedByExactIdentityCount: 0, skippedByUniqueDerivedIdentityCount: 0, skippedByOptionalWildcardIdentityCount: 0, skippedByAuthoritativeProtocolCount: 0, skipDimensions: [], priceObservations: new Map(), registryRowsRead: 0, registryMultiSourcePools: 0, registryFamilyBySource: {}, deadPoolUnindexedChainSkips: {}, untrackedCounterpartyPoolKeys: new Set<string>() });
   const diagnostics = (e: Record<string, unknown> = {}) => ({ protocolTvlQuarantine: { reason: "fallback-protocol-tvl-exceeds-headroom", poolCount: 0, protocolCount: 0, tvlUsd: 0 }, globalProtocolOverCapUsd: 0, measuredTargetFunnel: { stageOrigin: "scheduled", groups: [], groupsOmitted: 0, sourceFailures: [], sourceFailuresOmitted: 0 }, routeRemovalEvidence: new Map(), ...e });
   const scored = (e: Record<string, unknown> = {}) => ({ scoredMetrics: new Map(), measuredTargetInventory: { mode: "active", active: [], shadow: [] }, scores: new Map([["usdt-tether", { coverageClass: "primary", tvl: 0 }]]), globalAgg: { totalTvl: 0 }, retainedPoolsByStablecoin: new Map(), tvlStabilityMap: new Map(), diagnostics: diagnostics({ fallbackCounters: { tvlDepthMcapFallback: 2, retainedExclusionBlockedDex: 1 } }), ...e });
@@ -113,6 +113,9 @@ import { buildSymbolLookups } from "../dex-liquidity/pool-helpers";
 import { processPoolMetrics as procMetrics } from "../dex-liquidity/process-pools";
 import { mergeStagedPools as mergeStaged } from "../dex-liquidity/staging-merge";
 import * as regPersist from "../dex-discovery/persistence";
+import { makeCompleteVolumeAvailability, makeFullScoreResult } from "./dex-liquidity-persistence.test-support";
+import { DRIFT_WATCHLIST } from "../dex-liquidity/orchestrator-drift";
+import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { stagedPool } from "../dex-discovery/__tests__/discovery.test-support";
 import { makeV3Target } from "../measured-execution/__tests__/measured-execution.test-support";
 import { rememberPricingProbeTargets } from "../measured-execution/persistence";
@@ -121,7 +124,7 @@ import { readDexSourcePaginationState as readPag } from "../../lib/dex-market-pr
 const vm = vi.mocked, js = JSON.stringify, jp = JSON.parse, nowS = () => Math.floor(Date.now() / 1e3);
 const ETH_USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", USDT = "usdt-tether", USDC = "usdc-circle", GK = "graph-key", STG_JOB = "sync-dex-liquidity-stage";
 function emptyStmt(sql: string) {
-  const result = { all: async () => ({ results: [], success: true }), first: async () => sql.includes("FROM cache") ? null : { cnt: 0 }, run: async () => ({ success: true, meta: {} }) }; return { ...result, bind: () => result };
+  const result = { all: async () => ({ results: [], success: true }), first: async () => sql.includes("COUNT(*) as cnt") ? { cnt: 0 } : null, run: async () => ({ success: true, meta: {} }) }; return { ...result, bind: () => result };
 }
 const db = makeNoopD1({ prepare: emptyStmt, batch: async () => [], exec: async () => ({ count: 0, duration: 0 }), dump: async () => new ArrayBuffer(0) });
 const coverageCount = (cnt: number) => ({ match: "COUNT(*) as cnt FROM dex_liquidity", rows: [], first: { cnt } });
@@ -206,7 +209,7 @@ describe("dex liquidity scoring stage cycle", () => {
   it("scopes Yearn vaults", async () => {
     const orig = priceRef.refreshPoolPrices; vi.spyOn(priceRef, "refreshPoolPrices").mockImplementationOnce(async (...a) => { const s = await orig(...a); s.demand.networks = Array(100).fill({ network: "ethereum", pools: 1, requests: 1 }); return s; }); const real = await vi.importActual<typeof import("../dex-liquidity/process-pools")>("../dex-liquidity/process-pools");
     const pools = Array.from({ length: 67 }, (_, i) => llamaPool({ pool: `7d89af7a-24c9-4292-aa38-0000000000${i + 10}`, project: "yearn-finance", chain: "Ethereum", symbol: "", poolMeta: null, underlyingTokens: ["0x0000000000000000000000000000000000000000"], exposure: "single", tvlUsd: i ? 2e6 : 11_399_064 })); vm(procMetrics).mockImplementationOnce(real.processPoolMetrics);
-    Object.assign(fx.current.primary, { pools, rawPoolCount: 67, dexProjects: new Set(["uniswap-v3"]), nonDexProjects: new Set(["yearn-finance"]) });
+    Object.assign(fx.current.primary, { pools, dexProjects: new Set(["uniswap-v3"]), nonDexProjects: new Set(["yearn-finance"]) });
     for (const [job, res] of [[STG_JOB, await stageSrc()], ["sync-dex-liquidity", await consumeStageFn(db)]] as const) {
       expect(Buffer.byteLength(res.metadata!)).toBeLessThanOrEqual(metaBudget(job)); expect(res.status).toBe("ok"); const m = readMeta(res); expect(m.reason).toBeUndefined();
       expect(m.poolRejections[0]).toMatchObject({ scope: "non-dex-project", protocol: "yearn-finance" }); expect(m.poolRejectionMateriality).toMatchObject({ rejectedPoolCount: 67, rejectedPoolTvlUsd: 143_399_064, outOfScopeRejectedPoolCount: 67, candidateRejectedPoolCount: 0, candidateRejectedPoolTvlUsd: 0, detailsOmitted: 63, material: false });
@@ -219,8 +222,14 @@ describe("dex liquidity scoring stage cycle", () => {
     const id = `0x${"ab".repeat(32)}`, pool = llamaPool({ pool: id, project: "uniswap-v4", chain: "Ethereum", symbol: "USDC-USDT", tvlUsd: 1e6, underlyingTokens: [] }); Object.assign(fx.current.primary, { pools: [pool, { ...pool }, { ...pool, pool: "not-an-exact-id" }, { ...pool, project: "uniswap-v3" }] }); await stageSrc(); expect(vm(fetchUniswapV4Data).mock.lastCall?.[1]).toEqual(new Map([["ethereum", [id]]]));
   });
 
-  it("throws on catastrophic failure", async () => {
-    fx.reset({ primary: null }); await expect(runCycle()).rejects.toThrow("catastrophic source failure");
+  it("stages direct sources even when Yields and Curve are both absent and preserves the Protocols veto", async () => {
+    fx.reset({ primary: fx.primary({ dlYieldsAvailable: false, dlProtocolsAvailable: false }) });
+    const result = await runCycle();
+    expect(readMeta(result)).toMatchObject({
+      sourceMode: "yields-absent", persistence: { skipped: true, skippedReason: "defillama-protocols-unavailable" },
+    });
+    expect(compScores).toHaveBeenCalledOnce();
+    expect(persistScores).not.toHaveBeenCalled();
   });
 
   it.each([["surfaces a missing mandatory staging table from the producer", vm(mergeStaged), "D1_ERROR: no such table: dex_pool_registry"], ["surfaces a missing mandatory history table from the scoring producer", vm(compScores), "D1_ERROR: no such table: dex_liquidity_history"]])("%s", async (_l, prod, msg) => {
@@ -259,18 +268,20 @@ describe("dex liquidity scoring stage cycle", () => {
     },
   );
 
-  it("skips persistence on unavailable DL yields", async () => {
+  it("preserves the generation when Yields is unavailable and emergency baselines fail", async () => {
     vm(fetchSrcs).mockResolvedValueOnce(fx.primary({ dexProjects: new Set(["curve"]), curvePayloads: [{ data: { poolData: [] } }], dlYieldsAvailable: false })); vm(compScores).mockResolvedValueOnce(fx.scored({ scores: new Map([[USDT, { coverageClass: "primary", tvl: 2e9 }]]), globalAgg: { totalTvl: 2e9 }, diagnostics: fx.diagnostics() }) as unknown as Awaited<ReturnType<typeof compScores>>);
     const gdb = guardDb([coverageCount(165), globalLiquidity({ total_tvl_usd: 6e9, updated_at: 1_777_556_412 }),...coverageRows([{ stablecoin_id: USDT, total_tvl_usd: 4e9 }]), emptyProtocolRows(), { match: "FROM cron_runs", rows: [] }, { match: "WHERE stablecoin_id IN", rows: [] }], { batch: db.batch, exec: db.exec, dump: db.dump });
-    const res = await runCycle(gdb, GK), m = readMeta(res); expect(res.status).toBe("degraded"); expect(m.failedSources).toContain("defillama-yields"); expect(m).toMatchObject({ rowsWritten: 0, persistence: { skipped: true, skippedReason: "defillama-yields-unavailable" }, sourceCoverage: { currentGlobalTvl: 2e9, nearValueGuard: true, nearCoverageGuard: true, hardCoverageGuard: true } });
-    for (const fn of [persistScores, pubTargets, compPrices, pubChall]) expect(fn).not.toHaveBeenCalled();
+    const res = await runCycle(gdb, GK), m = readMeta(res); expect(res.status).toBe("degraded"); expect(m.failedSources).toContain("defillama-yields"); expect(m).toMatchObject({ rowsWritten: 0, persistence: { skipped: true, skippedReason: "dl-yields-unavailable" }, sourceCoverage: { currentGlobalTvl: 2e9, nearValueGuard: true, nearCoverageGuard: true, hardCoverageGuard: true } });
+    expect(m).toMatchObject({ sourceMode: "yields-absent", degradedReason: "dl-yields-unavailable", acceptedGeneration: null });
+    expect(m.sourceCoverage.emergencyFloorFailures).toContain("clean-baseline-unavailable");
+    for (const fn of [persistScores, pubTargets, compPrices, pubChall, writeHist, markConsumed]) expect(fn).not.toHaveBeenCalled();
   });
 
   it.each(["critical-source", "coverage", "value", "persistence"] as const)("retains the measured target catalog after %s rejection and publishes only after accepted liquidity", async (rej) => {
     let cat = "accepted-targets"; vm(pubTargets).mockImplementationOnce(async () => { cat = "candidate-targets"; });
-    if (rej === "critical-source") fx.current.primary.dlYieldsAvailable = false;
+    if (rej === "critical-source") fx.current.primary.dlProtocolsAvailable = false;
     if (rej === "persistence") vm(persistScores).mockRejectedValueOnce(new Error("liquidity publication failed"));
-    const gdb = guardDb([{ match: "SELECT coverage_class, COUNT(*) as cnt", rows: [] }, coverageCount(rej === "coverage" ? 100 : 0), globalLiquidity(rej === "value" ? { total_tvl_usd: 1e9, updated_at: 1_777_556_412 } : { total_tvl_usd: null, updated_at: null }),...coverageRows(), { match: "FROM cron_runs", rows: [] }, { match: "WHERE stablecoin_id IN", rows: [] }, emptyProtocolRows()]);
+    const gdb = guardDb([{ match: "SELECT coverage_class, COUNT(*) as cnt", rows: [] }, coverageCount(rej === "coverage" ? 100 : 1), globalLiquidity({ total_tvl_usd: rej === "value" ? 1e9 : 100, updated_at: 1_777_556_412 }),...coverageRows(), { match: "FROM cron_runs", rows: [] }, { match: "WHERE stablecoin_id IN", rows: [] }, emptyProtocolRows()]);
     if (rej === "critical-source") expect((await runCycle(gdb, GK)).status).toBe("degraded");
     else await expect(runCycle(gdb, GK)).rejects.toThrow(rej === "persistence" ? "liquidity publication failed" : "coverage guard tripped");
     expect(cat).toBe("accepted-targets"); expect(pubTargets).not.toHaveBeenCalled(); fx.reset(); expect((await runCycle()).status).toBe("ok"); expect(cat).toBe("candidate-targets"); expect(pubTargets).toHaveBeenCalledOnce(); expect(vm(pubTargets).mock.invocationCallOrder[0]).toBeGreaterThan(vm(persistScores).mock.invocationCallOrder.slice(-1)[0]!);
@@ -312,7 +323,7 @@ describe("dex liquidity scoring stage cycle", () => {
 
   it("releases graphs before loading staged pools", async () => {
     marks(nowS(), mkCoin(USDT, "USDT"), mkCoin(USDC, "USDC")); const ents = [...buildSymbolLookups().chainAddressToId], te = ents.find(([k, id]) => k.startsWith("ethereum:") && id === USDT), qe = ents.find(([k, id]) => k.startsWith("ethereum:") && id === USDC); expect(te).toBeDefined(); expect(qe).toBeDefined(); const chain = "ethereum", addr = te![0].slice(9), qAddr = qe![0].slice(9);
-    const srcData = fx.primary({ pools: [llamaPool({ pool: "primary-pool", chain, project: "memory-dex", symbol: "TRACKED-QUOTE", tvlUsd: 1e6, volumeUsd1d: 5e4, volumeUsd7d: 3e5, stablecoin: false, underlyingTokens: [addr, qAddr] })], rawPoolCount: 1, dexProjects: new Set(["memory-dex"]) });
+    const srcData = fx.primary({ pools: [llamaPool({ pool: "primary-pool", chain, project: "memory-dex", symbol: "TRACKED-QUOTE", tvlUsd: 1e6, volumeUsd1d: 5e4, volumeUsd7d: 3e5, stablecoin: false, underlyingTokens: [addr, qAddr] })], dexProjects: new Set(["memory-dex"]) });
     const dPool = apiPool({ chain, poolType: "fluid-dex", tokens: [{ address: addr, symbol: "TRACKED", decimals: 18 }, { address: qAddr, symbol: "QUOTE", decimals: 18 }], tvlUsd: 1e6, volume24hUsd: 5e4, feeRate: 0.0005, balances: [1e6, 1e6] }); const dRes = apiRes([dPool], { pagination: { state: "partial", headRefreshed: true, pagesFetched: 5, cursor: "next-page", cycleCompleted: false } });
     const cRes = apiRes([{ ...dPool, source: "pancakeswap", poolAddress: "0x3333333333333333333333333333333333333333", poolType: "pancakeswap-v3" }]); const curvePoolMap = new Map([["curve-key", {} as never]]), uniV3PoolFees = new Map([["fee-key", 500]]), uniV3ExecutionCandidates = new Map([["candidate-key", []]]);
     vm(fetchFluid).mockResolvedValueOnce(dRes); vm(fetchCake).mockResolvedValueOnce(cRes); vm(fetchRay).mockResolvedValueOnce(apiRes([], { warnings: ["release-warning"] }));
@@ -350,7 +361,7 @@ describe("dex liquidity scoring stage cycle", () => {
   it.each([false, true])("checks the retained Fluid pool before capturing a live quote (paused %s)", async (paused) => {
     const now = nowS(); vi.spyOn(Date, "now").mockReturnValue(now * 1000); const address = "0x97f32e5091d0e6aee24beb398e6592ae111dee9c"; const tokens = [ETH_USDC, "0xd0580192e98ea6ceb9c7b6191ed2e27560911697"]; const pool = llamaPool({ pool: address, chain: "Ethereum", project: "fluid-dex", symbol: "USDC-TRUSD", tvlUsd: 2_593_517, underlyingTokens: tokens }); const index: FluidSwapStatusIndex = new Map();
     indexFluidSwapStatuses(index, "ethereum", [{ address, token0Address: tokens[0], token1Address: tokens[1], state: { isSwapAndArbitragePaused: paused } }], now); vm(fetchFluid).mockResolvedValueOnce(apiRes([], { fluidSwapStatuses: index }));
-    vm(fetchSrcs).mockResolvedValueOnce(fx.primary({ pools: [pool], rawPoolCount: 1, dexProjects: new Set([pool.project]) })); const real = await vi.importActual<typeof import("../dex-liquidity/process-pools")>("../dex-liquidity/process-pools");
+    vm(fetchSrcs).mockResolvedValueOnce(fx.primary({ pools: [pool], dexProjects: new Set([pool.project]) })); const real = await vi.importActual<typeof import("../dex-liquidity/process-pools")>("../dex-liquidity/process-pools");
     vm(procMetrics).mockImplementationOnce((inputs) => {
       const result = real.processPoolMetrics(inputs); Object.assign(result.metrics.get(USDC)!.pools[0]!, { price: 1, priceObservedAt: now }); return result;
     });
@@ -465,7 +476,7 @@ describe("dex liquidity stage same-hour recovery", () => {
   });
 
   it("skips v18 before publication", async () => {
-    await stageHr(); h.sqlite.exec("UPDATE dex_liquidity_scoring_stage_chunks SET payload_json = replace(payload_json, '\"schemaVersion\":19', '\"schemaVersion\":18') WHERE chunk_index = 0;"); const res = await consume(); expect(res.status).toBe("skipped_neutral");
+    await stageHr(); h.sqlite.exec("UPDATE dex_liquidity_scoring_stage_chunks SET payload_json = replace(payload_json, '\"schemaVersion\":20', '\"schemaVersion\":18') WHERE chunk_index = 0;"); const res = await consume(); expect(res.status).toBe("skipped_neutral");
     expect(readMeta(res)).toMatchObject({ reason: "scoring-stage-payload-version-mismatch", payloadVersion: 18, persistence: { generationId: null, skipped: true, publicationStarted: false } }); expect(catalog()).toBeUndefined(); expect(persistScores).not.toHaveBeenCalled(); expect(markConsumed).not.toHaveBeenCalled();
   });
 
@@ -580,6 +591,92 @@ describe("dex liquidity stage same-hour recovery", () => {
   it("skips consumed stages at :46", async () => {
     await stageHr(); h.sqlite.prepare("UPDATE dex_liquidity_scoring_stages SET state = 'consumed' WHERE source_slot_started_at = ?").run(sSlot); vm(loadGenId).mockResolvedValue("dex-liquidity-current"); vi.setSystemTime(Date.parse("2026-09-23T15:46:00Z"));
     const res = await consume({ stageRecovery: { graphApiKey: GK } }, hSlot); expect(res.status).toBe("skipped_neutral"); expect(readMeta(res)).toMatchObject({ cadenceReuse: true, persistence: { generationId: "dex-liquidity-current" } });
+  });
+
+  it.each([
+    ["http-410", "yields-absent", true], ["disabled", "direct-only", true], ["http-402", "yields-absent", false],
+  ] as const)(
+    "bypasses the Curve hold and applies emergency floors for %s", async (sourceModeReason, sourceMode, passes) => {
+      const previousAt = sSlot - 3600;
+      const ids = [...new Set([...DRIFT_WATCHLIST, ...ACTIVE_STABLECOINS.map(({ id }) => id)])].slice(0, 10);
+      h.sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
+        (generation_id,started_at,published_at,state,expected_row_count,created_at,metadata_json)
+        VALUES ('clean',?,?,'published',11,?,?)`).run(previousAt, previousAt, previousAt,
+        js({ methodologyVersion: LIQUIDITY_METHODOLOGY_VERSION, curveIdentityStatus: "ok" }));
+      h.sqlite.prepare(`INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata)
+        VALUES ('sync-dex-liquidity', ?, 1000, 'ok', ?)`).run(previousAt, js({
+          methodologyVersion: LIQUIDITY_METHODOLOGY_VERSION, persistence: { skipped: false, generationId: "clean" },
+          sourceCoverage: { dlYieldsAvailable: true, dlProtocolsAvailable: true, currentGlobalTvl: 1e6 },
+          poolIdentity: { deferred: 0 },
+        }));
+      for (const id of [...ids, "__global__"]) {
+        const tvl = id === "__global__" ? 1e6 : 1e5;
+        h.sqlite.prepare(`INSERT INTO dex_liquidity
+          (stablecoin_id,symbol,total_tvl_usd,effective_tvl_usd,liquidity_score,coverage_class,updated_at,
+           publication_generation_id,publication_state,methodology_version)
+          VALUES (?,'USD',?,?,80,'primary',?,'clean','published',?)`).run(id, tvl, tvl, previousAt, LIQUIDITY_METHODOLOGY_VERSION);
+        h.sqlite.prepare(`INSERT INTO dex_liquidity_run_rows
+          (stablecoin_id,symbol,total_tvl_usd,effective_tvl_usd,liquidity_score,coverage_class,updated_at,generation_id,methodology_version)
+          VALUES (?,'USD',?,?,80,'primary',?,'clean',?)`).run(id, tvl, tvl, previousAt, LIQUIDITY_METHODOLOGY_VERSION);
+      }
+      marks(nowS(), mkCoin(USDC, "USDC"), mkCoin(USDT, "USDT"));
+      const shaping = await vi.importActual<typeof import("../../lib/dex-api-pool-shaping")>("../../lib/dex-api-pool-shaping");
+      vm(convGt).mockImplementationOnce(shaping.convertToGtNewPools);
+      vm(fetchFluid).mockResolvedValueOnce(apiRes([apiPool({ balances: [5e4, 5e4] })]));
+      const volumeAvailability = makeCompleteVolumeAvailability(10, 70);
+      if (!passes) volumeAvailability["24h"] = { ...volumeAvailability["24h"], completeness: "partial", volumeCoverage: 0.49 };
+      fx.reset({
+        primary: fx.primary({ dlYieldsAvailable: false, dlYieldsFailureReason: sourceModeReason,
+          curveIdentityAttachment: { status: "unavailable", curvePoolCount: 4, failedFetchCount: 1 } }),
+        stagedPools: { ...fx.stagedPools(), mergedCount: 1, registryRowsRead: 1 },
+        scores: fx.scored({
+          scores: new Map(ids.map((id) => [id, makeFullScoreResult({ tvl: 1e5, effectiveTvl: 1e5 })])),
+          globalAgg: { totalTvl: 1e6, volumeAvailability, chainTvl: {} },
+          retainedPoolsByStablecoin: new Map([[USDC, [{ source: "cg_onchain", project: "fluid", tvlUsd: 5e4,
+            extra: { measurement: { tvlMeasured: true, synthetic: false, decayed: false } } }]]]),
+        }),
+      });
+      const score = vm(compScores).getMockImplementation()!;
+      vm(compScores).mockImplementationOnce(async (...args) => {
+        const result = await score(...args);
+        const direct = args[1].get(USDC)?.pools.find((row) => row.source === "direct_api");
+        expect(direct).toMatchObject({ liveDirectApi: true, extra: { measurement: { tvlMeasured: true } } });
+        result.retainedPoolsByStablecoin.get(USDC)!.push(direct!);
+        return result;
+      });
+      expect(readMeta(await stageHr())).toMatchObject({ sourceMode, sourceModeReason, reason: "dl-yields-unavailable" });
+      const result = await consume();
+      expect(result.status).toBe("degraded");
+      const metadata = readMeta(result);
+      if (!passes) {
+        expect(metadata).toMatchObject({ sourceMode, reason: "dl-yields-unavailable", acceptedGeneration: null,
+          sourceCoverage: { emergencyFloorFailures: ["activity-coverage"] }, persistence: { skipped: true } });
+        expect(stgState()).toEqual({ state: "ready" });
+        expect(h.sqlite.prepare("SELECT DISTINCT publication_generation_id, updated_at FROM dex_liquidity").all())
+          .toEqual([{ publication_generation_id: "clean", updated_at: previousAt }]);
+        for (const fn of [persistScores, pubTargets, compPrices, pubChall, writeHist, markConsumed]) expect(fn).not.toHaveBeenCalled();
+        return;
+      }
+      expect(metadata).toMatchObject({ sourceMode, reason: "yields-absent-emergency-publish", rowsWritten: 10,
+        sourceCoverage: { emergencyFloorFailures: [], cleanReference: { generationId: "clean" } } });
+      expect(MetaSchema.safeParse(metadata).success).toBe(true);
+      expect(stgState()).toEqual({ state: "consumed" });
+      for (const fn of [persistScores, pubTargets, compPrices, writeHist]) expect(fn).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("ignores unavailable Curve identity telemetry when there are no live Curve candidates", async () => {
+    const previousAt = sSlot - 3600;
+    h.sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
+      (generation_id, started_at, published_at, state, expected_row_count, created_at, metadata_json)
+      VALUES ('clean', ?, ?, 'published', 2, ?, ?)`).run(previousAt, previousAt, previousAt,
+      js({ methodologyVersion: LIQUIDITY_METHODOLOGY_VERSION, curveIdentityStatus: "ok" }));
+    fx.reset({ primary: fx.primary({ curveIdentityAttachment: {
+      status: "unavailable", curvePoolCount: 0, failedFetchCount: 0, attachedPoolCount: 0, unmatchedPoolCount: 0,
+    } }) });
+    await stageHr();
+    expect((await consume()).status).toBe("ok");
+    expect(persistScores).toHaveBeenCalledOnce();
   });
 
   it("reports Curve R4 and F2 <2h hold", async () => {

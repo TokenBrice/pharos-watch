@@ -1,5 +1,6 @@
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { QUOTER_V2_REVIEWED_SHADOW_POOLS } from "@shared/lib/measured-execution-deployment-policies";
+import { isRecord } from "@shared/lib/type-guards";
 import {
   canonicalExitRouteChain,
   canonicalExitRouteScopedId,
@@ -31,12 +32,10 @@ export function getReviewedQuoterV2SourcePoolPolicy(
       underlyingTokens.some((address) => canonicalEvmAddress(address) === token.address)));
 }
 
-/** Identity-only normalization, after the yield cache preserves provider UUIDs. */
-export function attachReviewedQuoterV2SourcePoolIdentities(pools: LlamaPool[]): void {
-  for (const pool of pools) {
-    const policy = getReviewedQuoterV2SourcePoolPolicy(pool);
-    if (policy) pool.pool = policy.poolAddress;
-  }
+/** Resolve the physical key before admission without changing the Yield cache's provider UUID. */
+export function withReviewedQuoterV2SourcePoolIdentity(pool: LlamaPool): LlamaPool {
+  const policy = getReviewedQuoterV2SourcePoolPolicy(pool);
+  return policy ? { ...pool, pool: policy.poolAddress } : pool;
 }
 
 /** Provider identity is not physical identity; pair fingerprints never own TVL. */
@@ -57,6 +56,67 @@ export function samePrimaryPoolObservation(left: LlamaPool, right: LlamaPool): b
     pool.sigma, pool.exposure, pool.count,
   ];
   return JSON.stringify(observation(left)) === JSON.stringify(observation(right));
+}
+
+function primaryObservationKeys(pool: LlamaPool, physicalPoolId?: string) {
+  return {
+    key: buildPrimaryPoolKey(pool.chain, pool.pool, pool.project, physicalPoolId),
+    providerKey: `${canonicalExitRouteChain(pool.chain)}:defillama:${pool.pool.trim()}`,
+  };
+}
+
+/** Register the entire batch before consulting either identity. A later conflict retracts earlier rows. */
+export function createPrimaryPoolObservationIndex() {
+  const firstByKey = new Map<string, LlamaPool>();
+  const conflictingKeys = new Set<string>();
+  return {
+    invalidate(pool: LlamaPool, physicalPoolId?: string) {
+      const { key, providerKey } = primaryObservationKeys(pool, physicalPoolId);
+      conflictingKeys.add(key);
+      conflictingKeys.add(providerKey);
+    },
+    invalidateRaw(pool: unknown) {
+      if (!isRecord(pool)) return;
+      const chain = typeof pool.chain === "string" ? pool.chain.trim() : "";
+      const poolId = typeof pool.pool === "string" ? pool.pool.trim() : "";
+      if (!chain || !poolId) return;
+      const providerKey = `${canonicalExitRouteChain(chain)}:defillama:${poolId}`;
+      conflictingKeys.add(providerKey);
+      const project = typeof pool.project === "string" ? pool.project.trim() : "";
+      if (project) {
+        const policy = getReviewedQuoterV2SourcePoolPolicy({
+          chain,
+          pool: poolId,
+          project,
+          underlyingTokens: Array.isArray(pool.underlyingTokens) ? pool.underlyingTokens : undefined,
+        });
+        conflictingKeys.add(buildPrimaryPoolKey(chain, poolId, project, policy?.poolAddress));
+        if (policy?.poolAddress) {
+          conflictingKeys.add(buildPrimaryPoolKey(chain, poolId, project));
+        }
+      } else {
+        const exact = buildPoolIdentity({
+          chain,
+          protocol: "",
+          poolAddressOrId: poolId,
+          tokenAddresses: [],
+        }).exactPoolKey;
+        if (exact) conflictingKeys.add(exact);
+      }
+    },
+    observe(pool: LlamaPool, physicalPoolId?: string) {
+      const { key, providerKey } = primaryObservationKeys(pool, physicalPoolId);
+      for (const observationKey of key === providerKey ? [key] : [key, providerKey]) {
+        const previous = firstByKey.get(observationKey);
+        if (!previous) firstByKey.set(observationKey, pool);
+        else if (!samePrimaryPoolObservation(previous, pool)) conflictingKeys.add(observationKey);
+      }
+      return { key, providerKey };
+    },
+    conflicts({ key, providerKey }: { key: string; providerKey: string }) {
+      return conflictingKeys.has(key) || conflictingKeys.has(providerKey);
+    },
+  };
 }
 
 export type PoolIdentitySource = "address" | "native-id" | "token-shape-heuristic" | "none";

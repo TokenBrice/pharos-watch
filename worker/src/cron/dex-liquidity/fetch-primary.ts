@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { admitDlYieldsFetch, MIN_DL_YIELDS_DISTINCT_POOLS } from "../../lib/dl-yields-policy";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { CURVE_LITE_DEPLOYMENTS } from "@shared/lib/dex-deployment-coverage";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
@@ -12,7 +13,10 @@ import { getCache, setCache } from "../../lib/db-cache";
 import { USER_AGENT, CIRCUIT_SOURCE } from "../../lib/constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import { shouldAttemptFetch, recordOutcome } from "../../lib/circuit-breaker";
-import { buildDlStablecoinPoolsCache, createDlStablecoinPoolsCacheRowPredicate } from "../../lib/dl-yield-pools-cache";
+import {
+  buildDlStablecoinPoolsCache, canonicalDlPoolRow, createDlStablecoinPoolsCacheRowPredicate,
+  createYieldRelevantDlPoolPredicate, filterValidDlPools,
+} from "../../lib/dl-yield-pools-cache";
 import { normalizeDexSymbol, trackedSideBalanceRatio } from "../../lib/dex-cron-constants";
 import type {
   LlamaPool,
@@ -46,8 +50,8 @@ import type { PriceValidationReferences } from "../../lib/price-validation";
 import {
   buildDexPriceObservationIdentity,
   buildPoolIdentity,
-  buildPrimaryPoolKey,
-  samePrimaryPoolObservation,
+  createPrimaryPoolObservationIndex,
+  withReviewedQuoterV2SourcePoolIdentity,
   createKnownPoolIdentityIndex,
   isTrustworthyExactPoolId,
   registerKnownPoolIdentity,
@@ -77,9 +81,8 @@ import {
   type CurveNegativeCachedIdentity,
 } from "./defillama-curve-identity";
 import { recordPoolRejection } from "./process-pools";
-import { requirePoolIdentity } from "./process-pool-admission-identity";
+import { hasPoolMatchInputs, isDexPoolCandidate, requirePoolIdentity, requirePoolValues } from "./process-pool-admission-identity";
 import { ExpectedPoolInputError, POOL_REJECTION_POOL_ID_LIMIT, type PoolProcessingRejection } from "./process-pool-types";
-import { attachReviewedQuoterV2SourcePoolIdentities } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 
 import { curveApiCoinBalance, curveApiTotalBalance } from "./curve-api-balances";
 import { parseStrictFiniteDecimal } from "../../lib/dex-market-primitives/direct-api-json";
@@ -135,7 +138,7 @@ async function fetchIdentity(
         beforeRequest: () => budget.summary.rateLimitedStatus == null,
         onResponse: (response) => {
           status = response.status;
-          if (status === 402 || status === 429) budget.summary.rateLimitedStatus ??= status;
+          if (status === 402 || status === 410 || status === 429) budget.summary.rateLimitedStatus ??= status;
         },
       },
     );
@@ -148,7 +151,7 @@ async function fetchIdentity(
     return error instanceof SyntaxError || isResponseBodyTooLargeError(error) ? "malformed" : "transport";
   }
   status ??= res?.response.status;
-  if (status === 402 || status === 429) budget.summary.rateLimitedStatus ??= status;
+  if (status === 402 || status === 410 || status === 429) budget.summary.rateLimitedStatus ??= status;
   if (!res?.response.ok) {
     if (status != null && status >= 400 && status < 500) return "refusal";
     return "transport";
@@ -267,8 +270,10 @@ function buildProtocolCategoryCachePayload(protocols: DefiLlamaProtocolRow[]): s
 export interface PrimaryPoolCompactionResult {
   pools: LlamaPool[];
   rawPoolCount: number;
+  distinctPoolCount: number;
   retainedPoolCount: number;
   skippedUntrackedCount: number;
+  rejectedUntrackedCount: number;
   rejectedPoolCount: number;
   rejectedPoolTvlUsd: number;
   rejectedPoolIds: string[];
@@ -280,36 +285,65 @@ function compactPrimaryPoolsForTrackedStablecoins(
   lookups: Pick<SymbolLookups, "chainAddressToId" | "symbolToChainScopedIds">,
 ): PrimaryPoolCompactionResult {
   const retainedPools: LlamaPool[] = [];
-  let rejectedPoolCount = 0;
-  let rejectedPoolTvlUsd = 0;
+  const index = createPrimaryPoolObservationIndex();
+  const observations: Array<{ pool: LlamaPool; key: string; providerKey: string }> = [];
   const rejectionMap = new Map<string, PoolProcessingRejection>();
+  let rejectedUntrackedCount = 0;
+  function reject(pool: unknown, error: unknown) {
+    if (!(error instanceof ExpectedPoolInputError)) throw error;
+    // A known untracked pair affects the census, but cannot represent lost stablecoin coverage.
+    if (hasPoolMatchInputs(pool) && resolveLlamaPoolStablecoinMatches(pool, lookups).matchedIds.size === 0) {
+      rejectedUntrackedCount++;
+      return;
+    }
+    recordPoolRejection(rejectionMap, pool, error, lookups);
+  }
+
   for (const pool of pools) {
     try {
       requirePoolIdentity(pool);
-      if (resolveLlamaPoolStablecoinMatches(pool, lookups).matchedIds.size > 0) {
-        retainedPools.push(pool);
-      }
     } catch (error) {
-      if (!(error instanceof ExpectedPoolInputError)) throw error;
-      recordPoolRejection(rejectionMap, pool, error, lookups);
-      rejectedPoolCount++;
-      const rejectedTvl = pool != null && typeof pool === "object" ? (pool as Partial<LlamaPool>).tvlUsd : undefined;
-      if (typeof rejectedTvl === "number" && Number.isFinite(rejectedTvl) && rejectedTvl > 0) {
-        rejectedPoolTvlUsd += rejectedTvl;
-      }
+      index.invalidateRaw(pool);
+      reject(pool, error);
       continue;
     }
+    const canonical = canonicalDlPoolRow(pool);
+    const resolved = withReviewedQuoterV2SourcePoolIdentity(canonical);
+    try {
+      requirePoolValues(canonical);
+    } catch (error) {
+      // Retract any twin, even if the valid observation arrived first or used a physical alias.
+      index.invalidate(canonical, resolved.pool);
+      reject(pool, error);
+      continue;
+    }
+    observations.push({ pool: resolved, ...index.observe(canonical, resolved.pool) });
   }
 
+  const distinct = new Set<string>();
+  for (const observation of observations) {
+    const { key, pool } = observation;
+    if (index.conflicts(observation)) {
+      reject(pool, new ExpectedPoolInputError("conflicting-pool-observations"));
+      continue;
+    }
+    if (distinct.has(key)) continue;
+    distinct.add(key);
+    if (resolveLlamaPoolStablecoinMatches(pool, lookups).matchedIds.size > 0) retainedPools.push(pool);
+  }
+
+  const rejections = [...rejectionMap.values()];
   return {
     pools: retainedPools,
     rawPoolCount: pools.length,
+    distinctPoolCount: distinct.size,
     retainedPoolCount: retainedPools.length,
-    skippedUntrackedCount: pools.length - retainedPools.length - rejectedPoolCount,
-    rejectedPoolCount,
-    rejectedPoolTvlUsd,
-    rejectedPoolIds: [...new Set([...rejectionMap.values()].flatMap((row) => row.poolIds))].slice(0, POOL_REJECTION_POOL_ID_LIMIT),
-    rejections: [...rejectionMap.values()],
+    skippedUntrackedCount: distinct.size - retainedPools.length,
+    rejectedUntrackedCount,
+    rejectedPoolCount: rejections.reduce((total, row) => total + row.count, 0),
+    rejectedPoolTvlUsd: rejections.reduce((total, row) => total + row.tvlUsd, 0),
+    rejectedPoolIds: [...new Set(rejections.flatMap((row) => row.poolIds))].slice(0, POOL_REJECTION_POOL_ID_LIMIT),
+    rejections,
   };
 }
 
@@ -757,12 +791,13 @@ async function attachNonCurvePoolIdentities(
 }
 
 export interface PrimaryDataSources extends DataSources {
+  dlYieldsFailureReason?: string;
   /** Bounded reason the Protocols index is unavailable; absent when it loaded. */
   dlProtocolsFailureReason?: string;
 }
 
 /** Names the failure class only; provider text never reaches run metadata. */
-function classifyProtocolsError(error: unknown): string {
+function classifyPrimaryReadError(error: unknown): string {
   if (isResponseBodyTooLargeError(error)) return "body-over-cap";
   const name = error instanceof Error ? error.name : typeof error;
   return name === "TimeoutError" ? "timeout" : `error:${name.replace(/[^A-Za-z0-9_]/g, "").slice(0, 40) || "unknown"}`;
@@ -791,35 +826,64 @@ async function fetchDefiLlamaProtocols(
     return { result: null, failureReason: status == null ? "no-response" : `http-${status}` };
   } catch (error) {
     if (signal?.aborted) throw error;
-    return { result: null, failureReason: classifyProtocolsError(error) };
+    return { result: null, failureReason: classifyPrimaryReadError(error) };
   }
 }
 
-/** Fetch DeFiLlama Yields, Protocols list, and Curve API data. Returns null only on truly catastrophic failure. */
+/** Load independent sources. Only the consumer can evaluate the direct and registry evidence. */
 export async function fetchDataSources(
   graphApiKey: string | null,
   db: D1Database,
   lookups: Pick<SymbolLookups, "chainAddressToId" | "symbolToChainScopedIds">,
   signal?: AbortSignal,
-): Promise<PrimaryDataSources | null> {
-  const dlYieldsAllowed = await shouldAttemptFetch(db, CIRCUIT_SOURCE.DL_YIELDS);
-  const dlProtocolsAllowed = await shouldAttemptFetch(db, CIRCUIT_SOURCE.DL_PROTOCOLS);
+  disabled = false,
+): Promise<PrimaryDataSources> {
+  throwIfAborted(signal);
+  let yieldsStatus: number | undefined;
+  let dlYieldsFailureReason: string | undefined = disabled ? "disabled" : undefined;
+  const dlProtocolsAllowed = await shouldAttemptFetch(db, CIRCUIT_SOURCE.DL_PROTOCOLS, { signal });
+  const yieldsAdmission = disabled ? null : await admitDlYieldsFetch(db, signal);
 
   // Fetch DL first, consume bodies immediately to release connections before Curve batch.
   // Jobs on this trigger run sequentially; consume early to stay within the
   // repo's six-request budget during the Curve parallel phase that follows.
   let [llamaResult, protocolsRead] = await Promise.all([
-    dlYieldsAllowed
+    yieldsAdmission
       ? fetchJsonWithRetry<unknown>(
           DEFILLAMA_YIELDS_URL,
           { headers: { "User-Agent": USER_AGENT }, signal },
           2,
-          { timeoutMs: PRIMARY_SOURCE_JSON_TIMEOUT_MS, maxResponseBytes: DEFILLAMA_YIELDS_MAX_RESPONSE_BYTES },
-        )
+          {
+            timeoutMs: PRIMARY_SOURCE_JSON_TIMEOUT_MS,
+            maxResponseBytes: DEFILLAMA_YIELDS_MAX_RESPONSE_BYTES,
+            throwOnFinalNetworkError: true,
+            onResponse: (response) => { yieldsStatus = response.status; },
+          },
+        ).catch((error: unknown) => {
+          throwIfAborted(signal);
+          dlYieldsFailureReason = classifyPrimaryReadError(error);
+          return null;
+        })
       : Promise.resolve(null),
     dlProtocolsAllowed ? fetchDefiLlamaProtocols(signal) : Promise.resolve(null),
-  ]);
+  ]).catch(async (error: unknown) => {
+    await yieldsAdmission?.cancel();
+    throw error;
+  });
 
+  if (signal?.aborted) await yieldsAdmission?.cancel();
+  throwIfAborted(signal);
+  // Index active projects before admitting a Yields census. Missing Protocols remains a separate veto.
+  const dexProjects = new Set<string>();
+  if (Array.isArray(protocolsRead?.result?.body)) {
+    const rows: unknown[] = protocolsRead.result.body;
+    for (const row of rows) {
+      if (isRecord(row) && typeof row.slug === "string" && row.category === "Dexs" &&
+          !row.deadFrom && !row.rugged && !row.deprecated) {
+        dexProjects.add(row.slug);
+      }
+    }
+  }
   // --- DL Yields (consume body to release connection) ---
   let pools: LlamaPool[] = [];
   let rawPoolCount = 0;
@@ -827,12 +891,13 @@ export async function fetchDataSources(
   const fallbackDexProjects = new Set<string>();
   let dlYieldsAvailable = false;
 
-  if (dlYieldsAllowed) {
+  if (yieldsAdmission) {
     if (llamaResult?.response.ok) {
       try {
         const llamaPayload = DefiLlamaYieldsPayloadSchema.safeParse(llamaResult.body);
         const llamaData = llamaPayload.success ? llamaPayload.data : null;
-        if (llamaData?.data && llamaData.data.length >= 1000) {
+        const validated = llamaData?.data && filterValidDlPools(llamaData.data, "DEX DeFiLlama yields fetch");
+        if (llamaData?.data && validated && validated.pools.length >= MIN_DL_YIELDS_DISTINCT_POOLS) {
           const rawPools = llamaData.data;
           rawPoolCount = rawPools.length;
           for (const pool of rawPools) {
@@ -841,15 +906,38 @@ export async function fetchDataSources(
             if (typeof candidate.project !== "string" || candidate.exposure === "single") continue;
             fallbackDexProjects.add(candidate.project);
           }
+          const compacted = compactPrimaryPoolsForTrackedStablecoins(rawPools, lookups);
           logWorkerEvent({
             scope: "lib",
             job: "sync-dex-liquidity",
             level: "info",
             event: "defillama-yields-loaded",
             message: "Got pools from DeFiLlama yields",
-            metadata: { rawPoolCount },
+            metadata: {
+              rawPoolCount,
+              distinctPoolCount: compacted.distinctPoolCount,
+              rejectedUntrackedCount: compacted.rejectedUntrackedCount,
+            },
           });
 
+          // The Yield projection omits DEX-only fields such as volume. Disagreements
+          // there also invalidate the observation before it can prove availability.
+          if (compacted.distinctPoolCount < MIN_DL_YIELDS_DISTINCT_POOLS) {
+            dlYieldsFailureReason = "short-payload";
+            throw new Error("Too few distinct valid DEX observations in Yields payload");
+          }
+          // A `fables` row is the staked share of a Uniswap V4 pool that is already
+          // counted whole under its own pool id.
+          pools = compacted.pools.filter((pool) => pool.project !== "fables");
+          // Only validated, tracked rows that could enter DEX scoring prove the feed is usable.
+          const projects = dexProjects.size ? dexProjects : fallbackDexProjects;
+          if (!pools.some((pool) => pool.exposure === "multi" && isDexPoolCandidate(pool, projects))) {
+            dlYieldsFailureReason = "no-usable-tracked-pools";
+            throw new Error("No usable tracked DEX pools in Yields payload");
+          }
+          poolRejections.push(...compacted.rejections);
+          await yieldsAdmission.settle(true);
+          dlYieldsAvailable = true;
           // Cache minimal stablecoin pool data for yield sync (avoids redundant 13MB re-fetch).
           // Every identifiable row the reader's `filterValidDlPools` rejects (malformed
           // symbol, TVL, exposure, ...) stays in the payload, so the cached path names
@@ -871,8 +959,11 @@ export async function fetchDataSources(
               exposure: p.exposure,
               underlyingTokens: p.underlyingTokens ?? null,
             }));
-            await setCache(db, "dl-stablecoin-pools", buildDlStablecoinPoolsCache(minimalPools));
+            if (validated.pools.some(createYieldRelevantDlPoolPredicate())) {
+              await setCache(db, "dl-stablecoin-pools", buildDlStablecoinPoolsCache(minimalPools), signal);
+            }
           } catch (e) {
+            throwIfAborted(signal);
             logWorkerEvent({
               scope: "lib",
               job: "sync-dex-liquidity",
@@ -882,26 +973,15 @@ export async function fetchDataSources(
               error: e,
             });
           }
-
-          const compacted = compactPrimaryPoolsForTrackedStablecoins(rawPools, lookups);
-          if (compacted.rejectedPoolCount > 0) {
-            poolRejections.push(...compacted.rejections);
-          }
-          await recordOutcome(db, CIRCUIT_SOURCE.DL_YIELDS, true);
-          // A `fables` row is the staked share of a Uniswap V4 pool that is already
-          // counted whole under its own pool id.
-          pools = compacted.pools.filter((pool) => pool.project !== "fables");
-          attachReviewedQuoterV2SourcePoolIdentities(pools);
-          dlYieldsAvailable = true;
           if (compacted.rejectedPoolCount > 0) {
             logWorkerEvent({
               scope: "lib",
               job: "sync-dex-liquidity",
               level: "warn",
               event: "defillama-pools-quarantined",
-              message: "Quarantined malformed DeFiLlama pool identities",
+              message: "Quarantined malformed DeFiLlama pool rows",
               metadata: {
-                reason: "invalid-pool-identity",
+                reason: compacted.rejections.length === 1 ? compacted.rejections[0]!.reason : "invalid-pool-rows",
                 rejectedPoolCount: compacted.rejectedPoolCount,
                 poolIds: compacted.rejectedPoolIds,
               },
@@ -921,7 +1001,8 @@ export async function fetchDataSources(
             });
           }
         } else {
-          await recordOutcome(db, CIRCUIT_SOURCE.DL_YIELDS, false);
+          await yieldsAdmission.settle(false);
+          dlYieldsFailureReason = llamaPayload.success ? "short-payload" : "invalid-payload";
           const issue = llamaPayload.success ? null : llamaPayload.error.issues[0];
           logWorkerEvent({
             scope: "lib",
@@ -931,12 +1012,15 @@ export async function fetchDataSources(
             message: issue
               ? `DeFiLlama yields payload failed schema validation at ${issue.path.join(".") || "root"}: ${issue.message}`
               : "DeFiLlama returned too few pools",
-            metadata: { poolCount: llamaData?.data?.length ?? 0 },
+            metadata: { poolCount: llamaData?.data?.length ?? 0, distinctPoolCount: validated?.pools.length ?? 0 },
           });
         }
       } catch (e) {
+        throwIfAborted(signal);
+        dlYieldsFailureReason ??= classifyPrimaryReadError(e);
         pools = [];
         rawPoolCount = 0;
+        poolRejections.length = 0;
         fallbackDexProjects.clear();
         dlYieldsAvailable = false;
         logWorkerEvent({
@@ -947,7 +1031,7 @@ export async function fetchDataSources(
           message: "DeFiLlama yields response parse failed",
           error: toErrorMessage(e),
         });
-        await recordOutcome(db, CIRCUIT_SOURCE.DL_YIELDS, false);
+        await yieldsAdmission.settle(false);
       }
     } else {
       logWorkerEvent({
@@ -957,9 +1041,12 @@ export async function fetchDataSources(
         event: "defillama-yields-fetch-failed",
         message: "DeFiLlama yields fetch failed; CG/GT will be the primary pool source",
       });
-      await recordOutcome(db, CIRCUIT_SOURCE.DL_YIELDS, false);
+      yieldsStatus ??= llamaResult?.response.status;
+      dlYieldsFailureReason ??= yieldsStatus == null ? "no-response" : `http-${yieldsStatus}`;
+      await yieldsAdmission.settle(false, yieldsStatus);
     }
-  } else {
+  } else if (!disabled) {
+    dlYieldsFailureReason = "circuit-open";
     logWorkerEvent({
       scope: "lib",
       job: "sync-dex-liquidity",
@@ -973,7 +1060,6 @@ export async function fetchDataSources(
   const uuids = pools.map((pool) => pool.pool);
 
   // --- DL Protocols (consume body to release connection) ---
-  const dexProjects = new Set<string>();
   const nonDexProjects = new Set<string>();
   const protocolTvlCaps = new Map<string, number>();
   let dlProtocolsAvailable = false;
@@ -1001,8 +1087,7 @@ export async function fetchDataSources(
             if (typeof p.category === "string" && p.category.trim()) nonDexProjects.add(p.slug);
             continue;
           }
-          if (p.deadFrom || p.rugged || p.deprecated) continue;
-          dexProjects.add(p.slug);
+          if (!dexProjects.has(p.slug)) continue;
           // Store TVL cap keyed by normalized protocol name for CG/GT pool sanity checks
           if (p.tvl && p.tvl > 0) {
             const norm = normalizeProtocol(p.slug);
@@ -1032,7 +1117,7 @@ export async function fetchDataSources(
           });
         }
       } catch (e) {
-        if (!dlProtocolsAvailable) dlProtocolsFailureReason ??= classifyProtocolsError(e);
+        if (!dlProtocolsAvailable) dlProtocolsFailureReason ??= classifyPrimaryReadError(e);
         logWorkerEvent({
           scope: "lib",
           job: "sync-dex-liquidity",
@@ -1079,15 +1164,17 @@ export async function fetchDataSources(
 
   // Both DL bodies have been released. Resolve Curve exact identities first
   // (deduplicated + D1-cached), then non-Curve DEX pool identities (Fluid, V4,
-  // and remaining DEX projects) under a shared lookup budget and 402/429 stop,
+  // and remaining DEX projects) under a shared lookup budget and 402/410/429 stop,
   // before Curve's 4-wide chain fan-out.
   const poolIdentityBudget: PoolIdentityFetchBudget = {
     remaining: MAX_POOL_IDENTITY_LOOKUPS_PER_RUN,
     deferredProjects: new Set(),
     summary: { deferred: 0, deferredProjects: 0, transport: 0, refusal: 0, malformed: 0, collision: 0, unsupportedChain: 0 },
   };
-  const curveIdentityAttachment = await attachCurvePoolIdentities(db, pools, poolIdentityBudget, signal);
-  const poolIdentityFailedProjects = await attachNonCurvePoolIdentities(db, pools, uuids, dexProjects, poolIdentityBudget, signal);
+  const curveIdentityAttachment = dlYieldsAvailable
+    ? await attachCurvePoolIdentities(db, pools, poolIdentityBudget, signal) : undefined;
+  const poolIdentityFailedProjects = dlYieldsAvailable
+    ? await attachNonCurvePoolIdentities(db, pools, uuids, dexProjects, poolIdentityBudget, signal) : [];
 
   // DeFiLlama bodies are consumed before Curve opens its bounded request batch.
   let curvePayloads: (CurveApiPayload | null)[];
@@ -1102,7 +1189,10 @@ export async function fetchDataSources(
         { headers: { "User-Agent": USER_AGENT }, signal },
         2,
         { timeoutMs: PRIMARY_SOURCE_JSON_TIMEOUT_MS, maxResponseBytes: CURVE_MAX_RESPONSE_BYTES },
-      );
+      ).catch(() => {
+        throwIfAborted(signal);
+        return null;
+      });
       const payload = result && CurveApiPayloadSchema.safeParse(result.body);
       if (!payload?.success || !payload.data.data?.poolData) return null;
       return {
@@ -1127,17 +1217,7 @@ export async function fetchDataSources(
     curveFailedChains = [];
   }
 
-  // Only abort if BOTH DL sources AND Curve all failed (truly catastrophic)
-  if (!dlYieldsAvailable && curvePayloads.every((payload) => payload == null)) {
-    logWorkerEvent({
-      scope: "lib",
-      job: "sync-dex-liquidity",
-      event: "all-pool-sources-failed",
-      message: "All pool data sources failed; aborting",
-    });
-    return null;
-  }
-
+  throwIfAborted(signal);
   return {
     pools,
     rawPoolCount,
@@ -1152,6 +1232,7 @@ export async function fetchDataSources(
     poolIdentity: poolIdentityBudget.summary,
     graphApiKey,
     dlYieldsAvailable,
+    dlYieldsFailureReason,
     dlProtocolsAvailable,
     ...(dlProtocolsFailureReason == null ? {} : { dlProtocolsFailureReason }),
   };
@@ -1595,17 +1676,14 @@ export function buildKnownPoolAddresses(
 
   // Repeated provider observations must not make a unique candidate ambiguous.
   // Conflicts are reported by processPoolMetrics and contribute no known identity.
-  const primaryByKey = new Map<string, LlamaPool>();
-  const conflictingKeys = new Set<string>();
-  for (const pool of pools) {
-    const key = buildPrimaryPoolKey(pool.chain, pool.pool, pool.project);
-    const previous = primaryByKey.get(key);
-    if (previous && !samePrimaryPoolObservation(previous, pool)) conflictingKeys.add(key);
-    else if (!previous) primaryByKey.set(key, pool);
-  }
+  const index = createPrimaryPoolObservationIndex();
+  const observations = pools.map((pool) => ({ pool, ...index.observe(pool) }));
+  const seen = new Set<string>();
   // UUID-only DeFiLlama pools use derived candidates, never physical exact keys.
-  for (const [key, pool] of primaryByKey) {
-    if (conflictingKeys.has(key)) continue;
+  for (const observation of observations) {
+    const { key, pool } = observation;
+    if (index.conflicts(observation) || seen.has(key)) continue;
+    seen.add(key);
     if (!pool.tvlUsd || pool.tvlUsd < DEX_LIQUIDITY_POOL_MIN_TVL_USD) continue;
     if (enforceDexProjectFilter && !dexProjects.has(pool.project)) continue;
     if (pool.exposure === "single") continue;

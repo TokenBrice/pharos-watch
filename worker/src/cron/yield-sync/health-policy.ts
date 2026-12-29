@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { usesDefiLlamaPools } from "@shared/lib/yield-pool-dependencies";
 import type { YieldBenchmarkMeta, YieldSourceInputMeta } from "@shared/types/yield";
 import { classifyYieldBenchmarkFreshness } from "@shared/lib/yield-benchmark-freshness";
 import { STATUS_YIELD_HEALTH_THRESHOLDS } from "@shared/lib/status-thresholds";
@@ -16,12 +18,31 @@ import type { CronResult } from "../../lib/cron-logger";
 import { createCronResult, type CronMetadataRecord } from "../../lib/cron-result";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 
+// The prior cache is intentionally only shallowly parsed for count/attribution.
+// Cleanup requires affirmative evidence for every primary and alternate.
+// A new or misspelled label has no established pool dependency.
+const priorSource = z.object({
+  dataSource: z.enum(["onchain", "protocol-api", "price-derived", "rate-derived"]),
+});
+const priorPoolDependencies = z.array(priorSource.extend({
+  id: z.string().trim().min(1),
+  altSources: z.array(priorSource),
+}));
+
+function priorPublicationIndependent(snapshot: PreviousYieldPublicationSnapshot | undefined): boolean {
+  if (!snapshot || snapshot.malformed || snapshot.status !== "ok") return false;
+  return priorPoolDependencies.safeParse(snapshot.rankings).success;
+}
+
 export function buildYieldDegradationReasons(params: {
   safetyCoverageRatio: number | null;
   defaultBenchmarkMeta: YieldBenchmarkMeta;
   riskFreeRateRegistryCacheState?: string;
   selectedSources: readonly EvaluatedYieldSource[];
   dlPoolsMeta: YieldSourceInputMeta;
+  publishedRowsUseDlPools?: boolean;
+  previousYieldPublicationSnapshot?: PreviousYieldPublicationSnapshot;
+  advisoryReasons?: string[];
   supplementalMeta: YieldSupplementalCacheMeta;
   stablecoinSupplyMapState: StablecoinSupplyMapState;
   allDeterministicFailed: boolean;
@@ -63,7 +84,14 @@ export function buildYieldDegradationReasons(params: {
     degradationReasons.push(`yield-source:expired-selected:${staleSelectedSource.sourceKey}`);
   }
   if (params.dlPoolsMeta.mode === "unavailable" || params.dlPoolsMeta.fallbackMode === "cache-parse-failed") {
-    degradationReasons.push(`dl-pools:${params.dlPoolsMeta.fallbackMode ?? params.dlPoolsMeta.mode}`);
+    const reason = `dl-pools:${params.dlPoolsMeta.fallbackMode ?? params.dlPoolsMeta.mode}`;
+    const dependsOnDlPools = params.publishedRowsUseDlPools ?? usesDefiLlamaPools(selectedSources);
+    if (params.dlPoolsMeta.fallbackMode === "disabled" ||
+        (!dependsOnDlPools && priorPublicationIndependent(params.previousYieldPublicationSnapshot))) {
+      params.advisoryReasons?.push(reason);
+    } else {
+      degradationReasons.push(reason);
+    }
   }
   if (params.stablecoinSupplyMapState !== "ok") {
     degradationReasons.push(`yield-supply-map:${params.stablecoinSupplyMapState}`);

@@ -1,8 +1,7 @@
 import {
-  buildPrimaryPoolKey,
+  createPrimaryPoolObservationIndex,
   createConcentratedFeeTierIndex,
   registerConcentratedFeeTier,
-  samePrimaryPoolObservation,
   type ConcentratedFeeTierIndex,
 } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import { logWorkerEventArgs } from "../../lib/structured-log";
@@ -274,8 +273,7 @@ export function processPoolMetrics(
   const metrics = new Map<string, SourcePoolGraph>();
   const rejectionMap = new Map<string, PoolProcessingRejection>();
   const observations: { identity: ResolvedPoolIdentity; enrichment: PoolProtocolEnrichment; key: string; providerKey: string }[] = [];
-  const firstByKey = new Map<string, ResolvedPoolIdentity["pool"]>();
-  const conflictingKeys = new Set<string>();
+  const index = createPrimaryPoolObservationIndex();
   const enforceDexProjectFilter = context.dexProjects.size > 0;
   if (!enforceDexProjectFilter) {
     logWorkerEventArgs("handler", "warn",
@@ -297,6 +295,7 @@ export function processPoolMetrics(
       );
     } catch (error) {
       if (!(error instanceof ExpectedPoolInputError)) throw error;
+      index.invalidateRaw(pool);
       recordPoolRejection(rejectionMap, pool, error, context);
       continue;
     }
@@ -330,15 +329,8 @@ export function processPoolMetrics(
   for (const identity of admittedIdentities) {
     const { pool } = identity;
     const enrichment = enrichPoolProtocol(context, identity);
-    const key = buildPrimaryPoolKey(identity.chainNorm, pool.pool, pool.project,
-      enrichment.curveAddressMatch ? enrichment.curveData?.poolAddress : undefined);
-    const providerKey = `${identity.chainNorm}:defillama:${pool.pool.trim()}`;
-    for (const observationKey of [key, providerKey]) {
-      const previous = firstByKey.get(observationKey);
-      if (previous && !samePrimaryPoolObservation(previous, pool)) conflictingKeys.add(observationKey);
-      else if (!previous) firstByKey.set(observationKey, pool);
-    }
-    observations.push({ identity, enrichment, key, providerKey });
+    const keys = index.observe(pool, enrichment.curveAddressMatch ? enrichment.curveData?.poolAddress : undefined);
+    observations.push({ identity, enrichment, ...keys });
   }
 
   // Resolve the whole batch before accumulation: a later conflict retracts every
@@ -346,7 +338,7 @@ export function processPoolMetrics(
   const seenPools = new Set<string>();
   const concentratedFeeTiers: ConcentratedFeeTierIndex = createConcentratedFeeTierIndex();
   for (const { identity, enrichment, key, providerKey } of observations) {
-    if (conflictingKeys.has(key) || conflictingKeys.has(providerKey)) {
+    if (index.conflicts({ key, providerKey })) {
       recordPoolRejection(rejectionMap, identity.pool, new ExpectedPoolInputError("conflicting-pool-observations"), context);
       continue;
     }
