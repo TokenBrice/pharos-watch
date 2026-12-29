@@ -15,6 +15,7 @@ import {
 export interface PreviousYieldPublicationRanking {
   id?: unknown;
   dataSource?: unknown;
+  altSources?: unknown;
   provenance?: unknown;
 }
 

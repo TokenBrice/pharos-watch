@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { throwIfAborted } from "../../lib/abort";
-import { admitDlYieldsFetch, dlYieldsCutoff, MIN_DL_YIELDS_RAW_POOLS } from "../../lib/dl-yields-policy";
+import { admitDlYieldsFetch, dlYieldsCutoff, MIN_DL_YIELDS_DISTINCT_POOLS } from "../../lib/dl-yields-policy";
 import type {
   YieldSourceInputMeta,
 } from "@shared/types/yield";
@@ -181,15 +181,15 @@ export async function loadDlStablecoinPools(
           fallbackMode = "direct-fetch-invalid-payload";
           return unavailableResult();
         }
-        if (payload.data.data.length < MIN_DL_YIELDS_RAW_POOLS) {
-          await admission.settle(false);
-          fallbackMode = payload.data.data.length === 0 ? "direct-fetch-empty" : "direct-fetch-short";
-          return unavailableResult();
-        }
         const validated = filterValidDlPools(payload.data.data, "direct DeFiLlama yields fetch");
         envelopeRejectedCount = validated.envelopeRejectedCount;
         envelopeRejectedPoolIds = validated.envelopeRejectedPoolIds;
         rejectedPoolIds = validated.rejectedPoolIds;
+        if (validated.pools.length < MIN_DL_YIELDS_DISTINCT_POOLS) {
+          await admission.settle(false);
+          fallbackMode = payload.data.data.length === 0 ? "direct-fetch-empty" : "direct-fetch-short";
+          return unavailableResult();
+        }
         dlPools = validated.pools.filter(createYieldRelevantDlPoolPredicate());
         if (dlPools.length === 0) {
           logWorkerEvent({

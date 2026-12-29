@@ -46,7 +46,7 @@ function canonicalDlPoolId(id: string): string {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id.toLowerCase() : id;
 }
 
-function canonicalDlPoolRow<T extends { pool?: unknown }>(row: T): T {
+export function canonicalDlPoolRow<T extends { pool?: unknown }>(row: T): T {
   if (typeof row.pool !== "string") return row;
   const pool = canonicalDlPoolId(row.pool);
   return pool === row.pool ? row : { ...row, pool };

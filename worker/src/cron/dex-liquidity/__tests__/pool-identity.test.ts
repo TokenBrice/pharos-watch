@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  attachReviewedQuoterV2SourcePoolIdentities,
+  withReviewedQuoterV2SourcePoolIdentity,
   buildDexPriceObservationIdentity,
   buildConcentratedFeeTierPairKey,
   buildPoolIdentity,
@@ -28,8 +28,9 @@ describe("reviewed shadow QuoterV2 source aliases", () => {
       underlyingTokens: policy.poolTokens.map((token) => token.address).reverse(),
       tvlUsd: 123_456, volumeUsd1d: 789, poolMeta: "0.01%",
     } as LlamaPool;
-    attachReviewedQuoterV2SourcePoolIdentities([pool]);
-    expect(pool).toMatchObject({ pool: policy.poolAddress, tvlUsd: 123_456, volumeUsd1d: 789, poolMeta: "0.01%" });
+    const resolved = withReviewedQuoterV2SourcePoolIdentity(pool);
+    expect(resolved).toMatchObject({ pool: policy.poolAddress, tvlUsd: 123_456, volumeUsd1d: 789, poolMeta: "0.01%" });
+    expect(pool.pool).toBe(policy.defillamaPoolId);
   });
 
   const REVIEWED_ALIAS = QUOTER_V2_REVIEWED_SHADOW_POOLS[0], [ALIAS_TOKEN] = REVIEWED_ALIAS.poolTokens.map((token) => token.address as string);
@@ -43,9 +44,7 @@ describe("reviewed shadow QuoterV2 source aliases", () => {
       pool: REVIEWED_ALIAS.defillamaPoolId, chain: REVIEWED_ALIAS.chain, project: REVIEWED_ALIAS.protocol,
       underlyingTokens: REVIEWED_ALIAS.poolTokens.map((token) => token.address), tvlUsd: 123_456, ...overrides,
     } as LlamaPool;
-    const original = { ...pool };
-    attachReviewedQuoterV2SourcePoolIdentities([pool]);
-    expect(pool).toEqual(original);
+    expect(withReviewedQuoterV2SourcePoolIdentity(pool)).toBe(pool);
   });
 
   it("keeps opaque provider deployments distinct without claiming exact physical identity", () => {

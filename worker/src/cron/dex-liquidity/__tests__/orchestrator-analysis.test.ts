@@ -6,7 +6,9 @@ import { matchFirst, matchRows, mockD1, type MockTableConfig } from "@shared/tes
 import { analyzeDexLiquidityPostScoring } from "../orchestrator-analysis";
 import { DRIFT_WATCHLIST, REVIEWED_CHAIN_TVL_DISPOSITIONS, type DexLiquidityDriftCandidate } from "../orchestrator-drift";
 import { buildDexLiquidityPublicationGenerationId } from "../persistence";
-import type { FullScoreResult, GlobalAgg } from "../types";
+import type { FullScoreResult, GlobalAgg, SourcePoolGraph } from "../types";
+import { mergeStagedPools } from "../staging-merge";
+import { createKnownPoolIdentityIndex } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { assessPoolRejectionCoverage, buildPoolRejectionMetadata, processPoolMetrics, scopePoolRejections } from "../process-pools";
 import { rebuildMetricsFromPools } from "../scoring-helpers";
 import { makePool } from "./scoring-test-builders";
@@ -222,12 +224,78 @@ describe("emergency publication", () => {
     if (operationalFailure) expect(result.previousGlobalTvl).toBe(850);
   });
 
+  it.each([[10, 10], [9, 10], [0, 10], [10, 11]])("cannot replace a clean $100M top ten with a disjoint $100M cohort (%i of %i retained)", async (retained, coverage) => {
+    const fixtures = createLatestSchemaFixtureTracker();
+    const { sqlite, db } = fixtures.open();
+    try {
+      const original = ACTIVE_STABLECOINS.slice(0, 10);
+      const replacement = ACTIVE_STABLECOINS.slice(10, 20);
+      for (const [generationId, at] of [["clean", now - 7200], ["degraded", now - 3600]] as const) {
+        sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
+          (generation_id, started_at, state, expected_row_count, created_at) VALUES (?, ?, 'published', 11, ?)`)
+          .run(generationId, at, at);
+        const metadata = JSON.parse(makeCronMetadata({ dlProtocolsAvailable: true, currentGlobalTvl: 1e8, currentCoverage: coverage }));
+        sqlite.prepare(`INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata)
+          VALUES ('sync-dex-liquidity', ?, 100, 'ok', ?)`).run(at, JSON.stringify({
+            ...metadata, quality: { degraded: generationId === "degraded" }, persistence: { skipped: false, generationId },
+          }));
+      }
+      const insert = sqlite.prepare(`INSERT INTO dex_liquidity_run_rows
+        (generation_id, stablecoin_id, symbol, total_tvl_usd, effective_tvl_usd, coverage_class, updated_at)
+        VALUES ('clean', ?, 'USD', 10000000, 10000000, 'primary', ?)`);
+      for (const { id } of original.slice(0, retained)) insert.run(id, now - 7200);
+      const publish = sqlite.prepare(`INSERT INTO dex_liquidity
+        (stablecoin_id, symbol, total_tvl_usd, effective_tvl_usd, coverage_class, updated_at, publication_state, publication_generation_id)
+        VALUES (?, 'USD', ?, ?, 'primary', ?, 'published', 'degraded')`);
+      publish.run("__global__", 1e8, 1e8, now - 3600);
+      for (const { id } of original) publish.run(id, 1e7, 1e7, now - 3600);
+      const result = await analyze({
+        db, dlYieldsAvailable: true, globalAgg: { ...BASE_GLOBAL_AGG, totalTvl: 1e8 },
+        scoreResults: new Map(replacement.map(({ id }) => [id, { ...BASE_SCORE_RESULT, tvl: 1e7, effectiveTvl: 1e7 }])),
+      });
+      const recovered = retained === coverage;
+      expect(result).toMatchObject({
+        previousGlobalTvl: 1e8, previousCoverage: coverage, hardValueGuard: false, hardCoverageGuard: false,
+        requiredBaselineUnavailable: !recovered, hardMajorCoverageGuard: recovered,
+        previousTop10GuardTvl: recovered ? 1e8 : null, currentTop10GuardTvl: recovered ? 0 : null,
+      });
+    } finally {
+      fixtures.closeAll();
+    }
+  });
+
   it("keeps optional class telemetry and later incomplete cohorts out of the clean reference decision", async () => {
     const first = await analyze(input(undefined, false, { failClasses: true }));
     expect(first.sourceCoverage.emergencyFloorFailures).toEqual([]);
     const next = await analyze(input(first.sourceCoverage, false, { missingCohorts: true }));
     expect(next.sourceCoverage.emergencyFloorFailures).toEqual([]);
     expect(next.sourceCoverage.cleanReference).toEqual(first.sourceCoverage.cleanReference);
+  });
+
+  it.each(["unreviewed", "constructor", "gecko_terminal"])("checks raw registry source %s through merge and emergency admission", async (source) => {
+    const fixtures = createLatestSchemaFixtureTracker();
+    const { sqlite, db } = fixtures.open();
+    try {
+      sqlite.prepare(`INSERT INTO dex_pool_registry
+        (pool_id, stablecoin_id, source, chain, protocol, dex_id, symbol, tvl_usd, volume_24h,
+         pool_type, price_usd, discovered_at, refreshed_at)
+        VALUES ('ethereum:0x0000000000000000000000000000000000000abc', ?, ?, 'ethereum',
+          'uniswap-v3', 'uniswap-v3', 'USDC/USDT', 100000, 50000, 'gt-concentrated', 1, ?, ?)`)
+        .run(ids[0]!, source, now - 86400, now);
+      const metrics = new Map<string, SourcePoolGraph>();
+      const merged = await mergeStagedPools(db, metrics, createKnownPoolIdentityIndex(), now, new Map());
+      const candidate = input();
+      const pools = candidate.retainedPoolsByStablecoin.get(ids[0]!)!;
+      pools.splice(0, 1, ...(metrics.get(ids[0]!)?.pools ?? []));
+      const result = await analyze({ ...candidate, registryRowsRead: merged.registryRowsRead, stagedMergedCount: merged.mergedCount });
+      const reviewed = source === "gecko_terminal";
+      expect(merged.registryRowsRead).toBe(1);
+      expect(merged.mergedCount).toBe(reviewed ? 1 : 0);
+      expect(merged.skipDimensions.map(({ reason }) => reason)).toEqual(reviewed ? [] : ["unknown_source"]);
+      expect(result.sourceCoverage.emergencyFloorFailures).toEqual(reviewed ? [] : ["registry-evidence-missing"]);
+    } finally {
+      fixtures.closeAll();
+    }
   });
 
   it.each(["remembered", "unknown", "unmeasured", "ticker", "missing count", "no Protocols"])(
@@ -477,15 +545,38 @@ describe("analyzeDexLiquidityPostScoring", () => {
     }
   });
 
+  it.each(["yields-absent", "quality"])("preserves the clean chain generation across 13 %s publications", async (kind) => {
+    const { run, sqlite, close } = chainTvlRuns();
+    try {
+      await run(2e7);
+      for (let i = 0; i < 13; i++) {
+        await run(3e7 + i);
+        sqlite.prepare(`UPDATE cron_runs SET status = 'degraded',
+          metadata = json_set(metadata, '$.sourceMode', ?, '$.sourceCoverage.dlYieldsAvailable', json(?),
+            '$.quality.degraded', json('true'))
+          WHERE id = (SELECT MAX(id) FROM cron_runs)`).run(kind === "quality" ? "full" : kind, String(kind === "quality"));
+      }
+      const latest = sqlite.prepare(`SELECT json_extract(metadata, '$.sourceCoverage.cleanChainTvl') AS snapshot
+        FROM cron_runs ORDER BY id DESC LIMIT 1`).get();
+      expect(JSON.parse(String(latest?.snapshot))).toEqual({ generationId: "g1700003600", tvl: { base: 2e7 } });
+      expect(await run(1e7)).toMatchObject({ held: "previous-run-degraded", candidates: [[2e7, 1e7, 1]] });
+      expect(await run(1e7)).toMatchObject({ flags: ["chain-tvl-drop:base"], candidates: [[2e7, 1e7, 2]] });
+    } finally {
+      close();
+    }
+  });
+
   it("keeps the settled baseline across failed baseline reads", async () => {
-    const { run, failReads, close } = chainTvlRuns();
+    const { run, failReads, sqlite, close } = chainTvlRuns();
     try {
       await run(2e7);
       await run(3e7, "191");
+      // Legacy runs have no generation-bound snapshot, so the clean-history read is still required.
+      sqlite.exec("UPDATE cron_runs SET metadata = json_remove(metadata, '$.sourceCoverage.cleanChainTvl')");
       const settledRead = failReads("$.sourceCoverage.settledChainTvl");
       expect(await run(3e7, "191")).toMatchObject({ held: "settled-chain-tvl-read-failed", candidates: [] });
       settledRead.mockRestore();
-      failReads("$.poolIdentity.deferred");
+      failReads("AS deferred_type");
       expect(await run(1e7)).toMatchObject({ held: "previous-run-pool-identity-read-failed", candidates: [[2e7, 1e7, 1]] });
     } finally {
       close();

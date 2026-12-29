@@ -472,8 +472,50 @@ describe("fetchDataSources", () => {
     },
   );
 
+  it.each(["nulls", "duplicates", "invalid volumes"])("withholds the cache and full mode when a tracked DEX row is padded with %s", async (kind) => {
+    const dex = FAKE_DL_POOLS.at(-1)!;
+    const padding = Array.from({ length: 999 }, (_, i) => kind === "nulls" ? null
+      : kind === "duplicates" ? { ...dex } : { ...FAKE_DL_POOLS[i], volumeUsd1d: -1 });
+    mockPrimaryFeeds({ yieldsBody: { data: [dex, ...padding] } });
+    expect(await fetchPrimary()).toMatchObject({ dlYieldsAvailable: false, pools: [], dlYieldsFailureReason: "short-payload" });
+    expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DL_YIELDS, false, expect.anything());
+    expect(setCache).not.toHaveBeenCalledWith(expect.anything(), "dl-stablecoin-pools", expect.anything(), expect.anything());
+  });
+
+  it.each(["nulls", "duplicates"])("keeps a good cache when one Yield row and one DEX row are padded with %s", async (kind) => {
+    const yieldRow = FAKE_DL_POOLS[0]!;
+    const data = [yieldRow, FAKE_DL_POOLS.at(-1), ...Array(998).fill(kind === "nulls" ? null : yieldRow)];
+    mockPrimaryFeeds({ yieldsBody: { data } });
+    expect(await fetchPrimary()).toMatchObject({ dlYieldsAvailable: false, pools: [] });
+    expect(buildDlStablecoinPoolsCache).not.toHaveBeenCalled();
+  });
+
+  it.each([{ tvlUsd: 200_000 }, { volumeUsd1d: 50_000 }])("quarantines the only DEX pool before breaker success and cache write (%j)", async (change) => {
+    const dex = FAKE_DL_POOLS.at(-1)!;
+    const data = [...FAKE_DL_POOLS, { ...dex, ...change }];
+    mockPrimaryFeeds({ yieldsBody: { data }, protocols: [{ category: "Dexs", slug: dex.project }] });
+    expect(await fetchPrimary()).toMatchObject({
+      pools: [], dlYieldsAvailable: false, dlProtocolsAvailable: true, dlYieldsFailureReason: "no-usable-tracked-pools",
+      poolRejections: [{ reason: "conflicting-pool-observations", count: 2, poolIds: [dex.pool] }],
+    });
+    expect(vi.mocked(recordOutcome).mock.calls.filter(([, key]) => key === CIRCUIT_SOURCE.DL_YIELDS)
+      .map(([, , ok]) => ok)).toEqual([false]);
+    expect(buildDlStablecoinPoolsCache).not.toHaveBeenCalled();
+    expect(getCache).not.toHaveBeenCalled();
+  });
+
+  it("retains only the independent DEX pool after conflicts and identical repeats", async () => {
+    const dex = FAKE_DL_POOLS.at(-1)!;
+    const survivor = { ...dex, pool: "independent" };
+    mockPrimaryFeeds({ yieldsBody: { data: [...FAKE_DL_POOLS, survivor, { ...dex, tvlUsd: 300_000 }, { ...survivor }] } });
+    const result = await fetchPrimary();
+    expect(result.dlYieldsAvailable).toBe(true);
+    expect(result.pools.filter((row) => row.exposure === "multi")).toEqual([survivor]);
+    expect(result.poolRejections).toMatchObject([{ reason: "conflicting-pool-observations", count: 2 }]);
+  });
+
   it("retains the Yield cache when tracked DEX pools survive but every relevant Yield row fails", async () => {
-    const data = FAKE_DL_POOLS.map((row, i) => i ? { ...row, tvlUsd: null }
+    const data = FAKE_DL_POOLS.map((row, i) => i === 0 ? { ...row, tvlUsd: null }
       : { ...row, project: "uniswap-v3", exposure: "multi" });
     mockPrimaryFeeds({ yieldsBody: { data } });
     expect(await fetchPrimary()).toMatchObject({ dlYieldsAvailable: true });

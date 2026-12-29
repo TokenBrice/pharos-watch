@@ -173,7 +173,7 @@ export const DexLiquidityCleanReferenceSchema = z.object({
     stablecoin_id: z.string().min(1),
     total_tvl_usd: z.number().positive(),
     effective_tvl_usd: z.number().nonnegative(),
-  })).length(10),
+  })).length(10).refine((rows) => new Set(rows.map((row) => row.stablecoin_id)).size === 10),
   watchlistTvl: z.record(z.string(), z.number().positive()),
 });
 
@@ -221,6 +221,10 @@ export const DexLiquidityCronMetadataSchema = z.object({
   sourceCoverage: z
     .object({
       cleanReference: DexLiquidityCleanReferenceSchema.optional(),
+      cleanChainTvl: z.object({
+        generationId: z.string().trim().min(1),
+        tvl: z.record(z.string().min(1), z.number().nonnegative()).refine((values) => Object.keys(values).length > 0),
+      }).optional(),
       emergencyFloorFailures: z.array(z.string()).optional(),
       ratedCoverage: z.number().int().nonnegative().optional(),
       activityCoverage: z.number().nullable().optional(),

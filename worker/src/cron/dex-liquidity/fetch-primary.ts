@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { admitDlYieldsFetch, MIN_DL_YIELDS_RAW_POOLS } from "../../lib/dl-yields-policy";
+import { admitDlYieldsFetch, MIN_DL_YIELDS_DISTINCT_POOLS } from "../../lib/dl-yields-policy";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { CURVE_LITE_DEPLOYMENTS } from "@shared/lib/dex-deployment-coverage";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
@@ -14,7 +14,7 @@ import { USER_AGENT, CIRCUIT_SOURCE } from "../../lib/constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import { shouldAttemptFetch, recordOutcome } from "../../lib/circuit-breaker";
 import {
-  buildDlStablecoinPoolsCache, createDlStablecoinPoolsCacheRowPredicate,
+  buildDlStablecoinPoolsCache, canonicalDlPoolRow, createDlStablecoinPoolsCacheRowPredicate,
   createYieldRelevantDlPoolPredicate, filterValidDlPools,
 } from "../../lib/dl-yield-pools-cache";
 import { normalizeDexSymbol, trackedSideBalanceRatio } from "../../lib/dex-cron-constants";
@@ -50,8 +50,8 @@ import type { PriceValidationReferences } from "../../lib/price-validation";
 import {
   buildDexPriceObservationIdentity,
   buildPoolIdentity,
-  buildPrimaryPoolKey,
-  samePrimaryPoolObservation,
+  createPrimaryPoolObservationIndex,
+  withReviewedQuoterV2SourcePoolIdentity,
   createKnownPoolIdentityIndex,
   isTrustworthyExactPoolId,
   registerKnownPoolIdentity,
@@ -83,7 +83,6 @@ import {
 import { recordPoolRejection } from "./process-pools";
 import { isDexPoolCandidate, requirePoolIdentity, requirePoolValues } from "./process-pool-admission-identity";
 import { ExpectedPoolInputError, POOL_REJECTION_POOL_ID_LIMIT, type PoolProcessingRejection } from "./process-pool-types";
-import { attachReviewedQuoterV2SourcePoolIdentities } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 
 import { curveApiCoinBalance, curveApiTotalBalance } from "./curve-api-balances";
 import { parseStrictFiniteDecimal } from "./direct-api-json";
@@ -271,6 +270,7 @@ function buildProtocolCategoryCachePayload(protocols: DefiLlamaProtocolRow[]): s
 export interface PrimaryPoolCompactionResult {
   pools: LlamaPool[];
   rawPoolCount: number;
+  distinctPoolCount: number;
   retainedPoolCount: number;
   skippedUntrackedCount: number;
   rejectedPoolCount: number;
@@ -284,37 +284,45 @@ function compactPrimaryPoolsForTrackedStablecoins(
   lookups: Pick<SymbolLookups, "chainAddressToId" | "symbolToChainScopedIds">,
 ): PrimaryPoolCompactionResult {
   const retainedPools: LlamaPool[] = [];
-  let rejectedPoolCount = 0;
-  let rejectedPoolTvlUsd = 0;
+  const index = createPrimaryPoolObservationIndex();
+  const observations: Array<{ pool: LlamaPool; key: string; providerKey: string }> = [];
   const rejectionMap = new Map<string, PoolProcessingRejection>();
   for (const pool of pools) {
     try {
       requirePoolIdentity(pool);
-      if (resolveLlamaPoolStablecoinMatches(pool, lookups).matchedIds.size > 0) {
-        requirePoolValues(pool);
-        retainedPools.push(pool);
-      }
+      requirePoolValues(pool);
+      const canonical = canonicalDlPoolRow(pool);
+      const resolved = withReviewedQuoterV2SourcePoolIdentity(canonical);
+      observations.push({ pool: resolved, ...index.observe(canonical, resolved.pool) });
     } catch (error) {
       if (!(error instanceof ExpectedPoolInputError)) throw error;
       recordPoolRejection(rejectionMap, pool, error, lookups);
-      rejectedPoolCount++;
-      const rejectedTvl = pool != null && typeof pool === "object" ? (pool as Partial<LlamaPool>).tvlUsd : undefined;
-      if (typeof rejectedTvl === "number" && Number.isFinite(rejectedTvl) && rejectedTvl > 0) {
-        rejectedPoolTvlUsd += rejectedTvl;
-      }
-      continue;
     }
   }
 
+  const distinct = new Set<string>();
+  for (const observation of observations) {
+    const { key, pool } = observation;
+    if (index.conflicts(observation)) {
+      recordPoolRejection(rejectionMap, pool, new ExpectedPoolInputError("conflicting-pool-observations"), lookups);
+      continue;
+    }
+    if (distinct.has(key)) continue;
+    distinct.add(key);
+    if (resolveLlamaPoolStablecoinMatches(pool, lookups).matchedIds.size > 0) retainedPools.push(pool);
+  }
+
+  const rejections = [...rejectionMap.values()];
   return {
     pools: retainedPools,
     rawPoolCount: pools.length,
+    distinctPoolCount: distinct.size,
     retainedPoolCount: retainedPools.length,
-    skippedUntrackedCount: pools.length - retainedPools.length - rejectedPoolCount,
-    rejectedPoolCount,
-    rejectedPoolTvlUsd,
-    rejectedPoolIds: [...new Set([...rejectionMap.values()].flatMap((row) => row.poolIds))].slice(0, POOL_REJECTION_POOL_ID_LIMIT),
-    rejections: [...rejectionMap.values()],
+    skippedUntrackedCount: distinct.size - retainedPools.length,
+    rejectedPoolCount: rejections.reduce((total, row) => total + row.count, 0),
+    rejectedPoolTvlUsd: rejections.reduce((total, row) => total + row.tvlUsd, 0),
+    rejectedPoolIds: [...new Set(rejections.flatMap((row) => row.poolIds))].slice(0, POOL_REJECTION_POOL_ID_LIMIT),
+    rejections,
   };
 }
 
@@ -867,7 +875,8 @@ export async function fetchDataSources(
       try {
         const llamaPayload = DefiLlamaYieldsPayloadSchema.safeParse(llamaResult.body);
         const llamaData = llamaPayload.success ? llamaPayload.data : null;
-        if (llamaData?.data && llamaData.data.length >= MIN_DL_YIELDS_RAW_POOLS) {
+        const validated = llamaData?.data && filterValidDlPools(llamaData.data, "DEX DeFiLlama yields fetch");
+        if (llamaData?.data && validated && validated.pools.length >= MIN_DL_YIELDS_DISTINCT_POOLS) {
           const rawPools = llamaData.data;
           rawPoolCount = rawPools.length;
           for (const pool of rawPools) {
@@ -886,6 +895,13 @@ export async function fetchDataSources(
           });
 
           const compacted = compactPrimaryPoolsForTrackedStablecoins(rawPools, lookups);
+          poolRejections.push(...compacted.rejections);
+          // The Yield projection omits DEX-only fields such as volume. Disagreements
+          // there also invalidate the observation before it can prove availability.
+          if (compacted.distinctPoolCount < MIN_DL_YIELDS_DISTINCT_POOLS) {
+            dlYieldsFailureReason = "short-payload";
+            throw new Error("Too few distinct valid DEX observations in Yields payload");
+          }
           // A `fables` row is the staked share of a Uniswap V4 pool that is already
           // counted whole under its own pool id.
           pools = compacted.pools.filter((pool) => pool.project !== "fables");
@@ -895,8 +911,6 @@ export async function fetchDataSources(
             dlYieldsFailureReason = "no-usable-tracked-pools";
             throw new Error("No usable tracked DEX pools in Yields payload");
           }
-          poolRejections.push(...compacted.rejections);
-          attachReviewedQuoterV2SourcePoolIdentities(pools);
           await yieldsAdmission.settle(true);
           dlYieldsAvailable = true;
           // Cache minimal stablecoin pool data for yield sync (avoids redundant 13MB re-fetch).
@@ -920,7 +934,6 @@ export async function fetchDataSources(
               exposure: p.exposure,
               underlyingTokens: p.underlyingTokens ?? null,
             }));
-            const validated = filterValidDlPools(minimalPools, "DEX stablecoin pools cache");
             if (validated.pools.some(createYieldRelevantDlPoolPredicate())) {
               await setCache(db, "dl-stablecoin-pools", buildDlStablecoinPoolsCache(minimalPools), signal);
             }
@@ -974,7 +987,7 @@ export async function fetchDataSources(
             message: issue
               ? `DeFiLlama yields payload failed schema validation at ${issue.path.join(".") || "root"}: ${issue.message}`
               : "DeFiLlama returned too few pools",
-            metadata: { poolCount: llamaData?.data?.length ?? 0 },
+            metadata: { poolCount: llamaData?.data?.length ?? 0, distinctPoolCount: validated?.pools.length ?? 0 },
           });
         }
       } catch (e) {
@@ -1637,17 +1650,14 @@ export function buildKnownPoolAddresses(
 
   // Repeated provider observations must not make a unique candidate ambiguous.
   // Conflicts are reported by processPoolMetrics and contribute no known identity.
-  const primaryByKey = new Map<string, LlamaPool>();
-  const conflictingKeys = new Set<string>();
-  for (const pool of pools) {
-    const key = buildPrimaryPoolKey(pool.chain, pool.pool, pool.project);
-    const previous = primaryByKey.get(key);
-    if (previous && !samePrimaryPoolObservation(previous, pool)) conflictingKeys.add(key);
-    else if (!previous) primaryByKey.set(key, pool);
-  }
+  const index = createPrimaryPoolObservationIndex();
+  const observations = pools.map((pool) => ({ pool, ...index.observe(pool) }));
+  const seen = new Set<string>();
   // UUID-only DeFiLlama pools use derived candidates, never physical exact keys.
-  for (const [key, pool] of primaryByKey) {
-    if (conflictingKeys.has(key)) continue;
+  for (const observation of observations) {
+    const { key, pool } = observation;
+    if (index.conflicts(observation) || seen.has(key)) continue;
+    seen.add(key);
     if (!pool.tvlUsd || pool.tvlUsd < DEX_LIQUIDITY_POOL_MIN_TVL_USD) continue;
     if (enforceDexProjectFilter && !dexProjects.has(pool.project)) continue;
     if (pool.exposure === "single") continue;

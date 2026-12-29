@@ -264,16 +264,17 @@ describe("coverage detector pre-cap cohorts", () => {
 });
 
 describe("runYieldCoverageAudit", () => {
-  it.each([false, true])("publishes independent checks when DL pools are empty (disabled=%s)", async (disabled) => {
+  it.each(["http-410", "disabled", "direct-fetch-short"])("publishes independent checks when DL pools are unavailable (%s)", async (fallbackMode) => {
+    const disabled = fallbackMode === "disabled";
     mockLoadDlStablecoinPools.mockResolvedValue({ pools: [], meta: {
-      mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode: disabled ? "disabled" : "http-410",
+      mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode,
     } });
     mockCaches({ "yield-rankings": EMPTY_RANKINGS, stablecoins: freshZeroRow() });
     mockSafetySnapshot();
     const result = await runYieldCoverageAudit(mockD1(), undefined, undefined, disabled);
     expect(result.status).toBe(disabled ? "ok" : "degraded");
     expect(metadataOf(result)).toMatchObject({ dlPoolChecksSkipped: true, advisoryReasons: ["dl-pool-checks-skipped"],
-      reason: disabled ? "coverage-audit-completed" : "dl-pools:http-410" });
+      reason: disabled ? "coverage-audit-completed" : `dl-pools:${fallbackMode}` });
     const report = publishedReport();
     expect(report).toMatchObject({ dlPoolChecksSkipped: true, deadCuratedPinCount: null, totalDlPools: null,
       staleAutoLendingOverrideCount: null, ineligibleExplicitPoolCount: null, unmatchedHighTvlPoolCount: null,

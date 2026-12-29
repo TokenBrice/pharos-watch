@@ -865,13 +865,21 @@ describe("publishYieldCoordinatorResults", () => {
     expect(preview.publishedRowsUseDlPools).toBe(true);
   });
 
-  it.each(["disabled", "http-410"])("preserves Pages compatibility and gates cleanup after losing a prior pool alternate (%s)", async (fallbackMode) => {
+  it.each([
+    ["disabled", "onchain", "defillama-auto", true],
+    ["http-410", "onchain", "defillama-auto", false],
+    ["http-402", "unknown", "onchain", false],
+    ["http-402", "onchain", "unknown", false],
+    ["http-402", "DefiLlama", "protocol-api", false],
+    ["http-402", "onchain", "DefiLlama", false],
+    ["http-402", "rate-derived", "price-derived", true],
+  ] as const)("preserves Pages compatibility and gates cleanup for %s with prior %s and %s", async (fallbackMode, dataSource, alternate, advisory) => {
     const db = makePublicationDb();
     const source = makeEvaluatedSource({ dataSource: "onchain", sourceKey: "onchain:test-coin", sourceObservedAt: startSec });
     const dlPoolsMeta = { ...makeYieldSourceMeta(), mode: "unavailable" as const, fallbackMode, poolCount: 0 };
     const previousYieldPublicationSnapshot = {
       status: "ok" as const, malformed: false,
-      rankings: [{ id: source.id, dataSource: "onchain", altSources: [{ dataSource: "defillama-auto" }] }],
+      rankings: [{ id: source.id, dataSource, altSources: [{ dataSource: alternate }] }],
     };
     const benchmark = makeBenchmarkMeta({ fetchedAt: startSec });
     const { previewRankingsPayload, publicationViews, acceptedSources, publishedRowsUseDlPools } = buildPreviewYieldRankingsArtifacts({
@@ -896,15 +904,16 @@ describe("publishYieldCoordinatorResults", () => {
       stablecoinSupplyMapState: "ok", allDeterministicFailed: false, maskedAllDeterministicFailure: false,
       onChainSkippedDueToCooldown: false, onChainAlternativeCoverageMissingIds: [], previousTvlRowsTruncated: false,
     });
-    const disabled = fallbackMode === "disabled";
-    expect(advisoryReasons).toEqual(disabled ? ["dl-pools:disabled"] : []);
+    const reason = `dl-pools:${fallbackMode}`;
+    expect(advisoryReasons).toEqual(advisory ? [reason] : []);
     const result = await publishYieldCoordinatorResults({
       ...makePublishParams({ db, degradationReasons, previousYieldPublicationSnapshot }),
       previewRankingsPayload, publicationViews, evaluatedSources: acceptedSources,
     });
     expect(result).toMatchObject({ ok: true, cacheWriteSkipped: false,
-      degradationReasons: disabled ? [] : ["dl-pools:http-410"] });
-    expect(db.getHistory().some(isHandoffDelete)).toBe(disabled);
+      degradationReasons: advisory ? [] : [reason] });
+    expect(db.getHistory().some(isHandoffDelete)).toBe(advisory);
+    expect(db.getHistory().some(hasSql("pharos:yield-sync:stale-yield-data-delete"))).toBe(advisory);
   });
 
   it("keeps held publication cleanup suppressed without a quality degradation", async () => {

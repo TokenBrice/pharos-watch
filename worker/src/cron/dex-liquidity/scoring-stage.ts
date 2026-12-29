@@ -658,7 +658,17 @@ function decodeScoringStageRecord(decoder: ScoringStageDecoder, record: ScoringS
       }
       if (!Array.isArray(record.source.criticalSourceFailures) ||
           record.source.criticalSourceFailures.some((id) => typeof id !== "string" || !id.trim()) ||
+          !Array.isArray(record.source.failedSources) ||
+          record.source.failedSources.some((id) => typeof id !== "string" || !id.trim()) ||
           typeof record.source.dlYieldsAvailable !== "boolean" || typeof record.source.dlProtocolsAvailable !== "boolean" ||
+          !Number.isSafeInteger(record.source.primaryRawPoolCount) || record.source.primaryRawPoolCount < 0 ||
+          (record.source.dlYieldsAvailable && (
+            record.source.primaryRawPoolCount === 0 ||
+            record.source.failedSources.includes("defillama-yields") ||
+            record.source.criticalSourceFailures.includes("defillama-yields") ||
+            ("dlYieldsDisabled" in record.source && record.source.dlYieldsDisabled !== false) ||
+            record.source.sourceModeReason === "disabled"
+          )) ||
           (record.source.dlProtocolsAvailable !== true && !record.source.criticalSourceFailures.includes("defillama-protocols"))) {
         throw new Error("DEX liquidity scoring stage contains invalid source evidence");
       }

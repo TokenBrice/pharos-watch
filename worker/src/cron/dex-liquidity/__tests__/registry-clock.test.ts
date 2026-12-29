@@ -91,7 +91,7 @@ function sourceState(): DexLiquidityScoringSourceState {
     sourceMode: "full",
     dlYieldsAvailable: true,
     dlProtocolsAvailable: true,
-    primaryRawPoolCount: 0,
+    primaryRawPoolCount: 1_000,
     failedSources: [],
     criticalSourceFailures: [],
     fallbackSignals: [],

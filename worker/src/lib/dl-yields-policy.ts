@@ -3,7 +3,7 @@ import { throwIfAborted } from "./abort";
 import { CIRCUIT_SOURCE } from "./constants";
 import { recordFencedOutcomeDecision, recordOutcome, shouldAttemptFetch, type CircuitProbeGeneration } from "./circuit-breaker";
 
-export const MIN_DL_YIELDS_RAW_POOLS = 1_000;
+export const MIN_DL_YIELDS_DISTINCT_POOLS = 1_000;
 
 /** Shared by the DEX cache producer, Yield and the coverage audit. */
 export function dlYieldsDisabled(value?: string): boolean {

@@ -19,8 +19,11 @@ import { createCronResult, type CronMetadataRecord } from "../../lib/cron-result
 import { logWorkerEventArgs } from "../../lib/structured-log";
 
 // The prior cache is intentionally only shallowly parsed for count/attribution.
-// Before permitting cleanup, also prove every primary and alternate source is readable.
-const priorSource = z.object({ dataSource: z.string().trim().min(1) });
+// Cleanup requires affirmative evidence for every primary and alternate.
+// A new or misspelled label has no established pool dependency.
+const priorSource = z.object({
+  dataSource: z.enum(["onchain", "protocol-api", "price-derived", "rate-derived"]),
+});
 const priorPoolDependencies = z.array(priorSource.extend({
   id: z.string().trim().min(1),
   altSources: z.array(priorSource),
@@ -28,8 +31,7 @@ const priorPoolDependencies = z.array(priorSource.extend({
 
 function priorPublicationIndependent(snapshot: PreviousYieldPublicationSnapshot | undefined): boolean {
   if (!snapshot || snapshot.malformed || snapshot.status !== "ok") return false;
-  const rows = priorPoolDependencies.safeParse(snapshot.rankings);
-  return rows.success && !usesDefiLlamaPools(rows.data);
+  return priorPoolDependencies.safeParse(snapshot.rankings).success;
 }
 
 export function buildYieldDegradationReasons(params: {

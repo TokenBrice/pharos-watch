@@ -49,8 +49,11 @@ describe("loadDlStablecoinPools", () => {
     });
   });
 
-  it("rejects a truncated census before a relevant row can close the breaker", async () => {
-    const data = completeDlYieldFeed([makeDlYieldPool({ pool: "valid" })]).slice(0, 999);
+  it.each(["truncated", "nulls", "duplicates", "conflicts"])("rejects a short distinct census (%s) before closing the breaker", async (kind) => {
+    const valid = makeDlYieldPool({ pool: "valid" });
+    const data = kind === "truncated" ? completeDlYieldFeed([valid]).slice(0, 999)
+      : kind === "conflicts" ? [...completeDlYieldFeed([valid]).slice(0, 999), { ...valid, apy: 4 }]
+      : [valid, ...Array.from({ length: 999 }, () => kind === "nulls" ? null : { ...valid })];
     vi.mocked(fetchJsonWithRetry).mockResolvedValue({ response: new Response(), body: { data } });
     expect(await loadDlStablecoinPools({} as D1Database)).toMatchObject({
       pools: [], meta: { mode: "unavailable", fallbackMode: "direct-fetch-short" },

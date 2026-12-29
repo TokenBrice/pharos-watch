@@ -22,6 +22,6 @@ export function makeDlYieldPool(
 
 /** Full provider envelope with unrelated rows for direct-feed tests. */
 export function completeDlYieldFeed(rows: unknown[]) {
-  return [...rows, ...Array.from({ length: 1_000 - rows.length }, (_, i) =>
+  return [...rows, ...Array.from({ length: 1_000 }, (_, i) =>
     makeDlYieldPool({ pool: `irrelevant-${i}`, stablecoin: false, symbol: "ETH-BTC", exposure: "multi" }))];
 }

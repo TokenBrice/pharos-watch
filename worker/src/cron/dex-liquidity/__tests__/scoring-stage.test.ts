@@ -188,7 +188,11 @@ describe("DEX liquidity scoring stage", () => {it("passes the scoring assessment
     for (const invalid of [
       { criticalSourceFailures: {} }, { criticalSourceFailures: [null] }, { criticalSourceFailures: undefined },
       { dlProtocolsAvailable: undefined }, { dlProtocolsAvailable: "yes" }, { dlProtocolsAvailable: false },
-      { dlYieldsAvailable: 1 },
+      { dlYieldsAvailable: 1 }, { failedSources: undefined }, { failedSources: [null] },
+      { primaryRawPoolCount: 0 }, { primaryRawPoolCount: -1 }, { primaryRawPoolCount: "1000" },
+      { failedSources: ["defillama-yields"] }, { criticalSourceFailures: ["defillama-yields"] },
+      { dlYieldsDisabled: true }, { sourceModeReason: "disabled" },
+      { primaryRawPoolCount: 0, failedSources: ["defillama-yields"], dlYieldsAvailable: true },
     ]) {
       const header = JSON.parse(line!);
       header.schemaVersion = schemaVersion;
@@ -217,7 +221,8 @@ describe("DEX liquidity scoring stage", () => {it("passes the scoring assessment
     const read = () => decode([withPayload([JSON.stringify(header), ...rest].join("\n"))]);
     expect(read).toThrow("invalid source mode");
     header.schemaVersion = 19;
-    header.source.criticalSourceFailures = ["defillama-yields", "defillama-protocols"];
+    header.source.criticalSourceFailures = source.dlYieldsAvailable
+      ? ["defillama-protocols"] : ["defillama-yields", "defillama-protocols"];
     expect(read().sourceState).toMatchObject({
       sourceMode: source.dlYieldsAvailable ? "full" : "yields-absent", criticalSourceFailures: ["defillama-protocols"],
     });
