@@ -14,7 +14,7 @@ import {
   SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS,
   getComparisonAnchorStaleThresholdMs,
 } from "../../lib/yield-ranking-helpers";
-import { YIELD_BENCHMARK_SCORE_TTL_SEC } from "../yield-sync/benchmarks";
+import { YIELD_BENCHMARK_SCORE_TTL_SEC } from "../../lib/yield-config/benchmarks";
 import { buildYieldRankingsPayloadFromEvaluatedSources } from "../yield-sync/publication-rankings";
 import { validateYieldRankingsPayloadForPublish } from "../yield-sync/publication-admission";
 import type { PreviousYieldPublicationSnapshot } from "../yield-sync/publication-admission";

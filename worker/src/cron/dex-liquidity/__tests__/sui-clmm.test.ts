@@ -12,7 +12,7 @@ import { createSuiTransactionCheckpointResolver } from "../sui/archival-checkpoi
 import { decodeSuiClmmInspectResults } from "../sui/independent-quote";
 import { buildPoolIdentity } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { normalizeProtocol } from "../../../lib/dex-liquidity-pool-identity/normalize-protocol";
-import { buildSuiClmmRegisteredExecutionTarget } from "../execution-targets/sui-clmm";
+import { buildSuiClmmRegisteredExecutionTarget } from "../execution-target-factories";
 import { collectSuiClmmShadowQuotes, selectSuiShadowPools, observeSuiClmmShadowPool } from "../sui/shadow";
 import * as stateReader from "../sui/state-reader";
 import * as independentQuote from "../sui/independent-quote";

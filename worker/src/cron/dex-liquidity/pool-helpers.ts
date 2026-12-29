@@ -8,25 +8,16 @@ import {
 } from "@shared/lib/liquidity-score-weights";
 import { composeLiquidityScore, resolveVolumeActivityComponent } from "@shared/lib/dex-volume-availability";
 import {
-  canonicalExitRouteAssetKey,
-  canonicalExitRouteChain,
-} from "@shared/types/exit-route-identity";
-import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
-import type { LiquidityScoreUnavailableReason } from "@shared/types/dex-liquidity";
-import {
   QUALITY_MULTIPLIERS,
   COMPOSITE_POOL_NAMES,
   normalizeDexSymbol,
 } from "../../lib/dex-cron-constants";
+import type { LiquidityScoreUnavailableReason } from "@shared/types/dex-liquidity";
 import type { LiquidityFallbackCounters, LiquidityMetrics, SourcePoolGraph, ScoreComponents, SymbolLookups } from "./types";
 import { VOLATILE_PAIR_QUALITY, SYMBOL_PAIR_QUALITY, governancePairQuality } from "./constants";
-import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
-export {
-  buildPoolFingerprint,
-  getGtDexQuality,
-} from "./pool-normalization";
-export { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
+import { buildTrackedContractIndex, getTrackedContracts } from "../../lib/tracked-contract-index";
+
+export { getTrackedContracts };
 
 /**
  * Pool Quality scoring thresholds (methodology v5.0+).
@@ -311,18 +302,6 @@ export function computePoolPairQuality(
   return best || 0.3;
 }
 
-export function getTrackedContracts(meta: Pick<StablecoinMeta, "contracts" | "tradedContracts">): ContractDeployment[] {
-  const result: ContractDeployment[] = [];
-  const seen = new Set<string>();
-  for (const contract of [...(meta.contracts ?? []), ...(meta.tradedContracts ?? [])]) {
-    const key = canonicalExitRouteAssetKey(contract.chain, contract.address);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    result.push(contract);
-  }
-  return result;
-}
-
 /**
  * Compute pool stress index (0-100, higher = more stressed).
  */
@@ -345,73 +324,17 @@ export function isCryptoSwap(registryId: string): boolean {
 
 /** Build symbol → stablecoinId and address → stablecoinId lookup maps. */
 export function buildSymbolLookups(): SymbolLookups {
-  const symbolToIds = new Map<string, string[]>();
-  const symbolToChainScopedIds = new Map<string, Map<string, string[]>>();
-  const collidingSymbols = new Set<string>();
-  for (const meta of WORKER_ACTIVE_STABLECOINS) {
-    const key = normalizeDexSymbol(meta.symbol);
-    const existing = symbolToIds.get(key) ?? [];
-    existing.push(meta.id);
-    symbolToIds.set(key, existing);
-    if (existing.length > 1) collidingSymbols.add(key);
-
-    for (const contract of getTrackedContracts(meta)) {
-      const chain = canonicalExitRouteChain(contract.chain);
-      const scopedByChain = symbolToChainScopedIds.get(key) ?? new Map<string, string[]>();
-      const scopedIds = scopedByChain.get(chain) ?? [];
-      if (!scopedIds.includes(meta.id)) {
-        scopedIds.push(meta.id);
-      }
-      scopedByChain.set(chain, scopedIds);
-      symbolToChainScopedIds.set(key, scopedByChain);
-    }
+  const index = buildTrackedContractIndex(WORKER_ACTIVE_STABLECOINS, {
+    chainNormalizer: "exit-route",
+    collisionPrecedence: "contracts-first",
+  });
+  if (index.collidingSymbols.size > 0) {
+    logWorkerEventArgs("handler", "info", `[dex-liquidity] Symbol collisions detected: ${[...index.collidingSymbols].join(", ")}`);
   }
-  if (collidingSymbols.size > 0) {
-    logWorkerEventArgs("handler", "info", `[dex-liquidity] Symbol collisions detected: ${[...collidingSymbols].join(", ")}`);
-  }
-
-  const chainAddressToId = new Map<string, string>();
-  const contractMetaByChainAddress = new Map<
-    string,
-    {
-      stablecoinId: string;
-      symbol: string;
-      decimals: number | null;
-      source: "contract" | "tradedContract";
-    }
-  >();
-  for (const meta of WORKER_ACTIVE_STABLECOINS) {
-    for (const contract of meta.contracts ?? []) {
-      const key = buildChainAddressKey(contract.chain, contract.address);
-      chainAddressToId.set(key, meta.id);
-      contractMetaByChainAddress.set(key, {
-        stablecoinId: meta.id,
-        symbol: meta.symbol,
-        decimals:
-          typeof contract.decimals === "number" && Number.isFinite(contract.decimals) ? contract.decimals : null,
-        source: "contract",
-      });
-    }
-    for (const contract of meta.tradedContracts ?? []) {
-      const key = buildChainAddressKey(contract.chain, contract.address);
-      if (!chainAddressToId.has(key)) chainAddressToId.set(key, meta.id);
-      if (!contractMetaByChainAddress.has(key)) {
-        contractMetaByChainAddress.set(key, {
-          stablecoinId: meta.id,
-          symbol: meta.symbol,
-          decimals:
-            typeof contract.decimals === "number" && Number.isFinite(contract.decimals) ? contract.decimals : null,
-          source: "tradedContract",
-        });
-      }
-    }
-  }
-
-
   return {
-    symbolToIds,
-    symbolToChainScopedIds,
-    chainAddressToId,
-    contractMetaByChainAddress,
+    symbolToIds: index.symbolToIds,
+    symbolToChainScopedIds: index.symbolToChainScopedIds,
+    chainAddressToId: index.chainAddressToId,
+    contractMetaByChainAddress: index.contractMetaByChainAddress,
   };
 }

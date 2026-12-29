@@ -3,7 +3,7 @@ import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { MAX_DEX_EXIT_ROUTE_OBSERVATIONS } from "@shared/types/exit-route";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { DEX_UNSUPPORTED_CHAIN_WAIVER_REASON } from "@shared/lib/dex-deployment-coverage";
-import { CURVE_NAV_SPOT_QUOTE_POLICY } from "../../cron/dex-liquidity/types";
+import { CURVE_NAV_SPOT_QUOTE_POLICY } from "../../lib/dex-liquidity-curve-policy";
 import {
   admitDexPriceRow,
   boundCacheControlMaxAge,

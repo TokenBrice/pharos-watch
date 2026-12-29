@@ -6,7 +6,9 @@ import { ON_CHAIN_RATE_CONFIGS } from "../../../lib/yield-config/yield-config-ra
 import type { RpcEndpoint } from "../../../lib/chain-registry";
 import { makeChainRpcConfig, makeChainRpcs, registryRpcEndpoint } from "../../../test-helpers/chain-rpc-fixtures.test-support";
 import { fetchBprotocolLqtyOnlySource, fetchCurveScrvusdCurrentRateSource, fetchLiquityV2StabilityPoolSource, LIQUITY_V2_SP_CONFIG } from "../sources-optional-onchain";
-import { createOptionalSourceBudget, fetchCompoundV3SupplyRates, fetchOnChainRates, loadYieldPriceEvidence, resolveRpcUrls, runTimedOptionalSource } from "../sources-rpc";
+import { createOptionalSourceBudget, loadYieldPriceEvidence, resolveRpcUrls, runTimedOptionalSource } from "../optional-source-runtime";
+import { fetchCompoundV3SupplyRates } from "../sources-compound-v3";
+import { fetchOnChainRates } from "../sources-onchain-rates";
 
 afterEach(() => {
   vi.restoreAllMocks();

@@ -1,7 +1,7 @@
 import type { YieldBenchmarkKey } from "@shared/types/yield";
 import { YIELD_BENCHMARK_RECORD_MAX_AGE_SEC, YIELD_BENCHMARK_RETAINED_RETRY_SEC, benchmarkRecordAgeSeconds } from "@shared/lib/yield-benchmark-freshness";
 import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
-import type { ParsedYieldBenchmarkMeta, ParsedYieldBenchmarkRegistry } from "../yield-sync/benchmarks";
+import type { ParsedYieldBenchmarkMeta, ParsedYieldBenchmarkRegistry } from "../../lib/yield-config/benchmarks";
 import { isBenchmarkRecordNearingBound, type BenchmarkProviderKey } from "./shared";
 import { BENCHMARK_METADATA_DESCRIPTORS, BENCHMARK_DEGRADATION_DESCRIPTORS } from "./providers";
 import type { ResolvedBenchmarkProvider } from "./resolve";

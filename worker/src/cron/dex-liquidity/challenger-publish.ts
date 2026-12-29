@@ -4,10 +4,10 @@ import { batchExecute, D1_MAX_BOUND_PARAMETERS, executeAtomicBatch, prepareMulti
 import { isBlockedDexId } from "../../lib/dex-cron-constants";
 import { isFreshDexPoolObservation } from "../../lib/depeg-trust-policy";
 import { requireFiniteNumber } from "../../lib/number-utils";
-import {
-  CURVE_NAV_SPOT_QUOTE_POLICY,
-  type CurveNavSpotQuoteEvidence,
-  type PoolEntry,
+import { CURVE_NAV_SPOT_QUOTE_POLICY } from "../../lib/dex-liquidity-curve-policy";
+import type {
+  CurveNavSpotQuoteEvidence,
+  PoolEntry,
 } from "./types";
 import { getDexGroupLineage, selectIndependentChallengerPools, type DexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
 import { CHALLENGER_LINEAGE_PRICE, hasChallengerPriceLineageColumn } from "../../lib/dex-liquidity-challengers/types";

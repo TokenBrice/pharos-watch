@@ -702,35 +702,6 @@
           ]
         }
       },
-      "worker/src/cron/yield-sync/sources-optional-royco.ts": {
-        "no-unbounded-worker-fanout": {
-          "count": 1,
-          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
-          "fingerprints": [
-            "8fa17b7b8a416ff29111ba8d"
-          ]
-        }
-      },
-      "worker/src/cron/yield-sync/sources-optional-vaults.ts": {
-        "no-unbounded-worker-fanout": {
-          "count": 3,
-          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
-          "fingerprints": [
-            "cfec63dee656573c40cfd612",
-            "2f6c618d546d5ef0f7361427",
-            "f0de26406fdb1adf6292115b"
-          ]
-        }
-      },
-      "worker/src/cron/yield-sync/sources-rpc.ts": {
-        "no-unbounded-worker-fanout": {
-          "count": 1,
-          "reason": "Existing mapped Worker fan-out pending migration to bounded concurrency.",
-          "fingerprints": [
-            "830cd98c4265032eb4b35cd0"
-          ]
-        }
-      },
       "worker/src/handlers/scheduled/slot-groups.ts": {
         "no-unbounded-worker-fanout": {
           "count": 1,

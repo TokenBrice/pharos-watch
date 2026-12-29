@@ -19,7 +19,8 @@ import { INTENTIONAL_GAP_REASONS } from "../lib/yield-config/yield-config-rate-s
  * resolve.ts (APY resolution), cache.ts (D1 cache serialization), publication.ts (DB row mapping).
  */
 
-export const DETERMINISTIC_APY_SANITY_MAX = 300;
+import { DETERMINISTIC_APY_SANITY_MAX } from "../lib/yield-config/policy";
+export { DETERMINISTIC_APY_SANITY_MAX };
 
 export {
   computePYS,

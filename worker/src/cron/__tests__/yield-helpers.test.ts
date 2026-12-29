@@ -33,8 +33,8 @@ import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants"
 import { appendPoolFamilyYieldSources, getActiveStablecoinMeta } from "../yield-sync/resolve-pools";
 import { buildMorphoFilters, resolveMorphoTrackedAsset } from "../yield-sync/optional-source-identity";
 import type { ResolvedYieldEntry } from "../yield-sync/types";
-import { fetchMorphoVaultSources } from "../yield-sync/sources-optional-vaults";
-import { MORPHO_V2_VAULTS } from "../yield-sync/family-registry";
+import { fetchMorphoVaultSources } from "../yield-sync/sources-morpho-vaults";
+import { MORPHO_V2_VAULTS } from "../../lib/yield-config/family-registry";
 import { makeDlYieldPool } from "./yield-resolve.test-support";
 
 afterEach(() => vi.restoreAllMocks());

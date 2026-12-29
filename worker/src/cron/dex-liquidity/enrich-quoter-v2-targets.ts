@@ -14,7 +14,8 @@ import { buildMeasuredPoolDirectionKey, buildPancakeMeasuredExecutionTargets, bu
 import { getDexMeasuredExecutionDeployment, isDexMeasuredExecutionDeploymentScoreEligible, isPricingProbeQuoterDeployment, isTickSpacingQuoterV2Profile, type DexMeasuredExecutionDeployment } from "../measured-execution/registry";
 import { createDexMeasuredExecutionRpcBudget } from "../measured-execution/profiles";
 import { captureQuoterV2Pools, QUOTER_V2_CAPTURE_MAX_POOLS, QUOTER_V2_CAPTURE_MAX_REQUESTS, QUOTER_V2_CAPTURE_MAX_WALL_MS } from "./quoter-v2-pool-capture";
-import { normalizeProtocol } from "./pool-helpers";
+import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
+import { resolveEnrichmentQuoterProfileId } from "../../lib/dex-measured-venue-profiles";
 import { readDexSourcePaginationState, type DexSourcePaginationState, type PendingDexSourcePaginationUpdate } from "./source-pagination-state";
 import type { SourcePoolGraph, PoolEntry, SymbolLookups } from "./types";
 import { incrementReason, type TargetEnrichmentTelemetry } from "./route-telemetry";
@@ -226,14 +227,7 @@ export async function enrichQuoterV2ExecutionTargets(input: {
       if (pool.extra?.measuredExecutionTarget || pool.extra?.ammExecutionModel || pool.extra?.measurement?.synthetic) continue;
       const protocol = normalizeProtocol(pool.project);
       if (isExcludedNonClQuoterCandidate(protocol, pool)) continue;
-      const adapterProfileId = protocol === "uniswap-v3" ? "uniswap-v3-quoter-v2"
-        : protocol === "pancakeswap" ? "pancakeswap-v3-quoter-v2"
-        : protocol === "aerodrome" ? "aerodrome-slipstream-quoter-v2"
-        : protocol === "hyperswap-v3" ? "hyperswap-v3-quoter-v2"
-        // Aero's Metaquoter profile is registered but not routed here: attached
-        // shadow targets gate their pools (`activation-pending`/`quote-missing`)
-        // and would enter the active exit-route coverage denominator (#1630).
-        : protocol === "kodiak-v3" ? "kodiak-v3-quoter-v2" : null;
+      const adapterProfileId = resolveEnrichmentQuoterProfileId(protocol) as DexMeasuredExecutionDeployment["adapterProfileId"] | null;
       if (!adapterProfileId) continue;
       const chain = canonicalExitRouteChain(pool.chain);
       const deployment = getDexMeasuredExecutionDeployment(adapterProfileId, chain);

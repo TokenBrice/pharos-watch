@@ -27,7 +27,8 @@ import {
   type CurveGetDyPlan,
 } from "./curve-get-dy-quote-engine";
 import type { EvmQuotePlanBatchInput } from "./evm-quote-plan";
-import { canonicalEvmAddress, canonicalEvmHash, decodeAddressResult as decodeEvmAddressResult } from "./evm-codecs";
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { canonicalEvmHash, decodeAddressResult as decodeEvmAddressResult } from "../../lib/evm-abi-codec";
 import { usdToRawAmount } from "./fixed-point";
 import {
   DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS,
@@ -495,7 +496,7 @@ export function createCurveFamilyDeploymentVerifier<
         abi: isLegacy ? CURVE_FAMILY_LEGACY_REGISTRY_ABI : CURVE_FAMILY_NG_FACTORY_ABI,
         functionName: "get_coins",
         data: coinsReturnData,
-      } as never) as readonly string[]).map(canonicalEvmAddress);
+      } as never) as readonly string[]).map((address) => canonicalEvmAddress(address));
     } catch {
       return { ok: false, reason: spec.binding.mismatch };
     }

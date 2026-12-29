@@ -19,7 +19,8 @@ import {
 } from "../../lib/evm-rpc";
 import type { DexMeasuredExecutionRpcBudget } from "./profiles";
 import type { CurveGetDyQuoteFailure } from "./curve-get-dy-quote-engine";
-import { canonicalEvmAddress, canonicalEvmHash } from "./evm-codecs";
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { canonicalEvmHash } from "../../lib/evm-abi-codec";
 import {
   CURVE_FAMILY_LEGACY_REGISTRY_ABI,
   checkCurvePinnedBlockFreshness,

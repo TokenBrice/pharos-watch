@@ -9,7 +9,7 @@ import { getComparisonAnchorStaleThresholdMs, STALE_THRESHOLD_MS } from "../../l
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
 import { isDeterministicApyWithinSanityBounds } from "../yield-helpers";
 import { deriveOnChainRateObservation } from "./resolve-returns";
-import { OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS, yieldTokenTvlUsd, type YieldPriceMap } from "./sources-rpc";
+import { OPTIONAL_PROTOCOL_REQUEST_TIMEOUT_MS, yieldTokenTvlUsd, type YieldPriceMap } from "./optional-source-runtime";
 import type { ResolvedYield } from "./types";
 
 const NATIVE_YIELD_FUTURE_SKEW_SEC = 5 * 60;

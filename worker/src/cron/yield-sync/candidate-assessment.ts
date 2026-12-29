@@ -12,7 +12,7 @@ import {
   PYS_DEFAULT_SAFETY_SCORE as DEFAULT_SAFETY_SCORE,
 } from "@shared/lib/yield-scoring";
 import { isClocklessProviderSource } from "@shared/lib/yield-source-cadence";
-import { resolveBenchmarkForStablecoin } from "./benchmarks";
+import { resolveBenchmarkForStablecoin } from "../../lib/yield-config/benchmarks";
 import {
   classifyYieldBenchmarkFreshness,
   getYieldBenchmarkComparisonApy,
@@ -42,7 +42,7 @@ import type {
   EvaluateYieldSourcesInput,
   PreparedYieldEvaluation,
   ResolvedYieldEntryWithYield,
-} from "./evaluation";
+} from "./types";
 import {
   resolveYieldSourceLabel,
   resolveYieldTypeLabel,

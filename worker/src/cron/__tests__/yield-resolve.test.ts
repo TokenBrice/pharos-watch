@@ -21,7 +21,7 @@ import {
   installYieldCacheReader,
 } from "./yield-cache.test-support";
 import { makeDlYieldPool } from "./yield-resolve.test-support";
-import { buildDlStablecoinPoolsCache } from "../yield-sync/cache";
+import { buildDlStablecoinPoolsCache } from "../../lib/dl-yield-pools-cache";
 import { appendOptionalYieldCandidate, appendPoolFamilyYieldSources, type YieldCandidateAppendStatus } from "../yield-sync/resolve-pools";
 import { loadTier1PrevRateRows } from "../yield-sync/resolve-observations";
 import type { ResolvedYieldCandidate, ResolvedYieldEntry } from "../yield-sync/types";

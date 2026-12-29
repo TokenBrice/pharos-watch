@@ -7,7 +7,7 @@ import {
   type EvmMulticall3Call,
   type EvmMulticall3Result,
 } from "../../lib/evm-rpc";
-import { executeAdaptiveMulticall } from "./adaptive-multicall";
+import { executeAdaptiveMulticall } from "../../lib/evm-multicall-capture";
 import { rawAmountToUsdOrNull, usdToRawAmount } from "./fixed-point";
 import {
   DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS,

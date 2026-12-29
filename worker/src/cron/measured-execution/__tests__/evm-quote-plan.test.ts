@@ -8,7 +8,8 @@ import {
   type EvmQuotePlanBatchInput,
 } from "../evm-quote-plan";
 import { createDexMeasuredExecutionRpcBudget } from "../profiles";
-import { canonicalEvmAddress, canonicalEvmHash, decodeAddressResult } from "../evm-codecs";
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { canonicalEvmHash, decodeAddressResult } from "../../../lib/evm-abi-codec";
 import {
   MAX_UINT64,
   MAX_UINT128,

@@ -1,30 +1,20 @@
-import type { YieldType } from "@shared/types/yield-vocabulary";
-import type {
-  YieldBenchmarkKey,
-  YieldBenchmarkSelectionMode,
-  YieldCalculationMode,
-  YieldEvidenceClass,
-  YieldPysNullReason,
-  YieldSafetyProvenance,
-  YieldSafetyReason,
-  YieldScoreQualification,
-  YieldSourceRisk,
-  YieldSourceInputMeta,
-  YieldSourceConfidenceTier,
-} from "@shared/types/yield";
-import { type PysSourceRiskPenaltyReason } from "@shared/lib/yield-scoring";
-import { type ParsedYieldBenchmarkMeta, type ParsedYieldBenchmarkRegistry } from "./benchmarks";
 import {
-  type YieldBenchmarkFreshness,
   classifyYieldBenchmarkFreshness,
   getYieldBenchmarkComparisonApy,
   YIELD_BENCHMARK_RECORD_MAX_AGE_SEC,
 } from "@shared/lib/yield-benchmark-freshness";
-import { type YieldSourceFreshness } from "../../lib/yield-ranking-helpers";
-import type { SafetyScorePublicationIdentity } from "@shared/types/safety-score-publication";
-import type { ResolvedYield, ResolvedYieldEntry } from "./types";
-import type { StablecoinSupplyMapState } from "./state";
-import { type YieldHistorySnapshotRow } from "./history-repository";
+import type {
+  EvaluatedYieldSource,
+  EvaluateYieldSourcesCooperativeOptions,
+  EvaluateYieldSourcesInput,
+  EvaluateYieldSourcesProgress,
+  EvaluateYieldSourcesResult,
+  PreparedYieldEvaluation,
+  ResolvedYield,
+  ResolvedYieldEntry,
+  ResolvedYieldEntryWithYield,
+  StablecoinSupplyMapState,
+} from "./types";
 import { detectWarningSignals } from "../yield-helpers";
 import { throwIfAborted, yieldToEventLoop as defaultYieldToEventLoop } from "../../lib/abort";
 import { assessYieldSourceGroup } from "./candidate-assessment";
@@ -33,176 +23,20 @@ import { computeTvlWeightedMedianApy } from "./candidate-statistics";
 import { buildLinkedVariantParentYieldSource, getMorphoVaultParentId } from "./resolve-linked-variants";
 import { enforceExternalOpportunityTvlEligibility } from "./resolve-pools";
 
-export type ConfidenceTier = YieldSourceConfidenceTier;
-
-export interface EvaluatedYieldSource {
-  id: string;
-  symbol: string;
-  sourceKey: string;
-  yieldSource: string;
-  yieldType: YieldType;
-  currentApy: number;
-  apyBase: number | null;
-  apyReward: number | null;
-  sourcePool: string | null;
-  sourceTvlUsd: number | null;
-  /** `sourceTvlUsd` is the pinned pool's after a failed vault read; history stores no TVL for it. */
-  sourceTvlFromPool?: true;
-  sourceTvlBasis?: ResolvedYield["sourceTvlBasis"];
-  venueProtocol?: string | null;
-  venueChain?: string | null;
-  sourceRisk: YieldSourceRisk | null;
-  sourceRiskPenalty: number;
-  sourceRiskPenaltyReason: PysSourceRiskPenaltyReason;
-  sourceRiskPenaltyProvided: boolean;
-  sourceRiskAdjustedUtility: number;
-  /** Risk-adjusted yield efficiency (`rowUtility / adjustedRiskPenalty`) for opportunity arbitration. */
-  yieldEfficiency?: number;
-  dataSource: string;
-  exchangeRate: number | null;
-  sourceObservedAt: number | null;
-  sourceObservationVerified?: boolean;
-  sourceFetchedAt?: number | null;
-  sourceMaxAgeSeconds?: number;
-  returnDenomination?: string | null;
-  comparisonAnchorObservedAt: number | null;
-  apy7d: number | null;
-  apy30d: number;
-  /** Plain mean of the 30-day samples, the warning baseline; absent means `apy30d` is that mean. Not published. */
-  apy30dSampleMean?: number;
-  /** Anchor of a share-price `apy30d` (yield v8.57); null or absent otherwise. */
-  apy30dAnchorObservedAt?: number | null;
-  apyVarianceScore: number | null;
-  stdDev30d: number | null;
-  apyMin30d: number | null;
-  apyMax30d: number | null;
-  yieldStability: number | null;
-  safetyScore: number;
-  safetyGrade: string;
-  safetyProvenance: YieldSafetyProvenance;
-  safetyReason: YieldSafetyReason | null;
-  safetyScoreIdentity?: SafetyScorePublicationIdentity | null;
-  yieldToRisk: number | null;
-  excessYield: number | null;
-  benchmarkKey: YieldBenchmarkKey;
-  benchmarkLabel: string;
-  benchmarkCurrency: string;
-  benchmarkRate: number | null;
-  /**
-   * Reference (USD) risk-free rate the row's hurdle was re-based onto, retained
-   * so the publish-time audit snapshot can replay the score (yield v8.43, B4).
-   * Null when the reference rate was unavailable.
-   */
-  usdBenchmarkRate: number | null;
-  /** `usdBenchmarkRate - benchmarkRate` as scored; 0 when no re-base applied. */
-  hurdleRebase: number;
-  benchmarkRecordDate: string | null;
-  benchmarkIsFallback: boolean;
-  benchmarkFallbackMode: string | null;
-  benchmarkSelectionMode: YieldBenchmarkSelectionMode;
-  benchmarkIsProxy: boolean;
-  benchmarkMeta: ParsedYieldBenchmarkMeta;
-  pharosYieldScore: number | null;
-  pysNullReason: YieldPysNullReason | null;
-  sourceFreshness: YieldSourceFreshness;
-  benchmarkFreshness?: YieldBenchmarkFreshness;
-  calculationMode: YieldCalculationMode;
-  evidenceClass: YieldEvidenceClass;
-  evidenceCompleteness: number;
-  scoreQualification: YieldScoreQualification;
-  scoreQualified: boolean;
-  prevExchangeRate: number | null;
-  prevTvlUsd: number | null;
-  sourceDepthRatio: number | null;
-  observationCount30d: number | null;
-  sourceSwitchCount30d: number | null;
-  anomalies: string[];
-  warnings: string[];
-  confidenceTier: ConfidenceTier;
-  rejected: boolean;
-  usedLegacyHistory: boolean;
-  usedDefaultSafety: boolean;
-  previousBestSourceKey: string | null;
-}
+export type {
+  EvaluatedYieldSource,
+  EvaluateYieldSourcesCooperativeOptions,
+  EvaluateYieldSourcesInput,
+  EvaluateYieldSourcesProgress,
+  EvaluateYieldSourcesResult,
+  PreparedYieldEvaluation,
+  ResolvedYieldEntryWithYield,
+};
 
 function isResolvedYieldEntryWithYield(
   entry: ResolvedYieldEntry,
 ): entry is ResolvedYieldEntry & { yield: ResolvedYield } {
   return entry.yield != null;
-}
-
-export interface EvaluateYieldSourcesInput {
-  resolved: ResolvedYieldEntry[];
-  startSec: number;
-  sevenDaysAgoSec: number;
-  safetyScores: Map<string, { score: number; grade: string }>;
-  /** False only when the exact published compact safety snapshot is unavailable. */
-  safetySnapshotAvailable?: boolean;
-  safetyScoreIdentity?: SafetyScorePublicationIdentity | null;
-  riskFreeRates: ParsedYieldBenchmarkRegistry;
-  tier1PrevRates: Map<string, number | null>;
-  sourceHistory: Map<string, YieldHistorySnapshotRow[]>;
-  onChainCompatibilityHistoryById: Map<string, YieldHistorySnapshotRow[]>;
-  legacyDeterministicOnChainHistoryById: Map<string, YieldHistorySnapshotRow[]>;
-  legacyHistoryById: Map<string, YieldHistorySnapshotRow[]>;
-  prevTvlBySource: Map<string, number | null>;
-  legacyPrevTvlById: Map<string, number | null>;
-  prevBestSourceKeyByCoin: Map<string, string>;
-  sourceSwitchCount30dByCoin?: Map<string, number>;
-  /**
-   * Selected-source history rows per coin (B2/F5). When present, the published
-   * `sourceSwitchCount30d` is recounted with this run's winner appended as the
-   * newest publication; absent callers fall back to `sourceSwitchCount30dByCoin`
-   * plus the incumbent-still-candidate increment.
-   */
-  bestRowsByCoin?: Map<string, YieldHistorySnapshotRow[]>;
-  stablecoinSupplyById?: Map<string, number>;
-  /** Published supply seven days earlier; a coin is absent when the supply pipeline cannot compare the two dates. */
-  stablecoinPrevWeekSupplyById: Map<string, number>;
-  stablecoinSupplyMapState: StablecoinSupplyMapState;
-  dlPoolsMeta?: YieldSourceInputMeta;
-  /** Pool delivery can occur after the run starts. */
-  dlPoolsAssessedAt?: number;
-}
-
-export interface EvaluateYieldSourcesResult {
-  evaluatedSources: EvaluatedYieldSource[];
-  bestSourceKeyByCoin: Map<string, string>;
-  defaultSafetyIds: Set<string>;
-  rowsRejected: number;
-  divergenceFlags: number;
-  sourceSwitches: number;
-  medianApy: number | null;
-}
-
-export interface EvaluateYieldSourcesProgress {
-  phase: "coin-evaluation" | "warning-finalization";
-  coinsDone: number;
-  coinsTotal: number;
-  evaluatedSources: number;
-  bestSourceCoins: number;
-  rowsRejected: number;
-  divergenceFlags: number;
-  sourceSwitches: number;
-}
-
-export interface EvaluateYieldSourcesCooperativeOptions {
-  signal?: AbortSignal;
-  yieldEveryCoins?: number;
-  yieldToEventLoop?: (signal?: AbortSignal) => Promise<void>;
-  onProgress?: (progress: EvaluateYieldSourcesProgress) => void | Promise<void>;
-}
-
-export type ResolvedYieldEntryWithYield = ResolvedYieldEntry & {
-  yield: ResolvedYield;
-  vaultQuote?: EvaluatedYieldSource;
-};
-
-export interface PreparedYieldEvaluation {
-  resolvedCountByCoin: Map<string, number>;
-  resolvedByCoin: Map<string, ResolvedYieldEntryWithYield[]>;
-  /** Reference rate handed to the v8.43 re-base; null when that entry is not healthy. */
-  usdBenchmarkRate: number | null;
 }
 
 interface YieldEvaluationAccumulator {

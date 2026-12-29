@@ -12,8 +12,9 @@ import {
   type DexMeasuredRawQuotePoint,
 } from "./profiles";
 import { getDexMeasuredExecutionDeployment, isMetaquoterProfile, isTickSpacingQuoterV2Profile } from "./registry";
-import { canonicalEvmAddress, decodeAddressResult as decodeEvmAddressResult } from "./evm-codecs";
-import { executeAdaptiveMulticall } from "./adaptive-multicall";
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { decodeAddressResult as decodeEvmAddressResult } from "../../lib/evm-abi-codec";
+import { executeAdaptiveMulticall } from "../../lib/evm-multicall-capture";
 import { MAX_UINT256, usdToRawAmount } from "./fixed-point";
 import {
   EVM_SINGLE_CALL_QUOTE_BATCH_SIZE as QUOTER_MULTICALL_BATCH_SIZE,
@@ -233,7 +234,7 @@ function aeroSpot(result: EvmMulticall3Result) {
 function aeroRoute(target: DexMeasuredExecutionTarget, endpoint: `0x${string}`, index: number) {
   const pool = targetPoolAddress(target);
   if (!pool || !target.pricingFactoryAddress || !target.poolTokenAddresses) return null;
-  const [token0, token1] = target.poolTokenAddresses.map(canonicalEvmAddress);
+  const [token0, token1] = target.poolTokenAddresses.map((address) => canonicalEvmAddress(address));
   if (!token0 || !token1) return null;
   const sell = (inputUsd: number) => {
     const amountInRaw = usdToRawAmount(inputUsd, target.tokenIn.decimals, target.tokenIn.referencePriceUsd, { maxRawAmount: MAX_UINT256 });

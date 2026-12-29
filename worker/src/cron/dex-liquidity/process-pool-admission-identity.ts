@@ -6,11 +6,9 @@ import {
 } from "@shared/types/exit-route-identity";
 import { isBlockedDexId } from "../../lib/dex-cron-constants";
 import { DEX_LIQUIDITY_POOL_MIN_TVL_USD } from "./constants";
-import {
-  buildPoolFingerprint,
-  classifyPoolType,
-  normalizeProtocol,
-} from "./pool-helpers";
+import { classifyPoolType } from "./pool-helpers";
+import { buildPoolFingerprint } from "./pool-normalization";
+import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { resolveLlamaPoolStablecoinMatches } from "./pool-match-resolution";
 import type { LlamaPool } from "./types";
 import {

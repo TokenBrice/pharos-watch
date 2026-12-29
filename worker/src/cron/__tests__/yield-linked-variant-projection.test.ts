@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MORPHO_NET_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
-import { buildHardcodedUsdBenchmark } from "../yield-sync/benchmarks";
+import { buildHardcodedUsdBenchmark } from "../../lib/yield-config/benchmarks";
 import { deriveYieldSourceRole } from "../yield-sync/publication-decisions";
 import { evaluateYieldSourcesCooperative, type EvaluateYieldSourcesInput, type EvaluatedYieldSource } from "../yield-sync/evaluation";
 import { buildHistoryKey } from "../yield-sync/history-evidence";

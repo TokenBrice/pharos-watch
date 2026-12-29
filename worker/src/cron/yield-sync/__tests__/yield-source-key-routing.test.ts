@@ -7,7 +7,7 @@ import {
   SUPPLEMENTAL_SOURCE_FAMILY_REGISTRY,
   getSupplementalFamilyStaleThresholdSec,
   resolveYieldSourceKeyRoute,
-} from "../family-registry";
+} from "../../../lib/yield-config/family-registry";
 import { buildYieldSourceRisk, resolveYieldVenueProtocol } from "../source-risk";
 import type { EvaluatedYieldSource } from "../evaluation";
 import { mockD1 } from "@shared/test-utils/mock-d1";

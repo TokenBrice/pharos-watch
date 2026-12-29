@@ -4,18 +4,18 @@ vi.mock("../../../lib/circuit-breaker", () => ({ shouldAttemptFetch: vi.fn(async
 vi.mock("../../../lib/fetch-retry", () => ({ fetchJsonWithRetry: vi.fn(async () => ({ response: new Response("{}", { status: 200 }), body: {} })) }));
 vi.mock("../../../lib/db-cache", () => ({ setCache: vi.fn(async () => {}), getCache: vi.fn(async () => null) }));
 vi.mock("../../../lib/structured-log", () => ({ logWorkerEvent: vi.fn() }));
-vi.mock("../../yield-sync/cache", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../yield-sync/cache")>()), buildDlStablecoinPoolsCache: vi.fn(() => ({})) }));
+vi.mock("../../../lib/dl-yield-pools-cache", async (importOriginal) => ({ ...(await importOriginal<typeof import("../../../lib/dl-yield-pools-cache")>()), buildDlStablecoinPoolsCache: vi.fn(() => ({})) }));
 
 import { shouldAttemptFetch, recordOutcome } from "../../../lib/circuit-breaker";
 import { CIRCUIT_SOURCE } from "../../../lib/constants";
 import { FetchRequestNotStartedError } from "../../../lib/abort";
 import { fetchJsonWithRetry } from "../../../lib/fetch-retry";
-import { buildDlStablecoinPoolsCache } from "../../yield-sync/cache";
+import { buildDlStablecoinPoolsCache } from "../../../lib/dl-yield-pools-cache";
 import type { CurveApiPayload, CurvePool, LlamaPool } from "../types";
 import { buildKnownPoolAddresses, buildCurveLookups, fetchDataSources } from "../fetch-primary";
 import { attachDefiLlamaCurvePoolIdentities } from "../defillama-curve-identity";
 import { logWorkerEvent } from "../../../lib/structured-log";
-import { buildPoolFingerprint } from "../pool-helpers";
+import { buildPoolFingerprint } from "../pool-normalization";
 import { buildPoolIdentity } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
 import { CURVE_CHAINS, curvePoolsApiUrl } from "../constants";
 import { CURVE_LITE_DEPLOYMENTS } from "@shared/lib/dex-deployment-coverage";

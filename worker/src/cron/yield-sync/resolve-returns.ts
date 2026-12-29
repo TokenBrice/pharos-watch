@@ -5,7 +5,7 @@ import type { YieldBenchmarkKey } from "@shared/types/yield";
 import { computeApyFromRate, isDeterministicApyWithinSanityBounds } from "../yield-helpers";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
 import type { RateDerivedConfig } from "../../lib/yield-config/yield-config-registry";
-import type { ParsedYieldBenchmarkMeta } from "./benchmarks";
+import type { ParsedYieldBenchmarkMeta } from "../../lib/yield-config/benchmarks";
 
 export function deriveOnChainRateObservation(params: {
   id: string;

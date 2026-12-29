@@ -1,11 +1,10 @@
-import type { OnChainRateValue } from "./sources-rpc";
+import type { OnChainRateValue } from "./sources-onchain-rates";
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import type { DlPool, ResolvedYieldCandidate, SafetyScoreSnapshot, YieldResolutionResult } from "./types";
+import type { DlPool, ResolvedYieldCandidate, SafetyScoreSnapshot, StablecoinSupplyMapState, YieldResolutionResult } from "./types";
 import { isBlockedYieldOpportunitySource } from "../yield-helpers";
-import { type StablecoinSupplyMapState } from "./state";
-import { type ParsedYieldBenchmarkRegistry } from "./benchmarks";
+import type { ParsedYieldBenchmarkRegistry } from "../../lib/yield-config/benchmarks";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
-import type { YieldOptionalSourceOutcome, YieldPriceMap } from "./sources-rpc";
+import type { YieldOptionalSourceOutcome, YieldPriceMap } from "./optional-source-runtime";
 import { appendLinkedVariantParentYieldSources } from "./resolve-linked-variants";
 import { resolveTrackedYieldSources } from "./resolve-observations";
 import { enforceExternalOpportunityTvlEligibility, appendPoolFamilyYieldSources } from "./resolve-pools";

@@ -18,7 +18,7 @@ import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import { findReviewedYieldSourceExclusion } from "../../lib/yield-config/yield-opportunity-exclusions";
 import { isBlockedYieldOpportunitySource, selectVariantDlPool } from "../yield-helpers";
-import { resolveYieldSourceKeyRoute } from "../yield-sync/family-registry";
+import { resolveYieldSourceKeyRoute } from "../../lib/yield-config/family-registry";
 import { explainExplicitYieldPoolEligibility, explainDeterministicAutoLendingEligibility, finalOpportunityTvlFloor, type AutoLendingEligibilityReasonCode } from "../yield-sync/resolve-pools";
 import type { DlPool } from "../yield-sync/types";
 

@@ -9,7 +9,7 @@ import {
   RISK_FREE_RATES_CACHE_KEY,
   USD_FRESH_STREAK_CACHE_KEY,
 } from "../../lib/yield-benchmark-monitor-read";
-import type { ParsedYieldBenchmarkMeta } from "./benchmarks";
+import type { ParsedYieldBenchmarkMeta } from "../../lib/yield-config/benchmarks";
 
 export {
   GBP_RETAINED_FALLBACK_STREAK_CACHE_KEY,

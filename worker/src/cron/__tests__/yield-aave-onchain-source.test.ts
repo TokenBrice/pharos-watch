@@ -15,16 +15,21 @@ vi.mock("../../lib/db-cache", () => ({
 }));
 
 const failSibling = vi.hoisted(() => async () => { throw new Error("family stubbed by the Aave suite"); });
-vi.mock("../yield-sync/sources-optional-vaults", async (load) => ({
-  ...await load<typeof import("../yield-sync/sources-optional-vaults")>(),
-  fetchMorphoVaultSources: failSibling, fetchPendleMarketSources: failSibling,
+vi.mock("../yield-sync/sources-morpho-vaults", async (load) => ({
+  ...await load<typeof import("../yield-sync/sources-morpho-vaults")>(), fetchMorphoVaultSources: failSibling,
+}));
+vi.mock("../yield-sync/sources-pendle", async (load) => ({
+  ...await load<typeof import("../yield-sync/sources-pendle")>(), fetchPendleMarketSources: failSibling,
+}));
+vi.mock("../yield-sync/sources-yearn-beefy", async (load) => ({
+  ...await load<typeof import("../yield-sync/sources-yearn-beefy")>(),
   fetchYearnKongSources: failSibling, fetchBeefySources: failSibling,
 }));
 vi.mock("../yield-sync/sources-optional-royco", async (load) => ({
   ...await load<typeof import("../yield-sync/sources-optional-royco")>(), fetchRoycoDawnSources: failSibling,
 }));
-vi.mock("../yield-sync/sources-rpc", async (load) => ({
-  ...await load<typeof import("../yield-sync/sources-rpc")>(), fetchCompoundV3SupplyRates: failSibling,
+vi.mock("../yield-sync/sources-compound-v3", async (load) => ({
+  ...await load<typeof import("../yield-sync/sources-compound-v3")>(), fetchCompoundV3SupplyRates: failSibling,
 }));
 
 vi.mock("../sync-stablecoins", () => ({ syncStablecoins: vi.fn() }));
@@ -37,7 +42,7 @@ vi.mock("../snapshot-public-dataset", () => ({ snapshotPublicDataset: vi.fn() })
 
 import { fetchEvmBlockHeaderAtTag, fetchEvmCallHexAtBlock, fetchEvmUint256AtBlock } from "../../lib/evm-rpc";
 import { getCache, setCacheIfNewer } from "../../lib/db-cache";
-import { fetchAaveV3SupplyRates, type AaveV3RateTarget } from "../yield-sync/sources-rpc";
+import { fetchAaveV3SupplyRates, type AaveV3RateTarget } from "../yield-sync/sources-aave-v3";
 import { loadSupplementalSourceFamilies } from "../yield-sync/sources-supplemental";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { makeChainRpcConfig } from "../../test-helpers/chain-rpc-fixtures.test-support";

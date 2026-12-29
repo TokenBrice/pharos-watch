@@ -14,8 +14,8 @@ import { DECIMALS_SELECTOR, GET_RESERVES_SELECTOR, TOKEN0_SELECTOR, TOKEN1_SELEC
 import {
   asEvmCaptureAddress, decodeEvmCaptureAddress, decodeEvmCaptureBool, decodeEvmCaptureUint256,
   mapEvmCaptureResults, resolveTrackedReferencePrices, captureBatches, evmCodeHashFailure, runPinnedBlockCapture,
-} from "./evm-capture-helpers";
-import { normalizeProtocol } from "./pool-helpers";
+} from "../../lib/evm-multicall-capture";
+import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { resolveUniqueTrackedTokenIndex } from "./scoring-helpers";
 import type { EvmV2ExecutionCandidate, SourcePoolGraph, PoolEntry, SymbolLookups } from "./types";
 

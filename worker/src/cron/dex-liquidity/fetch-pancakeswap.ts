@@ -40,6 +40,8 @@ const PANCAKESWAP_V3_SUBGRAPHS: Record<string, { chain: string; subgraphId: stri
   base: { chain: "base", subgraphId: "BHWNsedAHtmTCzXxCCDfhPmm6iN9rxUhoRHdHKyujic3" },
 };
 
+export const PANCAKESWAP_SUPPORTED_CHAINS: readonly string[] = Object.keys(PANCAKESWAP_V3_SUBGRAPHS);
+
 export function buildPancakePageSkips(cursor: string | null): number[] {
   const storedSkip = Number.parseInt(cursor ?? "", 10);
   const tailStartSkip = Number.isFinite(storedSkip) && storedSkip >= PAGE_SIZE ? storedSkip : PAGE_SIZE;

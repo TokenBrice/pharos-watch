@@ -5,8 +5,10 @@ import { DEX_EXACT_QUOTE_ADAPTER_IDS } from "@shared/types/measured-execution";
 import { buildRegisteredDexExecutionTarget, hasRegisteredDexExecutionTargetOutput } from "../../dex-liquidity/execution-target-registry";
 import { makeDexExecutionTargetFactoryInput } from "../../../test-helpers/__shared/dex-execution-target";
 import { buildPoolExecutionCapability } from "../../dex-liquidity/process-pool-execution-capability";
-import { buildQuoterV2RegisteredExecutionTarget } from "../../dex-liquidity/execution-targets/quoter-v2";
-import { buildUniswapV4RegisteredExecutionTarget as buildV4Target } from "../../dex-liquidity/execution-targets/uniswap-v4";
+import {
+  buildQuoterV2RegisteredExecutionTarget,
+  buildUniswapV4RegisteredExecutionTarget as buildV4Target,
+} from "../../dex-liquidity/execution-target-factories";
 import {
   buildUniswapV4ExecutionCandidateKey,
   buildUniV3ExecutionCandidateKey,
@@ -17,8 +19,7 @@ import {
   computeUniswapV4PoolId,
 } from "../uniswap-v4";
 
-vi.mock("../../dex-liquidity/execution-targets/quoter-v2", { spy: true });
-vi.mock("../../dex-liquidity/execution-targets/uniswap-v4", { spy: true });
+vi.mock("../../dex-liquidity/execution-target-factories", { spy: true });
 
 const TOKEN0 = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", TOKEN1 = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 const V3_POOL = "0x3416cf6c708da44db2624d63ea0aaef7113527c6";

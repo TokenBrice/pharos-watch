@@ -43,8 +43,8 @@ import {
   decodeEvmCaptureUint256Array,
   mapEvmCaptureResults,
   runPinnedBlockCapture,
-} from "./evm-capture-helpers";
-import { normalizeProtocol } from "./pool-helpers";
+} from "../../lib/evm-multicall-capture";
+import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { retainedPoolVolumeSanityRejection } from "./pool-volume-sanity";
 import { readDexPriceLineage } from "../../lib/dex-liquidity-price-lineage";
 import {
@@ -64,12 +64,14 @@ import {
 import {
   CURVE_NAV_SPOT_QUOTE_POLICY,
   CURVE_NAV_SPOT_QUOTE_POLICY_ID,
-  type CurveNavSpotQuoteCandidate,
-  type CurveStableswapRateInputExecutionCandidate,
-  type DexPriceObs,
-  type SourcePoolGraph,
-  type PoolEntry,
-  type SymbolLookups,
+} from "../../lib/dex-liquidity-curve-policy";
+import type {
+  CurveNavSpotQuoteCandidate,
+  CurveStableswapRateInputExecutionCandidate,
+  DexPriceObs,
+  SourcePoolGraph,
+  PoolEntry,
+  SymbolLookups,
 } from "./types";
 
 export { CURVE_NAV_SPOT_QUOTE_POLICY_ID };

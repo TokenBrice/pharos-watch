@@ -29,7 +29,9 @@ import { mergeCgPools, mergeGtPools } from "./fetch-crawlers";
 import { buildCgTickerPriceObservations } from "./coingecko-tickers-shared";
 import type { AuthoritativeStagedPoolConfirmationIndex } from "./orchestrator-phases/authoritative";
 import { classifyCgPool } from "./coingecko-onchain-shared";
-import { getGtDexQuality, normalizeProtocol, parsePoolSymbols } from "./pool-helpers";
+import { parsePoolSymbols } from "./pool-helpers";
+import { getGtDexQuality } from "./pool-normalization";
+import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { isPlausibleDexObservationPrice } from "../../lib/dex-liquidity-price-sanity";
 import type {
   CgNewPool,

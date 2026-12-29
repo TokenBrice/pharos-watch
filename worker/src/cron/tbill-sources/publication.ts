@@ -4,7 +4,7 @@ import { parseObjectMetadata } from "../../lib/json-metadata";
 import type { YieldBenchmarkKey } from "@shared/types/yield";
 import { logCronEvent, recordCronFailure } from "../../lib/cron-logger";
 import { buildRiskFreeRateCachePayload, buildRiskFreeRatesCachePayload, serializeRiskFreeRateCache, serializeRiskFreeRatesCache } from "../yield-sync/cache";
-import type { ParsedYieldBenchmarkMeta, ParsedYieldBenchmarkRegistry } from "../yield-sync/benchmarks";
+import type { ParsedYieldBenchmarkMeta, ParsedYieldBenchmarkRegistry } from "../../lib/yield-config/benchmarks";
 import type { BenchmarkProviderKey } from "./shared";
 import { throwIfAborted } from "../../lib/abort";
 import { BENCHMARK_DESCRIPTORS } from "./providers";

@@ -13,14 +13,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { makeChainRpcConfig } from "../../test-helpers/chain-rpc-fixtures.test-support";
-import { COMPOUND_V3_COMETS } from "../yield-sync/family-registry";
+import { COMPOUND_V3_COMETS } from "../../lib/yield-config/family-registry";
 import { fetchHiveHbdSavingsSource } from "../yield-sync/sources-optional-hbd";
 import { fetchJpmorganJltxxSource } from "../yield-sync/sources-optional-nav";
-import {
-  fetchAaveV3SupplyRates,
-  fetchCompoundV3SupplyRates,
-  type AaveV3RateTarget,
-} from "../yield-sync/sources-rpc";
+import { fetchAaveV3SupplyRates, type AaveV3RateTarget } from "../yield-sync/sources-aave-v3";
+import { fetchCompoundV3SupplyRates } from "../yield-sync/sources-compound-v3";
 
 const COMPOUND_GET_UTILIZATION = "0x7eb71131";
 const COMPOUND_GET_SUPPLY_RATE = "0xd955759d";

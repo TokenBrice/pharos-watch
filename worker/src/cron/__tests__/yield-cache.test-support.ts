@@ -1,5 +1,6 @@
-import { buildDlStablecoinPoolsCache, buildYieldSupplementalFamilyCache } from "../yield-sync/cache";
-import type { OptionalRpcFamilyTelemetry } from "../yield-sync/sources-rpc";
+import { buildDlStablecoinPoolsCache } from "../../lib/dl-yield-pools-cache";
+import { buildYieldSupplementalFamilyCache } from "../yield-sync/cache";
+import type { OptionalRpcFamilyTelemetry } from "../yield-sync/optional-source-runtime";
 import type { ResolvedYieldCandidate } from "../yield-sync/types";
 
 export type CacheRow = {

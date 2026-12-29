@@ -48,7 +48,7 @@ import { FIXED_NOW, makeBenchmarkMeta, makeBenchmarkRegistry, makeSafetySnapshot
 import { TRACKED_OPTIONAL_SOURCE_REGISTRY, TRACKED_OPTIONAL_SOURCE_REGISTRY_BY_ID } from "../yield-sync/sources-optional";
 import { morphoRateLimitCacheKey, parseMorphoRateLimitBackoff, persistMorphoRateLimitBackoff } from "../../lib/morpho-rate-limit";
 import * as fetchRetry from "../../lib/fetch-retry";
-import type { YieldOptionalSourceOutcome } from "../yield-sync/sources-rpc";
+import type { YieldOptionalSourceOutcome } from "../yield-sync/optional-source-runtime";
 import { STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
 import { MORPHO_NET_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { buildYieldStorageRows } from "../yield-sync/publication-rows";

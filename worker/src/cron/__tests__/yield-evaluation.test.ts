@@ -5,7 +5,7 @@ import { MORPHO_NET_YIELD_SOURCES, OPTIONAL_YIELD_SOURCES } from "@shared/lib/yi
 import { SOURCE_RISK_GOLDEN_ROWS, type YieldSourceRiskGoldenCaseId } from "@shared/test-utils/yield-source-risk-golden-fixtures";
 import { RATE_DERIVED_CONFIGS } from "../../lib/yield-config/yield-config-rate-sources";
 import { computeApyFromRate } from "../yield-helpers";
-import { buildHardcodedUsdBenchmark, withYieldBenchmarkStaticMeta, type ParsedYieldBenchmarkMeta } from "../yield-sync/benchmarks";
+import { buildHardcodedUsdBenchmark, withYieldBenchmarkStaticMeta, type ParsedYieldBenchmarkMeta } from "../../lib/yield-config/benchmarks";
 import { compareCandidates } from "../yield-sync/candidate-selection";
 import { computeTvlWeightedMedianApy, computeYieldCandidateStatistics } from "../yield-sync/candidate-statistics";
 import { evaluateYieldSourcesCooperative as evaluateSources, type EvaluatedYieldSource, type EvaluateYieldSourcesInput } from "../yield-sync/evaluation";

@@ -18,7 +18,7 @@ import {
 } from "./state";
 import type {
   YieldOptionalSourceOutcome,
-} from "./sources-rpc";
+} from "./optional-source-runtime";
 import { parseJsonObject } from "../../lib/json-parse";
 import { repairPublishedYieldGenerationFromCache } from "./publication-generation";
 import { buildPreviewYieldRankingsArtifacts, publishYieldCoordinatorResults } from "./publication";

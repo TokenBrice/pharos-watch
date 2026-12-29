@@ -11,6 +11,7 @@ import { USER_AGENT } from "../../lib/constants";
 import { fetchEvmCallHexAtBlock } from "../../lib/evm-rpc";
 import { buildChainRpcs, type ChainRpcConfig } from "../../lib/chain-registry";
 import { encodeAddress } from "../../lib/evm-selectors";
+import { decodeUint256Words } from "../../lib/evm-abi-codec";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { rawAmountToDecimal } from "./staged-pool-recovery";
 import { DIRECT_API_REQUEST_TIMEOUT_MS } from "./direct-api-policy";
@@ -75,6 +76,8 @@ const FLUID_CHAINS: Record<string, number> = {
   plasma: 9745,
 };
 
+export const FLUID_SUPPORTED_CHAINS: readonly string[] = Object.keys(FLUID_CHAINS);
+
 /** Official Fluid DexReservesResolver deployments from instadapp/fluid-deployments. */
 const FLUID_RESOLVER_BY_CHAIN: Partial<Record<keyof typeof FLUID_CHAINS, string>> = {
   ethereum: "0xC93876C0EEd99645DD53937b25433e311881A27C",
@@ -109,18 +112,6 @@ function formatInvalidFluidPoolId(value: unknown): string {
 
 function encodeFluidAddressCall(selector: string, address: string): string {
   return `${selector}${encodeAddress(address)}`;
-}
-
-function decodeUint256Words(resultHex: `0x${string}` | null, expectedWords: number): bigint[] | null {
-  if (!resultHex) return null;
-  const body = resultHex.slice(2);
-  if (body.length < expectedWords * 64) return null;
-
-  const words: bigint[] = [];
-  for (let i = 0; i < expectedWords; i++) {
-    words.push(BigInt(`0x${body.slice(i * 64, (i + 1) * 64)}`));
-  }
-  return words;
 }
 
 async function enrichFluidPool(

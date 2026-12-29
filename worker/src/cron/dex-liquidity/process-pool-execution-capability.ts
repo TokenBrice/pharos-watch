@@ -12,7 +12,8 @@ import type {
   PoolEntry,
   SymbolLookups,
 } from "./types";
-import { isCryptoSwap, normalizeProtocol } from "./pool-helpers";
+import { isCryptoSwap } from "./pool-helpers";
+import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import type { DexAmmExecutionModel, DexExecutionCapabilityGate } from "@shared/types/dex-execution";
 import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import { buildMeasuredExecutionTargetValue } from "../measured-execution/inventory";
@@ -46,7 +47,7 @@ import {
   hasRegisteredDexExecutionTargetOutput,
 } from "./execution-target-registry";
 
-import type { DexExecutionTargetFactoryInput, DexExecutionTargetFactoryOutput } from "./execution-targets/contract";
+import type { DexExecutionTargetFactoryInput, DexExecutionTargetFactoryOutput } from "./execution-target-factories";
 
 export interface DirectApiExecutionTargetContext {
   uniV3ExecutionCandidates: PoolProcessingContext["uniV3ExecutionCandidates"];

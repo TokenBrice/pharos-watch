@@ -1,10 +1,10 @@
 import type { YieldSafetySnapshotMeta, YieldSourceInputMeta } from "@shared/types/yield";
 import type { SafetyScorePublicationIdentity } from "@shared/types/safety-score-publication";
 import { YIELD_SAFETY_STALE_COHERENT_MAX_AGE_SEC } from "@shared/lib/yield-safety-fallback";
-import type { EvaluatedYieldSource } from "./evaluation";
+import type { EvaluatedYieldSource } from "./types";
 import type { YieldEnvelopeRejection } from "./types";
 import type { StablecoinSupplyMapState, YieldSupplementalCacheMeta } from "./state";
-import type { YieldOptionalSourceOutcome } from "./sources-rpc";
+import type { YieldOptionalSourceOutcome } from "./optional-source-runtime";
 import type { YieldRowsWriteStats } from "./publication-storage";
 import { getComparisonAnchorStaleThresholdMs } from "../../lib/yield-ranking-helpers";
 import { YIELD_OPPORTUNITY_EXCLUSIONS } from "../../lib/yield-config/yield-opportunity-exclusions";

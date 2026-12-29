@@ -15,30 +15,62 @@ vi.mock("@shared/lib/stablecoins/registry", () => mockRegistry({
   ],
 }));
 
-vi.mock("../yield-sync/family-registry", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../yield-sync/family-registry")>()),
+vi.mock("../../lib/yield-config/family-registry", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../lib/yield-config/family-registry")>()),
   COMPOUND_V3_COMETS: [],
 }));
 
-vi.mock("../yield-sync/sources-rpc", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../yield-sync/sources-rpc")>();
+vi.mock("../yield-sync/optional-source-runtime", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../yield-sync/optional-source-runtime")>();
   const { emptyRpcTelemetry } = await import("./yield-cache.test-support");
   return {
     ...actual,
     createOptionalRpcFamilyTelemetry: (targetCount: number) => ({ ...emptyRpcTelemetry(), targetCount }),
-    fetchCompoundV3SupplyRates: vi.fn(async () => ({ results: [], telemetry: emptyRpcTelemetry() })),
-    fetchAaveV3SupplyRates: vi.fn(async () => ({ results: [], telemetry: emptyRpcTelemetry() })),
     OPTIONAL_RPC_MISSING_TARGET_EXAMPLE_LIMIT: 20,
   };
 });
 
-vi.mock("../yield-sync/sources-optional-vaults", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("../yield-sync/sources-optional-vaults")>();
+vi.mock("../yield-sync/sources-compound-v3", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../yield-sync/sources-compound-v3")>();
+  const { emptyRpcTelemetry } = await import("./yield-cache.test-support");
+  return {
+    ...actual,
+    fetchCompoundV3SupplyRates: vi.fn(async () => ({ results: [], telemetry: emptyRpcTelemetry() })),
+  };
+});
+
+vi.mock("../yield-sync/sources-aave-v3", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../yield-sync/sources-aave-v3")>();
+  const { emptyRpcTelemetry } = await import("./yield-cache.test-support");
+  return {
+    ...actual,
+    fetchAaveV3SupplyRates: vi.fn(async () => ({ results: [], telemetry: emptyRpcTelemetry() })),
+  };
+});
+
+vi.mock("../yield-sync/sources-morpho-vaults", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../yield-sync/sources-morpho-vaults")>();
   const { healthyFamilyFetch } = await import("./yield-cache.test-support");
   return {
     ...actual,
     fetchMorphoVaultSources: vi.fn(async () => healthyFamilyFetch()),
+  };
+});
+
+vi.mock("../yield-sync/sources-pendle", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../yield-sync/sources-pendle")>();
+  const { healthyFamilyFetch } = await import("./yield-cache.test-support");
+  return {
+    ...actual,
     fetchPendleMarketSources: vi.fn(async () => healthyFamilyFetch()),
+  };
+});
+
+vi.mock("../yield-sync/sources-yearn-beefy", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../yield-sync/sources-yearn-beefy")>();
+  const { healthyFamilyFetch } = await import("./yield-cache.test-support");
+  return {
+    ...actual,
     fetchYearnKongSources: vi.fn(async () => healthyFamilyFetch()),
     fetchBeefySources: vi.fn(async () => healthyFamilyFetch()),
   };
@@ -57,12 +89,15 @@ vi.mock("../../lib/db-cache", () => ({
 }));
 
 import { getCaches, setCache, setCacheIfNewer } from "../../lib/db-cache";
-import { fetchAaveV3SupplyRates, fetchCompoundV3SupplyRates } from "../yield-sync/sources-rpc";
-import { fetchBeefySources, fetchMorphoVaultSources, fetchPendleMarketSources, fetchYearnKongSources } from "../yield-sync/sources-optional-vaults";
+import { fetchAaveV3SupplyRates } from "../yield-sync/sources-aave-v3";
+import { fetchCompoundV3SupplyRates } from "../yield-sync/sources-compound-v3";
+import { fetchMorphoVaultSources } from "../yield-sync/sources-morpho-vaults";
+import { fetchPendleMarketSources } from "../yield-sync/sources-pendle";
+import { fetchBeefySources, fetchYearnKongSources } from "../yield-sync/sources-yearn-beefy";
 import { fetchRoycoDawnSources } from "../yield-sync/sources-optional-royco";
 import { syncYieldSupplemental } from "../sync-yield-supplemental";
 import { loadSupplementalSourceFamilies, SUPPLEMENTAL_SOURCE_FAMILY_CONCURRENCY } from "../yield-sync/sources-supplemental";
-import { type SupplementalSourceFamilyKey, SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../yield-sync/family-registry";
+import { type SupplementalSourceFamilyKey, SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../../lib/yield-config/family-registry";
 import {
   parseYieldSupplementalSourcesCache, MORPHO_RATE_LIMIT_BACKOFF_REASON, PENDLE_RATE_LIMIT_BACKOFF_REASON,
   buildYieldSupplementalCountDropState, buildYieldSupplementalFamilyBackoff, buildYieldSupplementalFamilyCache,

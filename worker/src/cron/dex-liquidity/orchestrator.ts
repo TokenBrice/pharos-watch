@@ -26,7 +26,8 @@ import {
 import {
   STAGED_WRITEBACK_MIN_REFRESH_GAP_SEC,
 } from "./staged-pool-writeback";
-import { buildSymbolLookups, classifyPoolType, initLiquidityFallbackCounters, normalizeProtocol } from "./pool-helpers";
+import { buildSymbolLookups, classifyPoolType, initLiquidityFallbackCounters } from "./pool-helpers";
+import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { buildChainAddressKey } from "../../lib/dex-liquidity-token-resolution";
 import {
   fetchDataSources,

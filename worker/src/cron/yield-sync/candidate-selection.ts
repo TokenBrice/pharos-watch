@@ -11,7 +11,7 @@ import { EXPLICIT_YIELD_SOURCE_POOL_MAP } from "../../lib/yield-config/yield-con
 import { isRealSourceSwitch } from "../../lib/yield-history-ownership-handoffs";
 import { countSourceSwitchesWithTail } from "./history-evidence";
 import { type YieldHistorySnapshotRow } from "./history-repository";
-import type { ConfidenceTier, EvaluatedYieldSource } from "./evaluation";
+import type { ConfidenceTier, EvaluatedYieldSource } from "./types";
 import { resolvePenaltyOrderingFields, resolvePenaltyDerivedFields } from "./candidate-scoring";
 
 export function getConfidencePriority(tier: ConfidenceTier): number {

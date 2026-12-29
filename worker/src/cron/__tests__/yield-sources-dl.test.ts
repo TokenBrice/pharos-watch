@@ -17,7 +17,7 @@ import { getCache } from "../../lib/db-cache";
 import { recordOutcome, shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { loadDlStablecoinPools } from "../yield-sync/sources-dl";
-import { buildDlStablecoinPoolsCache, createDlStablecoinPoolsCacheRowPredicate, parseDlStablecoinPoolsCache } from "../yield-sync/cache";
+import { buildDlStablecoinPoolsCache, createDlStablecoinPoolsCacheRowPredicate, parseDlStablecoinPoolsCache } from "../../lib/dl-yield-pools-cache";
 import { STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
 import { makeDlYieldPool } from "./yield-resolve.test-support";
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";

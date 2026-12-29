@@ -4,7 +4,7 @@ import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
 import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import type { DexValuationPrices } from "../../lib/dex-api-token-pricing";
 import type { CurveGetDyQuoteFailure } from "./curve-get-dy-quote-engine";
-import { canonicalEvmAddress } from "./evm-codecs";
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { getCurveCompositePolicy, type CurveCompositePoolPolicy } from "@shared/lib/curve-composite-policies";
 import { buildMeasuredExecutionTargetValue } from "./inventory";
 import {

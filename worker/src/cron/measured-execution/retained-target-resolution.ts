@@ -1,6 +1,6 @@
 import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 
-import { buildPoolFingerprint } from "../dex-liquidity/pool-helpers";
+import { buildPoolFingerprint } from "../dex-liquidity/pool-normalization";
 import { buildMeasuredPoolDirectionKey } from "./inventory";
 
 const RETAINED_TARGET_FINGERPRINT_MAX_TVL_RELATIVE_DRIFT = 0.005;

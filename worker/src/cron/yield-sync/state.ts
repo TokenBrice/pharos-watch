@@ -1,8 +1,8 @@
 import { RISK_FREE_RATES_CACHE_KEY, LEGACY_USD_RISK_FREE_RATE_CACHE_KEY } from "./benchmark-monitor";
-import type { OnChainRateValue } from "./sources-rpc";
+import { fetchOnChainRates, type OnChainRateValue } from "./sources-onchain-rates";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
-import { assessFreshnessTimestamp, type FreshnessTimestampReason } from "@shared/lib/api-freshness-age";
+import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
 import { YIELD_BENCHMARK_KEY_VALUES } from "@shared/types/yield-vocabulary";
 import {
   DAY_SECONDS,
@@ -20,7 +20,7 @@ import {
   buildHardcodedUsdBenchmark,
   type ParsedYieldBenchmarkMeta,
   type ParsedYieldBenchmarkRegistry,
-} from "./benchmarks";
+} from "../../lib/yield-config/benchmarks";
 import {
   parseRiskFreeRateCache,
   parseRiskFreeRatesCacheDetailed,
@@ -67,24 +67,24 @@ import { ON_CHAIN_RATE_CONFIGS } from "../../lib/yield-config/yield-config-rate-
 import { getComparisonAnchorStaleThresholdMs } from "../../lib/yield-ranking-helpers";
 import { SUPPLY_HISTORY_MARKET_PRICE_CLOCK_SQL, SUPPLY_HISTORY_MARKET_PRICE_SQL } from "../../lib/supply-history-db";
 import {
-  fetchOnChainRates,
   loadYieldPriceEvidence,
   type YieldPriceMap,
-} from "./sources-rpc";
+} from "./optional-source-runtime";
 import {
   loadDlStablecoinPools,
 } from "./sources-dl";
 import {
   getSupplementalFamilyStaleThresholdSec,
-} from "./family-registry";
-import {
   REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   type SupplementalSourceFamilyKey,
-} from "./family-registry";
+} from "../../lib/yield-config/family-registry";
 import type {
   ResolvedYieldCandidate,
+  StablecoinSupplyMapState,
 } from "./types";
+
+export type { StablecoinSupplyMapState };
 
 
 export async function getPriceDerivedApy(
@@ -224,8 +224,6 @@ export async function loadRiskFreeRateRegistryWithState(
     cacheState: registryCache ? "invalid" : "missing",
   };
 }
-
-export type StablecoinSupplyMapState = "ok" | "missing" | "malformed" | "stale" | FreshnessTimestampReason;
 
 export interface StablecoinSupplyMapLoadResult {
   state: StablecoinSupplyMapState;

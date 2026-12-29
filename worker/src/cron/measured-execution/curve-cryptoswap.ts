@@ -1,4 +1,5 @@
-import { decodeFunctionData, decodeFunctionResult, encodeFunctionData, keccak256, parseAbi } from "viem/utils";
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { decodeFunctionData, decodeFunctionResult, encodeFunctionData, parseAbi } from "viem/utils";
 
 import {
   buildDexMeasuredExecutionTargetId,
@@ -8,10 +9,10 @@ import {
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import {
   fetchEvmCallHexAtBlock,
-  fetchEvmCodeStatusAtBlock,
   fetchEvmMulticall3Aggregate3AtBlock,
   type EvmMulticall3Result,
 } from "../../lib/evm-rpc";
+import { pinnedReadOptions, readPinnedCodeHash } from "../../lib/evm-multicall-capture";
 import {
   DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS,
   type DexMeasuredExecutionRpcBudget,
@@ -19,7 +20,7 @@ import {
 } from "./profiles";
 import { usdToRawAmount } from "./fixed-point";
 import { decodeCurveMeasuredRawQuotePoint } from "./curve-quote-point";
-import { canonicalEvmAddress, canonicalEvmHash } from "./evm-codecs";
+import { canonicalEvmHash } from "../../lib/evm-abi-codec";
 import {
   createCurveGetDyQuoteAdapter,
   makeCurveGetDyPlan,
@@ -403,31 +404,23 @@ export async function verifyCurveCryptoSwapDeployment(input: {
   rpcBudget?: DexMeasuredExecutionRpcBudget;
 }): Promise<CurveCryptoSwapDeploymentVerification> {
   const { policy, rpcBudget } = input;
-  const requestOptions = {
+  const sharedReadInput = {
     chainRpcs: input.chainRpcs,
-    stateBlockHash: input.blockHash,
+    blockHash: input.blockHash,
     signal: input.signal,
     timeoutMs: DEX_MEASURED_EVM_REQUEST_TIMEOUT_MS,
-    ...(rpcBudget ? { deadlineMs: rpcBudget.deadlineMs } : {}),
-    ...(rpcBudget ? { beforeRequest: () => rpcBudget.tryConsume() } : {}),
-    maxRetries: 0,
+    rpcBudget,
   };
+  const requestOptions = pinnedReadOptions(sharedReadInput);
   // Exact `0x` code is semantic absence, never an operational RPC failure:
   // evidence-reader must not keep serving last-known-good for a destroyed pool.
-  const readCodeHash = async (
-    address: `0x${string}`,
-  ): Promise<
-    | { status: "available"; hash: `0x${string}` }
-    | { status: "absent" }
-    | { status: "unavailable" }
-  > => {
-    if (rpcBudget && !rpcBudget.canRequestChain(policy.chain)) return { status: "unavailable" };
-    const code = await fetchEvmCodeStatusAtBlock(policy.chain, address, input.blockNumber, requestOptions);
-    rpcBudget?.recordChainResult(policy.chain, code.status !== "unavailable");
-    if (code.status === "unavailable") return { status: "unavailable" };
-    if (code.status === "absent") return { status: "absent" };
-    return { status: "available", hash: keccak256(code.code).toLowerCase() as `0x${string}` };
-  };
+  const readCodeHash = (address: `0x${string}`) =>
+    readPinnedCodeHash({
+      ...sharedReadInput,
+      chain: policy.chain,
+      address,
+      blockNumber: input.blockNumber,
+    });
   const readAddress = async (address: `0x${string}`, functionName: "factory" | "MATH" | "views_implementation") => {
     if (rpcBudget && !rpcBudget.canRequestChain(policy.chain)) return null;
     const raw = await fetchEvmCallHexAtBlock(
@@ -473,7 +466,7 @@ export async function verifyCurveCryptoSwapDeployment(input: {
       reason: poolCode.status === "absent" ? "runtime-code-absent" : "runtime-code-unavailable",
     };
   }
-  const poolCodeHash = poolCode.hash;
+  const poolCodeHash = poolCode.codeHash;
   const factoryAddress = await readAddress(policy.poolAddress, "factory");
   const mathAddress = await readAddress(policy.poolAddress, "MATH");
   if (factoryAddress == null || mathAddress == null) return { ok: false, reason: "dependency-code-unavailable" };
@@ -482,9 +475,9 @@ export async function verifyCurveCryptoSwapDeployment(input: {
   const factoryCode = await readCodeHash(factoryAddress);
   const viewsCode = await readCodeHash(viewsAddress);
   const mathCode = await readCodeHash(mathAddress);
-  const factoryCodeHash = factoryCode.status === "available" ? factoryCode.hash : null;
-  const viewsCodeHash = viewsCode.status === "available" ? viewsCode.hash : null;
-  const mathCodeHash = mathCode.status === "available" ? mathCode.hash : null;
+  const factoryCodeHash = factoryCode.status === "available" ? factoryCode.codeHash : null;
+  const viewsCodeHash = viewsCode.status === "available" ? viewsCode.codeHash : null;
+  const mathCodeHash = mathCode.status === "available" ? mathCode.codeHash : null;
   const onChainPoolTokenAddresses = [await readCoin(0), await readCoin(1)];
 
   if (rpcBudget && !rpcBudget.canRequestChain(policy.chain)) {
@@ -579,7 +572,7 @@ export function resolveCurveCryptoSwapTokenIndices(
   if (target.poolTokenAddresses.length < 2 || target.poolTokenAddresses.length > 8) {
     return { ok: false, reason: "invalid-pool-token-order" };
   }
-  const orderedTokens = target.poolTokenAddresses.map(canonicalEvmAddress);
+  const orderedTokens = target.poolTokenAddresses.map((address) => canonicalEvmAddress(address));
   if (orderedTokens.some((address) => address == null)) {
     return { ok: false, reason: "invalid-pool-token-order" };
   }
@@ -674,8 +667,8 @@ function prepareRequest(
     return { failureReason: "invalid-curve-cryptoswap-target", eligibility };
   }
   if (eligibility.ok) {
-    const onChainPoolTokenAddresses = request.runtimeEvidence?.onChainPoolTokenAddresses?.map(canonicalEvmAddress) ?? [];
-    const targetPoolTokenAddresses = request.target.poolTokenAddresses?.map(canonicalEvmAddress) ?? [];
+    const onChainPoolTokenAddresses = request.runtimeEvidence?.onChainPoolTokenAddresses?.map((address) => canonicalEvmAddress(address)) ?? [];
+    const targetPoolTokenAddresses = request.target.poolTokenAddresses?.map((address) => canonicalEvmAddress(address)) ?? [];
     if (
       onChainPoolTokenAddresses.length < targetPoolTokenAddresses.length ||
       targetPoolTokenAddresses.some(

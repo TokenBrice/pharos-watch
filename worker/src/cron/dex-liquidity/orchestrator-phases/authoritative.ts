@@ -1,7 +1,7 @@
 import { canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import { DIRECT_API_POOL_MIN_TVL_USD } from "../../../lib/dex-api-pool-shaping";
 import { buildPoolIdentity } from "../../../lib/dex-liquidity-pool-identity/pool-identity";
-import { normalizeProtocol } from "../pool-helpers";
+import { normalizeProtocol } from "../../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import type { LlamaPool } from "../types";
 import type { DirectApiFetchPhaseEntry } from "./direct-api";
 

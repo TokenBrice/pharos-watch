@@ -1,18 +1,18 @@
-import { throwIfAborted } from "../../lib/abort";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { canonicalExitRouteScopedId } from "@shared/types/exit-route-identity";
 import { DEX_MEASURED_FRESHNESS_MAX_SEC } from "@shared/types/measured-execution";
-import { decodeAbiParameters } from "viem/utils";
-
+import { decodeAbiParameters, keccak256 } from "viem/utils";
+import { throwIfAborted } from "./abort";
+import type { ChainRpcConfig } from "./chain-registry";
 import {
-  type fetchEvmCodeStatusAtBlock,
   fetchEvmBlockHeader,
   fetchEvmBlockNumber,
+  fetchEvmCodeStatusAtBlock,
   type EvmBlockHeader,
   type EvmMulticall3Result,
   type EvmRpcOptions,
   type RecentFinalizedRpcPin,
-} from "../../lib/evm-rpc";
+} from "./evm-rpc";
 
 const CURVE_STABLESWAP_FEE_DENOMINATOR = 10n ** 10n;
 /** Keeps a pin valid through one in-flight request past the capture deadline. */
@@ -23,6 +23,213 @@ const RECENT_PIN_EXPIRY_MARGIN_SEC = 60;
  * the latest-head capture.
  */
 const RECENT_FINALIZED_CAPTURE_MAX_LAG_SEC = 300;
+
+export type AdaptiveMulticallBudgetStopReason = "request-budget-exhausted" | "runtime-deadline-exceeded";
+
+export interface PinnedEvmRpcBudget {
+  readonly deadlineMs: number;
+  readonly requestOptions?: { timeoutMs: number; rpcAffinity: { url?: string } };
+  tryConsume(count?: number): boolean;
+  canRequestChain(chain: string): boolean;
+  recordChainResult(chain: string, success: boolean): void;
+}
+
+export interface PinnedReadOptionsInput {
+  chainRpcs: Map<string, ChainRpcConfig>;
+  blockHash: `0x${string}`;
+  signal?: AbortSignal;
+  timeoutMs: number;
+  rpcBudget?: PinnedEvmRpcBudget;
+  multicallBatchSize?: number;
+}
+
+/**
+ * Build consistent pinned-block EVM RPC options, always propagating
+ * `rpcBudget.requestOptions` (timeout/affinity overrides) when present.
+ */
+export function pinnedReadOptions(input: PinnedReadOptionsInput): EvmRpcOptions {
+  return {
+    chainRpcs: input.chainRpcs,
+    stateBlockHash: input.blockHash,
+    signal: input.signal,
+    timeoutMs: input.timeoutMs,
+    ...input.rpcBudget?.requestOptions,
+    ...(input.rpcBudget ? { deadlineMs: input.rpcBudget.deadlineMs } : {}),
+    ...(input.rpcBudget ? { beforeRequest: () => input.rpcBudget!.tryConsume() } : {}),
+    ...(input.multicallBatchSize != null ? { multicallBatchSize: input.multicallBatchSize } : {}),
+    maxRetries: 0,
+  };
+}
+
+export type PinnedCodeHashResult =
+  | { status: "available"; codeHash: `0x${string}` }
+  | { status: "absent" }
+  | { status: "unavailable" };
+
+/**
+ * Read bytecode hash at a pinned block while preserving `0x` (`absent`) as
+ * positive non-RPC-failure evidence for chain circuit accounting.
+ */
+export async function readPinnedCodeHash(input: {
+  chain: string;
+  address: `0x${string}`;
+  blockNumber: number;
+  blockHash: `0x${string}`;
+  chainRpcs: Map<string, ChainRpcConfig>;
+  signal?: AbortSignal;
+  timeoutMs: number;
+  rpcBudget?: PinnedEvmRpcBudget;
+}): Promise<PinnedCodeHashResult> {
+  if (input.rpcBudget && !input.rpcBudget.canRequestChain(input.chain)) {
+    return { status: "unavailable" };
+  }
+  const code = await fetchEvmCodeStatusAtBlock(
+    input.chain,
+    input.address,
+    input.blockNumber,
+    pinnedReadOptions(input),
+  );
+  // A successful `0x` read is positive evidence, not an RPC failure.
+  input.rpcBudget?.recordChainResult(input.chain, code.status !== "unavailable");
+  if (code.status !== "available") {
+    return { status: code.status };
+  }
+  return {
+    status: "available",
+    codeHash: keccak256(code.code).toLowerCase() as `0x${string}`,
+  };
+}
+
+export async function verifyPinnedCode<
+  TUnavailable extends string,
+  TAbsent extends string,
+  TMismatch extends string,
+>(input: {
+  chain: string;
+  address: `0x${string}`;
+  blockNumber: number;
+  blockHash: `0x${string}`;
+  expectedCodeHash: `0x${string}`;
+  chainRpcs: Map<string, ChainRpcConfig>;
+  signal?: AbortSignal;
+  timeoutMs: number;
+  rpcBudget?: PinnedEvmRpcBudget;
+  reasons: {
+    unavailable: TUnavailable;
+    absent: TAbsent;
+    mismatch: TMismatch;
+  };
+}): Promise<
+  | { ok: true; codeHash: `0x${string}` }
+  | { ok: false; reason: TUnavailable | TAbsent | TMismatch }
+> {
+  const result = await readPinnedCodeHash(input);
+  if (result.status !== "available") {
+    return {
+      ok: false,
+      reason: result.status === "absent" ? input.reasons.absent : input.reasons.unavailable,
+    };
+  }
+  if (result.codeHash !== input.expectedCodeHash) {
+    return { ok: false, reason: input.reasons.mismatch };
+  }
+  return { ok: true, codeHash: result.codeHash };
+}
+
+export interface AdaptiveMulticallBudget {
+  canRequestChain(chain: string): boolean;
+  recordChainResult(chain: string, success: boolean): void;
+}
+
+export interface AdaptiveMulticallExecutorInput<TCall> {
+  chain: string;
+  calls: readonly TCall[];
+  blockNumber: number;
+  signal?: AbortSignal;
+  onBudgetStop?: (reason: AdaptiveMulticallBudgetStopReason) => void;
+}
+
+export interface AdaptiveMulticallResult<TResult> {
+  results: TResult[];
+  unattemptedLabels: string[];
+  budgetStopReasonsByLabel: Map<string, AdaptiveMulticallBudgetStopReason>;
+}
+
+export interface ExecuteAdaptiveMulticallInput<TCall, TResult> {
+  chain: string;
+  calls: readonly TCall[];
+  blockNumber: number;
+  signal?: AbortSignal;
+  execute(input: AdaptiveMulticallExecutorInput<TCall>): Promise<readonly TResult[] | null>;
+  failureResult(call: TCall): TResult;
+  getLabel(call: TCall): string;
+  deadlineMs?: number;
+  budget?: AdaptiveMulticallBudget;
+  failedAttemptAccounting: "all" | "single-call";
+  unattemptedResult: "failure-result" | "omit";
+}
+
+export async function executeAdaptiveMulticall<TCall, TResult>(
+  input: ExecuteAdaptiveMulticallInput<TCall, TResult>,
+): Promise<AdaptiveMulticallResult<TResult>> {
+  const labels = input.calls.map(input.getLabel);
+  const unattemptedResults = () =>
+    input.unattemptedResult === "failure-result" ? input.calls.map(input.failureResult) : [];
+  const unattempted = (budgetStopReason?: AdaptiveMulticallBudgetStopReason): AdaptiveMulticallResult<TResult> => ({
+    results: unattemptedResults(),
+    unattemptedLabels: labels,
+    budgetStopReasonsByLabel: new Map(
+      budgetStopReason == null ? [] : labels.map((label) => [label, budgetStopReason]),
+    ),
+  });
+
+  if (input.calls.length === 0) {
+    return { results: [], unattemptedLabels: [], budgetStopReasonsByLabel: new Map() };
+  }
+  if (input.budget && !input.budget.canRequestChain(input.chain)) return unattempted();
+
+  let budgetStopReason: AdaptiveMulticallBudgetStopReason | null = null;
+  const results = await input.execute({
+    chain: input.chain,
+    calls: input.calls,
+    blockNumber: input.blockNumber,
+    signal: input.signal,
+    onBudgetStop: (reason) => {
+      budgetStopReason = reason;
+    },
+  });
+  if (results != null) {
+    input.budget?.recordChainResult(input.chain, true);
+    return { results: [...results], unattemptedLabels: [], budgetStopReasonsByLabel: new Map() };
+  }
+  if (budgetStopReason == null && input.deadlineMs != null && Date.now() >= input.deadlineMs) {
+    budgetStopReason = "runtime-deadline-exceeded";
+  }
+  if (budgetStopReason != null) return unattempted(budgetStopReason);
+
+  if (input.failedAttemptAccounting === "all") input.budget?.recordChainResult(input.chain, false);
+  if (input.calls.length === 1) {
+    if (input.failedAttemptAccounting === "single-call") input.budget?.recordChainResult(input.chain, false);
+    return {
+      results: [input.failureResult(input.calls[0]!)],
+      unattemptedLabels: labels,
+      budgetStopReasonsByLabel: new Map(),
+    };
+  }
+
+  const midpoint = Math.ceil(input.calls.length / 2);
+  const left = await executeAdaptiveMulticall({ ...input, calls: input.calls.slice(0, midpoint) });
+  const right = await executeAdaptiveMulticall({ ...input, calls: input.calls.slice(midpoint) });
+  return {
+    results: [...left.results, ...right.results],
+    unattemptedLabels: [...left.unattemptedLabels, ...right.unattemptedLabels],
+    budgetStopReasonsByLabel: new Map([
+      ...left.budgetStopReasonsByLabel,
+      ...right.budgetStopReasonsByLabel,
+    ]),
+  };
+}
+
 export type PinnedCaptureCheck<TFailure> = { ok: true } | { ok: false; reason?: TFailure };
 
 export type PinnedCaptureResult<TResult, TFailure> =
@@ -96,12 +303,6 @@ async function resolveRecentStateCapture(input: {
   const inFlightSec = timeoutMs == null || !Number.isFinite(timeoutMs)
     ? 0
     : Math.max(0, Math.ceil(timeoutMs / 1000));
-  // The header itself stays bounded by the caller's freshness window. The pin
-  // window only keeps the already-authenticated block admissible for this
-  // capture's remaining state reads, so it must outlast them rather than
-  // expire at the first slow Multicall batch. Callers without a deadline get
-  // the measured-freshness window: an expired pin would fail reads outright,
-  // while a long-lived one only lets a pruned recent node refuse and fail over.
   const pinMaxAgeSec = observedAtSec - finalized.timestamp + Math.max(
     input.maxAgeSec, DEX_MEASURED_FRESHNESS_MAX_SEC,
     deadlineSec + inFlightSec + RECENT_PIN_EXPIRY_MARGIN_SEC,
@@ -153,8 +354,6 @@ export async function runPinnedBlockCapture<TResult, TFailure = never>(input: {
   if (recentCapture) {
     blockNumber = recentCapture.header.number;
     header = recentCapture.header;
-    // The finalized head is an observed head, so retained-window endpoints can
-    // also serve this block's closing header read.
     captureRpcOptions = {
       ...input.rpcOptions,
       recentStatePin: recentCapture.pin,

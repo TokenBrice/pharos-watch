@@ -18,7 +18,7 @@ import {
 import {
   logWorkerEventArgs,
 } from "../../lib/structured-log";
-import { type EvaluatedYieldSource } from "./evaluation";
+import { type EvaluatedYieldSource } from "./types";
 import { getUsycNavFreshness, OPTIONAL_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
 import { unwrapLinkedVariantSourceKey } from "@shared/lib/yield-source-history";
 import { compareCandidates } from "./candidate-selection";
@@ -53,7 +53,7 @@ import {
 } from "@shared/lib/yield-benchmark-freshness";
 import {
   YIELD_BENCHMARK_SCORE_TTL_SEC,
-} from "./benchmarks";
+} from "../../lib/yield-config/benchmarks";
 import {
   deriveYieldSourceRole,
   deriveRejectionReasonCode,

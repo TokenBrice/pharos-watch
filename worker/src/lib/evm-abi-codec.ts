@@ -1,3 +1,4 @@
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { decodeAbiParameters } from "viem/utils";
 
 const ABI_WORD_HEX_PATTERN = /^0x[0-9a-fA-F]{64}$/;
@@ -163,6 +164,48 @@ export function decodeStrictAddressArrayWord(
     addresses.push(address);
   }
   return addresses;
+}
+
+export function canonicalEvmHash(value: unknown): `0x${string}` | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().toLowerCase();
+  return /^0x[0-9a-f]{64}$/.test(normalized) ? (normalized as `0x${string}`) : null;
+}
+
+export function decodeAddressResult(
+  input: { decode: () => unknown; allowZero?: boolean },
+): `0x${string}` | null {
+  try {
+    return canonicalEvmAddress(
+      input.decode(),
+      input.allowZero === false ? { allowZero: false } : undefined,
+    );
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Decode a fixed prefix of 32-byte big-endian uint256 words from a raw hex return
+ * payload (returns `null` if truncated or non-hex).
+ */
+export function decodeUint256Words(
+  resultHex: `0x${string}` | null | undefined,
+  expectedWords: number,
+): bigint[] | null {
+  if (!resultHex) return null;
+  const body = resultHex.slice(2);
+  if (body.length < expectedWords * ABI_WORD_HEX_LENGTH) return null;
+
+  const words: bigint[] = [];
+  for (let i = 0; i < expectedWords; i++) {
+    try {
+      words.push(BigInt(`0x${body.slice(i * ABI_WORD_HEX_LENGTH, (i + 1) * ABI_WORD_HEX_LENGTH)}`));
+    } catch {
+      return null;
+    }
+  }
+  return words;
 }
 
 export function decodeBytes32ArrayWord(

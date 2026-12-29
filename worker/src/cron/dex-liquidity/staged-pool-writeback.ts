@@ -5,7 +5,8 @@ import {
 import type { LiquidityPoolSourceFamily } from "@shared/types/dex-liquidity";
 import { isValidStagedPoolId } from "../dex-discovery/persistence";
 import { DIRECT_POOL_REVIEW_VERSION, REVIEWED_DIRECT_POOL_TYPE_PATTERN, type StagedPool } from "../dex-discovery/types";
-import { getQualityMultiplier, normalizeProtocol } from "./pool-helpers";
+import { getQualityMultiplier } from "./pool-helpers";
+import { normalizeProtocol } from "../../lib/dex-liquidity-pool-identity/normalize-protocol";
 import { isTrustworthyExactPoolId } from "../../lib/dex-liquidity-pool-identity/pool-identity";
 import {
   checkedAeroWindowEnd,

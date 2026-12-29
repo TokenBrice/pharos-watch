@@ -1,7 +1,7 @@
 import { buildYieldDegradationReasons } from "../yield-sync/health-policy";
 import { describe, expect, it, vi } from "vitest";
 import { getComparisonAnchorStaleThresholdMs } from "../../lib/yield-ranking-helpers";
-import { buildHardcodedUsdBenchmark } from "../yield-sync/benchmarks";
+import { buildHardcodedUsdBenchmark } from "../../lib/yield-config/benchmarks";
 import { buildComparisonAnchorFreshnessMeta, buildYieldSafetySnapshotMeta, buildYieldSyncMetadata } from "../yield-sync/run-result";
 import type { EvaluatedYieldSource } from "../yield-sync/evaluation";
 import type { YieldEnvelopeRejection } from "../yield-sync/types";

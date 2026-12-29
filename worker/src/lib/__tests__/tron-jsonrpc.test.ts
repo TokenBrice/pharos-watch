@@ -18,7 +18,7 @@ import { transferMaterialityObserverResolvesRpc } from "../safety-score-v9/trans
 import { pinnedBlockPlan } from "../reserve-observation/evm-observation-plan";
 import { fetchTronErc20TotalSupply } from "../../cron/reserve-adapters/onchain";
 import { aggregateScopedLiabilitySupply, evaluateLiabilityCoverage } from "../../cron/reserve-adapters/multichain-supply";
-import { runPinnedBlockCapture } from "../../cron/dex-liquidity/evm-capture-helpers";
+import { runPinnedBlockCapture } from "../evm-multicall-capture";
 
 const ADDRESS = "0xa614f803b6fd780986a42c78ec9c7f77e6ded13c";
 const TOPIC = "0x42e160154868087d6bfdc0ca23d96a1c1cfa32f1b72ba9ba27b69b98a0d819dc";
