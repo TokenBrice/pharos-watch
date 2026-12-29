@@ -303,6 +303,7 @@ export async function fetchAaveV3SupplyRates(
             apy: number;
             aTokenAddress: string;
           }> = [];
+          let pass1ValidCount = 0;
 
           for (let idx = 0; idx < entries.length; idx += 1) {
             const { target, targetLabel } = entries[idx]!;
@@ -327,6 +328,7 @@ export async function fetchAaveV3SupplyRates(
             const apy = rayToApy(currentLiquidityRate);
             // A verified ineligible reserve resolves the probe, allowing stale offers to leave the family cache.
             if (!acceptsDeposits || currentLiquidityRate === 0n) {
+              pass1ValidCount += 1;
               resolvedTargets.add(targetLabel);
               telemetry.resolvedTargetCount = resolvedTargets.size;
               accountedTargets.add(targetLabel);
@@ -343,9 +345,14 @@ export async function fetchAaveV3SupplyRates(
               accountedTargets.add(targetLabel);
               continue;
             }
+            pass1ValidCount += 1;
             activeReserves.push({ target, targetLabel, apy, aTokenAddress });
           }
 
+          if (pass1ValidCount === 0) {
+            recordFailedChain(chain);
+            return;
+          }
           if (activeReserves.length === 0) return;
 
           telemetry.activeTargetCount = (telemetry.activeTargetCount ?? 0) + activeReserves.length;
@@ -374,6 +381,7 @@ export async function fetchAaveV3SupplyRates(
             recordFailedChain(chain);
           }
 
+          let pass2ValidSupplyCount = 0;
           for (let idx = 0; idx < activeReserves.length; idx += 1) {
             const { target, targetLabel, apy } = activeReserves[idx]!;
             const supplyResult = supplyResults?.[idx];
@@ -389,6 +397,7 @@ export async function fetchAaveV3SupplyRates(
               accountedTargets.add(targetLabel);
               continue;
             }
+            pass2ValidSupplyCount += 1;
             const decimals = target.assetDecimals ?? deploymentFor(target.stablecoinId, chain)?.decimals;
             const underlyingQuantity = decimals == null ? null : finiteDecimalNumberFromBigInt(aTokenSupplyRaw, decimals);
             if (underlyingQuantity == null || underlyingQuantity <= 0) {
@@ -425,6 +434,9 @@ export async function fetchAaveV3SupplyRates(
             resolvedTargets.add(targetLabel);
             telemetry.resolvedTargetCount = resolvedTargets.size;
             accountedTargets.add(targetLabel);
+          }
+          if (pass2ValidSupplyCount === 0) {
+            recordFailedChain(chain);
           }
         } catch (err) {
           if (signal?.aborted) throw err instanceof Error ? err : new Error(String(err));

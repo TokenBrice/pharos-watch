@@ -75,6 +75,7 @@ import {
 } from "./sources-dl";
 import {
   getSupplementalFamilyStaleThresholdSec,
+  isAdmittedCompoundV3Candidate,
   REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   SUPPLEMENTAL_SOURCE_FAMILY_KEYS,
   type SupplementalSourceFamilyKey,
@@ -399,8 +400,18 @@ async function loadYieldSupplementalCandidates(
       if (requiredFamily) degradedRequiredFamilyCaches += 1;
       continue;
     }
+    const admittedCandidates = family === "compoundV3"
+      ? parsedFamily.candidates.filter((candidate) => isAdmittedCompoundV3Candidate(candidate))
+      : parsedFamily.candidates;
+    if (admittedCandidates.length < parsedFamily.candidates.length) {
+      logWorkerEventArgs(
+        "handler",
+        "warn",
+        `[yield-sync] Filtered ${parsedFamily.candidates.length - admittedCandidates.length} retired or mismatched Compound V3 cached candidate(s)`,
+      );
+    }
     validFamilyKeys.add(family);
-    familyCandidates.push(...parsedFamily.candidates);
+    familyCandidates.push(...admittedCandidates);
     latestFamilyUpdatedAt = Math.max(latestFamilyUpdatedAt ?? 0, parsedFamily.updatedAt);
   }
   // Backoff can outlive a clean producer run. Re-evaluate it hourly as the

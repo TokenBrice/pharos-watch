@@ -585,17 +585,25 @@ function sumKnown(values: Array<number | null>): number | null {
   return hasKnownValue ? total : null;
 }
 
-const COVERAGE_AUDIT_COUNT_FIELDS = [
+const NON_DL_COVERAGE_AUDIT_COUNT_FIELDS = [
   ["manifestMissingCount", "manifestMissingIds"],
   ["yieldBearingMissingFromRankingsCount", "yieldBearingMissingFromRankings"],
+  ["venueRiskConfigMissingCount", "venueRiskConfigMissing"],
+  ["staleVenueRiskScoreCount", "staleVenueRiskScores"],
+] as const;
+
+const DL_ONLY_COVERAGE_AUDIT_COUNT_FIELDS = [
   ["unmatchedHighTvlPoolCount", "unmatchedHighTvlPools"],
   ["missingProtocolCount", "missingProtocols"],
   ["nativeExactPoolRecommendationCount", "nativeExactPoolRecommendations"],
   ["sourceFamilyAdapterRecommendationCount", "sourceFamilyAdapterRecommendations"],
   ["lendingAllowlistRecommendationCount", "lendingAllowlistRecommendations"],
-  ["venueRiskConfigMissingCount", "venueRiskConfigMissing"],
   ["staleAutoLendingOverrideCount", "staleAutoLendingOverrides"],
-  ["staleVenueRiskScoreCount", "staleVenueRiskScores"],
+] as const;
+
+const COVERAGE_AUDIT_COUNT_FIELDS = [
+  ...NON_DL_COVERAGE_AUDIT_COUNT_FIELDS,
+  ...DL_ONLY_COVERAGE_AUDIT_COUNT_FIELDS,
 ] as const;
 
 type CoverageAuditCountKey = typeof COVERAGE_AUDIT_COUNT_FIELDS[number][0];
@@ -610,15 +618,50 @@ function buildCoverageAuditCounts(payload: Record<string, unknown> | null): Cove
   ) as CoverageAuditCounts;
 }
 
+function isNonNegativeSafeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+function hasValidCoverageAuditFieldPair(
+  payload: Record<string, unknown>,
+  countKey: string,
+  arrayKey: string,
+  required: boolean,
+): boolean {
+  const count = payload[countKey];
+  const rows = payload[arrayKey];
+  const typesValid = (count == null || isNonNegativeSafeInteger(count))
+    && (rows == null || Array.isArray(rows));
+  return typesValid && (!required || count != null || Array.isArray(rows));
+}
+
+function hasValidNonDlSupplementalInventory(value: unknown): boolean {
+  const inventory = getObject(value);
+  return inventory != null
+    && isNonNegativeSafeInteger(inventory.healthyCount)
+    && Array.isArray(inventory.findings);
+}
+
 function hasCoverageAuditEvidence(payload: Record<string, unknown> | null): boolean {
   if (payload == null) return false;
-  return COVERAGE_AUDIT_COUNT_FIELDS.every(([countKey, arrayKey]) => {
-    const count = payload[countKey];
-    const rows = payload[arrayKey];
-    return (count == null || (typeof count === "number" && Number.isSafeInteger(count) && count >= 0))
-      && (rows == null || Array.isArray(rows))
-      && (count != null || Array.isArray(rows));
-  });
+  if (payload.mode === "non-dl") {
+    // Non-DL coverage audits intentionally omit DL-only count/array pairs (ADR-28:
+    // unavailable DL counts remain null rather than zero). Admit them via their
+    // required non-DL evidence while still rejecting malformed optional DL fields.
+    return NON_DL_COVERAGE_AUDIT_COUNT_FIELDS.every(([countKey, arrayKey]) =>
+      hasValidCoverageAuditFieldPair(payload, countKey, arrayKey, true),
+    )
+      && DL_ONLY_COVERAGE_AUDIT_COUNT_FIELDS.every(([countKey, arrayKey]) =>
+        hasValidCoverageAuditFieldPair(payload, countKey, arrayKey, false),
+      )
+      && hasValidNonDlSupplementalInventory(payload.supplementalInventory)
+      && Array.isArray(payload.anchorHygiene)
+      && Array.isArray(payload.lifecycleReviews);
+  }
+  if (payload.mode != null && payload.mode !== "dl") return false;
+  return COVERAGE_AUDIT_COUNT_FIELDS.every(([countKey, arrayKey]) =>
+    hasValidCoverageAuditFieldPair(payload, countKey, arrayKey, true),
+  );
 }
 
 function sanitizeQueueItem(value: unknown): YieldCoverageAuditQueueItem | null {

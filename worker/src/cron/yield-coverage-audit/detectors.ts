@@ -1362,15 +1362,16 @@ export function auditOnchainAnchorHygiene(
         reasons.push("stuck-anchor-only");
       }
     } else if (
-      anchorAgeSeconds != null
-      && (
-        anchorAgeSeconds < 0
-        || isComparisonAnchorStale({
+      (anchorAgeSeconds != null && anchorAgeSeconds < 0)
+      || (
+        (anchorAgeSeconds != null || isMonthlyEpochYieldSource(row.dataSource, row.sourceKey))
+        && isComparisonAnchorStale({
           dataSource: row.dataSource,
           sourceKey: row.sourceKey,
           comparisonAnchorAgeSeconds: anchorAgeSeconds,
           sourceObservedAt: row.sourceObservedAt,
           comparisonAnchorObservedAt: row.comparisonAnchorObservedAt,
+          observationKind: row.observationKind,
         })
       )
     ) {

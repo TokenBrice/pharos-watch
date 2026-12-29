@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
+import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { makeAltYieldSource } from "@shared/test-utils/yield-ranking-fixtures";
 import { loadYieldHealthSummary } from "../yield-health";
+import { runNonDlYieldCoverageAudit } from "../../../cron/yield-coverage-audit";
+import { ACTIVE_YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin-utils";
 import type { CronRunStatus, CronStatusDetail } from "@shared/types/status";
 import { YIELD_SAFETY_STALE_COHERENT_MAX_AGE_SEC } from "@shared/lib/yield-safety-fallback";
 import { SafetyScoreV9PublicationIdentitySchema } from "@shared/types/safety-score-publication";
@@ -745,5 +748,96 @@ describe("yield benchmark and supplemental run-outcome evidence boundaries", () 
     expect(summary.benchmarkRegistry.status).toBe("healthy");
     expect(summary.benchmarkRegistry.usedBenchmarkCount).toBe(1);
     expect(summary.benchmarkRegistry.unusedBenchmarkKeys?.map((entry) => entry.key)).toEqual(["GBP"]);
+  });
+
+  it("admits a mode=non-dl coverage audit round-tripped through SQLite while keeping unavailable DL counts null", async () => {
+    vi.useFakeTimers();
+    const nowSec = NOW;
+    vi.setSystemTime(nowSec * 1000);
+    const { sqlite, db } = createLatestSchemaSqlite();
+    try {
+      const insertCache = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
+      const rankingsPayload = {
+        updatedAt: nowSec - 120,
+        rankings: ACTIVE_YIELD_BEARING_STABLECOINS.map((coin) => ({
+          id: coin.id,
+          dataSource: "onchain",
+          sourceTvlUsd: 20_000_000,
+          sourceRisk: {
+            venueProtocol: "ethena",
+            sourceRiskScore: 10,
+            sourceRiskPenalty: 1.0,
+            sourceDepthRatio: 0.2,
+            rewardShare: 0,
+            sourceAgeSeconds: 120,
+            observationCount30d: 20,
+            venueRiskTier: "low",
+          },
+          provenance: {
+            sourceKey: `onchain:${coin.id}`,
+            sourceObservedAt: nowSec - 120,
+            comparisonAnchorObservedAt: nowSec - 28 * 86_400,
+          },
+        })),
+        provenance: healthyYieldProvenance(nowSec, ACTIVE_YIELD_BEARING_STABLECOINS.length),
+      };
+      insertCache.run("yield-rankings", JSON.stringify(rankingsPayload), nowSec - 120);
+
+      const familyHashes: Partial<Record<SupplementalSourceFamilyKey, string>> = {};
+      const familyCacheResults: Partial<Record<SupplementalSourceFamilyKey, SupplementalFamilyCacheResult>> = {};
+      for (const family of SUPPLEMENTAL_SOURCE_FAMILY_KEYS) {
+        const value = JSON.stringify(supplementalPayload(nowSec - 60, 4));
+        insertCache.run(getYieldSupplementalFamilyCacheKey(family), value, nowSec - 60);
+        familyHashes[family] = supplementalFamilySnapshotHash({ value, updatedAt: nowSec - 60 });
+        familyCacheResults[family] = "published";
+      }
+      insertCache.run(
+        getYieldSupplementalRunOutcomeCacheKey(),
+        buildYieldSupplementalRunOutcome(familyCacheResults, [], nowSec - 60, {}, familyHashes),
+        nowSec - 60,
+      );
+
+      const auditResult = await runNonDlYieldCoverageAudit({
+        db,
+        poolMeta: { mode: "unavailable", updatedAt: null, ageSeconds: null, poolCount: 0, fallbackMode: null },
+        unavailablePoolIds: new Set(),
+      });
+      expect(auditResult.status).toBe("ok");
+
+      const summary = await loadYieldHealthSummary(db, nowSec, { "sync-yield-data": cron("ok", 60) });
+      expect(summary.coverageAudit.unavailableReason).toBeNull();
+      expect(summary.coverageAudit.status).toBe("healthy");
+      expect(summary.coverageAudit.manifestMissingCount).toBe(0);
+      expect(summary.coverageAudit.yieldBearingMissingFromRankingsCount).toBe(0);
+      expect(summary.coverageAudit.venueRiskConfigMissingCount).toBe(0);
+      expect(typeof summary.coverageAudit.staleVenueRiskScoreCount).toBe("number");
+      // ADR-28: DL-only counts stay null when DL pools were not audited, never fabricated as 0.
+      expect(summary.coverageAudit.unmatchedHighTvlPoolCount).toBeNull();
+      expect(summary.coverageAudit.missingProtocolCount).toBeNull();
+      expect(summary.coverageAudit.nativeExactPoolRecommendationCount).toBeNull();
+      expect(summary.coverageAudit.sourceFamilyAdapterRecommendationCount).toBeNull();
+      expect(summary.coverageAudit.lendingAllowlistRecommendationCount).toBeNull();
+      expect(summary.coverageAudit.staleAutoLendingOverrideCount).toBeNull();
+    } finally {
+      vi.useRealTimers();
+      sqlite.close();
+    }
+  });
+
+  it("rejects malformed mode=non-dl or unknown-mode coverage audit payloads as coverage-audit-malformed", async () => {
+    for (const payload of [
+      { mode: "non-dl", manifestMissingIds: [], yieldBearingMissingFromRankings: [], venueRiskConfigMissing: [], staleVenueRiskScores: [] },
+      { mode: "non-dl", manifestMissingIds: [], yieldBearingMissingFromRankings: [], venueRiskConfigMissing: [], staleVenueRiskScores: [], supplementalInventory: { healthyCount: 0, findings: [] }, anchorHygiene: [], lifecycleReviews: [], unmatchedHighTvlPoolCount: "bad" },
+      { mode: "bogus", ...emptyYieldAudit() },
+    ]) {
+      const summary = await loadHealth([
+        yieldCacheRow("yield-rankings", NOW, { rankings: [] }),
+        yieldCacheRow("yield-coverage-audit", NOW, payload),
+      ], null);
+      expect(summary.coverageAudit).toMatchObject({
+        status: "unknown",
+        unavailableReason: "coverage-audit-malformed",
+      });
+    }
   });
 });

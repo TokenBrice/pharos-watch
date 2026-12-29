@@ -13,6 +13,7 @@ import { createCronResult } from "../lib/cron-result";
 import { throwIfAborted } from "../lib/abort";
 import { readCachedJson } from "../lib/api-cache-read";
 import { getCache, getCaches, setCache } from "../lib/db-cache";
+import { runWithOverloadRetry } from "../lib/d1-overload-retry";
 import { CIRCUIT_SOURCE } from "../lib/constants";
 import { reportCronProgress } from "../lib/cron-progress";
 import {
@@ -24,6 +25,7 @@ import {
   getYieldSupplementalRunOutcomeCacheKey,
   parseYieldSupplementalRunOutcomeDetailed,
   parseYieldSupplementalSourcesCache,
+  supplementalFamilySnapshotHash,
 } from "../lib/yield-cache-readers";
 import { loadDlStablecoinPools } from "./yield-sync/sources-dl";
 import { AUTO_LENDING_POOL_MAP, LENDING_PROTOCOL_ALLOWLIST } from "../lib/yield-config/yield-config-lending-protocols";
@@ -37,6 +39,7 @@ import { YIELD_ADAPTER_LIFECYCLE } from "../lib/yield-config/yield-config-rate-s
 import { applyYieldReviewLedger } from "./yield-coverage-audit/review-ledger";
 import { STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { assessFreshnessTimestamp } from "@shared/lib/api-freshness-age";
+import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { findStaleVenueRiskScores } from "@shared/lib/yield-source-risk-registry";
 import { ACTIVE_YIELD_BEARING_STABLECOINS } from "@shared/lib/tracked-stablecoin-utils";
 import {
@@ -62,6 +65,9 @@ const OPERATOR_QUEUE_ITEM_LIMIT = 20;
 const REPORT_HEADLINE_ITEM_LIMIT = 50;
 const LIFECYCLE_BUCKET_LIMIT = 100;
 const YIELD_COVERAGE_AUDIT_PROGRESS_STAGES = 5;
+// Bound history scan to 90d so raw + daily archive queries stay indexed while
+// covering both 8d standard and 45d monthly-epoch anchor-maturation grace bands.
+const ONCHAIN_SEED_STREAK_LOOKBACK_SEC = 90 * DAY_SECONDS;
 
 export interface ProtocolCategoryAuditMeta {
   cacheKey: typeof CIRCUIT_SOURCE.DL_PROTOCOLS;
@@ -239,25 +245,154 @@ async function loadSafetyScoresForAudit(db: D1Database): Promise<PublishedSafety
   return computeSafetyScoresSnapshot(db);
 }
 
+interface OnchainSeedStreakQueryRow {
+  stablecoin_id: string;
+  source_key: string;
+  first_observed_at: number | null;
+  latest_source_observed_at: number | null;
+  latest_seed_recorded_at: number;
+}
+
+/**
+ * Loads active published anchor-only seed streaks across `yield_history` and
+ * `yield_history_daily` so history-only seeds (which never enter `yield-rankings`)
+ * are evaluated against the 8d / 45d maturation grace windows.
+ *
+ * A series is in a seed streak only when its latest published row is an
+ * anchor-only seed (`data_source = 'onchain'`, `exchange_rate > 0`, `is_best = 0`,
+ * `apy = 0`, `apy_base IS NULL`, `apy_reward IS NULL`). Direct-read on-chain
+ * sources (`exchange_rate IS NULL`) and matured full rows (`apy_base IS NOT NULL`)
+ * are excluded, and reseeding after a prior full row measures the streak from the
+ * first seed strictly after the last full row.
+ */
+async function loadPublishedOnchainAnchorSeedStreaks(
+  db: D1Database,
+  nowSec: number,
+  signal?: AbortSignal,
+): Promise<OnchainAnchorHygieneRow[]> {
+  const cutoffRecordedAt = Math.max(0, nowSec - ONCHAIN_SEED_STREAK_LOOKBACK_SEC);
+  const cutoffSnapshotDate = Math.floor(cutoffRecordedAt / DAY_SECONDS) * DAY_SECONDS;
+  const rows = await runWithOverloadRetry(
+    () =>
+      db
+        .prepare(
+          `WITH onchain_rows AS (
+             SELECT
+               stablecoin_id,
+               source_key,
+               recorded_at,
+               source_observed_at,
+               CASE
+                 WHEN exchange_rate > 0
+                  AND is_best = 0
+                  AND apy = 0
+                  AND apy_base IS NULL
+                  AND apy_reward IS NULL
+                 THEN 1 ELSE 0
+               END AS is_seed
+             FROM yield_history
+             WHERE data_source = 'onchain'
+               AND (publication_generation_id IS NULL OR publication_state = 'published')
+               AND recorded_at >= ?
+             UNION ALL
+             SELECT
+               stablecoin_id,
+               source_key,
+               recorded_at,
+               source_observed_at,
+               CASE
+                 WHEN exchange_rate > 0
+                  AND is_best = 0
+                  AND apy = 0
+                  AND apy_base IS NULL
+                  AND apy_reward IS NULL
+                 THEN 1 ELSE 0
+               END AS is_seed
+             FROM yield_history_daily
+             WHERE data_source = 'onchain'
+               AND (publication_generation_id IS NULL OR publication_state = 'published')
+               AND snapshot_date >= ?
+               AND recorded_at >= ?
+           ),
+           series_bounds AS (
+             SELECT
+               stablecoin_id,
+               source_key,
+               MAX(CASE WHEN is_seed = 0 THEN recorded_at END) AS last_full_recorded_at,
+               MAX(CASE WHEN is_seed = 1 THEN recorded_at END) AS latest_seed_recorded_at
+             FROM onchain_rows
+             GROUP BY stablecoin_id, source_key
+             HAVING latest_seed_recorded_at IS NOT NULL
+               AND (last_full_recorded_at IS NULL OR latest_seed_recorded_at > last_full_recorded_at)
+           )
+           SELECT /* pharos:yield-coverage-audit:onchain-seed-streaks */
+             b.stablecoin_id,
+             b.source_key,
+             MIN(COALESCE(r.source_observed_at, r.recorded_at)) AS first_observed_at,
+             (
+               SELECT r2.source_observed_at
+               FROM onchain_rows r2
+               WHERE r2.stablecoin_id = b.stablecoin_id
+                 AND r2.source_key = b.source_key
+                 AND r2.is_seed = 1
+                 AND (b.last_full_recorded_at IS NULL OR r2.recorded_at > b.last_full_recorded_at)
+               ORDER BY r2.recorded_at DESC,
+                        CASE WHEN r2.source_observed_at IS NULL THEN 1 ELSE 0 END ASC,
+                        r2.source_observed_at DESC
+               LIMIT 1
+             ) AS latest_source_observed_at,
+             b.latest_seed_recorded_at
+           FROM series_bounds b
+           JOIN onchain_rows r
+             ON r.stablecoin_id = b.stablecoin_id
+            AND r.source_key = b.source_key
+            AND r.is_seed = 1
+            AND (b.last_full_recorded_at IS NULL OR r.recorded_at > b.last_full_recorded_at)
+           GROUP BY b.stablecoin_id, b.source_key, b.latest_seed_recorded_at
+           ORDER BY b.stablecoin_id, b.source_key`,
+        )
+        .bind(cutoffRecordedAt, cutoffSnapshotDate, cutoffRecordedAt)
+        .all<OnchainSeedStreakQueryRow>(),
+    3,
+    signal,
+  );
+  throwIfAborted(signal);
+  return (rows.results ?? []).map((row) => ({
+    stablecoinId: row.stablecoin_id,
+    sourceKey: row.source_key,
+    dataSource: "onchain",
+    observationKind: "anchor-only" as const,
+    sourceObservedAt: row.latest_source_observed_at ?? null,
+    comparisonAnchorObservedAt: null,
+    firstObservedAt: row.first_observed_at ?? null,
+  }));
+}
+
 /**
  * Self-contained non-DL coverage audit path when DeFiLlama pools are absent.
  * Audits supplemental family snapshots, manifest/ranking completeness, on-chain
- * anchor hygiene, lifecycle deadlines, and venue-risk coverage, then persists the
- * report under `yield-coverage-audit`.
+ * anchor hygiene (including history-only seed streaks), lifecycle deadlines, and
+ * venue-risk coverage, then persists the report under `yield-coverage-audit`.
  */
-async function runNonDlYieldCoverageAudit(params: {
+export async function runNonDlYieldCoverageAudit(params: {
   db: D1Database;
   signal?: AbortSignal;
   poolMeta: YieldSourceInputMeta;
   unavailablePoolIds: ReadonlySet<string>;
-  reportAuditProgress: (
+  reportAuditProgress?: (
     stage: string,
     message: string,
     itemsDone: number,
     metadata?: Record<string, unknown>,
   ) => Promise<void>;
 }): Promise<CronResult> {
-  const { db, signal, poolMeta, unavailablePoolIds, reportAuditProgress } = params;
+  const {
+    db,
+    signal,
+    poolMeta,
+    unavailablePoolIds,
+    reportAuditProgress = async () => {},
+  } = params;
   const rankingsCacheRow = await readYieldRankingsCache(db);
   const rankingsCache = readCachedJson<unknown>("yield-coverage-audit", "yield-rankings", rankingsCacheRow);
   const validatedRankings = rankingsCache.status === "ok"
@@ -315,6 +450,14 @@ async function runNonDlYieldCoverageAudit(params: {
       comparisonAnchorObservedAt: ranking.provenance.comparisonAnchorObservedAt ?? null,
     }];
   });
+  const publishedAnchorKeys = new Set(
+    anchorRows.map((row) => `${row.stablecoinId}::${row.sourceKey}`),
+  );
+  const seedStreakRows = await loadPublishedOnchainAnchorSeedStreaks(db, reportedAt, signal);
+  for (const seedRow of seedStreakRows) {
+    if (publishedAnchorKeys.has(`${seedRow.stablecoinId}::${seedRow.sourceKey}`)) continue;
+    anchorRows.push(seedRow);
+  }
 
   const outcomeKey = getYieldSupplementalRunOutcomeCacheKey();
   const familyKeys = REQUIRED_SUPPLEMENTAL_SOURCE_FAMILY_KEYS.map((family) => ({
@@ -328,12 +471,22 @@ async function runNonDlYieldCoverageAudit(params: {
   );
   throwIfAborted(signal);
   const outcomeRaw = cacheRows.get(outcomeKey)?.value;
-  const degradedFamilies = new Set<SupplementalSourceFamilyKey>(
-    outcomeRaw ? parseYieldSupplementalRunOutcomeDetailed(outcomeRaw).degradedFamilies : [],
-  );
+  const runOutcome = outcomeRaw ? parseYieldSupplementalRunOutcomeDetailed(outcomeRaw) : null;
+  const degradedFamilies = new Set<SupplementalSourceFamilyKey>();
+  const unknownOutcomeFamilies: SupplementalSourceFamilyKey[] = [];
   const supplementalSnapshots = new Map<SupplementalSourceFamilyKey, SupplementalInventorySnapshotInput>();
   for (const { family, cacheKey } of familyKeys) {
-    const row = cacheRows.get(cacheKey);
+    const row = cacheRows.get(cacheKey) ?? null;
+    const expectedHash = runOutcome?.familySnapshotHashes[family];
+    const currentHash = supplementalFamilySnapshotHash(row);
+    // R6 (ADR-33): honour a degraded outcome only when it binds the exact family
+    // value/publication clock currently cached. Missing or mismatched hashes stay
+    // explicitly unattributed instead of marking a refreshed family degraded.
+    if (!expectedHash || expectedHash !== currentHash) {
+      unknownOutcomeFamilies.push(family);
+    } else if (runOutcome?.degradedFamilies.includes(family)) {
+      degradedFamilies.add(family);
+    }
     if (!row) continue;
     const parsed = parseYieldSupplementalSourcesCache(row.value, row.updatedAt, reportedAt);
     if (!parsed) continue;
@@ -387,6 +540,7 @@ async function runNonDlYieldCoverageAudit(params: {
     ...auditCounts,
     dlRejectedPoolIds: [...unavailablePoolIds].slice(0, REPORT_HEADLINE_ITEM_LIMIT),
     supplementalInventory: summary.supplementalInventory,
+    supplementalUnknownOutcomeFamilies: unknownOutcomeFamilies,
     anchorHygiene: summary.anchorHygiene,
     lifecycleReviews: summary.lifecycleReviews,
     manifestMissingIds: summary.manifestAndRanking.manifestMissingIds,
@@ -462,6 +616,7 @@ async function runNonDlYieldCoverageAudit(params: {
       yieldBearingMissingFromRankingsCount: summary.manifestAndRanking.yieldBearingMissingFromRankings.length,
       operatorSuppressedItemCount: operatorQueue.suppressedItemCount,
       operatorQueueTruncated: queueTotals.truncated,
+      supplementalUnknownOutcomeFamilies: unknownOutcomeFamilies,
     },
   });
 }

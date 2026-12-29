@@ -286,18 +286,27 @@ export function isComparisonAnchorStale(input: {
   comparisonAnchorAgeSeconds: number | null;
   sourceObservedAt?: number | null;
   comparisonAnchorObservedAt?: number | null;
+  observationKind?: "full" | "anchor-only" | null;
 }): boolean {
-  const { dataSource, sourceKey, comparisonAnchorAgeSeconds, sourceObservedAt, comparisonAnchorObservedAt } = input;
+  const {
+    dataSource,
+    sourceKey,
+    comparisonAnchorAgeSeconds,
+    sourceObservedAt,
+    comparisonAnchorObservedAt,
+    observationKind,
+  } = input;
   if (
     comparisonAnchorAgeSeconds != null
     && comparisonAnchorAgeSeconds * 1000 > getComparisonAnchorStaleThresholdMs(dataSource, sourceKey)
   ) {
     return true;
   }
-  if (isMonthlyEpochYieldSource(dataSource, sourceKey) && comparisonAnchorObservedAt != null) {
+  if (isMonthlyEpochYieldSource(dataSource, sourceKey) && observationKind !== "anchor-only") {
     if (
       sourceObservedAt == null
       || !Number.isFinite(sourceObservedAt)
+      || comparisonAnchorObservedAt == null
       || !Number.isFinite(comparisonAnchorObservedAt)
     ) {
       return true;

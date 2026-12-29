@@ -165,7 +165,7 @@ describe("derived source admission", () => {
   it.each([1, 1.001])("does not annualize distributed rewards, rebases, or EUR NAV at price %s", async (price) => {
     vi.useFakeTimers().setSystemTime(now * 1000);
     const { resolved } = await resolve(undefined, price);
-    for (const id of ["vbill-vaneck", "stkgho-umbrella-aave", "eutbl-spiko", "aa-falconx-mev-capital"]) {
+    for (const id of ["vbill-vaneck", "stkgho-umbrella-aave", "eutbl-spiko", "aa-falconx-mev-capital", "mglo-midas-fasanara", "mglobal-midas-fasanara"]) {
       expect(resolved.some((e) => e.id === id && e.yield?.dataSource === "price-derived")).toBe(false);
       expect(YIELD_ADAPTER_MANIFEST.find((e) => e.stablecoinId === id)?.strategies.some((s) => s.kind === "price-derived")).toBe(false);
     }
@@ -541,6 +541,107 @@ describe("derived source admission", () => {
       expect(invalid.evaluated.sourceFreshness, `${settledDays}/${anchorDays}`).toBe("stale");
       expect(invalid.evaluated.anomalies, `${settledDays}/${anchorDays}`).toContain("anchor-stale");
       expect(invalid.evaluated.rejected, `${settledDays}/${anchorDays}`).toBe(true);
+    }
+
+    // Missing comparison clock on a full monthly-epoch row fails closed in both evaluation and API hydration.
+    const missingAnchorResolved = [{
+      id,
+      symbol: "AA_falconxUSDC",
+      yield: resolvedYield({
+        dataSource: "onchain",
+        sourceKey,
+        currentApy: 10.41,
+        apyBase: 10.41,
+        apyReward: null,
+        exchangeRate: 1.129544,
+        sourceObservedAt: now - 5 * D,
+        comparisonAnchorObservedAt: null,
+        sourceTvlUsd: 100_000_000,
+        yieldType: "lending-vault",
+      }),
+    }];
+    const missingAnchorEval = await evaluateYieldSourcesCooperative(baseEvaluationInput({
+      startSec: now,
+      resolved: missingAnchorResolved,
+      riskFreeRates,
+      safetyScores,
+    }), noYield);
+    expect(missingAnchorEval.evaluatedSources[0]?.sourceFreshness).toBe("stale");
+    expect(missingAnchorEval.evaluatedSources[0]?.anomalies).toContain("anchor-stale");
+    expect(missingAnchorEval.evaluatedSources[0]?.rejected).toBe(true);
+  });
+
+  it("never falls back to price-derived 8-day swings for monthly-epoch mglo/mglobal when Chainlink rounds are absent or rejected", async () => {
+    vi.useFakeTimers().setSystemTime(now * 1000);
+    const monthlyIds = ["mglo-midas-fasanara", "mglobal-midas-fasanara"] as const;
+    const riskFreeRates = benchmarks();
+    const safetyScores = new Map(monthlyIds.map((id) => [id, { score: 80, grade: "B+" }]));
+    // 8-day price jump of 0.762% -> ~41.43% annualized APY if price-derived were permitted!
+    const priceDb = mockD1([
+      { match: "pharos:yield-sync:tier1-previous-rate", rows: [] },
+      { match: "yield-sync:price-anchor", rows: [{ price: 1.121, price_observed_at: now - 8 * D }] },
+      { match: "yield-sync:price-latest", rows: [{ price: 1.129544, price_observed_at: now }] },
+    ]);
+
+    try {
+      // Scenario A: Chainlink reads absent and DL pools empty.
+      chainlinkNavMock.reads = new Map();
+      const absentRes = await resolveTrackedYieldSources({
+        db: priceDb,
+        startSec: now,
+        sevenDaysAgoSec: now - 7 * D,
+        dlPools: [],
+        onChainRates: new Map(),
+        safetyScores,
+        riskFreeRates,
+      });
+      for (const id of monthlyIds) {
+        const rows = absentRes.resolved.filter((entry) => entry.id === id && entry.yield != null);
+        expect(rows, `absent:${id}`).toEqual([]);
+      }
+      const absentEval = await evaluateYieldSourcesCooperative(baseEvaluationInput({
+        startSec: now,
+        resolved: absentRes.resolved.filter((entry) => monthlyIds.includes(entry.id as typeof monthlyIds[number]) && entry.yield != null),
+        riskFreeRates,
+        safetyScores,
+      }), noYield);
+      expect(absentEval.evaluatedSources).toEqual([]);
+
+      // Scenario B: Chainlink round triggers apy-sanity-envelope rejection (e.g. >300% spike across epoch).
+      chainlinkNavMock.reads = new Map(
+        monthlyIds.map((id) => [
+          id,
+          {
+            rate: 1.5,
+            sourceObservedAt: now - D,
+            venueProtocol: "midas-rwa",
+            previousEpoch: { exchangeRate: 1.0, recordedAt: now - 29 * D },
+          },
+        ]),
+      );
+      const rejectedRes = await resolveTrackedYieldSources({
+        db: priceDb,
+        startSec: now,
+        sevenDaysAgoSec: now - 7 * D,
+        dlPools: [],
+        onChainRates: new Map(),
+        safetyScores,
+        riskFreeRates,
+      });
+      expect(rejectedRes.envelopeRejections.map((r) => r.stablecoinId).sort()).toEqual([...monthlyIds].sort());
+      for (const id of monthlyIds) {
+        const rows = rejectedRes.resolved.filter((entry) => entry.id === id && entry.yield != null);
+        expect(rows, `rejected:${id}`).toEqual([]);
+      }
+      const rejectedEval = await evaluateYieldSourcesCooperative(baseEvaluationInput({
+        startSec: now,
+        resolved: rejectedRes.resolved.filter((entry) => monthlyIds.includes(entry.id as typeof monthlyIds[number]) && entry.yield != null),
+        riskFreeRates,
+        safetyScores,
+      }), noYield);
+      expect(rejectedEval.evaluatedSources).toEqual([]);
+    } finally {
+      chainlinkNavMock.reads = null;
     }
   });
 

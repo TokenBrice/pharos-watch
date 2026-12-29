@@ -445,11 +445,20 @@ describe("yield config registry", () => {
     expect(YIELD_POOL_MAP["sbold-k3-capital"]).toBeUndefined();
     // ff2a68af is the legacy stkGHO Safety Module ($7.8M), not the sGHO vault ($204M).
     expect(YIELD_POOL_MAP["sgho-aave"]).toBeUndefined();
-    // The FalconX NAV moves only at monthly settlements, so it uses the dedicated
-    // IdleCDO epoch-spanning reader (`protocol-api` manifest lane) rather than the 7d generic reader.
+    // Monthly-epoch NAV feeds (`aa-falconx`, `mglo`, `mglobal`) move only at
+    // monthly settlements, so none of them may fall back to 7-45d price-derived swings.
     expect(onChainIds.has("aa-falconx-mev-capital")).toBe(false);
     expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "aa-falconx-mev-capital")?.strategies
       .map((strategy) => strategy.kind)).toEqual(["native-pool", "protocol-api"]);
+    for (const id of ["aa-falconx-mev-capital", "mglo-midas-fasanara", "mglobal-midas-fasanara"]) {
+      expect(isPriceDerivedYieldEligible(id), id).toBe(false);
+      expect(
+        YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === id)?.strategies.some(
+          (strategy) => strategy.kind === "price-derived",
+        ),
+        id,
+      ).toBe(false);
+    }
     expect(YIELD_ADAPTER_MANIFEST.find((entry) => entry.stablecoinId === "earnusd-lido")?.strategies
       .map((strategy) => strategy.kind)).toEqual(["native-pool", "protocol-api", "price-derived"]);
     expect(EXPLICIT_YIELD_SOURCE_POOL_MAP["sbold-k3-capital"]).toBeUndefined();

@@ -596,4 +596,126 @@ describe("fetchAaveV3SupplyRates", () => {
     expect(aave.telemetry!.failedChains).toContain("arbitrum");
     expect(aave.degraded).toBe(true);
   });
+
+  it("marks Aave degraded when all inner Pass-1 Multicall3 calls fail on Arbitrum with healthy sibling chains", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const startSec = Math.floor(Date.now() / 1000);
+    vi.mocked(getCache).mockResolvedValue({
+      value: JSON.stringify({
+        peggedAssets: [
+          { id: "usdc-circle", symbol: "USDC", ...priceEvidence() },
+          { id: "usdt-tether", symbol: "USDT", ...priceEvidence() },
+        ],
+      }),
+      updatedAt: startSec,
+    });
+    // Arbitrum returns a full-length array where every inner getReserveData call failed (success: false),
+    // while Ethereum and Base succeed cleanly.
+    mockMulticall.mockImplementation(async (chain, calls) => {
+      if (chain === "arbitrum") {
+        return calls.map((call) => ({ label: call.label, success: false, returnData: "0x" as const }));
+      }
+      if (calls[0]?.callData === "0x18160ddd") {
+        return calls.map((call) => ({ label: call.label, success: true, returnData: uintWord(1_000_000_000_000n) }));
+      }
+      return calls.map((call) => ({
+        label: call.label,
+        success: true,
+        returnData: call.label.includes(":USDC:") ? buildGetReserveDataHex(RAY / 20n) : buildGetReserveDataHex(0n),
+      }));
+    });
+
+    const { familyResults } = await loadSupplementalSourceFamilies({
+      db: {} as D1Database,
+      startSec,
+      chainRpcs: makeChainRpcs(),
+      families: ["aaveV3"],
+    });
+    const aave = familyResults.find((family) => family.key === "aaveV3")!;
+    expect(aave.telemetry!.failedChains).toContain("arbitrum");
+    expect(aave.degraded).toBe(true);
+  });
+
+  it("marks Aave degraded when all inner Pass-2 aToken.totalSupply() calls fail on Arbitrum with healthy sibling chains", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const startSec = Math.floor(Date.now() / 1000);
+    vi.mocked(getCache).mockResolvedValue({
+      value: JSON.stringify({
+        peggedAssets: [
+          { id: "usdc-circle", symbol: "USDC", ...priceEvidence() },
+          { id: "usdt-tether", symbol: "USDT", ...priceEvidence() },
+        ],
+      }),
+      updatedAt: startSec,
+    });
+    // Pass 1 succeeds on all chains; Pass 2 on Arbitrum returns a full-length array of failed inner calls
+    // while Ethereum and Base succeed cleanly.
+    mockMulticall.mockImplementation(async (chain, calls) => {
+      if (calls[0]?.callData === "0x18160ddd") {
+        if (chain === "arbitrum") {
+          return calls.map((call) => ({ label: call.label, success: false, returnData: "0x" as const }));
+        }
+        return calls.map((call) => ({ label: call.label, success: true, returnData: uintWord(1_000_000_000_000n) }));
+      }
+      return calls.map((call) => ({
+        label: call.label,
+        success: true,
+        returnData: call.label.includes(":USDC:") || call.label.includes(":USDT:")
+          ? buildGetReserveDataHex(RAY / 20n)
+          : buildGetReserveDataHex(0n),
+      }));
+    });
+
+    const { familyResults } = await loadSupplementalSourceFamilies({
+      db: {} as D1Database,
+      startSec,
+      chainRpcs: makeChainRpcs(),
+      families: ["aaveV3"],
+    });
+    const aave = familyResults.find((family) => family.key === "aaveV3")!;
+    expect(aave.telemetry!.failedChains).toContain("arbitrum");
+    expect(aave.degraded).toBe(true);
+  });
+
+  it("still allows an isolated single-market Pass-2 miss on Arbitrum when sibling Arbitrum markets succeed", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const startSec = Math.floor(Date.now() / 1000);
+    vi.mocked(getCache).mockResolvedValue({
+      value: JSON.stringify({
+        peggedAssets: [
+          { id: "usdc-circle", symbol: "USDC", ...priceEvidence() },
+          { id: "usdt-tether", symbol: "USDT", ...priceEvidence() },
+        ],
+      }),
+      updatedAt: startSec,
+    });
+    mockMulticall.mockImplementation(async (chain, calls) => {
+      if (calls[0]?.callData === "0x18160ddd") {
+        return calls.map((call) => ({
+          label: call.label,
+          success: !(chain === "arbitrum" && call.label.includes(":USDT:")),
+          returnData: chain === "arbitrum" && call.label.includes(":USDT:")
+            ? ("0x" as const)
+            : uintWord(1_000_000_000_000n),
+        }));
+      }
+      return calls.map((call) => ({
+        label: call.label,
+        success: true,
+        returnData: call.label.includes(":USDC:") || call.label.includes(":USDT:")
+          ? buildGetReserveDataHex(RAY / 20n)
+          : buildGetReserveDataHex(0n),
+      }));
+    });
+
+    const { familyResults } = await loadSupplementalSourceFamilies({
+      db: {} as D1Database,
+      startSec,
+      chainRpcs: makeChainRpcs(),
+      families: ["aaveV3"],
+    });
+    const aave = familyResults.find((family) => family.key === "aaveV3")!;
+    expect(aave.telemetry!.failedChains).toEqual([]);
+    expect(aave.degraded).toBe(false);
+  });
 });

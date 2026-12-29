@@ -185,6 +185,16 @@ describe("getRankingStaleThresholdMs and getComparisonAnchorStaleThresholdMs", (
       dataSource: "onchain", sourceKey: "onchain:mglo-midas-fasanara",
       comparisonAnchorAgeSeconds: 60 * day, sourceObservedAt: now - 10 * day, comparisonAnchorObservedAt: now - 60 * day,
     })).toBe(true);
+    // Missing comparison clock on a full monthly-epoch row fails closed; anchor-only seeds are exempt.
+    expect(isComparisonAnchorStale({
+      dataSource: "onchain", sourceKey: "onchain:aa-falconx-mev-capital",
+      comparisonAnchorAgeSeconds: null, sourceObservedAt: now - 5 * day, comparisonAnchorObservedAt: null,
+    })).toBe(true);
+    expect(isComparisonAnchorStale({
+      dataSource: "onchain", sourceKey: "onchain:mglo-midas-fasanara",
+      comparisonAnchorAgeSeconds: null, sourceObservedAt: now - 5 * day, comparisonAnchorObservedAt: null,
+      observationKind: "anchor-only",
+    })).toBe(false);
   });
 });
 

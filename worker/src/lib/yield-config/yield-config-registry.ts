@@ -6,12 +6,18 @@ import type {
 } from "@shared/types/yield";
 import { buildOnChainSourceKey } from "../yield-utils";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS } from "@shared/lib/yield-source-cadence";
 import { findReviewedYieldSourceExclusion } from "./yield-opportunity-exclusions";
 
-// These share prices move only when a monthly epoch settles, so a price window
-// can miss a settlement and publish a return near zero, or catch one and
-// overstate it. Their return needs a source that spans whole epochs.
-const EPOCH_SETTLED_NAV_IDS = new Set(["aa-falconx-mev-capital"]);
+// These share prices move only when a monthly epoch settles, so a 7-45d price
+// window can miss a settlement and publish a return near zero, or catch one and
+// overstate it. Derive directly from the monthly-epoch source registry so every
+// monthly-epoch asset (`aa-falconx`, `mglo`, `mglobal`, etc.) is excluded.
+const EPOCH_SETTLED_NAV_IDS: ReadonlySet<string> = new Set(
+  [...CHAINLINK_NAV_MONTHLY_EPOCH_SOURCE_KEYS]
+    .filter((sourceKey) => sourceKey.startsWith("onchain:"))
+    .map((sourceKey) => sourceKey.slice("onchain:".length)),
+);
 
 /**
  * USD NAV/lending-vault tokens whose `price-derived` lane is eligible without

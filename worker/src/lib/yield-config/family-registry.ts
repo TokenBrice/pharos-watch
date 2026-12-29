@@ -1,5 +1,6 @@
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { HYPEREVM_HISTORY_RPC_URL } from "@shared/lib/evm-rpc-capabilities";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { CHAIN_META, normalizeChainId } from "@shared/types/chain-identity";
 import { YIELD_OPPORTUNITY_EXCLUSIONS } from "./yield-opportunity-exclusions";
 import { SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
@@ -246,6 +247,78 @@ export function resolveYieldSourceKeyRoute(
 ): YieldSourceKeyRoute | null {
   if (!sourceKey) return null;
   return YIELD_SOURCE_KEY_ROUTES.find((route) => sourceKey.startsWith(route.prefix)) ?? null;
+}
+
+const COMPOUND_V3_SUPPLY_SOURCE_KEY_PREFIX = "protocol-api:compound-v3-supply:";
+
+export function isCompoundV3SupplementalCandidate(sourceKey: string | null | undefined): boolean {
+  return resolveYieldSourceKeyRoute(sourceKey)?.family === "compoundV3";
+}
+
+/**
+ * Validates a Compound V3 supplemental candidate (including retained v1 cache
+ * snapshots across rolling upgrades) against current active `COMPOUND_V3_COMETS`
+ * (`chain`, Comet address, and tracked asset bindings) before admission.
+ */
+export function isAdmittedCompoundV3Candidate(
+  candidate: {
+    stablecoinId?: string;
+    symbol: string;
+    chain?: string | null;
+    address?: string | null;
+    yield: {
+      sourceKey: string;
+      sourcePool?: string | null;
+      chain?: string | null;
+    };
+  },
+  resolvedStablecoinId?: string,
+): boolean {
+  const sourceKey = candidate.yield.sourceKey;
+  if (!sourceKey.startsWith(COMPOUND_V3_SUPPLY_SOURCE_KEY_PREFIX)) return false;
+  const segments = sourceKey.slice(COMPOUND_V3_SUPPLY_SOURCE_KEY_PREFIX.length).split(":");
+  if (segments.length !== 2) return false;
+  const keyChain = normalizeChainId(segments[0]);
+  const keyComet = canonicalEvmAddress(segments[1]);
+  if (!keyChain || !keyComet) return false;
+
+  const activeComet = COMPOUND_V3_COMETS.find(
+    (entry) => entry.chain.toLowerCase() === keyChain && entry.comet.toLowerCase() === keyComet,
+  );
+  if (!activeComet) return false;
+
+  if (candidate.chain != null && normalizeChainId(candidate.chain) !== activeComet.chain) {
+    return false;
+  }
+  if (candidate.yield.chain != null && normalizeChainId(candidate.yield.chain) !== activeComet.chain) {
+    return false;
+  }
+  if (candidate.yield.sourcePool != null) {
+    const poolAddress = canonicalEvmAddress(candidate.yield.sourcePool);
+    if (!poolAddress || poolAddress !== activeComet.comet.toLowerCase()) return false;
+  }
+  if (candidate.symbol.trim().toUpperCase() !== activeComet.symbol.toUpperCase()) {
+    return false;
+  }
+  if (candidate.stablecoinId != null && candidate.stablecoinId !== activeComet.stablecoinId) {
+    return false;
+  }
+  if (resolvedStablecoinId != null && resolvedStablecoinId !== activeComet.stablecoinId) {
+    return false;
+  }
+
+  const trackedContracts = WORKER_TRACKED_META_BY_ID.get(activeComet.stablecoinId)?.contracts ?? [];
+  const activeChainAddresses = new Set(
+    trackedContracts
+      .filter((contract) => normalizeChainId(contract.chain) === activeComet.chain && contract.address)
+      .map((contract) => canonicalEvmAddress(contract.address))
+      .filter((address): address is `0x${string}` => address != null),
+  );
+  if (activeChainAddresses.size === 0) return false;
+  const candidateAddress = candidate.address ? canonicalEvmAddress(candidate.address) : null;
+  if (!candidateAddress || !activeChainAddresses.has(candidateAddress)) return false;
+
+  return true;
 }
 
 export function isSupplementalVaultYieldSource(sourceKey: string): boolean {

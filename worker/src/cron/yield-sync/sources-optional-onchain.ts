@@ -494,11 +494,11 @@ function parseUintWord(raw: unknown): bigint | null {
 }
 
 function validateAnchorRow(
-  row: { exchange_rate: number; observed_at: number } | null,
+  row: { exchange_rate: number; observed_at: number | null } | null,
   minObservedAt: number,
   maxObservedAt: number,
 ): { exchangeRate: number; recordedAt: number } | undefined {
-  if (!row) return undefined;
+  if (!row || row.observed_at == null) return undefined;
   if (
     !Number.isFinite(row.exchange_rate)
     || row.exchange_rate <= 0
@@ -523,15 +523,16 @@ async function loadOnchainAnchorRow(
   signal?: AbortSignal,
 ): Promise<{ exchangeRate: number; recordedAt: number } | undefined> {
   // Bound the indexed `recorded_at` / `snapshot_date` columns ahead of the
-  // `COALESCE(source_observed_at, recorded_at)` predicate so D1 seeks within
-  // the coin+source index rather than scanning full history partitions.
+  // explicit `source_observed_at` predicate so D1 seeks within the coin+source
+  // index and never substitutes ingestion time (`recorded_at`) for a missing
+  // source observation clock.
   const minRecordedAt = Math.max(0, params.minObservedAt - ONCHAIN_FUTURE_SKEW_SEC);
   const row = await runWithOverloadRetry(
     () =>
       db
         .prepare(
           `SELECT /* pharos:yield-sync:optional-onchain-anchor */
-             exchange_rate, COALESCE(source_observed_at, recorded_at) AS observed_at
+             exchange_rate, source_observed_at AS observed_at
            FROM yield_history
            WHERE stablecoin_id = ?
              AND source_key = ?
@@ -539,12 +540,13 @@ async function loadOnchainAnchorRow(
              AND (publication_generation_id IS NULL OR publication_state = 'published')
              AND exchange_rate > 0
              AND recorded_at >= ?
-             AND COALESCE(source_observed_at, recorded_at) BETWEEN ? AND ?
-           ORDER BY COALESCE(source_observed_at, recorded_at) DESC, recorded_at DESC, rowid DESC
+             AND source_observed_at IS NOT NULL
+             AND source_observed_at BETWEEN ? AND ?
+           ORDER BY source_observed_at DESC, recorded_at DESC, rowid DESC
            LIMIT 1`,
         )
         .bind(params.stablecoinId, params.sourceKey, minRecordedAt, params.minObservedAt, params.maxObservedAt)
-        .first<{ exchange_rate: number; observed_at: number }>(),
+        .first<{ exchange_rate: number; observed_at: number | null }>(),
     3,
     signal,
   );
@@ -560,7 +562,7 @@ async function loadOnchainAnchorRow(
       db
         .prepare(
           `SELECT /* pharos:yield-sync:optional-onchain-anchor-daily */
-             exchange_rate, COALESCE(source_observed_at, recorded_at) AS observed_at
+             exchange_rate, source_observed_at AS observed_at
            FROM yield_history_daily
            WHERE stablecoin_id = ?
              AND source_key = ?
@@ -569,8 +571,9 @@ async function loadOnchainAnchorRow(
              AND exchange_rate > 0
              AND snapshot_date >= ?
              AND recorded_at >= ?
-             AND COALESCE(source_observed_at, recorded_at) BETWEEN ? AND ?
-           ORDER BY COALESCE(source_observed_at, recorded_at) DESC, recorded_at DESC, snapshot_date DESC
+             AND source_observed_at IS NOT NULL
+             AND source_observed_at BETWEEN ? AND ?
+           ORDER BY source_observed_at DESC, recorded_at DESC, snapshot_date DESC
            LIMIT 1`,
         )
         .bind(
@@ -581,7 +584,7 @@ async function loadOnchainAnchorRow(
           params.minObservedAt,
           params.maxObservedAt,
         )
-        .first<{ exchange_rate: number; observed_at: number }>(),
+        .first<{ exchange_rate: number; observed_at: number | null }>(),
     3,
     signal,
   );
@@ -750,7 +753,8 @@ export async function fetchIdleCdoFalconxSource(
   ) {
     return null;
   }
-  const isEpochRunning = isEpochRunningRaw !== 0n;
+  if (isEpochRunningRaw !== 0n && isEpochRunningRaw !== 1n) return null;
+  const isEpochRunning = isEpochRunningRaw === 1n;
   if (!isEpochRunning && epochEnd > startSec) return null;
   const settledAt = isEpochRunning ? epochEnd - epochDuration : epochEnd;
   if (

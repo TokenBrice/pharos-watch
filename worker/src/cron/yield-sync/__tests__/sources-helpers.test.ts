@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HYPEREVM_HISTORY_RPC_URL } from "@shared/lib/evm-rpc-capabilities";
 import { BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
+import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { fetchHermeticaStakingSource, fetchMetalXSource } from "../sources-optional-native-p3";
 import { CHAINLINK_NAV_YIELD_CONFIGS, CHAINLINK_NAV_YIELD_ENABLED_IDS, fetchChainlinkNavReads } from "../sources-chainlink-nav";
@@ -624,7 +625,8 @@ describe("on-chain optional readers (#2936)", () => {
         u256Word(overrides?.running ?? 1n, 8), // isEpochRunning()
       ]));
 
-    // Fail-closed cases: defaulted, zero clocks, epochDuration outside 15-45d, !isEpochRunning && epochEnd > startSec.
+    // Fail-closed cases: defaulted, zero clocks, epochDuration outside 15-45d,
+    // !isEpochRunning && epochEnd > startSec, and malformed ABI bool words for isEpochRunning.
     for (const bad of [
       { defaulted: 1n },
       { end: 0n },
@@ -632,6 +634,8 @@ describe("on-chain optional readers (#2936)", () => {
       { duration: BigInt(14 * 86_400) },
       { duration: BigInt(46 * 86_400) },
       { running: 0n, end: BigInt(now + 3600) },
+      { running: 2n },
+      { running: 255n },
     ]) {
       stubBatch(bad);
       expect(await fetchIdleCdoFalconxSource(now, undefined, chains, prices("usdc-circle", 1), mockD1([]))).toBeNull();
@@ -719,6 +723,51 @@ describe("on-chain optional readers (#2936)", () => {
     expect(full?.currentApy).toBeGreaterThan(8);
     expect(full?.currentApy).toBeLessThan(15);
     expect(full?.sourceTvlUsd).toBeCloseTo(142_720_296.06, 0);
+
+    // SQLite end-to-end: NULL source_observed_at rows in BOTH yield_history and yield_history_daily
+    // must NEVER substitute recorded_at to fabricate an epoch APY.
+    const { sqlite, db } = createLatestSchemaSqlite();
+    try {
+      const id = "aa-falconx-mev-capital";
+      const sourceKey = "onchain:aa-falconx-mev-capital";
+      sqlite.prepare(
+        `INSERT INTO yield_history (
+          stablecoin_id, source_key, recorded_at, source_observed_at, is_best,
+          apy, apy_base, exchange_rate, data_source, publication_state
+        ) VALUES (?, ?, ?, NULL, 0, 0, NULL, 1.121, 'onchain', 'published')`,
+      ).run(id, sourceKey, priorEpochAt);
+      sqlite.prepare(
+        `INSERT INTO yield_history_daily (
+          stablecoin_id, source_key, snapshot_date, recorded_at, source_observed_at, is_best,
+          apy, apy_base, exchange_rate, data_source, publication_state
+        ) VALUES (?, ?, ?, ?, NULL, 0, 0, NULL, 1.121, 'onchain', 'published')`,
+      ).run(id, sourceKey, Math.floor(priorEpochAt / 86_400) * 86_400, priorEpochAt);
+
+      stubBatch();
+      const nullClockRes = await fetchIdleCdoFalconxSource(now, undefined, chains, prices("usdc-circle", 1), db);
+      expect(nullClockRes).toMatchObject({
+        observationKind: "anchor-only",
+        sourceObservedAt: settledAt,
+        comparisonAnchorObservedAt: null,
+      });
+
+      // Once a daily row carries an explicit non-null source_observed_at, FalconX resolves cleanly.
+      const validDailyTs = priorEpochAt - 86_400;
+      sqlite.prepare(
+        `INSERT INTO yield_history_daily (
+          stablecoin_id, source_key, snapshot_date, recorded_at, source_observed_at, is_best,
+          apy, apy_base, exchange_rate, data_source, publication_state
+        ) VALUES (?, ?, ?, ?, ?, 0, 0, NULL, 1.121, 'onchain', 'published')`,
+      ).run(id, sourceKey, Math.floor(validDailyTs / 86_400) * 86_400, validDailyTs, validDailyTs);
+
+      stubBatch();
+      const validClockRes = await fetchIdleCdoFalconxSource(now, undefined, chains, prices("usdc-circle", 1), db);
+      expect(validClockRes?.observationKind).toBeUndefined();
+      expect(validClockRes?.comparisonAnchorObservedAt).toBe(validDailyTs);
+      expect(validClockRes?.currentApy).toBeGreaterThan(8);
+    } finally {
+      sqlite.close();
+    }
   });
 
   it("pins Monetrix sUSDM reads to a fresh HyperEVM block header over HYPEREVM_HISTORY_RPC_URL and rejects stale nodes", async () => {

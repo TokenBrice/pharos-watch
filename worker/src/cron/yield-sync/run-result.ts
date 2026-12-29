@@ -6,7 +6,7 @@ import type { YieldEnvelopeRejection } from "./types";
 import type { StablecoinSupplyMapState, YieldSupplementalCacheMeta } from "./state";
 import type { YieldOptionalSourceOutcome } from "./optional-source-runtime";
 import type { YieldRowsWriteStats } from "./publication-storage";
-import { getComparisonAnchorStaleThresholdMs } from "../../lib/yield-ranking-helpers";
+import { getComparisonAnchorStaleThresholdMs, isComparisonAnchorStale } from "../../lib/yield-ranking-helpers";
 import { YIELD_OPPORTUNITY_EXCLUSIONS } from "../../lib/yield-config/yield-opportunity-exclusions";
 
 const YIELD_METADATA_EXAMPLE_LIMIT = 25;
@@ -33,32 +33,44 @@ export function buildComparisonAnchorFreshnessMeta(input: {
   evaluatedSources: readonly EvaluatedYieldSource[];
   startSec: number;
 }): YieldComparisonAnchorFreshnessMeta {
-  const anchorRows = input.evaluatedSources
+  const anchorEntries = input.evaluatedSources
     .flatMap((source) => {
       if (source.comparisonAnchorObservedAt == null) return [];
       const anchorAgeSeconds = Math.max(0, input.startSec - source.comparisonAnchorObservedAt);
       const maxAgeSeconds = Math.floor(
         getComparisonAnchorStaleThresholdMs(source.dataSource, source.sourceKey) / 1000,
       );
+      const stale = isComparisonAnchorStale({
+        dataSource: source.dataSource,
+        sourceKey: source.sourceKey,
+        comparisonAnchorAgeSeconds: anchorAgeSeconds,
+        sourceObservedAt: source.sourceObservedAt,
+        comparisonAnchorObservedAt: source.comparisonAnchorObservedAt,
+      });
       return [
         {
-          stablecoinId: source.id,
-          symbol: source.symbol,
-          sourceKey: source.sourceKey,
-          dataSource: source.dataSource,
-          anchorAgeSeconds,
-          maxAgeSeconds,
-          comparisonAnchorObservedAt: source.comparisonAnchorObservedAt,
+          stale,
+          row: {
+            stablecoinId: source.id,
+            symbol: source.symbol,
+            sourceKey: source.sourceKey,
+            dataSource: source.dataSource,
+            anchorAgeSeconds,
+            maxAgeSeconds,
+            comparisonAnchorObservedAt: source.comparisonAnchorObservedAt,
+          },
         },
       ];
     })
-    .sort((a, b) => b.anchorAgeSeconds - a.anchorAgeSeconds);
+    .sort((a, b) => b.row.anchorAgeSeconds - a.row.anchorAgeSeconds);
 
-  const staleAnchorRows = anchorRows.filter((row) => row.anchorAgeSeconds > row.maxAgeSeconds);
-  const oldest = anchorRows[0] ?? null;
+  const staleAnchorRows = anchorEntries
+    .filter((entry) => entry.stale)
+    .map((entry) => entry.row);
+  const oldest = anchorEntries[0]?.row ?? null;
 
   return {
-    anchoredRowCount: anchorRows.length,
+    anchoredRowCount: anchorEntries.length,
     staleAnchorCount: staleAnchorRows.length,
     oldestAnchorAgeSeconds: oldest?.anchorAgeSeconds ?? null,
     oldestAnchorStablecoinId: oldest?.stablecoinId ?? null,

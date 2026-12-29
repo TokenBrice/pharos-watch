@@ -19,7 +19,13 @@ import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
 import { YIELD_VARIANT_MAP } from "../../lib/yield-config/yield-config-variants";
 import { buildYieldIdentityLookups, canUseSymbolOnlyYieldMatch, resolveYieldCandidateStablecoinId, type YieldIdentityLookups } from "./identity";
 import { getTrackedContracts } from "../../lib/tracked-contract-index";
-import { isSupplementalVaultYieldSource, resolveYieldSourceKeyRoute, SOMNIALEND_RESERVE } from "../../lib/yield-config/family-registry";
+import {
+  isAdmittedCompoundV3Candidate,
+  isCompoundV3SupplementalCandidate,
+  isSupplementalVaultYieldSource,
+  resolveYieldSourceKeyRoute,
+  SOMNIALEND_RESERVE,
+} from "../../lib/yield-config/family-registry";
 
 export function buildDlChainFilter(
   meta: Pick<StablecoinMeta, "contracts" | "tradedContracts">,
@@ -503,6 +509,11 @@ function appendResolvedYieldCandidates(
   const trackedMorphoVaultKeys = new Set<string>(Object.values(MORPHO_NET_YIELD_SOURCES).map(({ supplementalSourceKey }) => supplementalSourceKey));
 
   for (const entry of entries) {
+    const isCompoundV3 = isCompoundV3SupplementalCandidate(entry.yield.sourceKey);
+    if (isCompoundV3 && !isAdmittedCompoundV3Candidate(entry)) {
+      blockedDrops += 1;
+      continue;
+    }
     if (entry.yield.sourceKey.startsWith(SOMNIALEND_RESERVE.venue.sourceKeyPrefix) &&
         (entry.stablecoinId !== SOMNIALEND_RESERVE.stablecoinId || !meetsYieldSafetyFloor(safetyScores?.get(entry.stablecoinId)?.score))) {
       blockedDrops += 1;
@@ -538,6 +549,10 @@ function appendResolvedYieldCandidates(
         continue;
       }
       stablecoinId = resolution.stablecoinId;
+    }
+    if (isCompoundV3 && !isAdmittedCompoundV3Candidate(entry, stablecoinId)) {
+      blockedDrops += 1;
+      continue;
     }
     const meta = getActiveStablecoinMeta(stablecoinId);
     if (!meta) {
