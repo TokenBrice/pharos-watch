@@ -1,8 +1,12 @@
-import { existsSync, readFileSync } from "node:fs";
+import fs, { existsSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { PR_DOC_COMMANDS } from "../lib/pr-lanes.mts";
 import { scriptCatalogManifest } from "../lib/script-catalog-manifest.mjs";
 import { STATIC_GUARD_MANIFEST, STRUCTURAL_GUARDS } from "../lib/static-guard-manifest.mts";
-import { buildPrStaticCheckPlan, selectPrStructuralChecks, STRUCTURAL_CHECKS } from "../maintenance/run-pr-static-checks.ts";
+import {
+  buildPrStaticCheckPlan, partitionPrStaticCheckPlan, selectPrStructuralChecks, STRUCTURAL_CHECKS,
+} from "../maintenance/run-pr-static-checks.ts";
 
 const scripts: Record<string, string> = JSON.parse(readFileSync("package.json", "utf8")).scripts;
 const catalog = scriptCatalogManifest();
@@ -75,10 +79,63 @@ describe("static guard manifest", () => {
     expect(selected).toEqual(expect.arrayContaining(expected.split(" ").map((id) => `check:${id}`)));
   });
 
-  it("adds imported helpers and keeps the SQL modules in the guards lane", () => {
+  it("adds imported helpers, fails closed on deleted helpers/unreadable roots, and keeps SQL modules in guards", () => {
     expect(selectPrStructuralChecks(["scripts/lib/coverage-audit-cli.ts"])).toContainEqual({ name: "check:dependency-review-gaps" });
+    expect(selectPrStructuralChecks(["scripts/lib/unrelated-helper.ts"]).map(({ name }) => name))
+      .not.toContain("check:review-registry-wiring");
+
+    const deletedHelper = resolve(process.cwd(), "scripts/lib/coverage-audit-cli.ts");
+    const unreadableRoot = resolve(process.cwd(), "scripts/ci/check-provider-resilience.ts");
+    const missingHelperFs = {
+      existsSync: (filePath: string) => filePath !== deletedHelper && fs.existsSync(filePath),
+      readFileSync: (filePath: string, encoding: BufferEncoding) => {
+        if (filePath === deletedHelper) throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
+        return fs.readFileSync(filePath, encoding);
+      },
+      statSync: (filePath: string) => {
+        if (filePath === deletedHelper) throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
+        return fs.statSync(filePath);
+      },
+    };
+    expect(selectPrStructuralChecks(["scripts/lib/coverage-audit-cli.ts"], { fs: missingHelperFs as unknown as typeof fs }))
+      .toContainEqual({ name: "check:dependency-review-gaps" });
+
+    const unreadableRootFs = {
+      existsSync: (filePath: string) => filePath !== unreadableRoot && fs.existsSync(filePath),
+      readFileSync: (filePath: string, encoding: BufferEncoding) => {
+        if (filePath === unreadableRoot) throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
+        return fs.readFileSync(filePath, encoding);
+      },
+      statSync: (filePath: string) => {
+        if (filePath === unreadableRoot) throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
+        return fs.statSync(filePath);
+      },
+    };
+    expect(selectPrStructuralChecks(["scripts/lib/unrelated-helper.ts"], { fs: unreadableRootFs as unknown as typeof fs }))
+      .toContainEqual({ name: "check:provider-resilience" });
+    expect(selectPrStructuralChecks(["scripts/__tests__/unrelated.test.ts"], { fs: unreadableRootFs as unknown as typeof fs }))
+      .not.toContainEqual({ name: "check:provider-resilience" });
+
     for (const file of ["scripts/lib/sql-safety/scan.ts", "scripts/lib/sql-safety/d1-query-cost.ts"]) {
       expect(buildPrStaticCheckPlan([file], { group: "guards" }).commands).toContainEqual({ name: "check:sql-safety" });
+    }
+  });
+
+  it("requires every PR_DOC_COMMANDS entry in STATIC_GUARD_MANIFEST and fails closed on unregistered commands", () => {
+    const byName = new Map(STATIC_GUARD_MANIFEST.map((guard) => [guard.scriptName, guard]));
+    for (const command of PR_DOC_COMMANDS) {
+      const name = command.args[0] === "run" ? command.args[1] : command.id;
+      expect(byName.get(name), name).toMatchObject({ group: "guards" });
+    }
+    expect(() => partitionPrStaticCheckPlan([{ name: "check:unregistered-guard" }])).toThrow(/Unregistered PR static check/);
+
+    const mutableDocs = PR_DOC_COMMANDS as Array<(typeof PR_DOC_COMMANDS)[number]>;
+    mutableDocs.push({ id: "unregistered-doc-check", program: "npm", args: ["run", "check:unregistered-doc-check"] });
+    try {
+      expect(() => buildPrStaticCheckPlan(["README.md"])).toThrow(/Unregistered PR static check "check:unregistered-doc-check"/);
+      expect(() => buildPrStaticCheckPlan(["README.md"], { group: "guards" })).toThrow(/Unregistered PR static check "check:unregistered-doc-check"/);
+    } finally {
+      mutableDocs.pop();
     }
   });
 });

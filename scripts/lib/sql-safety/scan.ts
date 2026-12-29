@@ -85,16 +85,16 @@ export function scanSqlInterpolationSafety(
   const findings: SqlSafetyViolation[] = [];
   // Imported proof targets can be ahead of the walker. Release each tree
   // after its last root, retaining only export summaries and predicate names.
-  const pending = new Map<string, ts.SourceFile>();
-  const arrays = new ArrayExports(cwd, (path) => {
-    const ast = parseSqlSource(path, readFileSync(resolve(cwd, path), "utf8"));
-    pending.set(path, ast);
-    return ast;
-  });
   const inputs = roots.flatMap((root) =>
     collectSourceFiles(resolveSourceRoot(root, cwd), { extensions: SQL_SAFETY_EXTENSIONS })
       .map((file) => ({ root, file, path: normalizeBaselineFilePath(relative(cwd, file)) })));
   const lastVisit = new Map(inputs.map(({ path }, index) => [path, index]));
+  const pending = new Map<string, ts.SourceFile>();
+  const arrays = new ArrayExports(cwd, (path) => {
+    const ast = parseSqlSource(path, readFileSync(resolve(cwd, path), "utf8"));
+    if (lastVisit.has(path)) pending.set(path, ast);
+    return ast;
+  });
   for (const [index, { root, file, path }] of inputs.entries()) {
     scannedFiles.push(file);
     const sourceFile = pending.get(path) ?? parseSqlSource(path, readFileSync(file, "utf8"));

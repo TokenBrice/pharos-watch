@@ -767,16 +767,26 @@ export function runGitleaksConfigSelfTest(
       ["gldt-gold-dao", "exit-holder"].join("-"),
     ];
     const chfsafoContract = ["CAJD2IBSP7VO2VYJQUYJSOGP", "JINTUYV7MQITINXVPTIH3CCLCUENNMW4"].join("");
-    const transferIdentifiers = [
+    const usdaCardanoIdentifier = ["fe7c786ab321f41c654ef6c1af7b3250", "a613c24e4213e0425a7ae45655534441"].join("");
+    const usdmCardanoIdentifier = ["c48cbb3d5e57ed56e276bc45f99ab39abe94", "e6cd7ac39fb402da47ad0014df105553444d"].join("");
+    const auddStellarIssuer = ["AUDD-GDC7X2MXTYSAKUUGAIQ7J7RPEIM7G", "XSAIWFYWWH4GLNFECQVJJLB2EEU"].join("");
+    const djedCardanoIdentifier = ["8db269c3ec630e06ae29f74bc39edd1f87c819f1", "056206e879a1cd61446a65644d6963726f555344"].join("");
+    // Dual-pathed during the pre-sharding transition: every legacy monolith entry
+    // stays verified on transfer-review-overlays-v1.json AND on its own shard.
+    const transferMonolithAndShardIdentifiers: readonly (readonly [string, string])[] = [
+      ["usda-anzens", usdaCardanoIdentifier],
+      ["usdm-moneta", usdmCardanoIdentifier],
       ["chfsafo-spiko", ["0x06723dcb428eddb160c5adfc2d0a5e5", "adc184bf6a7298780c3cbf3fa764f709b"].join("")],
       ["chfsafo-spiko", chfsafoContract],
       ["kgst-kyrgyz-som", ["TN3cfcFhLrdNZhMdHZ", "VZ4z2XFWb7uB9CXg"].join("")],
       ["wsrusd-reservoir", ["7bxM8cRFZpzonzZtzmrcW", "HNX1dijrEVU4VkjjtVyBmqE"].join("")],
-      ["audd-novatti", ["AUDD-GDC7X2MXTYSAKUUGAIQ7J7RPEIM7G", "XSAIWFYWWH4GLNFECQVJJLB2EEU"].join("")],
+      ["audd-novatti", auddStellarIssuer],
       ["dusd-standx", ["DUSDt4AeLZHWYmcXnVGYdg", "AzjtzU5mXUVnTMdnSzAttM"].join("")],
+    ];
+    const transferShardOnlyIdentifiers: readonly (readonly [string, string])[] = [
       ["brsrv-blackrock", ["9rX4yuAirQkm5JC26v3oSf", "GencsxwjB8kkmgf2dwWe9N"].join("")],
       ["chfsafo-spiko", ["6Gst8o3L5uNtkUvhEg23Hp", "DLpYRdNQTgdn1Bc7jnCM5c"].join("")],
-      ["djed-coti", ["8db269c3ec630e06ae29f74bc39edd1f87c819f1", "056206e879a1cd61446a65644d6963726f555344"].join("")],
+      ["djed-coti", djedCardanoIdentifier],
       ["fusd-freedom-dollar", ["86143388bd056a8f0bab669f78f14873", "fac8e2dd8d57898cdb725a2d5e2e4f8f"].join("")],
       ["gldon-ondo", ["hWfiw4mcxT8rnNFkk6fsC", "QSxoxgZ9yVhB6tyeVcondo"].join("")],
       ["hyusd-hylo", ["5YMkXAYccHSGnHn9nob9xE", "vv6Pvka9DZWH7nTbotTu9E"].join("")],
@@ -907,7 +917,11 @@ export function runGitleaksConfigSelfTest(
         path,
         value: { url: `https://3475141875-files.gitbook.io/a.pdf?alt=media&token=${midasMtbillFinalTermsUuid}` },
       })),
-      ...["shared/data/safety-score-v9/reserve-bound-facts/usdy-ondo-finance.json", ...ledgerPaths].map((path) => ({
+      ...[
+        "shared/data/safety-score-v9/reserve-bound-facts-v1.json",
+        "shared/data/safety-score-v9/reserve-bound-facts/usdy-ondo-finance.json",
+        ...ledgerPaths,
+      ].map((path) => ({
         path,
         value: { url: `https://www.dropbox.com/scl/fo/a/b?rlkey=${ondoUsdyDailyArchiveRlkey}` },
       })),
@@ -972,11 +986,24 @@ export function runGitleaksConfigSelfTest(
         path: evidenceGapPath,
         value: { id: `uw-${match}` },
       })),
-      {
-        path: "shared/data/safety-score-v9/transfer-review-overlays/stbt-matrixdock.json",
+      ...[
+        "shared/data/stablecoins/domains/reserves/stbt-matrixdock.json",
+        "shared/data/safety-score-v9/transfer-review-overlays/stbt-matrixdock.json",
+      ].map((path) => ({
+        path,
         value: { url: `https://2505056629-files.gitbook.io/a.pdf?alt=media&token=${researchUuids[2]}` },
-      },
-      ...transferIdentifiers.map(([id, identifier]) => ({
+      })),
+      ...transferMonolithAndShardIdentifiers.flatMap(([id, identifier]) => [
+        {
+          path: "shared/data/safety-score-v9/transfer-review-overlays-v1.json",
+          value: { contractOrTokenId: identifier },
+        },
+        {
+          path: `shared/data/safety-score-v9/transfer-review-overlays/${id}.json`,
+          value: { contractOrTokenId: identifier },
+        },
+      ]),
+      ...transferShardOnlyIdentifiers.map(([id, identifier]) => ({
         path: `shared/data/safety-score-v9/transfer-review-overlays/${id}.json`,
         value: { contractOrTokenId: identifier },
       })),
@@ -1027,11 +1054,26 @@ export function runGitleaksConfigSelfTest(
       },
     ];
     // Reviewed values stay detectable off their pinned paths: the historical
-    // workflows/ location admits only the legacy single file, never a segment.
-    const unpinnedControls = new Set<{ path: string; value: Record<string, unknown> }>([{
-      path: ".github/workflows/artifacts/safety-score-missing-data-reviewed-ledger/0001.json",
-      value: { url: `https://2505056629-files.gitbook.io/a.pdf?alt=media&token=${gitbookUuid}` },
-    }]);
+    // workflows/ location admits only the legacy single file, never a segment,
+    // and transfer-review shard exceptions never cross into sibling or unlisted shards.
+    const unpinnedControls = new Set<{ path: string; value: Record<string, unknown> }>([
+      {
+        path: ".github/workflows/artifacts/safety-score-missing-data-reviewed-ledger/0001.json",
+        value: { url: `https://2505056629-files.gitbook.io/a.pdf?alt=media&token=${gitbookUuid}` },
+      },
+      {
+        path: "shared/data/safety-score-v9/transfer-review-overlays/brsrv-blackrock.json",
+        value: { contractOrTokenId: djedCardanoIdentifier },
+      },
+      {
+        path: "shared/data/safety-score-v9/transfer-review-overlays/usdm-moneta.json",
+        value: { contractOrTokenId: usdaCardanoIdentifier },
+      },
+      {
+        path: "shared/data/safety-score-v9/transfer-review-overlays/usdt-tether.json",
+        value: { contractOrTokenId: auddStellarIssuer },
+      },
+    ]);
     const awsKey = ["AKIA", "Q7M2V3N4P6R2S3T5"].join("");
     // Multiple controls share a path. Keep each on its own line so report
     // assertions address every original fixture, not merely the file as a whole.

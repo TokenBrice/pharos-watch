@@ -21,6 +21,10 @@ export interface StaticGuard {
   readonly fixtures?: readonly string[];
   readonly when?: Selection;
   readonly watchEntry?: boolean;
+  /** Exact expected dynamic-import diagnostics from resolveScriptImportClosure
+   * that are already covered by pinned `extraInputs`; any other unresolved
+   * local import fails closed and selects the guard on non-test changes. */
+  readonly allowedUnresolved?: readonly string[];
   /** Non-Worker PR triggers run before coverage, in this order. The shared
    * focused baseline still selects these guards only for Worker changes. */
   readonly prOnlyInputs?: { order: number; sourceRoots?: readonly string[]; includeBaselines?: boolean };
@@ -225,6 +229,7 @@ export const STATIC_GUARD_MANIFEST: readonly StaticGuard[] = [
   }),
   offlineStructural("review-registry-wiring", {
     roots: ["shared/", "worker/src/"], extraInputs: ["scripts/maintenance/weekly-curation-digest.mjs", "scripts/lib/cli-args.mjs"],
+    allowedUnresolved: ["scripts/ci/check-review-registry-wiring.ts contains dynamic import()"],
   }),
   offlineStructural("d1-write-fencing", {
     weight: 6, roots: [...RUNTIME, "scripts/lib/static-guard-baseline.", "scripts/ci/check-d1-write-fencing.ts"],

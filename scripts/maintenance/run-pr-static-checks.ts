@@ -253,26 +253,56 @@ function matchesInputs(guard: StaticGuard, changedFiles: readonly string[]): boo
 }
 
 // Import edges supplement pinned triggers (including deleted inputs, fixtures
-// and non-imported data). They must never replace a declared input.
-const structuralImports = new Map<string, ReadonlySet<string>>();
-function importsFor(guard: StaticGuard): ReadonlySet<string> {
-  let files = structuralImports.get(guard.id);
-  if (!files) {
-    files = new Set(resolveScriptImportClosure([guard.entry]).files);
-    structuralImports.set(guard.id, files);
+// and non-imported data). They must never replace a declared input. Any
+// unexpected unresolved local import or unreadable root fails closed.
+interface StructuralImportClosure {
+  readonly files: ReadonlySet<string>;
+  readonly failClosed: boolean;
+}
+const structuralImports = new Map<string, StructuralImportClosure>();
+type ImportClosureOptions = Parameters<typeof resolveScriptImportClosure>[1];
+function importsFor(guard: StaticGuard, options?: ImportClosureOptions): StructuralImportClosure {
+  if (!options) {
+    const cached = structuralImports.get(guard.id);
+    if (cached) return cached;
   }
-  return files;
+  let closure: StructuralImportClosure;
+  try {
+    const resolved = resolveScriptImportClosure([guard.entry], options);
+    const allowed = new Set(guard.allowedUnresolved ?? []);
+    const unexpectedUnresolved = resolved.unresolved.some((entry) => !allowed.has(entry));
+    closure = { files: new Set(resolved.files), failClosed: unexpectedUnresolved };
+  } catch {
+    closure = { files: new Set(), failClosed: true };
+  }
+  if (!options) structuralImports.set(guard.id, closure);
+  return closure;
 }
 
 function commandFor(guard: StaticGuard, args = guard.args): PrStaticCheckCommand {
   return args ? { name: guard.scriptName, args: [...args] } : { name: guard.scriptName };
 }
 
-export function selectPrStructuralChecks(changedFiles: readonly string[]): PrStaticCheckCommand[] {
+function requireGuard(name: string): StaticGuard {
+  const guard = BY_NAME.get(name);
+  if (!guard) {
+    throw new Error(`Unregistered PR static check "${name}" is missing from STATIC_GUARD_MANIFEST.`);
+  }
+  return guard;
+}
+
+export function selectPrStructuralChecks(
+  changedFiles: readonly string[],
+  options?: ImportClosureOptions,
+): PrStaticCheckCommand[] {
   const prod = changedFiles.filter((file) => !isTestLikePath(file));
-  return STRUCTURAL_GUARDS.filter((guard) => guard.tiers.includes("pr") && (
-    matchesInputs(guard, changedFiles) || prod.some((file) => importsFor(guard).has(file))
-  )).map((guard) => commandFor(guard));
+  return STRUCTURAL_GUARDS.filter((guard) => {
+    if (!guard.tiers.includes("pr")) return false;
+    if (matchesInputs(guard, changedFiles)) return true;
+    if (prod.length === 0) return false;
+    const closure = importsFor(guard, options);
+    return closure.failClosed || prod.some((file) => closure.files.has(file));
+  }).map((guard) => commandFor(guard));
 }
 
 function formatNpmFailure(result: ExecutionResult): string {
@@ -310,14 +340,14 @@ export function partitionPrStaticCheckPlan(commands: readonly PrStaticCheckComma
   const sequential: PrStaticCheckCommand[] = [];
   const parallel: Array<{ command: PrStaticCheckCommand; index: number; weight: number }> = [];
   for (const [index, command] of commands.entries()) {
-    const guard = BY_NAME.get(command.name);
-    if (guard?.sequential) {
+    const guard = requireGuard(command.name);
+    if (guard.sequential) {
       sequential.push(command);
     } else {
       parallel.push({
         command,
         index,
-        weight: guard?.weight ?? 1,
+        weight: guard.weight,
       });
     }
   }
@@ -378,7 +408,9 @@ export function buildPrStaticCheckPlan(
       case "sensitive-copy": return matchesInputs(guard, changedFiles) || changedFiles.some((file) =>
         SENSITIVE_COPY_ROOTS.some((root) => file === root || file.startsWith(`${root}/`)));
       case "homepage": return changedFiles.some(isHomepageCopyPath);
-      default: return matchesInputs(guard, changedFiles);
+      case undefined: return matchesInputs(guard, changedFiles);
+      default:
+        throw new Error(`Unsupported direct guard selector "${String(guard.when)}" for "${guard.scriptName}".`);
     }
   }
 
@@ -394,7 +426,10 @@ export function buildPrStaticCheckPlan(
       if (args.length) commands.push(commandFor(guard, args));
     }
   }
-  commands.push(...baselineChecks.filter(({ name }) => !group || BY_NAME.get(name)?.group === group));
+  for (const command of baselineChecks) {
+    const guard = requireGuard(command.name);
+    if (!group || guard.group === group) commands.push(command);
+  }
   if (!group || group === "guards") {
     const seen = new Set(commands.map(({ name }) => name));
     for (const command of selectPrStructuralChecks(changedFiles)) {
@@ -421,13 +456,27 @@ export function selectPrBaselineChecks(changedFiles: readonly string[], plannedT
 
   for (const guard of PR_GUARDS) {
     if (guard.phase !== "baseline") continue;
-    if (guard.when === "artifacts") {
-      const args = prArtifactCheckArgs(changedFiles);
-      if (args.length) commands.push(commandFor(guard, args));
-    } else if ((guard.when === "pages" && classification.pagesChanged)
-      || (guard.when === "worker" && classification.workerChanged)
-      || (!guard.prOnlyInputs && matchesInputs(guard, changedFiles))) {
-      commands.push(commandFor(guard));
+    switch (guard.when) {
+      case "artifacts": {
+        const args = prArtifactCheckArgs(changedFiles);
+        if (args.length) commands.push(commandFor(guard, args));
+        break;
+      }
+      case "pages":
+        if (classification.pagesChanged || (!guard.prOnlyInputs && matchesInputs(guard, changedFiles))) {
+          commands.push(commandFor(guard));
+        }
+        break;
+      case "worker":
+        if (classification.workerChanged || (!guard.prOnlyInputs && matchesInputs(guard, changedFiles))) {
+          commands.push(commandFor(guard));
+        }
+        break;
+      case undefined:
+        if (!guard.prOnlyInputs && matchesInputs(guard, changedFiles)) commands.push(commandFor(guard));
+        break;
+      default:
+        throw new Error(`Unsupported baseline guard selector "${String(guard.when)}" for "${guard.scriptName}".`);
     }
   }
   return { classification, commands };
