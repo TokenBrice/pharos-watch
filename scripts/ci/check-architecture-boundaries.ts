@@ -353,27 +353,41 @@ class DependencyGraph {
     const createRequireNames = new Set<string>();
     const moduleNamespaceNames = new Set<string>();
     const requireLoaderNames = new Set<string>();
-    const isDirectRequireCall = (node: ts.Node): node is ts.CallExpression =>
-      ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "require";
-    const isModuleRequireCall = (node: ts.Node): boolean =>
-      isDirectRequireCall(node) && node.arguments.length > 0 && ts.isStringLiteralLike(node.arguments[0])
-      && isModulePackage(node.arguments[0].text);
+    const unwrapExpr = (node: ts.Expression): ts.Expression => {
+      let cur = node;
+      while (ts.isParenthesizedExpression(cur)) cur = cur.expression;
+      return cur;
+    };
+    const isDirectRequireCall = (node: ts.Node): node is ts.CallExpression => {
+      if (!ts.isCallExpression(node)) return false;
+      const callee = unwrapExpr(node.expression);
+      return ts.isIdentifier(callee) && callee.text === "require";
+    };
+    const isModuleRequireCall = (node: ts.Node): boolean => {
+      const target = ts.isExpression(node) ? unwrapExpr(node) : node;
+      return isDirectRequireCall(target) && target.arguments.length > 0
+        && ts.isStringLiteralLike(target.arguments[0]) && isModulePackage(target.arguments[0].text);
+    };
     const isCreateRequireExpression = (node: ts.Expression): boolean => {
-      if (ts.isParenthesizedExpression(node)) return isCreateRequireExpression(node.expression);
-      if (ts.isIdentifier(node)) return createRequireNames.has(node.text);
-      if (ts.isPropertyAccessExpression(node) && node.name.text === "createRequire") {
-        return (ts.isIdentifier(node.expression) && moduleNamespaceNames.has(node.expression.text))
-          || isModuleRequireCall(node.expression);
+      const cur = unwrapExpr(node);
+      if (ts.isIdentifier(cur)) return createRequireNames.has(cur.text);
+      if (ts.isPropertyAccessExpression(cur) && cur.name.text === "createRequire") {
+        const recv = unwrapExpr(cur.expression);
+        return (ts.isIdentifier(recv) && moduleNamespaceNames.has(recv.text))
+          || isModuleRequireCall(recv);
       }
-      if (ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)
-        && node.argumentExpression.text === "createRequire") {
-        return (ts.isIdentifier(node.expression) && moduleNamespaceNames.has(node.expression.text))
-          || isModuleRequireCall(node.expression);
+      if (ts.isElementAccessExpression(cur) && ts.isStringLiteralLike(cur.argumentExpression)
+        && cur.argumentExpression.text === "createRequire") {
+        const recv = unwrapExpr(cur.expression);
+        return (ts.isIdentifier(recv) && moduleNamespaceNames.has(recv.text))
+          || isModuleRequireCall(recv);
       }
       return false;
     };
-    const isCreateRequireCall = (node: ts.Node): node is ts.CallExpression =>
-      ts.isCallExpression(node) && isCreateRequireExpression(node.expression);
+    const isCreateRequireCall = (node: ts.Node): node is ts.CallExpression => {
+      const target = ts.isExpression(node) ? unwrapExpr(node) : node;
+      return ts.isCallExpression(target) && isCreateRequireExpression(target.expression);
+    };
     const isNonValueName = (node: ts.Identifier): boolean => {
       const parent = node.parent;
       if (!parent) return false;
@@ -396,9 +410,21 @@ class DependencyGraph {
     };
     const SAFE_MODULE_PROPERTIES = new Set([
       "builtinModules", "isBuiltin", "syncBuiltinESMExports", "findSourceMap", "SourceMap",
-      "register", "enableCompileCache", "flushCompileCache", "getCompileCacheDir",
+      "enableCompileCache", "flushCompileCache", "getCompileCacheDir",
       "stripTypeScriptTypes", "findPackageJSON", "constants",
     ]);
+    const bindingPropertyName = (element: ts.BindingElement): string | undefined => {
+      if (element.propertyName) {
+        if (ts.isIdentifier(element.propertyName) || ts.isStringLiteralLike(element.propertyName)) {
+          return element.propertyName.text;
+        }
+        if (ts.isComputedPropertyName(element.propertyName) && ts.isStringLiteralLike(element.propertyName.expression)) {
+          return element.propertyName.expression.text;
+        }
+        return undefined;
+      }
+      return ts.isIdentifier(element.name) ? element.name.text : undefined;
+    };
     const unwrapParensUp = (node: ts.Node): { outer: ts.Node; parent: ts.Node | undefined } => {
       let outer = node;
       while (outer.parent && ts.isParenthesizedExpression(outer.parent)) outer = outer.parent;
@@ -414,9 +440,7 @@ class DependencyGraph {
       const exported = isExportedVarDecl(decl);
       return decl.name.elements.every((element) => {
         if (element.dotDotDotToken) return false;
-        const prop = element.propertyName && ts.isIdentifier(element.propertyName)
-          ? element.propertyName.text
-          : ts.isIdentifier(element.name) ? element.name.text : undefined;
+        const prop = bindingPropertyName(element);
         if (!prop || !ts.isIdentifier(element.name)) return false;
         if (SAFE_MODULE_PROPERTIES.has(prop)) return true;
         return !exported && (prop === "createRequire" || prop === "Module");
@@ -460,7 +484,7 @@ class DependencyGraph {
         }
       }
       if (ts.isVariableDeclaration(node) && node.initializer) {
-        const init = ts.isParenthesizedExpression(node.initializer) ? node.initializer.expression : node.initializer;
+        const init = unwrapExpr(node.initializer);
         const isModuleSource = isModuleRequireCall(init)
           || (ts.isIdentifier(init) && moduleNamespaceNames.has(init.text));
         if (isModuleSource) {
@@ -468,9 +492,7 @@ class DependencyGraph {
           if (ts.isObjectBindingPattern(node.name)) {
             for (const element of node.name.elements) {
               if (element.dotDotDotToken) continue;
-              const prop = element.propertyName && ts.isIdentifier(element.propertyName)
-                ? element.propertyName.text
-                : ts.isIdentifier(element.name) ? element.name.text : undefined;
+              const prop = bindingPropertyName(element);
               if (prop === "createRequire" && ts.isIdentifier(element.name)) createRequireNames.add(element.name.text);
               if (prop === "Module" && ts.isIdentifier(element.name)) moduleNamespaceNames.add(element.name.text);
             }
@@ -532,14 +554,15 @@ class DependencyGraph {
         result.errors.push("non-literal executable dependency (escaped createRequire)");
       }
       if (ts.isCallExpression(node)) {
-        if (node.expression.kind === ts.SyntaxKind.ImportKeyword
-          || (ts.isIdentifier(node.expression) && (node.expression.text === "require" || requireLoaderNames.has(node.expression.text)))
-          || isCreateRequireCall(node.expression)) {
+        const callee = unwrapExpr(node.expression);
+        if (callee.kind === ts.SyntaxKind.ImportKeyword
+          || (ts.isIdentifier(callee) && (callee.text === "require" || requireLoaderNames.has(callee.text)))
+          || isCreateRequireCall(callee)) {
           recordDynamicArgument(node.arguments[0]);
           if (isModuleRequireCall(node) && !isSafeModuleNamespaceParent(node)) {
             result.errors.push("non-literal executable dependency (escaped createRequire)");
           }
-        } else if (isCreateRequireExpression(node.expression)
+        } else if (isCreateRequireExpression(callee)
           && !(ts.isVariableDeclaration(unwrapParensUp(node).parent!) && (unwrapParensUp(node).parent as ts.VariableDeclaration).initializer === unwrapParensUp(node).outer
             && ts.isIdentifier((unwrapParensUp(node).parent as ts.VariableDeclaration).name)
             && !isExportedVarDecl(unwrapParensUp(node).parent as ts.VariableDeclaration))

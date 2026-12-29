@@ -633,17 +633,26 @@ describe("Worker dependency layers", () => {
     expectViolation(testBridge, "telegram-layers",
       "telegram-layers: worker/src/telegram/common/__tests__/helper.test.ts -> worker/src/telegram/webhook/b.ts: forbidden dependency");
 
-    // 7. Escaped Module.createRequire / require("node:module") fail closed while non-loader Module.builtinModules passes.
+    // 7. Escaped Module.createRequire / require("node:module") / parenthesized loaders / Module.register / quoted destructuring fail closed while non-loader Module.builtinModules passes.
     const esc = fixture();
+    writeText(esc, "worker/src/cron/task.ts", "export const task = 1;");
     writeText(esc, "worker/scripts/ok-builtins.ts", 'import { Module } from "node:module"; export const list = Module.builtinModules;');
     expectNoViolations(esc, "worker-scripts-no-cron");
     writeText(esc, "worker/scripts/export-factory.ts", 'import { Module } from "node:module"; export const make = Module.createRequire;');
+    writeText(esc, "worker/scripts/paren-factory.ts", 'import { Module } from "node:module"; export const make = (Module).createRequire;');
+    writeText(esc, "worker/scripts/paren-require.ts", '(require)("../src/cron/task");');
     writeText(esc, "worker/scripts/call-factory.ts", 'import { Module } from "node:module"; Module.createRequire.call(null, import.meta.url)("../src/cron/task");');
     writeText(esc, "worker/scripts/export-mod-req.ts", 'export const mod = require("node:module");');
+    writeText(esc, "worker/scripts/register-hook.ts", 'import { Module } from "node:module"; Module.register("../src/cron/task.ts", import.meta.url);');
+    writeText(esc, "worker/scripts/quoted-destruct.ts", 'import * as m from "node:module"; export const { "createRequire": builtinModules } = m;');
     expect(checkArchitectureBoundaries(esc, ["worker-scripts-no-cron"])).toEqual(expect.arrayContaining([
       "worker-scripts-no-cron: worker/scripts/export-factory.ts: non-literal executable dependency (escaped createRequire)",
+      "worker-scripts-no-cron: worker/scripts/paren-factory.ts: non-literal executable dependency (escaped createRequire)",
+      "worker-scripts-no-cron: worker/scripts/paren-require.ts -> worker/src/cron/task.ts: forbidden dependency",
       "worker-scripts-no-cron: worker/scripts/call-factory.ts: non-literal executable dependency (escaped createRequire)",
       "worker-scripts-no-cron: worker/scripts/export-mod-req.ts: non-literal executable dependency (escaped createRequire)",
+      "worker-scripts-no-cron: worker/scripts/register-hook.ts: non-literal executable dependency (escaped createRequire)",
+      "worker-scripts-no-cron: worker/scripts/quoted-destruct.ts: non-literal executable dependency (escaped createRequire)",
     ]));
   });
 });
