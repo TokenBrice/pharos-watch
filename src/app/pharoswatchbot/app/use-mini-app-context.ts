@@ -159,7 +159,7 @@ export interface UseMiniAppContextResult {
 }
 
 /**
- * Loads Contract v10 on-demand scoped live risk context asynchronously AFTER
+ * Loads on-demand scoped live risk context asynchronously AFTER
  * initial preferences render. Cached per verified launch + viewer + version,
  * deduplicating concurrent reads and discarding late responses from prior
  * launches or screens.

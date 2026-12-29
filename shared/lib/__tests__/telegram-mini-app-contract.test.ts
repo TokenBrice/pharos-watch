@@ -44,8 +44,6 @@ const { catalog: _catalog, ...mutableState } = makeMiniAppState({
 });
 
 const operations: TelegramMiniAppOperation[] = [
-  { kind: "preview-bulk-watchlist", addStablecoinIds: ["usdc-circle"], removeStablecoinIds: ["dai-makerdao"] },
-  { kind: "confirm-bulk-watchlist", addStablecoinIds: ["usdc-circle"], removeStablecoinIds: [], expectedPreferenceGeneration: 4, previewFingerprint: "preview-v1-12-deadbeef" },
   { kind: "apply-bulk-watchlist", addStablecoinIds: ["usdc-circle"], removeStablecoinIds: ["dai-makerdao"], expectedPreferenceGeneration: 4, expectedDirectFingerprint: "direct-v1-12-deadbeef" },
   { kind: "undo-bulk-watchlist", restoreDirectRows: [{ stablecoinId: "dai-makerdao", alertDews: true, alertDepeg: true, alertSafety: false, alertLaunch: false, alertReserve: false, overrideDews: true, overrideDepeg: true, overrideSafety: false, overrideLaunch: false, overrideReserve: false, dewsMinBand: null, safetyMode: null, depegWorseningBpsStep: null }], removeStablecoinIds: ["usdc-circle"], expectedPreferenceGeneration: 5, expectedFingerprint: "preview-v1-12-deadbeef" },
   { kind: "recommended-setup", presetId: "usd-top25", alertTypes: ["dews", "depeg"] },
@@ -167,30 +165,56 @@ describe("Telegram Mini App shared contract", () => {
     const laterSnapshot = createTelegramMiniAppSnapshot(mutableState, 1_800_000_500);
     const legacy = { ...mutableState, catalog: TELEGRAM_MINI_APP_CATALOG };
 
-    expect(CONTRACT_VERSION).toBe("10");
+    expect(CONTRACT_VERSION).toBe("11");
     expect(snapshot.serverNowSec).toBe(1_800_000_000);
     expect(snapshot.stateRevision).toBe(laterSnapshot.stateRevision);
     expect(TelegramMiniAppSnapshotSchema.parse(snapshot)).toEqual(snapshot);
     expect(TelegramMiniAppSnapshotSchema.safeParse(legacy).success).toBe(false);
   });
 
-  it("rejects the retired watchlist token export and import operations", () => {
+  it("rejects the retired watchlist token and v10 bulk preview/confirm operations and top-level patch aliases", () => {
     for (const kind of ["export-watchlist", "preview-watchlist-import", "confirm-watchlist-import"]) {
       expect(OperationSchema.safeParse({ kind, token: "pw2.token.digest" }).success).toBe(false);
+    }
+    for (const retired of [
+      { kind: "preview-bulk-watchlist", addStablecoinIds: ["usdc-circle"], removeStablecoinIds: [] },
+      {
+        kind: "confirm-bulk-watchlist",
+        addStablecoinIds: ["usdc-circle"],
+        removeStablecoinIds: [],
+        expectedPreferenceGeneration: 4,
+        previewFingerprint: "preview-v1-12-deadbeef",
+      },
+      { kind: "set-coin", stablecoinId: "usdc-circle", patch: { reserve: true } },
+      { kind: "set-coin", stablecoinId: "usdc-circle", patch: { freeze: true } },
+      { kind: "set-coin", stablecoinId: "usdc-circle", patch: { launch: true } },
+      { kind: "set-coin", stablecoinId: "usdc-circle", patch: { alertTypes: { reserve: false }, reserve: true } },
+    ]) {
+      expect(OperationSchema.safeParse(retired).success, JSON.stringify(retired)).toBe(false);
+      expect(TelegramMiniAppMutationRequestSchema.safeParse({
+        initData: "signed",
+        contractVersion: CONTRACT_VERSION,
+        catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION,
+        operation: retired,
+      }).success).toBe(false);
     }
   });
 
   it("bounds bulk watchlist selections and requires a server-issued undo state fingerprint", () => {
     const twenty = Array.from({ length: 20 }, (_, index) => `coin-${index}`);
     expect(OperationSchema.safeParse({
-      kind: "preview-bulk-watchlist",
+      kind: "apply-bulk-watchlist",
       addStablecoinIds: twenty,
       removeStablecoinIds: [],
+      expectedPreferenceGeneration: 4,
+      expectedDirectFingerprint: "direct-v1-12-deadbeef",
     }).success).toBe(true);
     expect(OperationSchema.safeParse({
-      kind: "preview-bulk-watchlist",
+      kind: "apply-bulk-watchlist",
       addStablecoinIds: [...twenty, "coin-20"],
       removeStablecoinIds: [],
+      expectedPreferenceGeneration: 4,
+      expectedDirectFingerprint: "direct-v1-12-deadbeef",
     }).success).toBe(false);
     const snapshotWithUndo = {
       ...createTelegramMiniAppSnapshot(mutableState, 1_800_000_000),
@@ -216,37 +240,31 @@ describe("Telegram Mini App shared contract", () => {
     }
   });
 
-  it("rejects invalid bulk selections at preview, confirmation, and apply boundaries", () => {
+  it("rejects invalid bulk selections at the apply boundary", () => {
     const ids = Array.from({ length: 21 }, (_, index) => `coin-${index}`);
-    for (const kind of ["preview-bulk-watchlist", "confirm-bulk-watchlist", "apply-bulk-watchlist"]) {
-      const base = {
-        kind,
-        ...(kind === "confirm-bulk-watchlist"
-          ? { expectedPreferenceGeneration: 4, previewFingerprint: "preview-v1-12-deadbeef" }
-          : kind === "apply-bulk-watchlist"
-            ? { expectedPreferenceGeneration: 4, expectedDirectFingerprint: "direct-v1-12-deadbeef" }
-            : {}),
-      };
+    const base = {
+      kind: "apply-bulk-watchlist",
+      expectedPreferenceGeneration: 4,
+      expectedDirectFingerprint: "direct-v1-12-deadbeef",
+    };
+    expect(OperationSchema.safeParse({
+      ...base, addStablecoinIds: ids.slice(0, 10), removeStablecoinIds: ids.slice(10, 20),
+    }).success).toBe(true);
+    for (const [addStablecoinIds, removeStablecoinIds] of [
+      [ids.slice(0, 11), ids.slice(11)],
+      [["a", "a"], []],
+      [[], ["a", "a"]],
+      [["a"], ["a"]],
+      [[], []],
+    ]) {
       expect(OperationSchema.safeParse({
-        ...base, addStablecoinIds: ids.slice(0, 10), removeStablecoinIds: ids.slice(10, 20),
-      }).success).toBe(true);
-      for (const [addStablecoinIds, removeStablecoinIds] of [
-        [ids.slice(0, 11), ids.slice(11)],
-        [["a", "a"], []],
-        [[], ["a", "a"]],
-        [["a"], ["a"]],
-        [[], []],
-      ]) {
-        expect(OperationSchema.safeParse({
-          ...base, addStablecoinIds, removeStablecoinIds,
-        }).success, `${kind}: ${JSON.stringify([addStablecoinIds, removeStablecoinIds])}`).toBe(false);
-      }
+        ...base, addStablecoinIds, removeStablecoinIds,
+      }).success, JSON.stringify([addStablecoinIds, removeStablecoinIds])).toBe(false);
     }
   });
 
-  it("rejects absent and malformed confirmation, apply, and undo fingerprints", () => {
+  it("rejects absent and malformed apply and undo fingerprints", () => {
     for (const [kind, key, malformed] of [
-      ["confirm-bulk-watchlist", "previewFingerprint", "preview-v1-12-nothex00"],
       ["apply-bulk-watchlist", "expectedDirectFingerprint", "direct-v1-12-nothex00"],
       ["undo-bulk-watchlist", "expectedFingerprint", "preview-v1-12-nothex00"],
     ] as const) {
@@ -323,7 +341,7 @@ describe("Telegram Mini App shared contract", () => {
         catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION,
       }),
     ).toBe("compatible");
-    for (const contractVersion of ["5", "6", "9"]) {
+    for (const contractVersion of ["5", "6", "9", "10"]) {
       expect(telegramMiniAppVersionCompatibility({
         contractVersion,
         catalogVersion: TELEGRAM_MINI_APP_CATALOG_VERSION,

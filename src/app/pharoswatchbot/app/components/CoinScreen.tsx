@@ -149,11 +149,7 @@ export function CoinScreen({
   }, [setCoin]);
 
   const pendingFamily = (type: TelegramAlertType) =>
-    pendingSetCoin != null && (
-      pendingSetCoin.patch.alertTypes?.[type] !== undefined
-      || (type === "reserve" && pendingSetCoin.patch.reserve !== undefined)
-      || (type === "freeze" && pendingSetCoin.patch.freeze !== undefined)
-    );
+    pendingSetCoin?.patch.alertTypes?.[type] !== undefined;
   const queuedFamily = (type: TelegramAlertType) =>
     queuedSetCoin?.patch.alertTypes?.[type] !== undefined;
   const pendingTuning = (field: "dewsMinBand" | "depegStepBps" | "safetyMode") =>

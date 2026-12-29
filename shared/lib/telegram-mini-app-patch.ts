@@ -14,9 +14,9 @@ export interface CoinPatchIntent extends Pick<CoinPatch, (typeof TUNED_COIN_FIEL
 }
 
 /**
- * An explicit off wins over tuning or a legacy alias. Off also clears the
- * setting, so a later on in the same queue cannot revive the old tuning.
- * An omitted tuning field preserves it, while null explicitly resets it.
+ * An explicit off wins over tuning. Off also clears the setting, so a later
+ * on in the same queue cannot revive the old tuning. An omitted tuning field
+ * preserves it, while null explicitly resets it.
  */
 export function interpretCoinPatch(patch: CoinPatch): CoinPatchIntent {
   const intent: CoinPatchIntent = { alertTypes: {}, explicitFlags: {} };
@@ -30,10 +30,9 @@ export function interpretCoinPatch(patch: CoinPatch): CoinPatchIntent {
       Object.assign(intent, { [key]: flag === false ? null : value });
     }
   }
-  // v10 still accepts launch. The store only persists live families.
+  // alertTypes.launch stays accepted in the patch shape; the store only persists live families.
   for (const family of ["reserve", "freeze", "launch"] as const) {
-    const flag = patch.alertTypes?.[family];
-    const enabled = flag === false ? false : patch[family] ?? flag;
+    const enabled = patch.alertTypes?.[family];
     if (enabled === undefined) continue;
     intent.alertTypes[family] = enabled;
     intent.explicitFlags[family] = true;

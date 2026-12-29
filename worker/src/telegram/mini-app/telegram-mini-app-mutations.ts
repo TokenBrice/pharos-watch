@@ -373,7 +373,7 @@ export interface BulkWatchlistApplyExecution {
 }
 
 /**
- * Contract v10 single-RTT bulk watchlist apply: verifies both the expected
+ * Single-RTT bulk watchlist apply (Contract v10+): verifies both the expected
  * preference generation and the canonical direct-state fingerprint (over ALL
  * stored direct rows, including dormant/inert rows), derives exact adds,
  * removes, unchanged items, pre-images, and commits under the SQL generation
@@ -545,9 +545,6 @@ export async function applyTelegramMiniAppMutation(
   const chatId = privateChatId(auth);
   const username = auth.username;
   switch (operation.kind) {
-    case "preview-bulk-watchlist":
-    case "confirm-bulk-watchlist":
-      throw new TelegramMiniAppMutationError("invalid-coin-patch");
     case "apply-bulk-watchlist":
       return (await executeTelegramMiniAppBulkWatchlistApply(db, auth, operation, options)).undo;
     case "undo-bulk-watchlist":
