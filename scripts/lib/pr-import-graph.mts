@@ -157,6 +157,11 @@ export interface BuildPrImportGraphOptions {
   fs?: PrImportGraphFs;
   /** Override the executable test universe (fixtures); defaults to the checkout scan. */
   testFiles?: readonly string[];
+  /**
+   * Parity checks only: restore the lazy registry edges Vitest follows, which
+   * PR selection deliberately narrows to registry suites and keyed callers.
+   */
+  includeLazyAdapters?: boolean;
 }
 
 export function isStablecoinCatalogDataFile(file: string): boolean {
@@ -240,9 +245,11 @@ export function buildPrImportGraph({
   cwd = process.cwd(),
   fs = defaultFs,
   testFiles = collectExecutableTestFiles(cwd),
+  includeLazyAdapters = false,
 }: BuildPrImportGraphOptions = {}): PrImportGraph {
   const { dependencies, unresolved } = traceModules(
-    [...testFiles, ...TOOLCHAIN_ROOTS, ...VITEST_GLOBAL_SETUP_FILES], { cwd, fs, ...GENERATED_MODULES }, REGISTRY_SUITES,
+    [...testFiles, ...TOOLCHAIN_ROOTS, ...VITEST_GLOBAL_SETUP_FILES], { cwd, fs, ...GENERATED_MODULES },
+    includeLazyAdapters ? undefined : REGISTRY_SUITES,
   );
 
   const forceRerunFiles = new Set<string>(FORCE_RERUN_FILES);

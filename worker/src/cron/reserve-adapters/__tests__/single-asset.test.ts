@@ -21,7 +21,6 @@ import qcadSnapshot from "./fixtures/qcad-balances-2026-10-07.json";
 import { computeLiveReserveConfigFingerprint, LiveReservesConfigSchema } from "@shared/lib/live-reserve-adapters";
 import { evaluateLiveReserveAdmission } from "../../../lib/live-reserves/store-snapshot-state";
 import { toErrorMessage } from "@shared/lib/error-utils";
-import { RESERVE_FEED_REVIEWS } from "../../../lib/reserve-feed-reviews";
 import { buildReserveAdapterAttemptChainError, classifyFailure } from "../../sync-live-reserves-shared";
 import { jsonResponse } from "@shared/test-utils/mock-fetch";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
@@ -847,16 +846,14 @@ describe("fetchInitiaWrapperVaultReserves", () => {
     expect(toErrorMessage(error)).toBe("initia-wrapper-vault: latest block clock exceeds the latest-state budget at height 24692814");
     const { config } = loadAdapterCoinFixture("initia-wrapper-vault", "iusd-initia");
     const lastError = toErrorMessage(buildReserveAdapterAttemptChainError(config, error, []));
-    expect(RESERVE_FEED_REVIEWS.find((r) => r.stablecoinId === "iusd-initia"))
-      .toMatchObject({ errorPrefix: lastError, failureCategory: classifyFailure("adapter-exception", lastError) });
+    expect(classifyFailure("adapter-exception", lastError)).toBe("unknown");
   });
 
-  it.each([[24_692_815, 24_692_814], [24_692_813, 24_692_814]] as const)("does not match the DEC-20261226-7 height review on conflicting stale heights %j", async (a, b) => {
+  it.each([[24_692_815, 24_692_814], [24_692_813, 24_692_814]] as const)("names both heights when stale heads conflict %j", async (a, b) => {
     const error = await runInitia(singleProvider({ blockTimeSec: INITIA_NOW - LIVE_RESERVE_FRESHNESS_SEC - 60, blockHeights: [a, b] })).catch((e: unknown) => e);
     const { config } = loadAdapterCoinFixture("initia-wrapper-vault", "iusd-initia");
     const lastError = toErrorMessage(buildReserveAdapterAttemptChainError(config, error, []));
     expect(lastError).toContain(`conflicting heights ${a} and ${b}`);
-    expect(RESERVE_FEED_REVIEWS.find((r) => r.stablecoinId === "iusd-initia")?.errorPrefix).not.toBe(lastError);
   });
 
   it.each([

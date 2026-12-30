@@ -12,7 +12,7 @@ import { syncStablecoinCharts } from "../sync-stablecoin-charts";
 import {
   STRUCTURAL_SUPPLEMENTAL_CHART_OVERLAYS,
 } from "../../lib/stablecoin-charts-reconciliation";
-import { REVIEWED_CHART_BUCKET_REBASELINES, STABLECOIN_CHARTS_PERIMETER_CACHE_KEY } from "../../lib/stablecoin-charts-continuity";
+import { REVIEWED_CHART_BUCKET_REBASELINES, STABLECOIN_CHARTS_PERIMETER_CACHE_KEY, type ReviewedChartBucketRebaseline } from "../../lib/stablecoin-charts-continuity";
 import {
   CORE_STABLECOIN_AGGREGATE_UNIVERSE,
   CORE_STABLECOIN_AGGREGATE_UNIVERSE_V1,
@@ -36,6 +36,8 @@ const DEFAULT_CHART_D1_TABLES: MockTableConfig[] = [
 
 const mockD1 = createMockD1Preset(DEFAULT_CHART_D1_TABLES);
 const sqliteFixtures = createLatestSchemaFixtureTracker();
+const rebaselineRegistry = REVIEWED_CHART_BUCKET_REBASELINES as ReviewedChartBucketRebaseline[];
+const authoredRebaselines = [...rebaselineRegistry];
 
 function chartFixture() {
   const { db, sqlite } = sqliteFixtures.open();
@@ -136,6 +138,7 @@ describe("syncStablecoinCharts", () => {
 
   afterEach(() => {
     sqliteFixtures.closeAll();
+    rebaselineRegistry.splice(0, Infinity, ...authoredRebaselines);
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
@@ -640,7 +643,14 @@ describe("syncStablecoinCharts", () => {
       totalCirculatingUSD: { ...point.totalCirculatingUSD, peggedCAD: previousUsd },
     }));
     const { row, sync, published } = chartFixture();
-    const beforeReview = REVIEWED_CHART_BUCKET_REBASELINES[0]!.reviewedAt - 30;
+    const reviewedAt = Date.UTC(2026, 11, 12, 3, 2) / 1000;
+    rebaselineRegistry.push({
+      bucket: "peggedCAD", previousUsd, baselineUsd,
+      intervalRangeUsd: { fromDate: chartDate - 3 * 86_400, throughDate: chartDate + 86_399, minUsd: 20_363_646, maxUsd: 22_464_256 },
+      reviewedAt, expiresAt: reviewedAt + 7 * 86_400,
+      evidenceUrls: ["https://stablecoins.llama.fi/stablecoin/387"], reason: "fixture",
+    });
+    const beforeReview = reviewedAt - 30;
     await sync(beforeReview - 3600, previousPoints);
     const buckets = { peggedUSD: 1_090_000, peggedCAD: baselineUsd };
     // The reviewed step began a day before the review matched it.

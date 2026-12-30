@@ -14,7 +14,7 @@ import {
   assertSlotDeadline,
   createSlotDeadline,
 } from "../lib/cron-timeouts";
-import { createLeaseOwner, runCronWithLease } from "../lib/cron-lease-primitives";
+import { createLeaseOwner, runCronWithLease, type CronLeaseBlocker } from "../lib/cron-lease-primitives";
 import { createContinuationConsumer } from "../lib/queue-continuation-consumer";
 import { logWorkerEventArgs } from "../lib/structured-log";
 import { V9_MEMORY_LANE_LEASE_KEY } from "../lib/v9-slot-window";
@@ -166,6 +166,20 @@ async function recordQueueCommitCronEvidence(
 }
 
 /**
+ * Redeliver just after the observed blocker expires: acquisition needs `lease_until < now`, so three fixed
+ * 60 s retries dead-letter behind a consumer that died holding the 210 s lease. An unknown or already expired
+ * blocker waits the 60 s floor; the ceiling is one day.
+ */
+export function leaseLockedRetryDelaySec(
+  blockedBy: Pick<CronLeaseBlocker, "leaseUntil"> | null | undefined,
+  nowSec: number,
+): number {
+  const leaseUntil = blockedBy?.leaseUntil;
+  if (leaseUntil == null || !Number.isFinite(leaseUntil)) return 60;
+  return Math.min(86_400, Math.max(60, Math.ceil(leaseUntil - nowSec + 1)));
+}
+
+/**
  * Heavy Worker bounded Queue consumer for ADR-26 chunked Safety Score V9
  * evaluation (`pharos-v9-continuation`). At most one chunk/commit/materialize
  * stage per Queue event under the shared `worker-memory-lane:safety-score-v9`
@@ -188,7 +202,7 @@ export async function handleV9Continuation(
   let fence: V9EvalQueueFence | null = null;
   let stepResult: V9ChunkedStageStepResult | undefined;
   let pending: V9ContinuationMessage | undefined;
-  let leaseLocked = false;
+  let leaseLockedDelaySec: number | null = null;
 
   const lifecycle = async () => {
     try {
@@ -256,7 +270,7 @@ export async function handleV9Continuation(
       );
 
       if (leased.status === "skipped_locked") {
-        leaseLocked = true;
+        leaseLockedDelaySec = leaseLockedRetryDelaySec(leased.blockedBy, Math.floor(Date.now() / 1000));
         return;
       }
       // Global memory-lane lease release precedes terminal execution accounting and next send.
@@ -322,7 +336,7 @@ export async function handleV9Continuation(
   };
 
   await consumer.settleDelivery(lifecycle(), delivery, ctx, () => {
-    if (leaseLocked) delivery.retry({ delaySeconds: 60 });
+    if (leaseLockedDelaySec !== null) delivery.retry({ delaySeconds: leaseLockedDelaySec });
     else delivery.ack();
   }, "[v9-queue] Consumer failed; :52 resume remains recovery authority");
 }
