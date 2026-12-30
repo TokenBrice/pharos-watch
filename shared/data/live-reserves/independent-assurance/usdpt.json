@@ -3,12 +3,12 @@
   "product": "USDPT",
   "profile": "usdpt-v1",
   "officialIndexUrl": "https://www.anchorage.com/platform/usdpt-reserve-attestations-anchorage-digital",
-  "reportUrl": "https://learn.anchorage.com/10.31.26_USDPT-Stablecoin-Attestation-Report.pdf",
-  "reportSha256": "23e0430b0df8886a513ab4511f6e87acbcfa268bb025d0324964efe9b2261e07",
-  "reportByteLength": 399663,
-  "reportDate": "2026-10-31",
-  "reportAsOf": "2026-10-31T23:59:59Z",
-  "reportTimeZone": "Coordinated Universal Time (as printed: October 31, 2026 at 11:59:59 PM UTC)",
+  "reportUrl": "https://learn.anchorage.com/11.30.26_USDPT-Stablecoin-Attestation-Report.pdf",
+  "reportSha256": "d64b09ee78a618f2ca2a82004eeeb62ae5c6c6509ba4520bafc16d2b3383f5f5",
+  "reportByteLength": 400091,
+  "reportDate": "2026-11-30",
+  "reportAsOf": "2026-11-30T23:59:59Z",
+  "reportTimeZone": "Coordinated Universal Time (as printed: November 30, 2026 at 11:59:59 PM UTC)",
   "attestor": "Deloitte & Touche LLP",
   "engagement": "Independent accountant's examination under AICPA attestation standards (reasonable assurance)",
   "conclusion": "unmodified",
@@ -17,33 +17,33 @@
     {
       "code": "cash",
       "label": "Cash in FDIC-insured demand deposit accounts at major commercial banks",
-      "amount": "4390388"
+      "amount": "3405598"
     },
     {
       "code": "mmf-09250c572",
       "label": "Money market fund (CUSIP 09250C572), at net asset value",
-      "amount": "12083417"
+      "amount": "16323063"
     },
     {
       "code": "mmf-46655r119",
       "label": "JPMorgan JLTXX money market fund (CUSIP 46655R119), at net asset value",
-      "amount": "2857125"
+      "amount": "2865875"
     }
   ],
   "liabilities": [
     {
       "code": "solana",
       "label": "Solana USDPT redeemable tokens outstanding",
-      "amount": "19219793"
+      "amount": "22473301"
     }
   ],
-  "reportedAssetTotal": "19330930",
-  "computedAssetTotal": "19330930",
-  "reportedLiabilityTotal": "19219793",
+  "reportedAssetTotal": "22594536",
+  "computedAssetTotal": "22594536",
+  "reportedLiabilityTotal": "22473301",
   "extraction": {
     "tool": "Poppler pdftotext -layout",
     "parserVersion": "26.11.0",
-    "normalizedTextSha256": "fc547af740a84a58cf08ad75ca748e1b6b1969006440e5da933cbb53b2fa7fbe",
+    "normalizedTextSha256": "9341e1f5041df236f730916faebeaefb9d82fdbe2efe48ce927f0b057786655b",
     "pageCount": 6
   },
   "assuranceTier": "independent-assurance"

@@ -1,31 +1,35 @@
 import { MODIFIED_OPINION_PATTERN, linePattern, type CompilerProfile } from "./shared";
 
 const period = {
-  reportUrl: "https://cdn.sanity.io/files/ior4a5y3/production/cde668014d46ea16250f8eda81d4785b87f31105.pdf/RLUSD_Attestation_Report_-_October_2026%20Final.pdf",
-  reportDate: "2026-10-30",
-  reportAsOf: "2026-10-30T21:00:00Z",
-  reportTimeZone: "America/New_York (5:00pm Eastern Time; EDT, UTC-04:00)",
-  reportIssuedAt: "2026-11-23T00:00:00Z",
+  reportUrl: "https://cdn.sanity.io/files/ior4a5y3/production/d64cae000667fdbce0e5777528cd99f7fde08cb4.pdf/RLUSD%20Attestation%20Report%20-%20Nov%2726_Final.pdf",
+  reportDate: "2026-11-30",
+  reportAsOf: "2026-11-30T22:00:00Z",
+  reportTimeZone: "America/New_York (5:00pm Eastern Time; EST, UTC-05:00)",
+  reportIssuedAt: "2026-12-18T00:00:00Z",
   conclusion: "unmodified",
-  reportedAssetTotal: "2563810766",
-  computedAssetTotal: "2563810766",
-  reportedLiabilityTotal: "2431297558",
+  // Gross holdings: the three asset rows before the $5,000,000 timing deduction.
+  // The report prints only the net Market Value, pinned in `netMarketValue`.
+  reportedAssetTotal: "2874471047",
+  computedAssetTotal: "2874471047",
+  reportedLiabilityTotal: "2723179293",
   // Page six's asset table and page three's Deloitte signature are images.
   reviewedImageExtraction: {
-    reportSha256: "68f1d59b65a2c3d93e6bcf8c1c5c3731451d3854d25588f09384be7bd6d9fcc3",
-    reportByteLength: 662780,
-    normalizedTextSha256: "0b58c2d0fd33e74785afb29aaaa42cf3a5a2e7aa327dcfa387de97c3bd9aba31",
+    reportSha256: "f87c64d55cbda2f8f6976e84bffbbad102ec04d4c04ab64b4f23d7419410281a",
+    reportByteLength: 408115,
+    normalizedTextSha256: "a14310d2f2dcdd2690905d0169ed891574d8199639409b072128c5fda9563e92",
     pageCount: 6,
-    tool: "Poppler pdftotext -layout; rendered pages 3 and 6 checked visually, and the October 30 image column reconciled to the printed text-layer totals",
-    text: "Signed by Deloitte & Touche LLP\nReviewed October 30 image column\nU.S. Treasury bills 1,791,207,637\nGovernment money-market funds 379,268,055\nCash and deposit accounts 393,335,074\nImage total Market Value of the Reserve 2,563,810,766",
+    tool: "Poppler pdftotext -layout; rendered pages 3 and 6 checked visually, and the November 30 image column, including its negative timing adjustment, reconciled to the printed text-layer totals",
+    text: "Signed by Deloitte & Touche LLP\nReviewed November 30 image column\nU.S. Treasury bills 1,938,368,999\nGovernment money-market funds 559,637,223\nCash and deposit accounts 376,464,825\nAdjustments due to timing (5,000,000)\nImage total Market Value of the Reserve 2,869,471,047",
   },
 } as const;
 
+const netMarketValue = "2869471047";
+
 const periodChecks = {
-  report: /RLUSD Reserve Report\s+October 2026/,
-  examinedInstants: /October 13, 2026, and October 30,\s+2026, at 5:00pm Eastern Time/,
-  examinedColumnOrder: /October 13, 2026\s+October 30, 2026/,
-  signatureDate: /November 23, 2026/,
+  report: /RLUSD Reserve Report\s+November 2026/,
+  examinedInstants: /November 9, 2026, and November 30,\s+2026, at 5:00pm Eastern Time/,
+  examinedColumnOrder: /November 9, 2026\s+November 30, 2026/,
+  signatureDate: /December 18, 2026/,
 };
 
 export const PROFILE: CompilerProfile = {
@@ -44,8 +48,18 @@ export const PROFILE: CompilerProfile = {
   liabilityRows: [
     { code: "outstanding-rlusd", label: "Outstanding RLUSD across NYDFS-approved XRPL, Ethereum, Base, Unichain, Optimism, Ink, Robinhood and XRPL EVM Sidechain networks", pattern: /^\s*Outstanding Stablecoin Units\s+[0-9,]+\s+([0-9,]+)\s*$/m },
   ],
+  adjustments: [
+    {
+      code: "timing-adjustment",
+      label: "Adjustments due to timing (November 30 image column)",
+      pattern: /^\s*Adjustments due to timing\s+(\([0-9,]+\))\s*$/m,
+      kind: "net-other-assets",
+      treatment: "Deducted from gross holdings to reach the reported Market Value of the Reserve: RLUSD purchased but not yet minted and/or redeemed but not yet paid. Not a reserve asset.",
+    },
+  ],
+  normalizeAmount: (raw) => raw.replace(/^\(/, "-").replace(/[$,)\s]/g, ""),
   requiredText: [
-    { label: "RLUSD October report", pattern: periodChecks.report },
+    { label: "RLUSD November report", pattern: periodChecks.report },
     { label: "Standard Custody issuer", pattern: /Standard Custody & Trust Company, LLC/ },
     { label: "examined instants", pattern: periodChecks.examinedInstants },
     { label: "examined column order", pattern: periodChecks.examinedColumnOrder },
@@ -58,7 +72,7 @@ export const PROFILE: CompilerProfile = {
   rejectedText: [{ label: "qualified/adverse/disclaimed opinion", pattern: MODIFIED_OPINION_PATTERN }],
   reportedTotals: [
     { label: "outstanding RLUSD", expected: period.reportedLiabilityTotal, pattern: /^\s*Outstanding Stablecoin Units\s+[0-9,]+\s+([0-9,]+)\s*$/m },
-    { label: "market value of reserve", expected: period.reportedAssetTotal, pattern: /^\s*Market value of the Reserves\s+\$\s*[0-9,]+\s+\$\s*([0-9,]+)\s*$/m },
-    { label: "image reserve total", expected: period.reportedAssetTotal, pattern: linePattern("Image total Market Value of the Reserve") },
+    { label: "net market value of reserve", expected: netMarketValue, pattern: /^\s*Market value of the Reserves\s+\$\s*[0-9,]+\s+\$\s*([0-9,]+)\s*$/m },
+    { label: "image net reserve total", expected: netMarketValue, pattern: linePattern("Image total Market Value of the Reserve") },
   ],
 };

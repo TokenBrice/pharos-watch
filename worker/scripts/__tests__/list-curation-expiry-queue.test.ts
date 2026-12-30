@@ -159,7 +159,7 @@ function rowKeys(rows: readonly { family: string; assetId: string; disposition: 
 
 describe("buildCurationExpiryReport evidence families", () => {
   it.each([
-    ["gusd-gemini", "2027-02-07"],
+    ["gusd-gemini", "2027-03-10"],
     ["usdc-circle", "2027-03-10"],
     ["gdlr-doma", "2027-02-03"],
     ["pyusd-paypal", null],

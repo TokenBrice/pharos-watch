@@ -3,13 +3,13 @@
   "product": "AUSD",
   "profile": "ausd-v1",
   "officialIndexUrl": "https://docs.agora.finance/developer/transparency",
-  "reportUrl": "https://files.buildwithfern.com/agora.docs.buildwithfern.com/d631edda5c3898c419ed023261d22491d81df87e6c9a600f5d15ecd765183b5a/docs/assets/2026%20Oct%20-%20Agora%20Dollar%20Reserve%20Report.pdf",
-  "reportSha256": "d631edda5c3898c419ed023261d22491d81df87e6c9a600f5d15ecd765183b5a",
-  "reportByteLength": 2673343,
-  "reportDate": "2026-10-31",
-  "reportAsOf": "2026-10-31T23:59:00+00:00",
+  "reportUrl": "https://files.buildwithfern.com/agora.docs.buildwithfern.com/fa62027050876d120bff4a86678521549e2bdbbe638618cc8bb0baa85718b172/docs/assets/2026%20Nov%20-%20Agora%20Dollar%20Reserve%20Report.pdf",
+  "reportSha256": "fa62027050876d120bff4a86678521549e2bdbbe638618cc8bb0baa85718b172",
+  "reportByteLength": 390361,
+  "reportDate": "2026-11-30",
+  "reportAsOf": "2026-11-30T23:59:00+00:00",
   "reportTimeZone": "UTC (as printed in the report)",
-  "reportIssuedAt": "2026-11-30T23:59:00Z",
+  "reportIssuedAt": "2026-12-24T23:59:00Z",
   "attestor": "Grant Thornton LLP",
   "engagement": "Independent certified public accountants' examination under AICPA attestation standards",
   "conclusion": "unmodified",
@@ -18,52 +18,52 @@
     {
       "code": "us-treasury-securities",
       "label": "Short-dated U.S. Treasury securities held in the Agora Reserve Fund",
-      "amount": "48818649"
+      "amount": "53171229"
     },
     {
       "code": "us-treasury-repos",
       "label": "Overnight U.S. Treasury repurchase agreements held in the Agora Reserve Fund",
-      "amount": "84930410"
+      "amount": "77960697"
     },
     {
       "code": "fund-cash",
       "label": "Cash held in the Agora Reserve Fund at regulated financial institutions",
-      "amount": "3212"
+      "amount": "857"
     },
     {
       "code": "company-cash",
       "label": "Cash held by Agora Bermuda Limited at regulated financial institutions",
-      "amount": "12630641"
+      "amount": "14815992"
     },
     {
       "code": "stablecoins",
       "label": "U.S. dollar stablecoins held in segregated wallets",
-      "amount": "3196604"
+      "amount": "6704286"
     }
   ],
   "liabilities": [
     {
       "code": "ausd-in-circulation",
       "label": "AUSD in circulation across all AUSD Approved Blockchains",
-      "amount": "148916181"
+      "amount": "152031453"
     }
   ],
   "adjustments": [
     {
       "code": "ausd-created-excluded",
       "label": "AUSD Created: minted but not distributed, excluded from circulation",
-      "amount": "27187864",
+      "amount": "16966432",
       "kind": "excluded-circulation",
-      "treatment": "Total supply 176,104,046 less AUSD Created solely custodied by the Company 27,187,864 equals 148,916,181 in circulation (with a 1-unit whole-token rounding difference across printed network totals). This is excluded circulation, not an asset-netting adjustment."
+      "treatment": "Total supply 168,997,886 less AUSD out of circulation 16,966,432 equals 152,031,454 across the printed network totals; Management's Report prints 152,031,453 (1-unit whole-token rounding). Both network totals are adjusted for 106,082.67 frozen AUSD on Ethereum. This is excluded circulation, not an asset-netting adjustment."
     }
   ],
-  "reportedAssetTotal": "149579515",
-  "computedAssetTotal": "149579516",
-  "reportedLiabilityTotal": "148916181",
+  "reportedAssetTotal": "152653062",
+  "computedAssetTotal": "152653061",
+  "reportedLiabilityTotal": "152031453",
   "extraction": {
-    "tool": "Poppler pdftotext -layout; rendered pages 2-9 checked visually (vector-outlined glyphs) and October 31 schedules reconciled to Management's Report",
+    "tool": "Poppler pdftotext -layout",
     "parserVersion": "26.11.0",
-    "normalizedTextSha256": "c22517866d36874d5ab617b490d5a5f39dba912200fe550ee8161c21fec91d1c",
+    "normalizedTextSha256": "dbcb60c4a70fd40ae4a6055011305cc13f54271574fe92aada3e0710e29f3d62",
     "pageCount": 9
   },
   "assuranceTier": "independent-assurance"

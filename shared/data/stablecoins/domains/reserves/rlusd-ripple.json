@@ -4,7 +4,7 @@
     {
       "sourceKey": "rlusd-independent-assurance:rlusd:treasury-bills",
       "name": "U.S. Treasury bills",
-      "pct": 69.86505,
+      "pct": 67.433937,
       "risk": "very-low",
       "assetClass": "treasury-bill",
       "issuerOrObligor": "United States Treasury",
@@ -19,7 +19,7 @@
     {
       "sourceKey": "rlusd-independent-assurance:rlusd:government-mmf",
       "name": "Government money-market funds",
-      "pct": 14.79314,
+      "pct": 19.469225,
       "risk": "very-low",
       "assetClass": "money-market-fund",
       "issuerOrObligor": "U.S. government money-market funds",
@@ -33,7 +33,7 @@
     {
       "sourceKey": "rlusd-independent-assurance:rlusd:cash",
       "name": "Cash and deposit accounts",
-      "pct": 15.34181,
+      "pct": 13.096838,
       "risk": "very-low",
       "assetClass": "bank-deposit",
       "issuerOrObligor": "U.S. regulated financial institutions",
@@ -46,22 +46,22 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-30",
-    "reviewer": "Independent assurance report renewal 2026-11-30",
+    "reviewedAt": "2026-12-30",
+    "reviewer": "Pharos November assurance renewal 2026-12-30 (#2869)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Deloitte RLUSD reserve examination, October 30, 2026, signed November 23, 2026",
-        "url": "https://cdn.sanity.io/files/ior4a5y3/production/cde668014d46ea16250f8eda81d4785b87f31105.pdf/RLUSD_Attestation_Report_-_October_2026%20Final.pdf"
+        "label": "Deloitte RLUSD reserve examination, November 30, 2026, signed December 18, 2026",
+        "url": "https://cdn.sanity.io/files/ior4a5y3/production/d64cae000667fdbce0e5777528cd99f7fde08cb4.pdf/RLUSD%20Attestation%20Report%20-%20Nov%2726_Final.pdf"
       },
       {
         "label": "Ripple RLUSD transparency",
         "url": "https://ripple.com/products/stablecoin/transparency/"
       }
     ],
-    "rationale": "Deloitte's unmodified AICPA examination, signed November 23, 2026, covers October 13 and October 30 at 5:00pm Eastern Time. The October 30 column reports $1,791,207,637 in Treasury bills, $379,268,055 in government money-market funds and $393,335,074 in cash deposits. The three rows sum to $2,563,810,766 against 2,431,297,558 outstanding RLUSD, including 40,845,373 frozen units. Positive Treasury holdings mature from November 3, 2026 through January 21, 2027 under the three-calendar-month acquisition limit. The report describes segregated custody with NYDFS-approved institutions and leaves depository, fund and custody allocations undisclosed.",
-    "compositionBasis": "Deloitte examination of the RLUSD Reserve Report as of October 30, 2026 at 5:00pm Eastern Time",
-    "compositionAsOf": "2026-10-30",
+    "rationale": "Deloitte's unmodified AICPA examination, signed December 18, 2026, covers November 9 and November 30 at 5:00pm Eastern Time. The November 30 column reports $1,938,368,999 in Treasury bills, $559,637,223 in government money-market funds and $376,464,825 in cash deposits, for gross holdings of $2,874,471,047. A $5,000,000 deduction for timing differences (RLUSD purchased but not yet minted, or redeemed but not yet paid) gives the reported Market Value of the Reserve, $2,869,471,047, against 2,723,179,293 outstanding RLUSD (105.37%), including 40,884,708 frozen units. The slices are shares of gross holdings; the ($5M) timing adjustment is not an asset slice. Treasury holdings mature from December 1, 2026 through February 25, 2027 under the three-calendar-month acquisition limit. The report describes segregated custody with NYDFS-approved institutions and leaves depository, fund and custody allocations undisclosed.",
+    "compositionBasis": "Deloitte examination of the RLUSD Reserve Report as of November 30, 2026 at 5:00pm Eastern Time; shares of $2,874,471,047 gross holdings before the ($5M) timing adjustment",
+    "compositionAsOf": "2026-11-30",
     "scope": "full-composition",
     "knownUnknownExposure": "No material asset-class exposure is unclassified; the public report does not identify the depository institutions, money market funds, or custodians.",
     "knownUnknownExposurePct": 0

@@ -3,13 +3,13 @@
   "product": "USDGO",
   "profile": "usdgo-v1",
   "officialIndexUrl": "https://www.anchorage.com/platform/usdgo-reserve-attestations",
-  "reportUrl": "https://learn.anchorage.com/10.31.26_USDGO-Stablecoin-Attestation-Report.pdf",
-  "reportSha256": "d3d689dd73f561c2cf2d426e61b1bd8ec931a69379170d698a6898a151877542",
-  "reportByteLength": 411771,
-  "reportDate": "2026-10-31",
-  "reportAsOf": "2026-10-31T23:59:59Z",
+  "reportUrl": "https://learn.anchorage.com/11.30.26_USDGO-Stablecoin-Attestation-Report.pdf",
+  "reportSha256": "2d6c47e30fa901f0441083e7694d9b1af2067632faf407750f8c90464f72a8a7",
+  "reportByteLength": 414195,
+  "reportDate": "2026-11-30",
+  "reportAsOf": "2026-11-30T23:59:59Z",
   "reportTimeZone": "UTC",
-  "reportIssuedAt": "2026-11-20T23:59:00Z",
+  "reportIssuedAt": "2026-12-18T23:59:00Z",
   "attestor": "Deloitte & Touche LLP",
   "engagement": "Independent accountant's examination under AICPA attestation standards",
   "conclusion": "unmodified",
@@ -18,48 +18,53 @@
     {
       "code": "cash",
       "label": "Cash",
-      "amount": "50139464"
+      "amount": "59289221"
     },
     {
       "code": "buidl",
       "label": "BUIDL at fair value",
-      "amount": "376482566"
+      "amount": "116154667"
     },
     {
       "code": "stbxx",
       "label": "STBXX money market fund (CUSIP 38151N205)",
-      "amount": "100303709"
+      "amount": "91209713"
     },
     {
       "code": "jltxx",
       "label": "JLTXX money market fund (CUSIP 46655R119)",
-      "amount": "740801833"
+      "amount": "678016963"
+    },
+    {
+      "code": "treasury-bills",
+      "label": "U.S. Treasury bills at net asset value",
+      "amount": "9396485"
     }
   ],
   "liabilities": [
     {
       "code": "solana",
       "label": "Solana USDGO redeemable tokens",
-      "amount": "1255933274"
+      "amount": "931881944"
     },
     {
       "code": "morph",
       "label": "Morph USDGO redeemable tokens",
-      "amount": "6582363"
+      "amount": "17582363"
     },
     {
       "code": "ethereum",
       "label": "Ethereum USDGO redeemable tokens",
-      "amount": "52296"
+      "amount": "52306"
     }
   ],
-  "reportedAssetTotal": "1267727572",
-  "computedAssetTotal": "1267727572",
-  "reportedLiabilityTotal": "1262567933",
+  "reportedAssetTotal": "954067049",
+  "computedAssetTotal": "954067049",
+  "reportedLiabilityTotal": "949516613",
   "extraction": {
     "tool": "Poppler pdftotext -layout",
     "parserVersion": "26.11.0",
-    "normalizedTextSha256": "aef22c7d27999892f51256f7ae577189e97ac3b807f147d0f9a8537cf05d3e52",
+    "normalizedTextSha256": "69f6c8d064135867813f50450c24983032904e86a94734e84229a30d1cfec0cd",
     "pageCount": 7
   },
   "assuranceTier": "independent-assurance"

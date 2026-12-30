@@ -8,7 +8,7 @@
     "backing": "rwa-backed",
     "governance": "centralized"
   },
-  "collateral": "Demand deposits at FDIC-insured institutions and money market funds identified in the October 2026 reserve examination by CUSIPs 09250C572 and 46655R119 (JPMorgan JLTXX)",
+  "collateral": "Demand deposits at FDIC-insured institutions and money market funds identified in the November 2026 reserve examination by CUSIPs 09250C572 and 46655R119 (JPMorgan JLTXX)",
   "pegMechanism": "Issuer-managed 1:1 redemption for U.S. dollars; Anchorage Digital Bank N.A. issues USDPT, with each token matched by an equal amount of U.S. dollar reserves",
   "mechanismArchetype": "fiat-cash",
   "mechanismArchetypeReview": {
@@ -51,18 +51,18 @@
     "cadence": "monthly",
     "attestorJurisdiction": "United States",
     "latestReport": {
-      "periodEnd": "2026-10-31",
-      "publishedAt": "2026-11-20",
+      "periodEnd": "2026-11-30",
+      "publishedAt": "2026-12-18",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
+      "reviewer": "Pharos November assurance renewal 2026-12-30 (#2869)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Deloitte USDPT reserve examination for October 2026",
-          "url": "https://learn.anchorage.com/10.31.26_USDPT-Stablecoin-Attestation-Report.pdf"
+          "label": "Deloitte USDPT reserve examination for November 2026",
+          "url": "https://learn.anchorage.com/11.30.26_USDPT-Stablecoin-Attestation-Report.pdf"
         },
         {
           "label": "Anchorage Digital USDPT reserve-attestation index",

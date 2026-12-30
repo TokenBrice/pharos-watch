@@ -4,7 +4,7 @@
     {
       "sourceKey": "anchorage-independent-assurance:usdpt:cash",
       "name": "Demand deposits at FDIC-insured depository institutions",
-      "pct": 22.711727,
+      "pct": 15.072662,
       "risk": "very-low",
       "assetClass": "bank-deposit",
       "issuerOrObligor": "FDIC-insured depository institutions",
@@ -20,7 +20,7 @@
     {
       "sourceKey": "anchorage-independent-assurance:usdpt:mmf-09250c572",
       "name": "Money market fund (CUSIP 09250C572)",
-      "pct": 62.508203,
+      "pct": 72.243409,
       "risk": "low",
       "assetClass": "money-market-fund",
       "issuerOrObligor": "BlackRock Select Treasury Based Liquidity Fund, OnChain Shares (DOLXX; CUSIP 09250C572; the report lists the CUSIP only)",
@@ -36,7 +36,7 @@
     {
       "sourceKey": "anchorage-independent-assurance:usdpt:mmf-46655r119",
       "name": "JPMorgan JLTXX (CUSIP 46655R119)",
-      "pct": 14.78007,
+      "pct": 12.683929,
       "risk": "low",
       "coinId": "jltxx-jpmorgan",
       "depType": "collateral",
@@ -53,13 +53,13 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-12-24",
-    "reviewer": "Pharos evidence renewal 2026-12-24 (#2818)",
+    "reviewedAt": "2026-12-30",
+    "reviewer": "Pharos November assurance renewal 2026-12-30 (#2869)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Deloitte USDPT reserve examination for October 2026",
-        "url": "https://learn.anchorage.com/10.31.26_USDPT-Stablecoin-Attestation-Report.pdf"
+        "label": "Deloitte USDPT reserve examination for November 2026",
+        "url": "https://learn.anchorage.com/11.30.26_USDPT-Stablecoin-Attestation-Report.pdf"
       },
       {
         "label": "Anchorage Digital USDPT reserve-attestation index",
@@ -74,9 +74,9 @@
         "url": "https://www.blackrock.com/cash/en-us/products/351793/blackrock-select-treasury-based-liquidity-fund-onchain-shares"
       }
     ],
-    "rationale": "Deloitte's examination as of October 31, 2026, 11:59:59 PM UTC, signed November 20, 2026, reports $19,330,930 of reserves against 19,219,793 redeemable USDPT on Solana, a surplus of $111,137. Schedule II lists $4,390,388 of demand deposits at FDIC-insured institutions (22.711727%; $4,140,388 of it uninsured), $12,083,417 of money market fund CUSIP 09250C572 (62.508203%) and $2,857,125 of CUSIP 46655R119 (14.780070%). The report gives CUSIPs only: BlackRock's product page identifies 09250C572 as DOLXX, and JPMorgan's identifies 46655R119 as JLTXX, which Pharos tracks as jltxx-jpmorgan.",
-    "compositionBasis": "Deloitte examination of the USDPT Reserve Report as of October 31, 2026",
-    "compositionAsOf": "2026-10-31",
+    "rationale": "Deloitte's examination as of November 30, 2026, 11:59:59 PM UTC, signed December 18, 2026, reports $22,594,536 of reserves against 22,473,301 redeemable USDPT on Solana, a surplus of $121,235. Schedule II lists $3,405,598 of demand deposits at FDIC-insured institutions (15.072662%; $3,155,598 of it uninsured), $16,323,063 of money market fund CUSIP 09250C572 (72.243409%) and $2,865,875 of CUSIP 46655R119 (12.683929%). The report gives CUSIPs only: BlackRock's product page identifies 09250C572 as DOLXX, and JPMorgan's identifies 46655R119 as JLTXX, which Pharos tracks as jltxx-jpmorgan.",
+    "compositionBasis": "Deloitte examination of the USDPT Reserve Report as of November 30, 2026",
+    "compositionAsOf": "2026-11-30",
     "scope": "full-composition",
     "knownUnknownExposure": "All positive reserve categories and values are identified. The report does not name the depository institutions or fund managers; CUSIP 46655R119 is matched to JPMorgan's primary JLTXX disclosure and CUSIP 09250C572 to BlackRock's DOLXX product page.",
     "knownUnknownExposurePct": 0,
@@ -84,14 +84,14 @@
       {
         "reserveIndex": 0,
         "reserveName": "Demand deposits at FDIC-insured depository institutions",
-        "pct": 22.711727,
+        "pct": 15.072662,
         "disposition": "untracked-exogenous-asset",
         "rationale": "The examination identifies the deposit category and exact value; the depository institutions are not tracked stablecoin dependencies."
       },
       {
         "reserveIndex": 1,
         "reserveName": "Money market fund (CUSIP 09250C572)",
-        "pct": 62.508203,
+        "pct": 72.243409,
         "disposition": "untracked-exogenous-asset",
         "rationale": "CUSIP 09250C572 is an untracked institutional money-market fund disclosed by CUSIP only in Deloitte Schedule II, not a tracked stablecoin."
       }

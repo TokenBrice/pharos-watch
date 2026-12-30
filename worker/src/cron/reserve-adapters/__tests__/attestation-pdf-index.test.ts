@@ -362,9 +362,11 @@ describe("adaptAttestationPdfIndex", () => {
     expect(result.metadata).not.toHaveProperty("redemption");
     const maxSourceAgeSec = config.scoring?.maxSourceAgeSec;
     expect(maxSourceAgeSec).toBe(70 * 86_400);
-    const inCycle = expectValidAdapterOutput("attestation-pdf-index", result, { now: Date.UTC(2026, 11, 20) / 1000, maxSourceAgeSec });
+    // Ages count from the reviewed balance date, so monthly renewals keep this test unchanged.
+    const atAgeDays = (days: number) => Date.parse(`${report.balanceDate}T00:00:00Z`) / 1000 + days * 86_400;
+    const inCycle = expectValidAdapterOutput("attestation-pdf-index", result, { now: atAgeDays(70), maxSourceAgeSec });
     expect(inCycle.warnings.some((warning) => warning.code === "stale-source-data")).toBe(false);
-    const validation = expectValidAdapterOutput("attestation-pdf-index", result, { now: Date.UTC(2027, 0, 10) / 1000, maxSourceAgeSec });
+    const validation = expectValidAdapterOutput("attestation-pdf-index", result, { now: atAgeDays(71), maxSourceAgeSec });
     expectAdapterWarning(validation, "stale-source-data", "degraded");
     expect(validation.warnings.some((warning) => warning.code === "stale-redemption-source-timestamp")).toBe(false);
   });

@@ -8,7 +8,7 @@
     "backing": "rwa-backed",
     "governance": "centralized"
   },
-  "collateral": "Cash and money market fund shares (JPMorgan JLTXX, Goldman Sachs STBXX and, when held, BlackRock BUIDL) in segregated fiduciary trust accounts supporting USDGO.",
+  "collateral": "Cash, short-term U.S. Treasury bills and money market fund shares (JPMorgan JLTXX, Goldman Sachs STBXX and, when held, BlackRock BUIDL) in segregated fiduciary trust accounts supporting USDGO.",
   "pegMechanism": "1:1 USD redemption by onboarded Anchorage Digital Bank clients, net of fees and subject to the bank's redemption terms",
   "proofOfReserves": {
     "type": "independent-audit",
@@ -18,18 +18,18 @@
     "cadence": "monthly",
     "attestorJurisdiction": "United States",
     "latestReport": {
-      "periodEnd": "2026-10-31",
-      "publishedAt": "2026-11-20",
+      "periodEnd": "2026-11-30",
+      "publishedAt": "2026-12-18",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Pharos October assurance report review 2026-12-28 (PDF, letterhead, signature and composition reviewed)",
+      "reviewer": "Pharos November assurance renewal 2026-12-30 (#2869)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Anchorage USDGO Reserve Report - October 31, 2026",
-          "url": "https://learn.anchorage.com/10.31.26_USDGO-Stablecoin-Attestation-Report.pdf"
+          "label": "Anchorage USDGO Reserve Report - November 30, 2026",
+          "url": "https://learn.anchorage.com/11.30.26_USDGO-Stablecoin-Attestation-Report.pdf"
         }
       ]
     }

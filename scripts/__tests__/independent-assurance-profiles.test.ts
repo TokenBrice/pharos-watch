@@ -2,7 +2,7 @@ import { verifyAssuranceProfile, verifyAssuranceRegistry } from "../lib/independ
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { getIndependentAssuranceManifest } from "@shared/lib/independent-assurance";
+import { getIndependentAssuranceManifest, reconcileIndependentAssuranceManifest } from "@shared/lib/independent-assurance";
 import { PROFILE as audd } from "../lib/independent-assurance-profiles/audd";
 import { PROFILE as audm } from "../lib/independent-assurance-profiles/audm";
 import { PROFILE as ausd } from "../lib/independent-assurance-profiles/ausd";
@@ -15,20 +15,20 @@ import { PROFILE as rlusd } from "../lib/independent-assurance-profiles/rlusd";
 import { assertProfileText, MODIFIED_OPINION_PATTERN, prepareAssuranceExtractionText } from "../lib/independent-assurance-profiles/shared";
 import { straitsxProfile } from "../lib/independent-assurance-profiles/straitsx";
 
-// Extracted layout of the October 2026 examination: two examined columns,
-// with footnote markers printed inline beside the row labels.
-const headers = "October 7, 2026         October 30, 2026";
+// Extracted layout of the November 2026 examination: two examined columns,
+// with footnote markers (including a superscript ³) printed inline beside the row labels.
+const headers = "November 6, 2026         November 30, 2026";
 const table = `
 ${headers}
-GUSD issued and in circulation1    38,211,732.26    35,602,333.53
+GUSD issued and in circulation1    34,550,407.44    33,800,888.00
 Market value of the reserve 2:
 Cash deposits held at U.S. regulated
-financial institutions    $ 39,082,074.82    $ 36,572,671.12
+financial institutions    $ 35,520,745.03    $ 35,236,270.24
 Net cash receivable (payable) due to
-timing and settlement differences 3    (870,342.56)    (970,337.59)
-Total Reserve    $ 38,211,732.26    $ 35,602,333.53
+timing and settlement differences³    (970,337.59)    (1,435,382.24)
+Total Reserve    $ 34,550,407.44    $ 33,800,888.00
 `;
-const monthEndTotals = ["36572671.12", "-970337.59", "35602333.53", "35602333.53"];
+const monthEndTotals = ["35236270.24", "-1435382.24", "33800888.00", "33800888.00"];
 
 function extracted(pattern: RegExp, text = table): string | undefined {
   const raw = text.match(pattern)?.[1];
@@ -37,19 +37,19 @@ function extracted(pattern: RegExp, text = table): string | undefined {
 
 const columnOrder = gusd.requiredText.find((check) => check.label === "examined column order")!;
 
-describe("GUSD October examination extraction", () => {
+describe("GUSD November examination extraction", () => {
   it("extracts every latest-column amount without subtracting the payable twice", () => {
-    expect(gusd.assetRows.map((row) => extracted(row.pattern))).toEqual(["35602333.53"]);
-    expect(gusd.liabilityRows.map((row) => extracted(row.pattern))).toEqual(["35602333.53"]);
-    expect(gusd.adjustments!.map((row) => extracted(row.pattern))).toEqual(["-970337.59"]);
+    expect(gusd.assetRows.map((row) => extracted(row.pattern))).toEqual(["33800888.00"]);
+    expect(gusd.liabilityRows.map((row) => extracted(row.pattern))).toEqual(["33800888.00"]);
+    expect(gusd.adjustments!.map((row) => extracted(row.pattern))).toEqual(["-1435382.24"]);
     expect(gusd.reportedTotals.map((row) => extracted(row.pattern))).toEqual(monthEndTotals);
   });
 
   it("does not mix the earlier examined instant into month-end accounting", () => {
     const earlierChanged = table
-      .replaceAll("38,211,732.26", "1,234,567.89")
-      .replace("39,082,074.82", "1,334,567.89")
-      .replace("870,342.56", "100,000.00");
+      .replaceAll("34,550,407.44", "1,234,567.89")
+      .replace("35,520,745.03", "1,334,567.89")
+      .replace("970,337.59", "100,000.00");
     expect(gusd.reportedTotals.map((row) => extracted(row.pattern, earlierChanged))).toEqual(monthEndTotals);
   });
 
@@ -57,15 +57,15 @@ describe("GUSD October examination extraction", () => {
     expect(columnOrder.pattern.test(table)).toBe(true);
     expect(columnOrder.pattern.test(table.replace(
       headers,
-      "October 30, 2026         October 7, 2026",
+      "November 30, 2026         November 6, 2026",
     ))).toBe(false);
-    expect(columnOrder.pattern.test(table.replace("October 30, 2026", "October 31, 2026"))).toBe(false);
+    expect(columnOrder.pattern.test(table.replace("November 30, 2026", "November 29, 2026"))).toBe(false);
   });
 
   it.each([
-    ["(870,342.56)", "870,342.56"],
     ["(970,337.59)", "970,337.59"],
-    ["(870,342.56)", ""],
+    ["(1,435,382.24)", "1,435,382.24"],
+    ["(970,337.59)", ""],
   ])("withholds settlement extraction when signed column %s becomes %s", (before, after) => {
     expect(extracted(gusd.adjustments![0].pattern, table.replace(before, after))).toBeUndefined();
   });
@@ -180,9 +180,44 @@ describe("MYRC examined schedule extraction", () => {
   });
 });
 
-describe.each([rlusd, ausd])("$product reviewed visual extraction", (profile) => {
+const reportText = (name: string) => readFileSync(new URL(`./fixtures/${name}.txt`, import.meta.url), "utf8");
+type Row = { code: string; label: string; pattern: RegExp };
+const extractRows = (rows: readonly Row[], profile: typeof rlusd, source: string) => rows.map(({ code, label, pattern }) => {
+  const raw = source.match(pattern)?.[1];
+  return { code, label, amount: raw && (profile.normalizeAmount?.(raw) ?? raw.replaceAll(",", "")) };
+});
+const reviewedRows = (rows: readonly { code: string; label: string; amount: string }[]) =>
+  rows.map(({ code, label, amount }) => ({ code, label, amount }));
+
+function expectReviewedExtraction(profile: typeof rlusd, source: string) {
   const manifest = getIndependentAssuranceManifest(profile.product);
-  const layout = readFileSync(new URL(`./fixtures/${profile.product.toLowerCase()}-october-2026.txt`, import.meta.url), "utf8");
+  assertProfileText(source, profile);
+  expect(extractRows(profile.assetRows, profile, source)).toEqual(reviewedRows(manifest.assets));
+  expect(extractRows(profile.liabilityRows, profile, source)).toEqual(reviewedRows(manifest.liabilities));
+  expect(extractRows(profile.adjustments!, profile, source)).toEqual(reviewedRows(manifest.adjustments!));
+}
+
+it("extracts AUSD's November 30 schedules from the text layer, never the November 24 ones", () => {
+  const source = reportText("ausd-november-2026");
+  const { extraction } = getIndependentAssuranceManifest("AUSD");
+  expect(createHash("sha256").update(source).digest("hex")).toBe(extraction.normalizedTextSha256);
+  expect(ausd).not.toHaveProperty("reviewedImageExtraction");
+  expectReviewedExtraction(ausd, source);
+  expect(() => assertProfileText(source.replaceAll("152,653,062", "147,934,724"), ausd)).toThrow("November 30 reserve assets total");
+});
+
+it("deducts RLUSD's signed timing adjustment from gross holdings to reach the printed total", () => {
+  const manifest = getIndependentAssuranceManifest("RLUSD");
+  expect(manifest.adjustments).toEqual([expect.objectContaining({ kind: "net-other-assets", amount: "-5000000" })]);
+  expect(manifest.reportedAssetTotal).toBe("2874471047");
+  expect(BigInt(manifest.reportedAssetTotal) + BigInt(manifest.adjustments![0].amount)).toBe(2_869_471_047n);
+  expect(rlusd.reportedTotals.filter(({ expected }) => expected === "2869471047")).toHaveLength(2);
+  expect(reconcileIndependentAssuranceManifest(manifest).collateralizationRatio).toBeCloseTo(2_869_471_047 / 2_723_179_293, 12);
+});
+
+describe.each([rlusd])("$product reviewed visual extraction", (profile) => {
+  const manifest = getIndependentAssuranceManifest(profile.product);
+  const layout = reportText(`${profile.product.toLowerCase()}-november-2026`);
   const artifact = {
     reportSha256: manifest.reportSha256,
     reportByteLength: manifest.reportByteLength,
@@ -193,19 +228,11 @@ describe.each([rlusd, ausd])("$product reviewed visual extraction", (profile) =>
 
   it("matches the reviewed totals and exact artifact", () => {
     const prepared = prepareAssuranceExtractionText(profile, artifact);
-    assertProfileText(prepared, profile);
-    for (const [rows, amounts] of [[profile.assetRows, manifest.assets], [profile.liabilityRows, manifest.liabilities]] as const) {
-      expect(rows.map(({ code, label, pattern }) => ({ code, label, amount: amount(pattern, prepared) })))
-        .toEqual(amounts.map(({ code, label, amount }) => ({ code, label, amount })));
-    }
-    if (profile === ausd) {
-      expect(ausd.adjustments!.map((row) => amount(row.pattern, prepared))).toEqual(manifest.adjustments!.map((row) => row.amount));
-    } else {
-      expect(rlusd.requiredText.find((r) => r.label === "examined column order")!.pattern.test("October 30, 2026 October 13, 2026")).toBe(false);
-      for (const row of rlusd.reportedTotals) expect(amount(row.pattern, prepared), row.label).toBe(row.expected);
-      for (const field of ["product", "profile", "officialIndexUrl", "reportUrl", "reportDate", "reportAsOf", "reportTimeZone", "reportIssuedAt", "attestor", "engagement", "conclusion", "unit", "reportedAssetTotal", "computedAssetTotal", "reportedLiabilityTotal"] as const) {
-        expect(rlusd[field], field).toBe(manifest[field]);
-      }
+    expectReviewedExtraction(profile, prepared);
+    expect(rlusd.requiredText.find((r) => r.label === "examined column order")!.pattern.test("November 30, 2026 November 9, 2026")).toBe(false);
+    for (const row of rlusd.reportedTotals) expect(amount(row.pattern, prepared), row.label).toBe(row.expected);
+    for (const field of ["product", "profile", "officialIndexUrl", "reportUrl", "reportDate", "reportAsOf", "reportTimeZone", "reportIssuedAt", "attestor", "engagement", "conclusion", "unit", "reportedAssetTotal", "computedAssetTotal", "reportedLiabilityTotal"] as const) {
+      expect(rlusd[field], field).toBe(manifest[field]);
     }
     expect(artifact.normalizedTextSha256).toBe(manifest.extraction.normalizedTextSha256);
   });
@@ -243,8 +270,12 @@ it("extracts AUDD November amounts above chain labels", () => {
   expect(audd.requiredText.find(({ label }) => label === "examined instant")!.pattern.test("11:59pm UTC on 30th November 2026")).toBe(true);
   expect(MODIFIED_OPINION_PATTERN.test("unqualified opinion")).toBe(false);
   for (const p of ["qualified\nopinion", "adverse  opinion", "disclaimer\nof\nopinion", "except\nfor"]) expect(MODIFIED_OPINION_PATTERN.test(p)).toBe(true);
-  expect(straitsxProfile("XSGD", "SGD", "1", "1").liabilityRows).toHaveLength(12);
-  expect(straitsxProfile("XUSD", "USD", "1", "1").liabilityRows.map((r) => r.code)).toEqual(["erc20", "bep20", "pos", "sol", "monad"]);
+  expect(straitsxProfile("XSGD", "SGD", "1", "1").liabilityRows).toHaveLength(11);
+  expect(straitsxProfile("XUSD", "USD", "1", "1").liabilityRows.map((r) => r.code)).toEqual(["erc20", "bep20", "pos", "sol"]);
+  for (const [product, unit] of [["XSGD", "SGD"], ["XUSD", "USD"]] as const) {
+    const zeroMonad = straitsxProfile(product, unit, "1", "1").requiredText.find(({ label }) => label.includes("Monad"))!.pattern;
+    expect([`${product} (MONAD)5    0`, `${product} (MONAD)5    10`, ""].map((row) => zeroMonad.test(row))).toEqual([true, false, false]);
+  }
 });
 
 describe("offline assurance review", () => {

@@ -4,7 +4,7 @@
     {
       "sourceKey": "anchorage-independent-assurance:usat:reverse-repo",
       "name": "Reverse repurchase agreements collateralized by U.S. Treasury securities",
-      "pct": 91.0572,
+      "pct": 90.3472,
       "risk": "very-low",
       "assetClass": "repo",
       "issuerOrObligor": "Undisclosed U.S. broker-dealer counterparty",
@@ -21,7 +21,7 @@
     {
       "sourceKey": "anchorage-independent-assurance:usat:cash",
       "name": "Cash in demand deposit accounts",
-      "pct": 8.9428,
+      "pct": 9.6528,
       "risk": "very-low",
       "assetClass": "bank-deposit",
       "issuerOrObligor": "Undisclosed major U.S. commercial banks",
@@ -34,22 +34,22 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-12-07",
-    "reviewer": "Pharos W4A assurance renewal 2026-12-07",
+    "reviewedAt": "2026-12-30",
+    "reviewer": "Pharos November assurance renewal 2026-12-30 (#2869)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Deloitte USA₮ Reserve Report - October 2026",
-        "url": "https://learn.anchorage.com/10.31.26_USAT-Stablecoin-Attestation-Report.pdf"
+        "label": "Deloitte USA₮ Reserve Report - November 2026",
+        "url": "https://learn.anchorage.com/11.30.26_USAT-Stablecoin-Attestation-Report.pdf"
       },
       {
         "label": "Anchorage Digital USA₮ reserve attestations",
         "url": "https://www.anchorage.com/platform/usat-reserve-attestations"
       }
     ],
-    "rationale": "Deloitte's October 31 examination, signed November 20 (letterhead and signature reviewed visually), reports $175,379,872 reserves against 174,700,789 redeemable USAT: Ethereum 174,472,997 plus Celo 227,792. Reserves comprise $159,696,000 Treasury-collateralized reverse repos with one U.S. broker-dealer, purchased October 30 and maturing November 2, and $15,683,872 cash ($15,433,872 uninsured). Surplus is $679,083 with no timing or temporary differences. Percentages are the Schedule II balances divided by the reported reserve-asset total, rounded to four decimals (six-decimal exact: 91.057200% and 8.942800%).",
-    "compositionBasis": "Deloitte examination of the USA₮ Reserve Report as of October 31, 2026",
-    "compositionAsOf": "2026-10-31",
+    "rationale": "Deloitte's November 30 examination, signed December 18 (letterhead and signature reviewed visually), reports $175,340,157 reserves against 174,644,408 redeemable USAT: Ethereum 171,916,464, Avalanche 2,500,009 and Celo 227,935. Reserves comprise $158,415,000 Treasury-collateralized reverse repos with one U.S. broker-dealer, purchased November 30 and maturing December 1, and $16,925,157 cash ($16,675,157 uninsured). Surplus is $695,749 with no timing or temporary differences. Percentages are the Schedule II balances divided by the reported reserve-asset total, rounded to four decimals (six-decimal exact: 90.347244% and 9.652756%).",
+    "compositionBasis": "Deloitte examination of the USA₮ Reserve Report as of November 30, 2026",
+    "compositionAsOf": "2026-11-30",
     "scope": "full-composition",
     "knownUnknownExposure": "No material asset-class exposure is unclassified; the report does not identify the repo counterparty, commercial banks, or custodian and sub-custodian used for the reported accounts.",
     "knownUnknownExposurePct": 0

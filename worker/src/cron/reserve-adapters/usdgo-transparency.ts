@@ -19,7 +19,7 @@ export const USDGO_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = 
   adapterName: ADAPTER_KEY,
   product: "USDGO",
   profile: "usdgo-v1",
-  requiredAssetCodes: ["cash", "buidl", "stbxx", "jltxx"],
+  requiredAssetCodes: ["cash", "buidl", "stbxx", "jltxx", "treasury-bills"],
   classifications: {
     cash: {
       name: "FDIC-insured bank cash",
@@ -56,6 +56,14 @@ export const USDGO_INDEPENDENT_ASSURANCE_PROFILE: IndependentAssuranceProfile = 
       issuerOrObligor: "JPMorgan OnChain Liquidity-Token Money Market Fund",
       riskFactors: ["credit", "liquidity", "custody", "counterparty", "duration"],
       liquidityHorizon: "one-day",
+    },
+    "treasury-bills": {
+      name: "U.S. Treasury bills",
+      risk: "very-low",
+      assetClass: "treasury-bill",
+      issuerOrObligor: "United States Treasury",
+      riskFactors: ["duration", "liquidity", "custody"],
+      liquidityHorizon: "seven-days",
     },
   },
   isReportCandidate: (href) =>
@@ -197,9 +205,10 @@ export const fetchUsdgoTransparencyReserves: AdapterFn = async (coin, config, si
     stbxxUsd: Number(manifest.assets.find((asset) => asset.code === "stbxx")?.amount ?? 0),
     jltxxUsd: Number(manifest.assets.find((asset) => asset.code === "jltxx")?.amount ?? 0),
     cashUsd: Number(manifest.assets.find((asset) => asset.code === "cash")?.amount ?? 0),
-    // The complete October schedule includes neither Treasury SMA nor BRSRV.
-    // Later disclosures never change the composition of that report.
-    treasurySmaUsd: 0,
+    // The issuer reports its direct Treasury bills as the U.S. Bank Treasuries SMA.
+    // The complete November schedule includes no BRSRV; later disclosures never
+    // change the composition of that report.
+    treasurySmaUsd: Number(manifest.assets.find((asset) => asset.code === "treasury-bills")?.amount ?? 0),
     brsrvUsd: 0,
     totalReserveUsd: Number(manifest.reportedAssetTotal),
     supplyUsd: Number(manifest.reportedLiabilityTotal),
