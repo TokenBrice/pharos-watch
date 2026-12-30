@@ -45,6 +45,18 @@ function expectHref(html: string, href: string, fragment = "") {
 }
 
 describe("ChainProfilePage", () => {
+  it("warns Scroll holders before live data, without changing other chain pages", async () => {
+    const scroll = await renderChainPage("scroll");
+    expect(scroll).toContain("Scroll public network transition");
+    expect(scroll).toContain("before January 1, 2027");
+    expect(scroll).toContain("January 6, 2027 at 07:00 UTC");
+    expect(scroll).toContain("Bridge availability is asset-specific.");
+    expect(scroll).toContain("CoinGecko: data cutoff");
+    expect(scroll.indexOf("Scroll public network transition")).toBeLessThan(scroll.indexOf("chain client scroll"));
+    const ethereum = await renderChainPage("ethereum");
+    expect(ethereum).not.toContain("Scroll public network transition");
+  });
+
   it("decouples visible H1 from SEO title and folds the deployment list inside a disclosure", async () => {
     const html = await renderChainPage("ethereum");
     const meta = await generateMetadata({ params: Promise.resolve({ chain: "ethereum" }) });

@@ -1,8 +1,10 @@
+import { SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC } from "@shared/lib/chains/public-observation-cutoff";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   DEX_DISCOVERY_BOUNDED_CRAWL_REASON,
   DEX_DISCOVERY_NON_EXHAUSTIVE_CENSUS_REASON,
   DEX_DISCOVERY_PROVIDER_OUTAGE_REASON,
+  DEX_DISCOVERY_SCROLL_PUBLIC_CUTOFF_REASON,
   DEX_DISCOVERY_UNSUPPORTED_SCOPE_REASON,
 } from "@shared/lib/dex-deployment-coverage";
 import {
@@ -65,6 +67,32 @@ function classifyDeployments(overrides: Partial<Parameters<typeof classifyDexDep
 }
 
 describe("DEX deployment outcomes", () => {
+  it("marks Scroll's census inaccessible at cutoff even if an HTTP-success check remains", () => {
+    const deployment = { ...DEPLOYMENT, chain: "scroll" };
+    const config = { deployments: [deployment], providerChecks: [{ ...deployment, provider: "coingecko" as const, status: "success" as const, paginationComplete: true }] };
+    const [before] = classifyDeployments({ ...config, nowSec: SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC - 1 });
+    const [after] = classifyDeployments({ ...config, nowSec: SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC });
+    expect(before?.outcome).toBe("verified_no_pools");
+    expect(after).toMatchObject({ outcome: "provider_inaccessible", reason: DEX_DISCOVERY_SCROLL_PUBLIC_CUTOFF_REASON, providers: before?.providers });
+    const policyState = classifyStoredDexCensusState({
+      outcome: after!.outcome, reason: after!.reason, observedPoolCount: after!.observedPoolCount,
+      observedAt: after!.observedAt, discoveryLastCrawlAt: null, providerCount: after!.providers.length,
+      nowSec: SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC, maxAgeSec: 172_800, providerSetSuperseded: false,
+    });
+    expect(policyState).toMatchObject({ attemptResult: "provider_non_exhaustive", evidenceState: "current", disposition: "provider-outage" });
+    expect(isCurrentDexCensusStateComplete(policyState)).toBe(false);
+    const published = classifyDexPlaceholderCoverage({
+      deployments: [deployment],
+      outcomeRows: [{ stablecoin_id: after!.stablecoinId, chain: after!.chain, contract_address: after!.address,
+        outcome: after!.outcome, provider_set_json: JSON.stringify(after!.providers), reason: after!.reason,
+        observed_pool_count: after!.observedPoolCount, observed_at: after!.observedAt, discovery_last_crawl_at: null }],
+      nowSec: SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC,
+    });
+    expect(published.state).toBe("discovery-deferral");
+    expect(published.coverage.unsupportedReasons.deploymentCensusProviderOutage).toBeUndefined();
+    expect(buildStaticInaccessibleDeploymentOutcomes(SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC)).toContainEqual(expect.objectContaining({ chain: "scroll", outcome: "provider_inaccessible", reason: DEX_DISCOVERY_SCROLL_PUBLIC_CUTOFF_REASON }));
+  });
+
   it.each([0, 1])("retains positive degraded native counts without certifying empty: %s", (count) => {
     const deployment = { chain: "noble", address: "uusdn", decimals: 6 };
     const [outcome] = classifyDeployments({

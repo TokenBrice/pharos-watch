@@ -46,6 +46,7 @@ vi.mock("../crawl-soroban-pools", () => ({ crawlSorobanPoolsStage: censusStageMo
 
 vi.mock("../crawl-tezos-pools", () => ({ crawlTezosPoolsStage: censusStageMocks.tezos }));
 
+import { SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC } from "@shared/lib/chains/public-observation-cutoff";
 import { crawlCoin } from "../crawl-sources";
 import { crawlSundaeSwapPoolsStage } from "../crawl-sundaeswap-pools";
 import { createCgPoolValuer } from "../coingecko-pool-value";
@@ -113,6 +114,27 @@ describe("crawlCoin DexScreener hardening", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  it.each([false, true])("does not query closed Scroll pools, and retains other targets (mixed=%s)", async (mixed) => {
+    vi.spyOn(Date, "now").mockReturnValue(SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC * 1000);
+    cgFetch.mockResolvedValue(cgPools([]));
+    const result = await crawl("test-coin", [at("scroll", "0xabc"), ...(mixed ? [at("ethereum", "0xdef")] : [])], "key");
+    expect(result.deploymentOutcomes.find(({ chain }) => chain === "scroll")).toMatchObject({
+      outcome: "provider_inaccessible", reason: expect.stringContaining("Scroll public observation"),
+    });
+    expect(cgFetch.mock.calls.map(([network]) => network)).toEqual(mixed ? ["eth"] : []);
+    expect(recordOutcome).toHaveBeenCalledTimes(mixed ? 1 : 0);
+    expect(result.pools.some(({ chain }) => chain === "scroll")).toBe(false);
+    if (mixed) expect(result.deploymentOutcomes.find(({ chain }) => chain === "ethereum")?.outcome).toBe("verified_no_pools");
+  });
+
+  it("keeps Scroll discovery live just before the cutoff", async () => {
+    vi.spyOn(Date, "now").mockReturnValue((SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC - 1) * 1000);
+    cgFetch.mockResolvedValue(cgPools([]));
+    const result = await crawl("test-coin", [at("scroll", "0xabc")], "key");
+    expect(cgFetch.mock.calls.map(([network]) => network)).toEqual(["scroll"]);
+    expect(result.deploymentOutcomes[0]?.outcome).toBe("verified_no_pools");
   });
 
   it.each([

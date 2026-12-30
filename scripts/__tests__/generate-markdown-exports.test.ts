@@ -221,6 +221,17 @@ describe("stablecoin markdown", () => {
     for (const [path, body] of md) { expect(isExportedMarkdownFamilyRoute(path)).toBe(true); expect(body).toMatch(`canonical: "https://pharos.watch${path}"\ndescription: "`); }
     const funds = (p: string, h: string) => [...markdownSection(md.get(p)!, h).matchAll(/stablecoin\/([^/]+)/g)].filter(([, id]) => isTokenizedFundId(id));
     for (const id of Object.keys(CHAIN_META)) { const p = `/chains/${id}/`; if (md.has(p)) expect([funds(p, "## Tracked stablecoins"), md.get(p)!.includes("robots:")]).toEqual([[], !isChainProfileIndexable(id)]); }
+    const scroll = md.get("/chains/scroll/")!;
+    expect(scroll).toContain("Scroll public network transition");
+    expect(scroll).toContain("before January 1, 2027");
+    expect(scroll).toContain("January 6, 2027 at 07:00 UTC");
+    expect(scroll).toContain("https://www.ankr.com/docs/changelog/scroll-end-of-support/");
+    expect(md.get("/chains/ethereum/")).not.toContain("Scroll public network transition");
+    const quill = renderStablecoinDetail("usdq-quill");
+    expect(quill).toContain("Scroll public network transition");
+    expect(quill).toContain("access afterward is unverified");
+    expect(quill).toContain("https://gov.scroll.io/proposals/");
+
     const hkd = md.get("/stablecoins/hkd/")!;
     expect(markdownSection(hkd, "## Launched (awaiting tracking)")).toContain("hkdap-anchorpoint");
     expect(markdownSection(hkd, "## Announced projects (2)")).toContain("hkdr-rd-technologies");

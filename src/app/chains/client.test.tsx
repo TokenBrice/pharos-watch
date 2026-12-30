@@ -121,6 +121,16 @@ describe("ChainsLeaderboardClient", () => {
     expectText("Largest chain's share · Ethereum");
   });
 
+  it("reports a policy-withheld chain with no received observations as partial coverage", () => {
+    renderChains({ supplyCoverage: coverage(0, 0, ["scroll"]) }, { dataUpdatedAt: 1_760_000_000_000 });
+    const chip = screen.getByRole("button", { name: /Partial coverage/ });
+    expect(chip.getAttribute("data-reason-codes")).toBe("chain-unavailable-observations");
+    expectText("Largest chain's share · Ethereum · partial");
+    render(<ChainsFaq items={[{ question: "Health?", answer: "Health" }, { question: "Supply?", answer: "Unknown" }]} />);
+    expectText(/Coverage was partial/);
+    expectNoText(/0 chain observations/);
+  });
+
   it("renders unrated health as NR with Harbor's reason and tiny shares as <0.1%", () => {
     renderChains({
       chains: [

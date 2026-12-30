@@ -42,7 +42,7 @@
     {
       "type": "warning",
       "title": "USDQ is only about 50% backed",
-      "message": "On December 28, 2026, Quill's collateral was worth about $59,900 against about 118,600 USDQ of debt. The SCR market that shut down in April 2026 still carries about 89,700 USDQ of debt with almost no collateral. Normal redemption draws only on the three open markets, which carry about 24% of the debt.",
+      "message": "On December 28, 2026, Quill's collateral was worth about $59,900 against about 118,600 USDQ of debt. The SCR market that shut down in April 2026 carried about 89,700 USDQ of debt with almost no collateral. Normal redemption drew only on the three open markets, which carried about 24% of the debt.",
       "asOf": "2026-12-28",
       "sources": [
         {
@@ -52,6 +52,22 @@
         {
           "label": "Scrollscan: SCR market",
           "url": "https://scrollscan.com/address/0x862ec870184a66fd3ed6bd7e122bc18355002076"
+        }
+      ]
+    },
+    {
+      "type": "warning",
+      "title": "Scroll public network transition",
+      "message": "Scroll advised DeFi users to close positions and move assets before January 1, 2027. Public data access is scheduled to end January 6 at 07:00 UTC. Quill's reviewed redemption evidence predates the transition; access afterward is unverified.",
+      "asOf": "2026-12-30",
+      "sources": [
+        {
+          "label": "Scroll: approved proposal",
+          "url": "https://gov.scroll.io/proposals/90097104780413001128752993492709906833045081283593428807507400957199009605274"
+        },
+        {
+          "label": "CoinGecko: data cutoff",
+          "url": "https://docs.coingecko.com/changelog#upcoming-change-notice-scroll-data-will-stop-updating"
         }
       ]
     }

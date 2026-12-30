@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { AlertTriangle } from "lucide-react";
+import { NoticeCallout } from "@/components/coin-notice-callout";
 import { getActiveChainIds } from "@shared/lib/chains";
 import { CHAIN_META, type ChainMeta } from "@shared/types/chain-identity";
 import { formatProseList } from "@shared/lib/format";
@@ -23,6 +25,7 @@ import { ChainProfileClient } from "./client";
 import { ChainContractTable } from "./chain-contract-table";
 import {
   CHAIN_STABLECOIN_FEATURE_LINKS,
+  SCROLL_PUBLIC_ACCESS_NOTICE,
   getRelatedChainTaxonomyLinks,
   getTrackedDeploymentsForChain,
   rankChainDeployments,
@@ -161,7 +164,9 @@ function buildChainEditorialIntro({
   return [
     `${chainName} has ${deploymentCountLabel(trackedDeploymentCount)} across ${stablecoinCountLabel(stablecoinCount)} in the checked-in Pharos registry.${fundClause} The mapped set includes ${formatDeploymentList(highlightedDeployments)}. ${contractDistribution}`,
     `The ${chainName} cohort's peg mix is ${formatClassificationMix(deployments, "pegLabel")}; its backing mix is ${formatClassificationMix(deployments, "backingLabel")}; and its governance mix is ${formatClassificationMix(deployments, "governanceLabel")}. These counts classify stablecoins rather than contracts, so an asset with multiple deployments is not double-counted.`,
-    `Current supply ordering, global market share, and largest-asset concentration for ${chainName} come from the coordinated live snapshots below. Keeping those volatile values in the live profile lets this static overview identify the exact registry cohort without presenting a build-time concentration figure as current.`,
+    chainName === "Scroll"
+      ? "The market figures below depend on observed supply and availability. The registry cohort remains a map of deployments, not proof that balances or current activity remain observable."
+      : `Current supply ordering, global market share, and largest-asset concentration for ${chainName} come from the coordinated live snapshots below. Keeping those volatile values in the live profile lets this static overview identify the exact registry cohort without presenting a build-time concentration figure as current.`,
   ];
 }
 
@@ -365,11 +370,28 @@ function renderChainProfilePage(meta: ChainMeta, chain: string) {
         }}
         headerActions={<ShareButton />}
         leadParagraphs={[
-          `Stablecoin supply, Chain Health and active deployments on ${meta.name}.`,
+          chain === "scroll"
+            ? "Stablecoin supply, Chain Health and mapped deployments on Scroll."
+            : `Stablecoin supply, Chain Health and active deployments on ${meta.name}.`,
           ...buildChainEditorialIntro({ chainName: meta.name, meta, deployments: stablecoins, fundCount: funds.length }),
         ]}
         leadDisclosureLabel={`About the ${meta.name} registry cohort`}
       >
+        {chain === "scroll" ? (
+          <NoticeCallout tone="caution" Icon={AlertTriangle} title={SCROLL_PUBLIC_ACCESS_NOTICE.title}>
+            <p className="mt-1 text-pretty text-sm leading-relaxed text-foreground/80">
+              {SCROLL_PUBLIC_ACCESS_NOTICE.message}
+            </p>
+            <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-muted-foreground">
+              <span>Updated Dec 30, 2026 · Sources:</span>
+              {SCROLL_PUBLIC_ACCESS_NOTICE.sources.map((source) => (
+                <a key={source.url} href={source.url} className="pharos-focus-ring break-words underline underline-offset-4">
+                  {source.label}
+                </a>
+              ))}
+            </p>
+          </NoticeCallout>
+        ) : null}
         <ChainProfileClient chainId={chain} />
         {CHAIN_CONTRACT_TABLE_CHAIN_IDS.has(chain) ? (
           <ChainContractTable chainName={meta.name} deployments={deployments} />

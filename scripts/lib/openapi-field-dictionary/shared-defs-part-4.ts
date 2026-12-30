@@ -963,7 +963,7 @@ export const SHARED_DEFS_PART_4: Record<string, Record<string, string>> = {
     chainUnavailableObservationCount:
       "Count of asset-chain supply observations unavailable in this generation and excluded from chain totals.",
     chainIdsWithUnavailableObservations:
-      "Canonical Pharos chain IDs having at least one unavailable supply observation (including chains omitted for zero observed rows).",
+      "Canonical Pharos chain IDs having an unavailable supply observation or a policy-withheld public observation source; the count includes only received asset-chain rows.",
   },
 
   // 34. FxMedianContributorSchema (4 properties)

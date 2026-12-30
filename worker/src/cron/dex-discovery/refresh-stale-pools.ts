@@ -2,7 +2,8 @@ import { SLIPSTREAM_COLLECTION_DEPLOYMENTS } from "@shared/lib/dex-slipstream-de
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/dex-volume-availability";
 import { CHAIN_META } from "@shared/types/chain-identity";
-import { canonicalExitRouteScopedId, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
+import { isScrollPublicObservationUnavailable } from "@shared/lib/chains/public-observation-cutoff";
+import { canonicalExitRouteChain, canonicalExitRouteScopedId, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../../lib/abort";
 import { CG_CHAIN_MAP } from "../../lib/chain-registry";
@@ -498,6 +499,7 @@ function buildStalePoolRefreshCandidates(
     stablecoinId: string,
     tvlUsd: number | null,
   ): PoolAccumulator | null => {
+    if (isScrollPublicObservationUnavailable(nowSec) && canonicalExitRouteChain(chain) === "scroll") return null;
     const network =
       CG_CHAIN_MAP[chain] ??
       CHAIN_META[chain]?.providers?.coingecko ??

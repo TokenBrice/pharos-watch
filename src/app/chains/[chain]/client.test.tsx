@@ -183,7 +183,7 @@ describe("ChainProfileClient", () => {
       canConfirmMissingChain: false,
     }));
     render(<ChainProfileClient chainId="ethereum" />);
-    expectText(/all current observations were excluded/i);
+    expectText(/No current supply observation is available/i);
     expectNoText(/may not be tracked/i);
     fireEvent.click(screen.getByRole("button", { name: "Retry chain data" }));
     expect(refetchAll).toHaveBeenCalledTimes(1);
