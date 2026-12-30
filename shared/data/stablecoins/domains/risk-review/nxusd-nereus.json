@@ -62,14 +62,14 @@
   },
   "oracleRisk": {
     "tier": "single-source-or-laggy",
-    "summary": "NXUSD's 18 debt-bearing Avalanche Cauldrons each use one price route: a Chainlink feed, a pool or share-rate calculation on top of one, or, for WXT and NRS, a feed run by Nereus itself. None checks how old an answer is and none has a second provider. If a route returns no price the Cauldron keeps its last stored rate.",
+    "summary": "NXUSD's 29 debt-bearing Cauldrons, 18 on Avalanche and 11 on Polygon, each use one price route: a Chainlink feed, a pool or share-rate calculation on top of one, or, for WXT and NRS, a feed run by Nereus itself. None checks how old an answer is and none has a second provider. If a route returns no price the Cauldron keeps its last stored rate. On Polygon the WXT and NRS feeds price 99.96% of the debt and were last updated on December 5, 2025.",
     "role": "collateral-pricing",
     "branchModel": "multi-branch",
     "branchApplicability": {
       "disposition": "branches-required",
       "reviewedAt": "2026-12-24",
       "reviewer": "Pharos on-chain re-read 2026-12-24",
-      "rationale": "At Avalanche block 103970759 (2026-12-24) the vault contract's deployment events were listed in full and every market was checked for the token it lends. Eighteen Cauldrons carry NXUSD debt. Five markets in the pinned Nereus manifest (AVAX/USDT LP, USDC/AVAX LP, xJOE and two MIM/AVAX LPs) lend MIM, not NXUSD, and are removed. They share the Cauldron engine but have distinct collateral, oracle, borrowing limit and liquidation settings, so the live set is one fully listed common-engine branch. On Polygon the Nereus app lists market templates without contract addresses, so no market could be read there; Polygon NXUSD supply was 1,546 at block 99604098.",
+      "rationale": "At Avalanche block 103970759 (2026-12-24) the vault contract's deployment events were listed in full and every market was checked for the token it lends. Eighteen Cauldrons carry NXUSD debt. Five markets in the pinned Nereus manifest (AVAX/USDT LP, USDC/AVAX LP, xJOE and two MIM/AVAX LPs) lend MIM, not NXUSD, and are removed. They share the Cauldron engine but have distinct collateral, oracle, borrowing limit and liquidation settings, so each chain is one fully listed common-engine branch. Corrected 2026-12-30: the Polygon vault contract 0x7195d3A344106b877F8D5f62CA570Fd25D43D180 lists 11 markets on-chain. At Polygon block 99604098 (2026-12-24) all 11 lent NXUSD and carried debt, 780,260 NXUSD in total, and Polygon NXUSD supply was 1,546,000. The earlier text missed those markets and gave the supply as 1,546.",
       "sources": [
         {
           "label": "Nereus pinned Avalanche deployments",
@@ -82,6 +82,14 @@
         {
           "label": "Avalanche block 103970759 (2026-12-24T11:28:35Z) used for the market, oracle and debt reads",
           "url": "https://snowtrace.io/block/103970759"
+        },
+        {
+          "label": "Polygon DegenBox 0x7195d3A344106b877F8D5f62CA570Fd25D43D180 verified source, lists every market",
+          "url": "https://sourcify.dev/server/v2/contract/137/0x7195d3A344106b877F8D5f62CA570Fd25D43D180?fields=all"
+        },
+        {
+          "label": "Polygon block 99604098 (2026-12-24T11:27:55Z) used for the market, oracle and debt reads, two RPC operators",
+          "url": "https://polygonscan.com/block/99604098"
         }
       ]
     },
@@ -108,6 +116,14 @@
       {
         "label": "Avalanche block 103970759 (2026-12-24T11:28:35Z) used for the market, oracle and debt reads",
         "url": "https://snowtrace.io/block/103970759"
+      },
+      {
+        "label": "Polygon DegenBox 0x7195d3A344106b877F8D5f62CA570Fd25D43D180 verified source, lists every market",
+        "url": "https://sourcify.dev/server/v2/contract/137/0x7195d3A344106b877F8D5f62CA570Fd25D43D180?fields=all"
+      },
+      {
+        "label": "Polygon block 99604098 (2026-12-24T11:27:55Z) used for the market, oracle and debt reads, two RPC operators",
+        "url": "https://polygonscan.com/block/99604098"
       }
     ],
     "branches": [
@@ -115,7 +131,7 @@
         "id": "avalanche-debt-bearing-cauldrons",
         "label": "Avalanche debt-bearing Cauldron markets",
         "tier": "single-source-or-laggy",
-        "summary": "Eighteen Avalanche Cauldrons carried NXUSD debt at the observed block; the WXT market holds most of it. Only accounts approved by the owner Safe can liquidate. No NXUSD lending market on Polygon could be identified.",
+        "summary": "Eighteen Avalanche Cauldrons carried NXUSD debt at the observed block; the WXT market holds most of it. Only accounts approved by the owner Safe can liquidate.",
         "collateralAssets": [
           "WAVAX",
           "BTC.b",
@@ -497,6 +513,273 @@
           {
             "label": "Avalanche block 103970759 (2026-12-24T11:28:35Z) used for the market, oracle and debt reads",
             "url": "https://snowtrace.io/block/103970759"
+          }
+        ]
+      },
+      {
+        "id": "polygon-debt-bearing-cauldrons",
+        "label": "Polygon debt-bearing Cauldron markets",
+        "tier": "single-source-or-laggy",
+        "summary": "Eleven Polygon Cauldrons carried 780,260 NXUSD of debt at the observed block. The NRS market held 718,675.5 (92.1%) and the WXT market 61,305 (7.9%); the other nine held 280 combined. The issuer-run NRS and WXT feeds were last updated on December 5, 2025, and no account may liquidate those two markets.",
+        "collateralAssets": [
+          "WPOL",
+          "DAI",
+          "WBTC",
+          "WETH",
+          "USDT0",
+          "NaAvaUSDT",
+          "NaAvaDAI",
+          "NaAvaUSDC",
+          "USDC",
+          "WXT",
+          "NRS"
+        ],
+        "chains": [
+          "polygon"
+        ],
+        "feeds": [
+          {
+            "provider": "Chainlink",
+            "path": "Nereus TokenOracle: Chainlink MATIC/USD 0xAB594600376Ec9fD91F8e885dADF0CE036862dE0 -> inverse WPOL rate",
+            "address": "0xcbDe0adB1b788932e4aF0b06686C2b55E8F8CB11",
+            "chain": "polygon",
+            "observedAt": "2026-12-24",
+            "observedBlock": 99604098,
+            "failureDomainKeys": [
+              "chainlink:polygon:pol-usd",
+              "nereus-oracle-no-staleness-check",
+              "polygon"
+            ]
+          },
+          {
+            "provider": "Chainlink",
+            "path": "Nereus TokenOracle: Chainlink DAI/USD 0x4746DeC9e833A82EC7C2C1356372CcF2cfcD2F3D -> inverse DAI rate",
+            "address": "0xf5bcb5dEf00A0493c17cAe4ab46B722951816410",
+            "chain": "polygon",
+            "observedAt": "2026-12-24",
+            "observedBlock": 99604098,
+            "failureDomainKeys": [
+              "chainlink:polygon:dai-usd",
+              "nereus-oracle-no-staleness-check",
+              "polygon"
+            ]
+          },
+          {
+            "provider": "Chainlink",
+            "path": "Nereus TokenOracle: Chainlink BTC/USD 0xc907E116054Ad103354f2D350FD2514433D57F6f -> inverse WBTC rate",
+            "address": "0xFd38279A2e035F173439f93720eF8E028D6BcA59",
+            "chain": "polygon",
+            "observedAt": "2026-12-24",
+            "observedBlock": 99604098,
+            "failureDomainKeys": [
+              "chainlink:polygon:btc-usd",
+              "nereus-oracle-no-staleness-check",
+              "polygon"
+            ]
+          },
+          {
+            "provider": "Chainlink",
+            "path": "Nereus TokenOracle: Chainlink ETH/USD 0xF9680D99D6C9589e2a93a78A04A279e509205945 -> inverse WETH rate",
+            "address": "0x132EE3cd0e339ba47E8a987AF5f3B10C49B08fFC",
+            "chain": "polygon",
+            "observedAt": "2026-12-24",
+            "observedBlock": 99604098,
+            "failureDomainKeys": [
+              "chainlink:polygon:eth-usd",
+              "nereus-oracle-no-staleness-check",
+              "polygon"
+            ]
+          },
+          {
+            "provider": "Chainlink",
+            "path": "Nereus TokenOracle: Chainlink USDT/USD 0x0A6513e40db6EB1b165753AD52E80663aeA50545 -> inverse USDT0 rate",
+            "address": "0x16a71B1Ef2A47C9A959A4F8669529b980cCdc726",
+            "chain": "polygon",
+            "observedAt": "2026-12-24",
+            "observedBlock": 99604098,
+            "failureDomainKeys": [
+              "chainlink:polygon:usdt-usd",
+              "nereus-oracle-no-staleness-check",
+              "polygon"
+            ]
+          },
+          {
+            "provider": "Nereus NaAvaUSDT oracle / Chainlink",
+            "path": "Vault share rate (Aave aPolUSDT) -> Chainlink USDT/USD 0x0A6513e40db6EB1b165753AD52E80663aeA50545 -> inverse NaAvaUSDT rate",
+            "address": "0x82A6cBb87E5350cAb22442A829CADc7C31d60FCC",
+            "chain": "polygon",
+            "observedAt": "2026-12-24",
+            "observedBlock": 99604098,
+            "failureDomainKeys": [
+              "nereus:polygon:vault-share-rate",
+              "chainlink:polygon:usdt-usd",
+              "nereus-oracle-no-staleness-check",
+              "polygon"
+            ]
+          },
+          {
+            "provider": "Nereus NaAvaDAI oracle / Chainlink",
+            "path": "Vault share rate (Aave aPolDAI) -> Chainlink DAI/USD 0x4746DeC9e833A82EC7C2C1356372CcF2cfcD2F3D -> inverse NaAvaDAI rate",
+            "address": "0x239B3e6D5811c27d5Cd76eF96C4D068e362400FE",
+            "chain": "polygon",
+            "observedAt": "2026-12-24",
+            "observedBlock": 99604098,
+            "failureDomainKeys": [
+              "nereus:polygon:vault-share-rate",
+              "chainlink:polygon:dai-usd",
+              "nereus-oracle-no-staleness-check",
+              "polygon"
+            ]
+          },
+          {
+            "provider": "Nereus NaAvaUSDC oracle / Chainlink",
+            "path": "Vault share rate (Aave aPolUSDC) -> Chainlink USDC/USD 0xfE4A8cc5b5B2366C1B58Bea3858e81843581b2F7 -> inverse NaAvaUSDC rate",
+            "address": "0x6f2fa7899006907C42939F7b058A061f1Db4b178",
+            "chain": "polygon",
+            "observedAt": "2026-12-24",
+            "observedBlock": 99604098,
+            "failureDomainKeys": [
+              "nereus:polygon:vault-share-rate",
+              "chainlink:polygon:usdc-usd",
+              "nereus-oracle-no-staleness-check",
+              "polygon"
+            ]
+          },
+          {
+            "provider": "Chainlink",
+            "path": "Nereus TokenOracle: Chainlink USDC/USD 0xfE4A8cc5b5B2366C1B58Bea3858e81843581b2F7 -> inverse USDC rate (oracle source not verified; its rate matches this feed at the observed block)",
+            "address": "0x74aCa474ca9f58aaf2B25b34BE6180BAB3796484",
+            "chain": "polygon",
+            "observedAt": "2026-12-24",
+            "observedBlock": 99604098,
+            "failureDomainKeys": [
+              "chainlink:polygon:usdc-usd",
+              "nereus-oracle-no-staleness-check",
+              "polygon"
+            ]
+          },
+          {
+            "provider": "Nereus WXTOracle / issuer-run WXT/USDT feed",
+            "path": "WXT/USDT 0xc3368f016f5d196f38a172d59A2BAf398a3B5848, a feed owned by the Nereus Safe, not a Chainlink network feed, last updated 2025-12-05 -> inverse WXT rate",
+            "address": "0xE48dc5d3bF49cbB27fa1E5B0cb9988412D233946",
+            "chain": "polygon",
+            "observedAt": "2026-12-24",
+            "observedBlock": 99604098,
+            "failureDomainKeys": [
+              "nereus:polygon:wxt-usdt-feed",
+              "nereus-oracle-no-staleness-check",
+              "polygon"
+            ]
+          },
+          {
+            "provider": "Nereus NRSOracle / issuer-run NRS/USDT feed",
+            "path": "NRS/USDT 0x0500D26522b82983e6fC605A6575C8C0D8482b1a, a feed owned by a Nereus Safe, not a Chainlink network feed, last updated 2025-12-05 -> inverse NRS rate",
+            "address": "0x368d045e4ce598C5DfB6265aCded7eb06cd9921d",
+            "chain": "polygon",
+            "observedAt": "2026-12-24",
+            "observedBlock": 99604098,
+            "failureDomainKeys": [
+              "nereus:polygon:nrs-usdt-feed",
+              "nereus-oracle-no-staleness-check",
+              "polygon"
+            ]
+          }
+        ],
+        "fallbackBehavior": "The verified Nereus oracle wrappers read Chainlink latestRoundData or the issuer feed's latestAnswer without checking the update time, and there is no alternate provider. They always report success, so a frozen feed keeps supplying its last answer; a feed revert propagates and blocks the operation.",
+        "observedAt": "2026-12-24",
+        "observedBlock": 99604098,
+        "collateralParameters": [
+          {
+            "asset": "WPOL",
+            "maximumLtvPct": 82.5,
+            "note": "Cauldron 0x233b0C4e5866a04974e0Ed56261954606bc4d09B; liquidation multiplier 110%; 178.52 NXUSD of debt at the observed block."
+          },
+          {
+            "asset": "DAI",
+            "maximumLtvPct": 90,
+            "note": "Cauldron 0xb1151fCd46021c84863566a98C2384DCd0c3d04f; liquidation multiplier 105%; 0.0389 NXUSD of debt at the observed block."
+          },
+          {
+            "asset": "WBTC",
+            "maximumLtvPct": 85,
+            "note": "Cauldron 0x1bE3fA93A236040fA1d3f6bF0389f4aCa5b454F4; liquidation multiplier 107%; 12.5 NXUSD of debt at the observed block."
+          },
+          {
+            "asset": "WETH",
+            "maximumLtvPct": 85,
+            "note": "Cauldron 0x726CbD3d7552563bd2eAfF4f6818B422582De1AE; liquidation multiplier 107%; 4.1 NXUSD of debt at the observed block."
+          },
+          {
+            "asset": "USDT0",
+            "maximumLtvPct": 90,
+            "note": "Cauldron 0x3ab5Eb38cdB566014dc59420df3EeC53e5109EE4; liquidation multiplier 105%; 3.52 NXUSD of debt at the observed block."
+          },
+          {
+            "asset": "NaAvaUSDT",
+            "maximumLtvPct": 90,
+            "note": "Cauldron 0x9979Ea45651feAF926157C6D53503d4Ca6c8C0c4; liquidation multiplier 105%; 1.44 NXUSD of debt at the observed block."
+          },
+          {
+            "asset": "NaAvaDAI",
+            "maximumLtvPct": 90,
+            "note": "Cauldron 0x4dA5926D2fa10CE6C53838862A9a4fB3b2e6b93a; liquidation multiplier 105%; 0.6905 NXUSD of debt at the observed block."
+          },
+          {
+            "asset": "NaAvaUSDC",
+            "maximumLtvPct": 90,
+            "note": "Cauldron 0x6970Eced1882886b1C12aa9D2575Aa6d18b71b34; liquidation multiplier 105%; 0.1005 NXUSD of debt at the observed block."
+          },
+          {
+            "asset": "USDC",
+            "maximumLtvPct": 90,
+            "note": "Cauldron 0x3D5142Fb06662d9Fd230aEC41285C64fc299Bdcc; liquidation multiplier 105%; 78.89 NXUSD of debt at the observed block."
+          },
+          {
+            "asset": "WXT",
+            "maximumLtvPct": 80,
+            "note": "Permissioned Cauldron 0xD350db58d6A8A7c8e44726fDD99C5d83029910E7; liquidation multiplier 110%; 61,305 NXUSD of debt at the observed block."
+          },
+          {
+            "asset": "NRS",
+            "maximumLtvPct": 50,
+            "note": "Permissioned Cauldron 0xE36EE25cbB653C445B912Fc081a959d867f560d7; liquidation multiplier 112.5%; 718,675.5 NXUSD of debt at the observed block."
+          }
+        ],
+        "liquidationMechanism": "The verified CauldronV2 and PermissionedCauldron sources require liquidatorManager.info(msg.sender).isAllowed before liquidation. At the observed block nine markets shared one approved account, 0x2777579533e8ec26231656cF18A7195783B1c4aa; the WXT and NRS markets had none, so 99.96% of Polygon debt could not be liquidated until a Nereus Safe permits an account.",
+        "liquidationDelaySec": 0,
+        "backstop": "The reviewed deployments and cited Cauldron source define no Stability Pool, insurance pool, or automatic protocol-funded shortfall backstop. The cited engine relies on an approved liquidator supplying NXUSD in exchange for seized collateral.",
+        "shutdownOrBadDebtBehavior": "The Cauldron subtracts only the borrow parts selected and repaid by a successful liquidation. Debt that is not economically liquidated remains assigned to borrower positions and continues accruing; the reviewed source defines no global settlement or automatic write-off. The Polygon NXUSD owner Safe retains a rate-limited direct mint path, but that privilege is not an automatic bad-debt mechanism.",
+        "failureDomainKeys": [
+          "nereus-cauldrons",
+          "nereus-oracle-no-staleness-check",
+          "nereus-approved-liquidators",
+          "nereus-no-automatic-backstop",
+          "polygon"
+        ],
+        "sources": [
+          {
+            "label": "Polygon DegenBox 0x7195d3A344106b877F8D5f62CA570Fd25D43D180 verified source, lists every market",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x7195d3A344106b877F8D5f62CA570Fd25D43D180?fields=all"
+          },
+          {
+            "label": "Polygon block 99604098 (2026-12-24T11:27:55Z) used for the market, oracle and debt reads, two RPC operators",
+            "url": "https://polygonscan.com/block/99604098"
+          },
+          {
+            "label": "Polygon CauldronV2 master verified source",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x4be0D56DF9F67115bb55CF858C72150a65f811dB?fields=all"
+          },
+          {
+            "label": "Polygon NRS PermissionedCauldron master verified source",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x688b439B5347F7A670d8D4b63560C634017E87AA?fields=all"
+          },
+          {
+            "label": "Polygon NRSOracle verified source",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x368d045e4ce598C5DfB6265aCded7eb06cd9921d?fields=all"
+          },
+          {
+            "label": "Polygon issuer-run WXT/USDT feed verified source",
+            "url": "https://sourcify.dev/server/v2/contract/137/0xc3368f016f5d196f38a172d59A2BAf398a3B5848?fields=all"
           }
         ]
       }
