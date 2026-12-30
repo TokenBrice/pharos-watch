@@ -22,12 +22,11 @@ const BackingAndSupplyPayloadSchema = z.object({
 });
 export type BackingAndSupplyPayload = z.output<typeof BackingAndSupplyPayloadSchema>;
 type CustodyProfile = {
-  key: "megausd-custody" | "usdtb-transparency";
+  key: "usdtb-transparency";
   displayName: string;
   selfToken: string;
   selfTokenName: string;
   selfWarningCode: string;
-  liability: "ignored" | "payload-global-supply";
   assets: Record<string, Asset>;
 };
 // BUIDL's two share classes merge into the same reviewed fund slice.
@@ -37,18 +36,9 @@ const BUIDL: Asset = {
   coinId: "buidl-blackrock", sourceKey: "usdtb-transparency:buidl",
 };
 const CUSTODY_PROFILES: Record<CustodyProfile["key"], CustodyProfile> = {
-  "megausd-custody": {
-    key: "megausd-custody", displayName: "MegaUSD", selfToken: "USDM", selfTokenName: "USDm",
-    selfWarningCode: "megausd-self-holding-excluded", liability: "ignored",
-    // The reported MegaUSD supply is local, not a tracked global liability.
-    assets: {
-      USDC: { name: "USDC cash-equivalent reserves", risk: getCanonicalReserveAssetRisk("USDC") ?? "low", coinId: "usdc-circle" },
-      USDTB: { name: "USDtb cash-equivalent reserves", risk: getCanonicalReserveAssetRisk("USDTB") ?? "low", coinId: "usdtb-ethena" },
-    },
-  },
   "usdtb-transparency": {
     key: "usdtb-transparency", displayName: "USDtb", selfToken: "USDTB", selfTokenName: "USDtb",
-    selfWarningCode: "usdtb-self-holding-excluded", liability: "payload-global-supply",
+    selfWarningCode: "usdtb-self-holding-excluded",
     assets: {
       BUIDL, "BUIDL-I": BUIDL,
       USDC: { name: "USDC cash-equivalent reserves", risk: getCanonicalReserveAssetRisk("USDC") ?? "low", coinId: "usdc-circle", sourceKey: "usdtb-transparency:usdc" },
@@ -62,8 +52,8 @@ export function adaptCustodyInventory(key: CustodyProfile["key"], payload: Backi
   const backingAssets = payload.backingAssets;
   if (!backingAssets || typeof backingAssets !== "object") throw new Error(`${key} payload missing backingAssets`);
   const parseAmount = strictAmountParser(key);
-  const supplyUsd = profile.liability === "payload-global-supply" ? parseAmount(payload.supply, "supply") : null;
-  if (supplyUsd != null && !(supplyUsd > 0)) throw new Error(`${key} payload has invalid supply`);
+  const supplyUsd = parseAmount(payload.supply, "supply");
+  if (!(supplyUsd > 0)) throw new Error(`${key} payload has invalid supply`);
   const sourceTimestamp = parseTimestampLikeToUnixSeconds(payload.lastUpdatedAt);
   if (sourceTimestamp == null) throw new Error(`${key} payload has an unreadable lastUpdatedAt`);
   const warnings: LiveReserveWarning[] = [];
@@ -86,19 +76,17 @@ export function adaptCustodyInventory(key: CustodyProfile["key"], payload: Backi
       sliceInputs.push({ sourceKey, name: config.name, value: amount, risk: config.risk, coinId: config.coinId, depType: "collateral" });
     }
   }
-  if (profile.liability === "payload-global-supply") {
-    // Settlement float is a required part of the USDtb book. A missing or
-    // renamed field must fail the read closed instead of publishing a
-    // BUIDL-only book whose only signal is a misnamed coverage shortfall.
-    if (payload.assetsInMotion == null) throw new Error(`${key} payload missing assetsInMotion`);
-    const assetsInMotionUsd = parseAmount(payload.assetsInMotion, "assetsInMotion");
-    if (assetsInMotionUsd < 0) throw new Error(`${key} assetsInMotion is negative`);
-    if (assetsInMotionUsd > 0) sliceInputs.push({ sourceKey: `${key}:assets-in-motion`, name: "Assets in motion (settlement float)", value: assetsInMotionUsd, risk: "low" });
-  }
+  // Settlement float is a required part of the USDtb book. A missing or
+  // renamed field must fail the read closed instead of publishing a
+  // BUIDL-only book whose only signal is a misnamed coverage shortfall.
+  if (payload.assetsInMotion == null) throw new Error(`${key} payload missing assetsInMotion`);
+  const assetsInMotionUsd = parseAmount(payload.assetsInMotion, "assetsInMotion");
+  if (assetsInMotionUsd < 0) throw new Error(`${key} assetsInMotion is negative`);
+  if (assetsInMotionUsd > 0) sliceInputs.push({ sourceKey: `${key}:assets-in-motion`, name: "Assets in motion (settlement float)", value: assetsInMotionUsd, risk: "low" });
   if (sliceInputs.length === 0) throw new Error(`${key} payload contained no positive backing asset amounts`);
   const totalReserveUsd = sliceInputs.reduce((sum, slice) => sum + slice.value, 0);
-  const collateralizationRatio = supplyUsd != null ? totalReserveUsd / supplyUsd : null;
-  if (collateralizationRatio != null) warnings.push(...buildCoverageShortfallWarnings({
+  const collateralizationRatio = totalReserveUsd / supplyUsd;
+  warnings.push(...buildCoverageShortfallWarnings({
     code: "reserve-undercollateralized",
     coverageRatio: collateralizationRatio,
     message: (coveragePct) => `${profile.displayName} backing including assets in motion covers ${coveragePct}% of supply`,
@@ -106,8 +94,7 @@ export function adaptCustodyInventory(key: CustodyProfile["key"], payload: Backi
   return {
     slices: slicesFromValues(sliceInputs), ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {
-      ...verifiedFreshnessMetadata(sourceTimestamp), totalReserveUsd,
-      ...(supplyUsd != null && collateralizationRatio != null ? { supplyUsd, collateralizationRatio } : {}),
+      ...verifiedFreshnessMetadata(sourceTimestamp), totalReserveUsd, supplyUsd, collateralizationRatio,
       details: { lastUpdatedAt: payload.lastUpdatedAt },
     },
   };

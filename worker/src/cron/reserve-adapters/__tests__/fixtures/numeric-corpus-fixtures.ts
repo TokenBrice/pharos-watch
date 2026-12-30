@@ -7,7 +7,6 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import m0SolanaCapture from "./m0-solana-local-2026-10-21.json";
 import type { AdapterNetworkSpec, AdapterRpcValue } from "../reserve-adapter.test-support";
 import type { AdapterCorpusCase } from "../adapter-corpus.test-support";
-import type { BackingAndSupplyPayload } from "../../custody-inventory";
 import type {
   KavaBankSupplyPayload,
   KavaBlockPayload,
@@ -21,7 +20,6 @@ import type { UnitedPorPayload } from "../../united-por";
 
 const NUMERIC_DATA = readGzipJsonFixture<{
   historicalPayloads: {
-    megausdBacking: BackingAndSupplyPayload;
     kavaTotalCollateral: KavaCdpTotalsPayload;
     kavaTotalPrincipal: KavaCdpPrincipalPayload;
     kavaCdpParams: KavaCdpParamsPayload;
@@ -44,9 +42,6 @@ const NUMERIC_DATA = readGzipJsonFixture<{
     };
   };
 }>(new URL("./corpus-wire-captures.json.gz", import.meta.url)).historicalPayloads;
-
-export const MEGAUSD_URL = "https://app.megausd.money/api/transparency/backing-and-supply/current";
-export const MEGAUSD_BACKING: BackingAndSupplyPayload = NUMERIC_DATA.megausdBacking;
 
 // ---- Retired liquity-v1.test.ts TroveManager fixture ----
 export const TROVE_MANAGER = "0xA39739EF8b0231DbFA0DcdA07d7e29faAbCf4bb2";
@@ -431,13 +426,6 @@ export const NUMERIC_CORPUS_FIXTURES = {
   "m0-solana-wrapper": {
     coinId: "usdk-kast", nowSec: m0SolanaCapture.block.timestamp, network: m0SolanaNetwork(),
     drift: { label: "the identity-bound local extension global account disappears", network: m0SolanaNetwork(true), outcome: "error" as const, error: /global/ },
-  },
-  "megausd-custody": {
-    coinId: "usdm-mega",
-    coin: { id: "usdm-mega", name: "MegaUSD", ticker: "USDM", liveReservesConfig: { adapter: "megausd-custody", version: 1, semantics: "collateral-mix", inputs: { primary: { kind: "http-json", url: MEGAUSD_URL } } } } as unknown as StablecoinMeta,
-    nowSec: Math.floor(Date.parse("2026-09-09T16:00:00Z") / 1000),
-    network: { json: { [MEGAUSD_URL]: MEGAUSD_BACKING } },
-    drift: { label: "the custody endpoint returns HTTP 500", network: { json: { [MEGAUSD_URL]: { status: 500, body: "upstream unavailable" } } }, outcome: "error" as const, error: /500/ },
   },
   "liquity-v1": {
     coinId: "lusd-liquity", nowSec: NOW_SEC, network: v1Network(),

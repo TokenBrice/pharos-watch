@@ -66,7 +66,6 @@ const entries: Record<LiveReserveAdapterKey, WorkerAdapterEntry> = {
   fx: lazyAdapter(() => import("./fx").then((mod) => mod.fetchFxReserves), { redemptionInfo: true }),
   "gemini-independent-assurance": lazyAdapter(() => import("./gemini-independent-assurance").then((mod) => mod.fetchGeminiIndependentAssuranceReserves)),
   gho: lazyAdapter(() => import("./gho").then((mod) => mod.fetchGhoReserves)),
-  "sodax-sonic": lazyAdapter(() => import("./sodax-sonic").then((mod) => mod.fetchSodaxSonicReserves)),
   "hive-hbd-protocol": lazyAdapter(() => import("./hive-hbd-protocol").then((mod) => mod.fetchHiveHbdProtocolReserves), { fallbackInputRole: "corroboration" }),
   "idle-cdo-epoch-variant": lazyAdapter(() => import("./idle-cdo-epoch-variant").then((mod) => mod.fetchIdleCdoEpochVariantReserves)),
   "icp-gldt": lazyAdapter(() => import("./icp-gldt").then((mod) => mod.fetchIcpGldtReserves)),
@@ -86,7 +85,6 @@ const entries: Record<LiveReserveAdapterKey, WorkerAdapterEntry> = {
   "makina-strategy": lazyAdapter(() => import("./makina-strategy").then((mod) => mod.fetchMakinaStrategyReserves), { redemptionInfo: true }),
   "maple-syrup-pool": lazyAdapter(() => import("./maple-syrup-pool").then((mod) => mod.fetchMapleSyrupPoolReserves)),
   "matrixdock-frs": lazyAdapter(() => import("./matrixdock-frs").then((mod) => mod.fetchMatrixdockFrsReserves)),
-  "megausd-custody": lazyAdapter(() => import("./custody-inventory").then((mod) => mod.fetchCustodyInventoryReserves)),
   "megausd-custody-onchain": lazyAdapter(() =>
     import("./megausd-custody-onchain").then((mod) => mod.fetchMegausdCustodyOnchainReserves)),
   mento: lazyAdapter(() => import("./mento").then((mod) => mod.fetchMentoReserves)),

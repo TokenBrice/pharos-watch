@@ -89,7 +89,7 @@ describe("adapter registry completeness", () => {
   });
 
   it("retires executable keys without removing archives or static research", () => {
-    for (const key of ["solomon-protocol", "usdh-native-markets", "abracadabra", "stoneyield-router-pool", "openeden-usdo", "usdy-holdings-report", "blast-usdb-yield-manager", "anzen-usdz", "frnt-ledgerlens", "djed-cardano", "hliquity-hedera", "money-llamma"]) {
+    for (const key of ["solomon-protocol", "usdh-native-markets", "abracadabra", "stoneyield-router-pool", "openeden-usdo", "usdy-holdings-report", "blast-usdb-yield-manager", "anzen-usdz", "frnt-ledgerlens", "djed-cardano", "hliquity-hedera", "money-llamma", "sodax-sonic", "megausd-custody"]) {
       expect(Object.keys(LIVE_RESERVE_ADAPTER_FETCHERS)).not.toContain(key);
       expect([...LIVE_RESERVE_ADAPTER_KEYS]).not.toContain(key);
       expect(LiveReservesConfigSchema.safeParse({
@@ -98,7 +98,7 @@ describe("adapter registry completeness", () => {
       }).success).toBe(false);
     }
     const coins = new Map(TRACKED_SOURCE_COINS.map((coin) => [coin.id, coin]));
-    for (const id of ["usdv-solomon", "usdh-native-markets", "mim-abracadabra", "stusd-stoneyield", "usdo-openeden", "usdz-anzen", "frnt-wyoming", "djed-coti", "hchf-hedera-swiss-franc", "money-defi-money"]) {
+    for (const id of ["usdv-solomon", "usdh-native-markets", "mim-abracadabra", "stusd-stoneyield", "usdo-openeden", "usdz-anzen", "frnt-wyoming", "djed-coti", "hchf-hedera-swiss-franc", "money-defi-money", "bnusd-balanced"]) {
       expect(coins.get(id)).toBeDefined();
       expect(coins.get(id)?.liveReservesConfig).toBeUndefined();
     }
