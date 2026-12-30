@@ -5005,17 +5005,17 @@
   },
   "cngn-compliant-naira": {
     "title": "Naira settlement goes multichain",
-    "text": "cNGN is WrappedCBDC Limited's Nigerian naira stablecoin for local-currency settlement, minted directly across the nine networks Pharos tracks, including Monad and Arc added in December 2026, with negligible residual supply on Bantu, Stellar and ADI. Bala Isah Garba and Company's ISAE 3000 examination as of November 30, 2026 reports naira reserves above circulating cNGN, split 50% in CDS and FAAM money-market funds, 22% in bank deposits, 15% in fixed-term placements and 13% in Nigerian Treasury and OMO bills. Pharos cannot admit the report as dated whole-book assurance because its signatures are undated, it excludes frozen and test tokens without stating excluded amounts, and bank identities and redemption terms remain undisclosed. Regulatory standing rests on a conditional Nigerian SEC approval-in-principle under its Accelerated Regulatory Incubation Programme rather than a final licence. Pharos rates cNGN {{grade}}. Each mint on the eight tracked EVM networks needs two signatures, with no fixed ceiling. On Polygon and Monad, those signers can also upgrade the token. One wallet can upgrade the other six immediately. Solana has a single program upgrade key and a 2-of-2 freeze and permanent-delegate authority. A single-source quote pushed cNGN materially below par in July 2026; until examinations are dated and licensing is final, backing and legal standing remain provisional.",
-    "updatedAt": "2026-12-28",
+    "text": "cNGN is WrappedCBDC Limited's Nigerian naira stablecoin for local-currency settlement, minted directly across the nine networks Pharos tracks, including Monad and Arc added in December 2026, with negligible residual supply on Bantu, Stellar and ADI. Bala Isah Garba and Company's ISAE 3000 examination as of November 30, 2026 reports naira reserves above circulating cNGN, split 50% in CDS and FAAM money-market funds, 22% in bank deposits, 15% in fixed-term placements and 13% in Nigerian Treasury and OMO bills. Pharos cannot admit the report as dated whole-book assurance because its signatures are undated, it excludes frozen and test tokens without stating excluded amounts, and bank identities and redemption terms remain undisclosed. Regulatory standing rests on a conditional Nigerian SEC approval-in-principle under its Accelerated Regulatory Incubation Programme rather than a final licence. Pharos rates cNGN {{grade}}. Each mint on the eight tracked EVM networks needs two signatures, with no fixed ceiling. One separate wallet can upgrade the token on all eight immediately, without those signers. Solana has a single program upgrade key and a 2-of-2 freeze and permanent-delegate authority. A single-source quote pushed cNGN materially below par in July 2026; until examinations are dated and licensing is final, backing and legal standing remain provisional.",
+    "updatedAt": "2026-12-30",
     "authoredBy": "ai",
-    "model": "gpt-6.3-astra",
-    "factsAsOf": "2026-12-28",
+    "model": "claude-opus-5-6",
+    "factsAsOf": "2026-12-30",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-12-28"
+        "factsAsOf": "2026-12-30"
       }
     ]
   },
