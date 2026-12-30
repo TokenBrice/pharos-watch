@@ -172,8 +172,8 @@ describe("repair-depeg-onset", () => {
 
   it.each([
     ["the event recovers", `UPDATE depeg_events SET ended_at = ${NOW}`, "eventMatchesReview"],
-    ["a public provenance marks the event disputed", `INSERT INTO depeg_event_provenance (event_id, source_kind, public_json)
-      VALUES (${R.eventId}, 'live', '{"auditVerdict":"disputed"}')`, "eventNotDisputed"],
+    ["a public provenance marks the event disputed", `INSERT INTO depeg_event_provenance (event_id, source_kind, public_json, created_at, updated_at)
+      VALUES (${R.eventId}, 'live', '{"auditVerdict":"disputed"}', ${NOW}, ${NOW})`, "eventNotDisputed"],
     ["admitted coverage appears", `UPDATE depeg_events SET admitted_coverage_json = '[]'`, "noCompetingOnsetReceipt"],
     ["an earlier event overlaps", `INSERT INTO depeg_events (stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, ended_at, start_price, peg_reference)
       VALUES ('hyusd-hylo', 'HYUSD', 'peggedUSD', 'below', -300, 1797100000, 1797200000, 0.97, 1)`, "noOverlappingEvent"],
