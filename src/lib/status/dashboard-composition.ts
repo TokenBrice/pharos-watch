@@ -19,6 +19,7 @@ import {
   isCanaryCause,
   normalizeStatusIssues,
   summarizeCanaryTriage,
+  type CanaryTriageOptions,
   type CanaryTriageSummary,
 } from "@/lib/status/issue-evidence-model";
 import {
@@ -367,8 +368,13 @@ export function buildStatusDashboardData({ data, healthData, probes, probeLabel 
   const coverage = healthData?.activePriceCoverage;
   const allMissingPricesReviewed = coverage != null && coverage.missingActiveIds.length > 0
     && coverage.missingActiveIds.every((id) => coverage.acknowledgedGapIds?.includes(id) || coverage.scheduledClosureGapIds?.includes(id));
-  const canaryCauses = buildCanaryTriageCauses(data.canaries);
-  const canaryTriage = summarizeCanaryTriage(data.canaries, canaryCauses);
+  const canaryReadError = data.sectionErrors?.canaries;
+  const canaryOptions: CanaryTriageOptions = {
+    nowSec: data.timestamp,
+    readError: canaryReadError ? canaryReadError.message.trim() || canaryReadError.code : null,
+  };
+  const canaryCauses = buildCanaryTriageCauses(data.canaries, canaryOptions);
+  const canaryTriage = summarizeCanaryTriage(data.canaries, canaryCauses, canaryOptions);
   const issueGroups = groupDashboardIssues(normalizeStatusIssues(
     data.causes, [...buildPublicHealthStatusCauses(healthData), ...canaryCauses], allMissingPricesReviewed,
   ));

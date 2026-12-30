@@ -449,7 +449,13 @@ describe("handleStatus", () => {
     ]);
     const body = await getStatus(db, { workerCanaryMode: "status" });
     expect(body.summary).toMatchObject({ canaryTotalChecks: 3, canaryErrorCount: 1, canaryDegradedCount: 1, canarySkippedCount: 1, canaryStaleCount: 0 });
-    expect(body.canaries).toMatchObject({ errorCount: 1, degradedCount: 1, skippedCount: 1, staleCount: 0 });
+    expect(body.canaries).toMatchObject({ mode: "status", errorCount: 1, degradedCount: 1, skippedCount: 1, staleCount: 0 });
+  });
+
+  it.each(["off", "shadow"] as const)("names disabled canary mode %s on its empty cohort", async (workerCanaryMode) => {
+    const body = await getStatus(fixtureMockD1([snapshotQuery(nowSec(), 60)]), { workerCanaryMode });
+    expect(body.canaries).toMatchObject({ mode: workerCanaryMode, status: "unknown", totalChecks: 0 });
+    expect(body.sectionErrors.canaries).toBeUndefined();
   });
 
   it("omits canary summary counts when canary status is unavailable", async () => {

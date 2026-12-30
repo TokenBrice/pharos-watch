@@ -120,6 +120,10 @@ describe("invariant canary triage", () => {
     check("depeg-open-coverage", "degraded"),
   ]);
 
+  const emptyCohort = (mode: Canaries["mode"]) => canaries([], {
+    mode, status: "unknown", latestRunAt: null, expectedCheckIds: ["a", "b"], missingCheckIds: ["a", "b"],
+  });
+
   it("lists each degraded canary as a primary Watch with a Reliability link and card", () => {
     const { data, model, inbox, headline } = triage(INCIDENT);
     expect(inbox.informational).toEqual([]);
@@ -169,6 +173,65 @@ describe("invariant canary triage", () => {
     expect(sectionOf(model, "reliability")?.value).toBe("1 watch");
   });
 
+  it.each(["status", "alert"] as const)("acts on an empty cohort in enabled mode %s", (mode) => {
+    const { model, inbox } = triage(emptyCohort(mode));
+    expect(inbox.items.map((item) => [item.verdict, item.issue.code, item.issue.message])).toEqual([
+      ["act", "canary_cohort_missing", "No invariant canary has a recorded run (2 expected)."],
+    ]);
+    expect(sectionOf(model, "reliability")).toMatchObject({ value: "1 act now", summary: expect.stringMatching(/^Canaries: 2 missing; /) });
+    // An enabled cohort that omits its roster is still missing, not clean.
+    expect(buildCanaryTriageCauses({ ...emptyCohort(mode), missingCheckIds: undefined })).toEqual([
+      expect.objectContaining({ code: "canary_cohort_missing", severity: "critical", message: "No invariant canary has a recorded run." }),
+    ]);
+  });
+
+  it.each([
+    ["past its budget", BASE_STATUS.timestamp - 7201, 1],
+    // The served count can lag the assessment clock; a withheld finding still surfaces.
+    ["past its budget with a zero served count", BASE_STATUS.timestamp - 7201, 0],
+    ["ahead of the clock", BASE_STATUS.timestamp + 1, 0],
+  ] as const)("only watches a completed finding observed %s", (_name, observedAt, staleCount) => {
+    const { model, inbox } = triage(canaries([
+      check("a", "error", { observedAt }), check("b", "ok"),
+    ], { mode: "status", status: "stale", staleCount }));
+    expect(inbox.items.map((item) => [item.verdict, item.issue.code, item.issue.message])).toEqual([
+      ["watch", "canary_execution_incomplete", "Invariant canary evidence is incomplete: 1 stale."],
+    ]);
+    expect(sectionOf(model, "reliability")).toMatchObject({ value: "1 watch", summary: expect.stringMatching(/^Canaries: 1 stale; /) });
+  });
+
+  it("keeps a completed finding exactly at its freshness budget", () => {
+    const { inbox } = triage(canaries([check("a", "error", { observedAt: BASE_STATUS.timestamp - 7200 })], { mode: "status" }));
+    expect(inbox.items.map((item) => [item.verdict, item.issue.code])).toEqual([["act", "canary_check_error"]]);
+  });
+
+  it("derives execution counts that legacy payloads omit", () => {
+    const { model, inbox } = triage(canaries([
+      check("a", "error", { executionStatus: undefined }), check("b", "ok", { executionStatus: undefined }),
+      check("c", "error", { executionStatus: "failed" }),
+    ], { unknownExecutionCount: undefined, failedCount: undefined }));
+    expect(inbox.items.map((item) => [item.verdict, item.issue.code, item.issue.message])).toEqual([
+      ["watch", "canary_execution_incomplete", "Invariant canary evidence is incomplete: 1 failed to run, 2 with unknown execution."],
+    ]);
+    expect(sectionOf(model, "reliability")?.summary).toMatch(/^Canaries: 1 failed to run, 2 with unknown execution; /);
+  });
+
+  it("watches a failed canary read instead of treating it as absent evidence", () => {
+    const readFailure = (message: string) => {
+      const data = { ...healthyStatus(), canaries: null };
+      data.sectionErrors = { ...data.sectionErrors, canaries: { code: "canary_status_query_failed", message } };
+      const model = buildModel(data);
+      return { model, inbox: buildTriageInbox(model.issueGroups.warnings, data) };
+    };
+    const { model, inbox } = readFailure("Data-invariant canaries unavailable.");
+    expect(inbox.items.map((item) => [item.verdict, item.issue.code, item.issue.message, item.link?.href])).toEqual([[
+      "watch", "canary_read_failed", "Invariant canary evidence failed to load: Data-invariant canaries unavailable.", "/admin/reliability/",
+    ]]);
+    expect(sectionOf(model, "reliability")).toMatchObject({ value: "1 watch", summary: expect.stringMatching(/^Canaries: evidence failed to load; /) });
+    expect(sectionOf(model, "pipeline")).toBeUndefined();
+    expect(readFailure(" ").inbox.items[0]?.issue.message).toContain("canary_status_query_failed");
+  });
+
   it("keeps canary findings when browser probes are unavailable", () => {
     const card = sectionOf(triage(INCIDENT, { probes: undefined }).model, "reliability");
     expect(card?.value).toBe("3 watch");
@@ -177,8 +240,10 @@ describe("invariant canary triage", () => {
 
   it.each([
     ["absent", null],
-    // `off` and `shadow` serve an empty cohort that names every active check as missing.
-    ["off or shadow", canaries([], { status: "unknown", latestRunAt: null, expectedCheckIds: ["a", "b"], missingCheckIds: ["a", "b"] })],
+    // `off` and `shadow` serve an empty cohort that names every active check as missing; older Workers omit the mode.
+    ["off", emptyCohort("off")],
+    ["shadow", emptyCohort("shadow")],
+    ["legacy empty", emptyCohort(undefined)],
     ["passing", canaries([check("a", "ok"), check("b", "skipped")], { status: "healthy" })],
   ])("emits nothing for %s canaries", (_name, value) => {
     expect(buildCanaryTriageCauses(value)).toEqual([]);

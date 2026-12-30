@@ -172,20 +172,47 @@ export function buildPublicHealthStatusCauses(healthData: HealthResponse | null 
   }];
 }
 
+type CanaryEvidence = NonNullable<StatusResponse["canaries"]>;
+
+export interface CanaryTriageOptions {
+  /** Assessment clock for per-check freshness; without it only the served `staleCount` applies. */
+  nowSec?: number;
+  /** `sectionErrors.canaries` message: tells a failed read from absent evidence. */
+  readError?: string | null;
+}
+
+/**
+ * `off`/`shadow` publish an empty cohort that still names every active check as
+ * missing. Older Workers omit `mode`, so their empty cohort is also treated as
+ * disabled; an empty cohort in an enabled mode is a missing-check finding.
+ */
+function isCanaryCohortDisabled({ mode, totalChecks }: CanaryEvidence): boolean {
+  return mode === "off" || mode === "shadow" || (mode == null && totalChecks === 0);
+}
+
+function isCanaryCheckStale(check: CanaryEvidence["checks"][string], maxAgeSec: number, nowSec: number | undefined): boolean {
+  if (nowSec == null || !Number.isFinite(nowSec) || !Number.isFinite(maxAgeSec) || maxAgeSec <= 0) return false;
+  return !(check.observedAt <= nowSec && nowSec - check.observedAt <= maxAgeSec);
+}
+
 /**
  * Active invariant-canary findings as Triage-only causes. They are built in the
  * browser from admin `/api/status.canaries` and never enter `causes`, so they
  * carry no status, score or availability authority.
- *
- * `off`/`shadow` publish an empty cohort that still names every active check as
- * missing. An empty cohort is therefore unmeasured, not a missing-check finding.
  */
-export function buildCanaryTriageCauses(canaries: StatusResponse["canaries"]): StatusCause[] {
-  if (canaries == null || canaries.totalChecks === 0) return [];
+export function buildCanaryTriageCauses(canaries: StatusResponse["canaries"], options: CanaryTriageOptions = {}): StatusCause[] {
+  if (canaries == null) {
+    const readError = options.readError?.trim();
+    return readError ? [{
+      code: "canary_read_failed", layer: "data-quality", severity: "warning",
+      message: `Invariant canary evidence failed to load: ${readError}`,
+    }] : [];
+  }
+  if (isCanaryCohortDisabled(canaries)) return [];
   const causes: StatusCause[] = [];
   for (const check of Object.values(canaries.checks)) {
-    // A failed or unknown execution measured nothing; the aggregate below reports it.
-    if (check.executionStatus !== "completed") continue;
+    // A failed, unknown or stale execution measured nothing current; the aggregate below reports it.
+    if (check.executionStatus !== "completed" || isCanaryCheckStale(check, canaries.maxAgeSec, options.nowSec)) continue;
     if (check.status === "error") {
       causes.push({
         code: "canary_check_error", layer: "data-quality", severity: "critical", metric: check.checkId,
@@ -199,13 +226,18 @@ export function buildCanaryTriageCauses(canaries: StatusResponse["canaries"]): S
     }
   }
   const missingCheckIds = canaries.missingCheckIds ?? [];
-  if (missingCheckIds.length > 0) {
+  if (canaries.totalChecks === 0) {
+    causes.push({
+      code: "canary_cohort_missing", layer: "data-quality", severity: "critical",
+      message: `No invariant canary has a recorded run${missingCheckIds.length > 0 ? ` (${missingCheckIds.length} expected)` : ""}.`,
+    });
+  } else if (missingCheckIds.length > 0) {
     causes.push({
       code: "canary_cohort_missing", layer: "data-quality", severity: "critical",
       message: `Invariant canaries with no recorded run: ${missingCheckIds.join(", ")}.`,
     });
   }
-  const incomplete = describeIncompleteCanaryExecution(canaries);
+  const incomplete = describeIncompleteCanaryExecution(canaries, options.nowSec);
   if (incomplete.length > 0) {
     causes.push({
       code: "canary_execution_incomplete", layer: "data-quality", severity: "warning",
@@ -215,8 +247,16 @@ export function buildCanaryTriageCauses(canaries: StatusResponse["canaries"]): S
   return causes;
 }
 
-function describeIncompleteCanaryExecution(canaries: NonNullable<StatusResponse["canaries"]>): string[] {
-  const { failedCount = 0, staleCount, unknownExecutionCount = 0 } = canaries;
+function describeIncompleteCanaryExecution(canaries: CanaryEvidence, nowSec: number | undefined): string[] {
+  const checks = Object.values(canaries.checks);
+  // Older Workers omit the execution counts: derive them so unmeasured checks stay visible.
+  const failedCount = canaries.failedCount ?? checks.filter((check) => check.executionStatus === "failed").length;
+  const unknownExecutionCount = canaries.unknownExecutionCount ?? checks.filter((check) => check.executionStatus == null).length;
+  // Every finding withheld as stale must be counted here, whatever the served count says.
+  const staleCount = Math.max(
+    canaries.staleCount,
+    checks.filter((check) => isCanaryCheckStale(check, canaries.maxAgeSec, nowSec)).length,
+  );
   return [
     failedCount > 0 ? `${failedCount} failed to run` : null,
     staleCount > 0 ? `${staleCount} stale` : null,
@@ -232,20 +272,25 @@ export interface CanaryTriageSummary {
   label: string | null;
 }
 
-export function summarizeCanaryTriage(canaries: StatusResponse["canaries"], causes: readonly StatusCause[]): CanaryTriageSummary {
-  if (canaries == null || causes.length === 0) return { findingCount: 0, criticalCount: 0, label: null };
+/** Summarizes `buildCanaryTriageCauses` output; pass the same `options` so counts match the rows. */
+export function summarizeCanaryTriage(
+  canaries: StatusResponse["canaries"],
+  causes: readonly StatusCause[],
+  options: CanaryTriageOptions = {},
+): CanaryTriageSummary {
+  if (causes.length === 0) return { findingCount: 0, criticalCount: 0, label: null };
   const countCode = (code: string) => causes.filter((cause) => cause.code === code).length;
   const errors = countCode("canary_check_error");
   const degraded = countCode("canary_check_degraded");
-  const missing = canaries.missingCheckIds?.length ?? 0;
+  const missing = canaries?.missingCheckIds?.length ?? 0;
   return {
     findingCount: causes.length,
     criticalCount: causes.filter((cause) => cause.severity === "critical").length,
-    label: [
+    label: canaries == null ? "evidence failed to load" : [
       errors > 0 ? `${errors} error` : null,
       degraded > 0 ? `${degraded} degraded` : null,
-      missing > 0 ? `${missing} missing` : null,
-      ...describeIncompleteCanaryExecution(canaries),
+      countCode("canary_cohort_missing") > 0 ? `${missing > 0 ? missing : "all"} missing` : null,
+      ...describeIncompleteCanaryExecution(canaries, options.nowSec),
     ].filter((part) => part != null).join(", "),
   };
 }
