@@ -57,8 +57,9 @@ const d1AbortReason = (signal: AbortSignal): unknown => abortReason(signal, () =
 export const D1_RESOURCE_WINDOW_MS = 10_000;
 
 /**
- * Idle time after a heavy D1 statement, as a multiple of its wall time. D1
- * rejects a database that consumes too many resources within a 10 s window, and
+ * Idle time after a heavy D1 statement, as a multiple of SQL execution time
+ * when available. Fall back to wall time after retries or missing timings.
+ * D1 rejects a database that consumes too many resources within a 10 s window, and
  * back-to-back yield history reads alone filled one on 2026-11-04 (about 12 s of
  * query time in the minute the loader ran, failing the run and every concurrent
  * producer). A ratio of 3 holds these statements to about a quarter of any

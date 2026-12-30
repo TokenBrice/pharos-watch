@@ -11,6 +11,7 @@ import { CRON_STALE_BUDGET_MULTIPLIER, getCronNextExpected } from "@/lib/cron-wo
 import { getRecommendedActionsForCause } from "@/lib/status/action-recommendations";
 import { STATUS_PRIORITY } from "@/lib/status/dashboard-presentation";
 import type { DashboardEvidence, DashboardIssue } from "@/lib/status/dashboard-types";
+import { isCanaryCause } from "@/lib/status/issue-evidence-model";
 
 /** Window for the recurrence chip ("5× in 48h"). */
 const TRIAGE_RECURRENCE_WINDOW_SEC = 48 * 3600;
@@ -70,6 +71,7 @@ function getPrimaryLink(issue: DashboardIssue, cronSubjects: readonly string[]):
   if (job) {
     return { href: `/admin/crons/?job=${encodeURIComponent(job)}`, label: "Open cron", external: false };
   }
+  if (isCanaryCause(issue)) return { href: "/admin/reliability/", label: "Open reliability", external: false };
   const action = getRecommendedActionsForCause(issue)[0];
   if (action) return { href: "/admin/actions/", label: `Action: ${action.label}`, external: false };
   if (issue.runbookUrl) return { href: issue.runbookUrl, label: "Runbook", external: true };

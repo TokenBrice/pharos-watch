@@ -105,7 +105,7 @@ export interface OperatorWatchDescriptor extends OperatorSectionGuidance {
   recoveredTitle: string;
   /** Producer keys are bare job names; every other section prefixes `<section>:`. */
   keyStyle: "bare" | "prefixed";
-  classifyTier: (id: string) => OperatorAlertTier;
+  classifyTier: (id: string, condition?: Pick<OperatorWatchCondition, "severity">) => OperatorAlertTier;
   /** True for generation-keyed entry-only events whose disappearance is not recovery. */
   isEntryOnlyId?: (id: string) => boolean;
 }
@@ -180,7 +180,8 @@ export const OPERATOR_WATCHES: Record<OperatorWatchSection, OperatorWatchDescrip
     raisedTitle: "Canary findings raised",
     recoveredTitle: "Canary findings recovered",
     keyStyle: "prefixed",
-    classifyTier: () => "P1",
+    // Only an explicit `degraded` waits for daytime; a missing cohort or absent severity still pages.
+    classifyTier: (_id, condition) => (condition?.severity === "degraded" ? "P2" : "P1"),
   },
   probe: {
     area: "API Outage",
@@ -202,7 +203,9 @@ export const OPERATOR_WATCHES: Record<OperatorWatchSection, OperatorWatchDescrip
     raisedTitle: "FX rate publication degraded",
     recoveredTitle: "FX rate publication recovered",
     keyStyle: "prefixed",
-    classifyTier: (id) => (id.startsWith("fx-regime-shift-confirmed") ? "P2" : "P1"),
+    // Review expiry is a registry chore with 48h notice, never a reason to wake the operator.
+    classifyTier: (id) =>
+      (id.startsWith("fx-regime-shift-confirmed") || id.startsWith("pricing-review-expiry:") ? "P2" : "P1"),
     isEntryOnlyId: (id) =>
       id.startsWith("fx-regime-shift-confirmed:") || id.startsWith("fx-reference-regression:"),
   },
@@ -276,12 +279,13 @@ export const OPERATOR_WATCHES: Record<OperatorWatchSection, OperatorWatchDescrip
 
 export const OPERATOR_WATCH_SECTIONS = Object.keys(OPERATOR_WATCHES) as readonly OperatorWatchSection[];
 
-/** Single mapping from freshness-watchdog (section, id) to operator alert tier. */
+/** Single mapping from freshness-watchdog (section, id, severity) to operator alert tier. */
 export function classifyFreshnessConditionTier(
   section: OperatorWatchSection,
   id: string,
+  condition?: Pick<OperatorWatchCondition, "severity">,
 ): OperatorAlertTier {
-  return OPERATOR_WATCHES[section].classifyTier(id);
+  return OPERATOR_WATCHES[section].classifyTier(id, condition);
 }
 
 export function operatorWatchConditionKey(condition: Pick<OperatorWatchCondition, "section" | "id">): string {
@@ -424,6 +428,17 @@ export type OperatorQueuedItem = z.infer<typeof OperatorQueuedItemSchema>;
 export interface OperatorStandingItem {
   label: string;
   ageSec: number;
+  tier?: OperatorAlertTier;
+}
+
+const STANDING_TIER_RANK: Record<OperatorAlertTier, number> = { P1: 0, P2: 1, P3: 2 };
+const UNTIERED_STANDING_RANK = 3;
+
+/** Severity first, then oldest first, so truncation always hides the least urgent conditions. */
+function compareStandingItems(left: OperatorStandingItem, right: OperatorStandingItem): number {
+  const rank = (item: OperatorStandingItem) =>
+    item.tier ? STANDING_TIER_RANK[item.tier] : UNTIERED_STANDING_RANK;
+  return rank(left) - rank(right) || right.ageSec - left.ageSec;
 }
 
 type ReadQueueResult =
@@ -567,12 +582,11 @@ function formatOperatorDailyDigest(params: {
 }): string {
   const header = `📋 <b>[Daily Ops Digest · ${escapeHtml(params.date)}]</b>`;
   const footer = `• <b>Open:</b> ${escapeHtml(OPERATOR_ADMIN_URLS.triage)}`;
-  const blocks: string[] = [header];
   let remainingChars = TELEGRAM_MESSAGE_CHUNK_LIMIT - header.length - footer.length - 16;
 
-  const appendSection = (heading: string, lines: string[], moreLabel: string, extraHidden = 0) => {
-    if (lines.length === 0 && extraHidden === 0) return;
-    if (remainingChars <= heading.length + 40) return;
+  const buildSection = (heading: string, lines: string[], moreLabel: string, extraHidden = 0): string | null => {
+    if (lines.length === 0 && extraHidden === 0) return null;
+    if (remainingChars <= heading.length + 40) return null;
     const kept: string[] = [];
     let used = heading.length + 1;
     for (let i = 0; i < lines.length; i += 1) {
@@ -587,13 +601,21 @@ function formatOperatorDailyDigest(params: {
     }
     const rest = (lines.length - kept.length) + extraHidden;
     if (rest > 0) kept.push(`• +${rest} more ${moreLabel}`);
-    if (kept.length > 0) {
-      const block = `${heading}\n${kept.join("\n")}`;
-      blocks.push(block);
-      remainingChars -= block.length + 2;
-    }
+    if (kept.length === 0) return null;
+    const block = `${heading}\n${kept.join("\n")}`;
+    remainingChars -= block.length + 2;
+    return block;
   };
 
+  // Open conditions claim the character budget first: P3 notices must never crowd out an open P1.
+  let standingBlock: string | null = null;
+  if (params.standingItems.length > 0) {
+    const rendered = [...params.standingItems].sort(compareStandingItems).slice(0, MAX_DIGEST_LINES).map((item) =>
+      `• ${item.tier ? `[${item.tier}] ` : ""}${escapeHtml(truncatePlainText(item.label, 140))} <i>(open ${formatCompactAge(item.ageSec)})</i>`);
+    const extraHidden = Math.max(0, params.standingItems.length - rendered.length);
+    standingBlock = buildSection("<b>Still open (&gt;6h)</b>", rendered, "open conditions", extraHidden);
+  }
+  let noticesBlock: string | null = null;
   if (params.queuedItems.length > 0) {
     const overflowEntry = params.queuedItems.find((item) => item.key === DIGEST_OVERFLOW_KEY);
     const overflowMatch = overflowEntry?.details[0]?.match(/^(\d+) additional/);
@@ -604,16 +626,9 @@ function formatOperatorDailyDigest(params: {
       return `• <b>${escapeHtml(item.area)}:</b> ${escapeHtml(truncatePlainText(item.headline, 80))}${escapeHtml(detail)}`;
     });
     const extraHidden = Math.max(0, normalItems.length - rendered.length) + overflowCount;
-    appendSection("<b>Notices (past 24h)</b>", rendered, "queued notices", extraHidden);
+    noticesBlock = buildSection("<b>Notices (past 24h)</b>", rendered, "queued notices", extraHidden);
   }
-  if (params.standingItems.length > 0) {
-    const rendered = params.standingItems.slice(0, MAX_DIGEST_LINES).map((item) =>
-      `• ${escapeHtml(truncatePlainText(item.label, 140))} <i>(open ${formatCompactAge(item.ageSec)})</i>`);
-    const extraHidden = Math.max(0, params.standingItems.length - rendered.length);
-    appendSection("<b>Still open (&gt;6h)</b>", rendered, "open conditions", extraHidden);
-  }
-  blocks.push(footer);
-  return blocks.join("\n\n");
+  return [header, noticesBlock, standingBlock, footer].filter((block) => block != null).join("\n\n");
 }
 
 export async function flushOperatorDailyDigest(params: {

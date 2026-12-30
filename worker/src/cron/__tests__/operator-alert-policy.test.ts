@@ -15,6 +15,7 @@ import {
   classifyFreshnessConditionTier,
   deliverTieredFindings,
   dispatchOperatorAlertPlan,
+  flushOperatorDailyDigest,
   isEntryOnlyWatchCondition,
   OPERATOR_ADMIN_URLS,
   OPERATOR_DIGEST_QUEUE_KEY,
@@ -66,9 +67,46 @@ describe("OPERATOR_WATCHES descriptor table", () => {
     expect(classifyFreshnessConditionTier("producer-quality", "yield-supplemental-family-degraded")).toBe("P3");
     expect(classifyFreshnessConditionTier("api-key-expiry", "145")).toBe("P2");
 
+    expect(classifyFreshnessConditionTier("canary", "x", { severity: "degraded" })).toBe("P2");
+    expect(classifyFreshnessConditionTier("canary", "x", { severity: "error" })).toBe("P1");
+    expect(classifyFreshnessConditionTier("canary", "cohort")).toBe("P1");
+    for (const id of ["gap-reviews-expired", "gap-reviews-expiring", "market-hours-calendars-expired"]) {
+      expect(classifyFreshnessConditionTier("fx-rates", `pricing-review-expiry:${id}`)).toBe("P2");
+    }
+    expect(classifyFreshnessConditionTier("fx-rates", "source-stale")).toBe("P1");
+    // Severity never moves a section that does not tier on it.
+    expect(classifyFreshnessConditionTier("producer", "sync-stablecoins", { severity: "degraded" })).toBe("P1");
+
     expect(isEntryOnlyWatchCondition("fx-rates", "fx-regime-shift-confirmed:123")).toBe(true);
     expect(isEntryOnlyWatchCondition("fx-rates", "fx-reference-regression:123")).toBe(true);
     expect(isEntryOnlyWatchCondition("fx-rates", "source-stale")).toBe(false);
+  });
+});
+
+describe("flushOperatorDailyDigest", () => {
+  it("lists open conditions by severity then age and keeps P1s ahead of older noise and queued notices", async () => {
+    const { db } = fixtures.open();
+    const nowSec = Date.UTC(2026, 11, 22, 8, 30, 0) / 1000; // 09:30 CET
+    await setCache(db, OPERATOR_DIGEST_QUEUE_KEY, JSON.stringify({ version: 1, items: Array.from({ length: 14 }, (_, i) => ({
+      key: `p3:${i}`, source: "test", area: "Notice", headline: "n".repeat(80), details: ["d".repeat(140)],
+      adminUrl: OPERATOR_ADMIN_URLS.triage, queuedAtSec: nowSec - 60,
+    })) }));
+    const hour = 3_600;
+    const result = await flushOperatorDailyDigest({ db, nowSec, creds: CREDS, standingItems: [
+      ...Array.from({ length: 20 }, (_, i) => ({ label: `old-p2-${i}`, ageSec: (100 + i) * hour, tier: "P2" as const })),
+      { label: "untiered", ageSec: 900 * hour },
+      { label: "p3-item", ageSec: 800 * hour, tier: "P3" },
+      { label: "p1-new", ageSec: 7 * hour, tier: "P1" },
+      { label: "p1-old", ageSec: 9 * hour, tier: "P1" },
+    ] });
+    expect(result).toMatchObject({ sent: true });
+    const text = String((deliverMock.mock.calls as unknown[][])[0]?.[1]);
+    expect(text.length).toBeLessThanOrEqual(4_096);
+    const open = text.slice(text.indexOf("Still open")).split("\n").slice(1);
+    expect(open.slice(0, 3).map((line) => line.replace(/ <i>.*/, ""))).toEqual(["• [P1] p1-old", "• [P1] p1-new", "• [P2] old-p2-19"]);
+    expect(text).toContain("+10 more open conditions");
+    expect(text).not.toContain("p3-item");
+    expect(text.indexOf("Notices (past 24h)")).toBeLessThan(text.indexOf("Still open"));
   });
 });
 

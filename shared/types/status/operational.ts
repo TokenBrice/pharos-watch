@@ -209,7 +209,12 @@ const CanaryStatusCheckSchema = z.object({
   error: z.string().optional(),
 });
 
+export const CANARY_MODE_VALUES = ["off", "shadow", "status", "alert"] as const;
+export type CanaryMode = (typeof CANARY_MODE_VALUES)[number];
+
 export const CanaryStatusSchema = z.object({
+  // Older Workers omit the mode; absence never proves the cohort is enabled or disabled.
+  mode: z.enum(CANARY_MODE_VALUES).optional(),
   checkedAt: z.number(),
   status: StatusHealthOrUnknownSchema,
   latestRunAt: z.number().nullable(),

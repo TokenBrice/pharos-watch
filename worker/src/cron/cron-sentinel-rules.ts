@@ -45,12 +45,13 @@ export type CronSentinelRuleSource =
  *   not reached its safe head for two six-hourly producer intervals),
  *   `mint-burn-config-stuck` (an extended-lane config attempted twice without
  *   advancing its frontier), `yield-data-coverage` (two consecutive yield
- *   publications below the pre-event coverage baseline),
- *   `yield-supplemental-family-degraded` (a required supplemental family is
- *   retained, including count-drop holds),
+ *   publications below the rolling 7-day median coverage baseline, re-anchored
+ *   on methodology changes), `yield-supplemental-family-degraded` (a required
+ *   supplemental family is retained, including count-drop holds),
  *   `measured-execution-chain-coverage` (a chain with score-eligible targets
  *   published no measured quote for two generations), `canary-finding` (a
- *   completed canary check reports an `error` finding), `psi-daily-coverage`
+ *   completed canary check reports an `error` P1 finding or a 2-run confirmed
+ *   `degraded` P2 finding), `psi-daily-coverage`
  *   (the daily PSI aggregate is below its sample-coverage floor),
  *   `probe-path-persistent-failure` (a probe path reached its persistent-failure
  *   streak) and `api-key-expiry` (an active partner API key expires within 14 days).

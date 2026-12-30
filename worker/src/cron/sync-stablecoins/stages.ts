@@ -38,6 +38,7 @@ interface StablecoinsPricingStageOptions {
   replayPriceCache?: Map<string, PriceCacheEntry> | null;
   previousMissingGenerationsById?: ReadonlyMap<string, number>;
   syncStartSec: number;
+  runDeadlineMs?: number;
   fxFallbackRates?: Record<string, number>;
   validationReferences?: PriceValidationReferences;
   coingeckoApiKey?: string | null;
@@ -95,6 +96,8 @@ export async function runStablecoinsPricingStage(
     dlListPrices,
     undefined,
     {
+      syncStartSec: options.syncStartSec,
+      runDeadlineMs: options.runDeadlineMs,
       previousAssetsById: options.previousAssetsById,
       previousMissingGenerationsById: options.previousMissingGenerationsById,
       binanceSession: options.binanceSession,
@@ -146,6 +149,7 @@ export async function runStablecoinsPricingStage(
       assets: options.assets,
       db: options.db,
       syncStartSec: options.syncStartSec,
+      runDeadlineMs: options.runDeadlineMs,
       signal: options.signal,
       reportProgress: options.reportProgress,
       fxFallbackRates: options.fxFallbackRates,

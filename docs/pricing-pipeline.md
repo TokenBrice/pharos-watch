@@ -24,7 +24,7 @@ Every 15 minutes Jupiter V3 checks eligible single-mint Solana non-NAV coins in 
 
 Both paths report `priceObservationEffectiveness` in progress and final metadata, even when compacted. It includes staging status, clock, age, counts, disjoint discard reasons, outcomes and minimum remaining source life. Loaded equals eligible plus discarded, or null on read failure. Eligible outcomes are `alreadyPriced`, `assetAbsent`, `policyRejected`, `selected` and `notNeededAfterSelection`. Verify publication against the final generation. The latest bounded `price-corroboration` event logs slot, Worker version, provider outcomes and errors without credentials, URLs or bodies. It distinguishes empty DexScreener results from failures. Newer critical events take priority in admin status.
 
-AMM probes share 10s with inventory reads (≤32 parts and 384 KiB per page). If every route times out before publication, `protocol-dex` reports `deadline`. It logs elapsed time, completed inventory time, requests and quote count.
+AMM inventory reads have a 15s budget (paged at ≤32 parts and 384 KiB, paced by D1 SQL duration) followed by a separate 10s RPC quote budget, both bounded by the 60s publication reserve. If inventory hits its deadline or every route times out before publication, `protocol-dex` reports `deadline`. It logs elapsed time, completed inventory time, requests and quote count.
 
 The main run reports `singleSourceChecks` separately. The list carries price, source, confidence, observation clock and mode, sync clock and optional confidence profile and `priceChecks`. Count distinct sources across candidates and same-update checks. Only `agreeSources` reports selection agreement. CoinGecko may include the same market, so separate observations can share a source.
 
