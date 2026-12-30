@@ -49,26 +49,6 @@ export interface ReviewedChartBucketRebaseline {
 
 export const REVIEWED_CHART_BUCKET_REBASELINES: readonly ReviewedChartBucketRebaseline[] = [
   {
-    bucket: "peggedCAD",
-    previousUsd: 7_565_234,
-    baselineUsd: 22_023_779.99,
-    intervalRangeUsd: {
-      fromDate: Date.UTC(2026, 11, 9) / 1000,
-      throughDate: Date.UTC(2026, 11, 12, 23, 59, 59) / 1000,
-      minUsd: 20_363_646,
-      maxUsd: 22_464_256,
-    },
-    reviewedAt: Date.UTC(2026, 11, 12, 3, 2) / 1000,
-    expiresAt: Date.UTC(2026, 11, 19, 3, 2) / 1000,
-    evidenceUrls: [
-      "https://stablecoins.llama.fi/stablecoin/387",
-      "https://stablecoins.llama.fi/stablecoincharts/all",
-      "https://tetradg.com/supported-blockchains/",
-      "https://explore.tempo.xyz/address/0x20c000000000000000000000d65b4808c85dbb81?tab=token",
-    ],
-    reason: "DefiLlama added Tempo and Solana to CAD Digital (387) on Dec 9. Tempo totalSupply() at block 53418929 matched 23,659,873.48 CADD on Dec 12. The five CAD list rows sum to $22,023,779.99 vs the Dec 8 accepted $7,565,234.",
-  },
-  {
     bucket: "peggedMYR",
     previousUsd: 2_987_785.98,
     baselineUsd: 1_471_304.97,
