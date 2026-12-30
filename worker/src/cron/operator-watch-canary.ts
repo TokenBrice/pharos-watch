@@ -49,10 +49,17 @@ const CANARY_RECOVERY_CONFIRM_RUNS = 2;
 /** ADR-42: reserve and redemption findings stay on `/status` and never page, whichever check reports them. */
 const STATUS_LEVEL_ONLY_CHECK_ID = /reserve|redemption/;
 
+/** Findings with separate dwells: runs of one never count toward the other. */
+type CanaryConfirmKind = "degraded" | "v9-stale";
+
 interface CanaryConfirmEntry {
   runs: number;
   lastObservedAt: number;
-  /** Consecutive `ok` observations since the last finding; absent while the finding persists. */
+  /** What `runs` counted; absent on entries written before kinds, which reads as `degraded`. */
+  kind?: CanaryConfirmKind;
+  /** Another kind was already confirmed in this episode, so recovery keeps its two-observation dwell. */
+  confirmedEarlier?: true;
+  /** Consecutive `ok` observations since the last finding, always paired with their clock; absent while the finding persists. */
   clearRuns?: number;
   lastClearObservedAt?: number;
 }
@@ -61,27 +68,39 @@ function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
-function parseCanaryConfirmState(value: string | null | undefined): { ok: true; state: Record<string, CanaryConfirmEntry> } | { ok: false; state: Record<string, CanaryConfirmEntry> } {
+function parseCanaryConfirmState(value: string | null | undefined, now: number): { ok: true; state: Record<string, CanaryConfirmEntry> } | { ok: false; state: Record<string, CanaryConfirmEntry> } {
   if (value == null) return { ok: true, state: {} };
   const parsed = parseJsonObject(value);
   if (!parsed) return { ok: false, state: {} };
   const result: Record<string, CanaryConfirmEntry> = {};
   for (const [id, raw] of Object.entries(parsed)) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, state: {} };
-    const { runs, lastObservedAt, clearRuns, lastClearObservedAt } = raw as Record<string, unknown>;
+    const { runs, lastObservedAt, kind, confirmedEarlier, clearRuns, lastClearObservedAt } = raw as Record<string, unknown>;
+    // A clock ahead of this run would freeze its streak: no later observation could count.
     if (
-      !isNonNegativeInteger(runs) || !isNonNegativeInteger(lastObservedAt)
-      || (clearRuns !== undefined && !isNonNegativeInteger(clearRuns))
-      || (lastClearObservedAt !== undefined && !isNonNegativeInteger(lastClearObservedAt))
+      !isNonNegativeInteger(runs) || !isNonNegativeInteger(lastObservedAt) || lastObservedAt > now
+      || (kind !== undefined && kind !== "degraded" && kind !== "v9-stale")
+      || (confirmedEarlier !== undefined && confirmedEarlier !== true)
     ) {
       return { ok: false, state: {} };
     }
-    result[id] = {
+    const entry: CanaryConfirmEntry = {
       runs,
       lastObservedAt,
-      ...(clearRuns !== undefined ? { clearRuns } : {}),
-      ...(lastClearObservedAt !== undefined ? { lastClearObservedAt } : {}),
+      ...(kind !== undefined ? { kind } : {}),
+      ...(confirmedEarlier !== undefined ? { confirmedEarlier } : {}),
     };
+    if (clearRuns !== undefined || lastClearObservedAt !== undefined) {
+      if (
+        !isNonNegativeInteger(clearRuns) || clearRuns === 0
+        || !isNonNegativeInteger(lastClearObservedAt) || lastClearObservedAt > now
+      ) {
+        return { ok: false, state: {} };
+      }
+      entry.clearRuns = clearRuns;
+      entry.lastClearObservedAt = lastClearObservedAt;
+    }
+    result[id] = entry;
   }
   return { ok: true, state: result };
 }
@@ -121,12 +140,14 @@ function canaryConditionLabel(
 /**
  * Only a completed check that reports an `error` finding, or a `degraded` one
  * sustained for two observations, is a statement about the producer. A confirmed
- * finding likewise recovers only on its second `ok` observation. `failed` executions (a read error, a check exception) are
- * unmeasured evidence: they hold the check's prior state instead of paging or
- * reporting a recovery (R2). Completed findings stay `ok` + `metadata.quality`
- * in status mode, so this converts them into operator transitions without
- * changing the canary run's own execution verdict. Canary mode `off`/`shadow`
- * is deliberate configuration, not a finding, and not a recovery either.
+ * finding likewise recovers only on its second `ok` observation. `failed`
+ * executions (a read error, a check exception) and `skipped` checks (nothing to
+ * measure) are unmeasured evidence: they hold the check's prior state and its
+ * dwell instead of paging or reporting a recovery (R2). Completed findings stay
+ * `ok` + `metadata.quality` in status mode, so this converts them into operator
+ * transitions without changing the canary run's own execution verdict. Canary
+ * mode `off`/`shadow` is deliberate configuration, not a finding, and not a
+ * recovery either.
  */
 export async function loadCanaryOperatorWatch(
   db: D1Database,
@@ -145,7 +166,7 @@ export async function loadCanaryOperatorWatch(
     let priorConfirm: Record<string, CanaryConfirmEntry> = {};
     try {
       const confirmCache = await getCache(db, CANARY_CONFIRM_STATE_KEY);
-      const parsedConfirm = parseCanaryConfirmState(confirmCache?.value);
+      const parsedConfirm = parseCanaryConfirmState(confirmCache?.value, now);
       if (parsedConfirm.ok) {
         priorConfirm = parsedConfirm.state;
       } else {
@@ -173,11 +194,12 @@ export async function loadCanaryOperatorWatch(
     const fresh = (check: { observedAt: number }) =>
       check.observedAt <= now && now - check.observedAt <= status.maxAgeSec;
     for (const check of Object.values(status.checks)) {
-      if (check.executionStatus !== "completed" || !fresh(check)) {
+      if (check.executionStatus !== "completed" || check.status === "skipped" || !fresh(check)) {
         conditions.push({ id: check.checkId, active: false, unknown: true });
         continue;
       }
       const rawReason = check.executionFailureReason ?? check.error ?? check.status;
+      const kind: CanaryConfirmKind = check.status === "degraded" ? "degraded" : "v9-stale";
       const needsConfirmation = check.status === "degraded"
         ? !STATUS_LEVEL_ONLY_CHECK_ID.test(check.checkId)
         : check.checkId === "safety-score-v9-publication"
@@ -185,7 +207,7 @@ export async function loadCanaryOperatorWatch(
           && rawReason.startsWith("v9-publication-stale");
 
       const prior = priorConfirm[check.checkId];
-      const priorConfirmed = prior != null && prior.runs >= CANARY_CONFIRM_RUNS;
+      const priorConfirmed = prior != null && (prior.runs >= CANARY_CONFIRM_RUNS || prior.confirmedEarlier === true);
 
       if (check.status === "ok") {
         if (confirmUnavailable) {
@@ -217,7 +239,8 @@ export async function loadCanaryOperatorWatch(
         if (check.status === "error" && priorConfirmed) {
           // Escalating to `error` is still the same confirmed finding: restart its recovery dwell.
           if (prior.clearRuns != null) {
-            nextConfirm[check.checkId] = { runs: prior.runs, lastObservedAt: check.observedAt };
+            const { clearRuns: _clearRuns, lastClearObservedAt: _lastClearObservedAt, ...finding } = prior;
+            nextConfirm[check.checkId] = { ...finding, lastObservedAt: check.observedAt };
             confirmDirty = true;
           }
         } else {
@@ -236,13 +259,19 @@ export async function loadCanaryOperatorWatch(
           conditions.push({ id: check.checkId, active: false, unknown: true });
           continue;
         }
-        const runs = prior == null
+        const sameKind = prior != null && (prior.kind ?? "degraded") === kind;
+        const runs = !sameKind
           ? 1
           : check.observedAt > prior.lastObservedAt
             ? prior.runs + 1
             : prior.runs;
-        if (prior == null || prior.runs !== runs || prior.lastObservedAt !== check.observedAt || prior.clearRuns != null) {
-          nextConfirm[check.checkId] = { runs, lastObservedAt: check.observedAt };
+        if (!sameKind || prior.runs !== runs || prior.lastObservedAt !== check.observedAt || prior.clearRuns != null) {
+          nextConfirm[check.checkId] = {
+            runs,
+            lastObservedAt: check.observedAt,
+            kind,
+            ...(prior?.confirmedEarlier || (priorConfirmed && !sameKind) ? { confirmedEarlier: true } : {}),
+          };
           confirmDirty = true;
         }
         if (runs < CANARY_CONFIRM_RUNS) {

@@ -39,7 +39,9 @@ const PRICING_SOURCE_DEPTH_STATE_KEY = "canary:pricing-source-depth:v2";
 
 /** Older evidence no longer describes the current cohort; same horizon as `canary-checks-mintburn.ts`. */
 const BASELINE_MAX_AGE_SEC = 7 * 86_400;
-const ROLLING_BASELINE_MAX_SAMPLES = 16;
+/** One sample per bucket makes the window span seven days at any producer cadence. */
+const BASELINE_BUCKET_SEC = 6 * 3_600;
+const ROLLING_BASELINE_MAX_BUCKETS = BASELINE_MAX_AGE_SEC / BASELINE_BUCKET_SEC;
 
 const CORE_PRICING_YIELD_PROVIDERS = [
   "binance",
@@ -513,17 +515,18 @@ export interface RollingBaselineSample {
 }
 
 /**
- * Bounded window of recent healthy observations, oldest first. Its median is
- * the comparison level: one outlier run cannot raise it, and unlike a
- * high-water mark it follows a legitimately smaller cohort. The window is
- * frozen while `active`, so a real sustained drop never becomes the baseline.
+ * Seven days of recent healthy observations, one per six-hour bucket, oldest
+ * first. Their median is the comparison level: one outlier run cannot raise it,
+ * a slide over hours cannot drag it along, and unlike a high-water mark it
+ * follows a legitimately smaller cohort. The window is frozen while `active`,
+ * so a real sustained drop never becomes the baseline.
  */
 export interface RollingBaseline {
   samples: RollingBaselineSample[];
   active: boolean;
 }
 
-function parseRollingBaseline(value: unknown): RollingBaseline | null {
+function parseRollingBaseline(value: unknown, nowSec: number): RollingBaseline | null {
   const entry = asRecord(value);
   if (!entry || typeof entry.active !== "boolean" || !Array.isArray(entry.samples)) return null;
   const samples: RollingBaselineSample[] = [];
@@ -534,11 +537,14 @@ function parseRollingBaseline(value: unknown): RollingBaseline | null {
     if (at == null || count == null || at <= (samples.at(-1)?.at ?? -1)) return null;
     samples.push({ at, value: count });
   }
+  // Future samples are pruned on use. An active loss with no other level cannot
+  // be judged, so it is unreadable rather than recovered.
+  if (entry.active && samples.length > 0 && samples[0]!.at > nowSec) return null;
   return { samples, active: entry.active };
 }
 
-export function parseRollingBaselineMap(value: unknown): Record<string, RollingBaseline> | null {
-  return parseMapStrict(value, parseRollingBaseline);
+export function parseRollingBaselineMap(value: unknown, nowSec: number): Record<string, RollingBaseline> | null {
+  return parseMapStrict(value, (entry) => parseRollingBaseline(entry, nowSec));
 }
 
 function unexpiredSamples(samples: readonly RollingBaselineSample[], nowSec: number): RollingBaselineSample[] {
@@ -547,10 +553,14 @@ function unexpiredSamples(samples: readonly RollingBaselineSample[], nowSec: num
 
 function baselineSamples(stored: RollingBaseline | undefined, nowSec: number): RollingBaselineSample[] {
   if (!stored) return [];
-  return stored.active ? stored.samples : unexpiredSamples(stored.samples, nowSec);
+  const past = stored.samples.filter((sample) => sample.at <= nowSec);
+  return stored.active ? past : unexpiredSamples(past, nowSec);
 }
 
-/** One sample per evidence clock: re-reading a generation cannot fill the window with it. */
+/**
+ * The latest sample in a bucket replaces the earlier ones, and only a newer
+ * evidence clock records: re-reading a generation cannot move the window.
+ */
 function recordSample(
   samples: readonly RollingBaselineSample[],
   current: { at: number | null; value: number },
@@ -559,13 +569,16 @@ function recordSample(
   const kept = unexpiredSamples(samples, nowSec);
   const { at, value } = current;
   if (at == null || at > nowSec || at <= (kept.at(-1)?.at ?? -1)) return kept;
-  return [...kept, { at, value }].slice(-ROLLING_BASELINE_MAX_SAMPLES);
+  const buckets = new Map([...kept, { at, value }].map((sample) => [Math.floor(sample.at / BASELINE_BUCKET_SEC), sample]));
+  return [...buckets.values()].slice(-ROLLING_BASELINE_MAX_BUCKETS);
 }
 
 /**
  * Two consecutive observations below the rolling median raise; one back inside
  * the budget clears. A breached observation is never recorded, even before it
- * is confirmed, so the pre-event level survives the confirmation run.
+ * is confirmed, so the pre-event level survives the confirmation run. Without
+ * a window the higher of the two observations is the level: averaging them would
+ * hide a loss that lands on the first comparison.
  */
 export function evaluateRollingDrop(input: {
   stored: RollingBaseline | undefined;
@@ -575,11 +588,11 @@ export function evaluateRollingDrop(input: {
   breached: (value: number, baseline: number) => boolean;
   nowSec: number;
 }): { baseline: number; active: boolean; next: RollingBaseline } {
-  const { stored, current, previous, breached, nowSec } = input;
+  const { stored, current, breached, nowSec } = input;
+  const previous = input.previous != null && input.previous.at <= nowSec ? input.previous : null;
   const history = baselineSamples(stored, nowSec);
-  const baseline = median(history.length > 0
-    ? history.map((sample) => sample.value)
-    : [current.value, previous?.value ?? current.value]) ?? current.value;
+  const baseline = median(history.map((sample) => sample.value))
+    ?? Math.max(current.value, previous?.value ?? current.value);
   const currentBreached = breached(current.value, baseline);
   const previousBreached = previous != null && breached(previous.value, baseline);
   const active = currentBreached && (stored?.active === true || previousBreached);
@@ -706,17 +719,24 @@ function parseProviderYieldMap(
   return Object.keys(parsed).length > 0 ? parsed : null;
 }
 
-function isCoherentNotRunProviderYield(cur: ParsedProviderYield): boolean {
+/** Any block field, readable or not, contradicts a claim that the provider had nothing to do. */
+function hasNoBlockEvidence(cur: ParsedProviderYield): boolean {
   return (
-    cur.status === "not-run" &&
-    !cur.countersMalformed &&
     !cur.blocked &&
     cur.blockedStatus == null &&
     !cur.blockedStatusMalformed &&
     cur.blockedStatuses == null &&
     !cur.blockedStatusesMalformed &&
     cur.consecutiveBlocked == null &&
-    cur.blockedAgeSec == null &&
+    cur.blockedAgeSec == null
+  );
+}
+
+function isCoherentNotRunProviderYield(cur: ParsedProviderYield): boolean {
+  return (
+    cur.status === "not-run" &&
+    !cur.countersMalformed &&
+    hasNoBlockEvidence(cur) &&
     (cur.attempted === 0 || cur.attempted == null) &&
     cur.resolved === 0 &&
     cur.errorClasses.length === 0
@@ -728,7 +748,7 @@ function isCoherentNotRunProviderYield(cur: ParsedProviderYield): boolean {
  * of 0 measures no provider failure, whatever the lane's circuit reported.
  */
 function hasNoUnacknowledgedWork(cur: ParsedProviderYield): boolean {
-  return cur.configured === 0 && cur.resolved === 0 && !cur.blocked && !cur.countersMalformed && cur.status !== "not-run";
+  return cur.configured === 0 && cur.resolved === 0 && hasNoBlockEvidence(cur) && !cur.countersMalformed && cur.status !== "not-run";
 }
 
 /**
@@ -1084,8 +1104,8 @@ async function checkPricingDexPromotionYield(
         db,
         PRICING_DEX_PROMOTION_STATE_KEY,
         (raw) => {
-          const total = parseRollingBaseline(raw.total);
-          const adapters = parseRollingBaselineMap(raw.adapters);
+          const total = parseRollingBaseline(raw.total, observedAt);
+          const adapters = parseRollingBaselineMap(raw.adapters, observedAt);
           if (!total || !adapters) return null;
           return { total, adapters };
         },
@@ -1115,7 +1135,8 @@ async function checkPricingDexPromotionYield(
     const currentAt = currentDex.dexGenerationState === "unavailable"
       ? null
       : currentDex.dexGenerationAt ?? latestRow.started_at;
-    const priorAt = priorMatch ? priorMatch.dex.dexGenerationAt ?? priorMatch.row.started_at : null;
+    const priorClock = priorMatch ? priorMatch.dex.dexGenerationAt ?? priorMatch.row.started_at : null;
+    const priorAt = priorClock != null && priorClock <= observedAt ? priorClock : null;
 
     const { baseline: totalBaseline, active: totalActive, next: nextTotalEntry } = evaluateRollingDrop({
       stored: priorTotalEntry,
@@ -1155,9 +1176,13 @@ async function checkPricingDexPromotionYield(
         nextAdapters[adapter] = { samples, active: true };
         issues.push(`${adapter} resolved 0 across 2 consecutive hourly generations`);
       } else {
-        // Zeros are recorded here, unlike a total collapse: they are what proves an adapter flaky.
+        // An expected adapter's first zero is a breach awaiting confirmation: recording
+        // it could unset the expectation before the second one. Zeros of an adapter that
+        // is not expected are recorded, since they are what proves it flaky.
         nextAdapters[adapter] = {
-          samples: recordSample(samples, { at: currentAt, value: curCount }, observedAt),
+          samples: adapterExpected && curCount === 0
+            ? samples
+            : recordSample(samples, { at: currentAt, value: curCount }, observedAt),
           active: false,
         };
       }
@@ -1274,7 +1299,7 @@ async function checkPricingSourceDepthRegression(
         if (!regimes) return null;
         const out: Record<string, Record<string, RollingBaseline>> = {};
         for (const [regimeKey, rawMap] of Object.entries(regimes)) {
-          const parsedMap = parseRollingBaselineMap(rawMap);
+          const parsedMap = parseRollingBaselineMap(rawMap, observedAt);
           if (!parsedMap) return null;
           out[regimeKey] = parsedMap;
         }
