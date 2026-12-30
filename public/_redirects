@@ -139,6 +139,11 @@
 /depeg/apxusd-2026-06-16/ /depeg/apxusd-2026-06-02/ 301
 /depeg/apxusd-2026-06-16 /depeg/apxusd-2026-06-02/ 301
 
+# Reviewed onset repair for HYUSD depeg (#2669, DEC-20261230-10): the depeg
+# began December 12, 2026, not when the detector first saw it on December 29.
+/depeg/hyusd-2026-12-29/ /depeg/hyusd-2026-12-12/ 301
+/depeg/hyusd-2026-12-29 /depeg/hyusd-2026-12-12/ 301
+
 # Reviewed removal of Noon USN upside "depeg" events (2026-09-22 forensics):
 # CoinGecko last-trade prints of sub-cent dust swaps, no economic on-chain USN
 # trade above 1.0011 in any window. The coin page remains the canonical surface.
