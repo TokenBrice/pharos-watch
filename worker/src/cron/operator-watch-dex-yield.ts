@@ -54,14 +54,14 @@ const YIELD_COVERAGE_SERIES = [
   { key: "opportunity", label: "opportunity", column: "published_opportunity_count" },
 ] as const;
 
-function parseYieldCoverageState(raw: string | null | undefined): YieldCoverageState | null {
+function parseYieldCoverageState(raw: string | null | undefined, nowSec: number): YieldCoverageState | null {
   if (!raw) return { methodologyVersion: null, series: {} };
   try {
     const parsed = JSON.parse(raw) as unknown;
     if (parsed == null || typeof parsed !== "object" || Array.isArray(parsed)) return null;
     const record = parsed as Record<string, unknown>;
     const methodologyVersion = record.methodologyVersion ?? null;
-    const series = parseRollingBaselineMap(record.series);
+    const series = parseRollingBaselineMap(record.series, nowSec);
     if (record.version !== 1 || series == null) return null;
     if (methodologyVersion !== null && typeof methodologyVersion !== "string") return null;
     return { methodologyVersion, series };
@@ -105,11 +105,12 @@ function boundedLabels(labels: readonly string[]): string {
 }
 
 /**
- * Two consecutive published generations below the rolling median of recent
- * healthy ones. The window is frozen while a loss is active, which keeps a
- * lasting step loss reported instead of silently becoming the next comparison
- * level; recovery requires the latest generation back inside the budget. A new
- * yield methodology redefines the cohort, so its counts start a new window.
+ * Two consecutive published generations below the seven-day median of healthy
+ * ones, one per six-hour bucket. The window is frozen while a loss is active,
+ * which keeps a lasting step loss reported instead of silently becoming the next
+ * comparison level; recovery requires the latest generation back inside the
+ * budget. A new yield methodology redefines the cohort, so its counts start a
+ * new window.
  */
 export async function loadYieldDataCoverageWatch(
   db: D1Database,
@@ -162,7 +163,7 @@ export async function loadYieldDataCoverageWatch(
 
   const latest = rows[0] ?? null;
   const previous = rows[1] ?? null;
-  const state = parseYieldCoverageState(stateRow?.value);
+  const state = parseYieldCoverageState(stateRow?.value, nowSec);
   const familyReasons = latest ? parseQualityReasons(latest.quality_reasons) : [];
   const degradedFamilies = (familyReasons ?? [])
     .filter((reason) => reason.startsWith("yield-supplemental:family-degraded:"))

@@ -339,6 +339,31 @@ describe("cron staleness watchdog", () => {
     expect(meta(recovered).alertTransitions).toMatchObject({ recovered: [`blacklist-config:${config.configKey}`], sent: true });
   });
 
+  it("keeps a never-succeeded blacklist config raised while its next run is in flight or abandoned", async () => {
+    startClock(); mockCacheStatus({});
+    const config = CONTRACT_CONFIGS.find((c) => WORKER_ACTIVE_IDS.has(c.stablecoinId))!, key = `blacklist-config:${config.configKey}`;
+    const states = defaultBlacklistSyncState(epochNow());
+    const attempt = (outcome: string, attemptedAt: number) => {
+      for (const s of states) {
+        if (s.config_key === config.configKey) Object.assign(s, { last_succeeded_at: null, last_attempted_at: attemptedAt, last_outcome: outcome, consecutive_failures: 3 });
+        else s.last_succeeded_at = epochNow() - 60;
+      }
+    };
+    const db = fakeDb([], undefined, {}, states);
+    attempt("provider_error", epochNow() - 60);
+    expect(meta(await runWatchdog(db)).alertTransitions.stale).toEqual([key]); expectSends(1);
+    vi.setSystemTime(new Date("2026-08-22T14:09:00Z")); const claimedAt = epochNow() - 360;
+    attempt("running", claimedAt);
+    const inFlight = meta(await runWatchdog(db));
+    expect(inFlight.alertTransitions).toMatchObject({ stale: [], recovered: [] });
+    expect(inFlight.quality?.reasons ?? []).not.toContain("blacklist-config-stale");
+    vi.setSystemTime(new Date("2026-08-22T14:24:00Z")); attempt("running", claimedAt);
+    const abandoned = meta(await runWatchdog(db));
+    expect(abandoned.alertTransitions).toMatchObject({ stale: [], recovered: [] });
+    expect(abandoned.quality.reasons).toContain("blacklist-config-stale");
+    expectSends(1);
+  });
+
   it("reports a stuck mint/burn config recovering once it advances again", async () => {
     startClock(); mockCacheStatus({});
     const { sqlite, db } = openFixture();
@@ -1018,16 +1043,17 @@ describe("cron staleness watchdog", () => {
   });
 
   const CANARY_ID = "pricing-provider-zero-yield";
-  const canaryRowsAt = (at: number, status: "ok" | "degraded" | "error", error: string | null = null) => ACTIVE_CANARY_CHECK_IDS.map((id) => ({
+  type CanaryStatusAt = "ok" | "degraded" | "error" | "skipped";
+  const canaryRowsAt = (at: number, status: CanaryStatusAt, error: string | null = null) => ACTIVE_CANARY_CHECK_IDS.map((id) => ({
     check_id: id, status: id === CANARY_ID ? status : "ok",
-    severity: id !== CANARY_ID || status === "ok" ? "info" : status === "error" ? "error" : "warning",
+    severity: id !== CANARY_ID || status === "ok" || status === "skipped" ? "info" : status === "error" ? "error" : "warning",
     observed_at: at, duration_ms: 1, metadata_json: '{"executionStatus":"completed"}', error: id === CANARY_ID ? error : null,
   }));
   const canaryTimeline = (start: Date) => {
     startClock(start); mockCacheStatus({});
     const watch: FakeOperatorWatchRows = { canaryRows: [], probeRow: { created_at: epochNow(), details_json: '{"persistentProbeFailures":[]}' } };
     const db = fakeDb([], undefined, watch);
-    return async (iso: string, status: "ok" | "degraded" | "error", error: string | null = null) => {
+    return async (iso: string, status: CanaryStatusAt, error: string | null = null) => {
       vi.setSystemTime(new Date(iso)); watch.canaryRows = canaryRowsAt(epochNow(), status, error);
       return meta(await runCanary(db));
     };
@@ -1061,6 +1087,16 @@ describe("cron staleness watchdog", () => {
       expect((await at(`2026-12-22T${iso}:00Z`, status, status === "ok" ? null : "x")).alertTransitions).toMatchObject({ stale: [], recovered: [] });
     }
     expectSends(1);
+  });
+
+  it("holds a confirmed canary through skipped checks without announcing a recovery", async () => {
+    const at = canaryTimeline(new Date("2026-12-22T12:00:00Z"));
+    await at("2026-12-22T12:00:00Z", "degraded", "x"); await at("2026-12-22T12:15:00Z", "degraded", "x"); expectSends(1);
+    for (const time of ["12:45", "13:15", "13:45"])
+      expect((await at(`2026-12-22T${time}:00Z`, "skipped", "nothing to check")).alertTransitions).toMatchObject({ stale: [], recovered: [] });
+    expectSends(1);
+    await at("2026-12-22T14:15:00Z", "ok"); expectSends(1);
+    expect((await at("2026-12-22T14:45:00Z", "ok")).alertTransitions).toMatchObject({ recovered: [`canary:${CANARY_ID}`] }); expectSends(2);
   });
 
   it("does not lose a page to seconds of jitter between 15-minute ticks", async () => {

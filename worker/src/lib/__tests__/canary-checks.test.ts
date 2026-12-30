@@ -7,7 +7,7 @@ import * as activeSafetyScoreSource from "../safety-score-active-source";
 import { loadCanaryStatus, normalizeWorkerCanaryMode, runAndPersistCanaryChecks, runCanaryChecks } from "../canary-checks";
 import { buildDewsStablecoinIdsDigest, writeDewsPublishedGeneration } from "../dews-publication-pointer";
 import { checkTapeClassLiveness } from "../canary-checks-tape";
-import { PRICING_CANARY_CHECKS, PRICING_PROVIDER_KNOWN_OUTAGES } from "../canary-checks-pricing";
+import { evaluateRollingDrop, PRICING_CANARY_CHECKS, PRICING_PROVIDER_KNOWN_OUTAGES, type RollingBaseline } from "../canary-checks-pricing";
 import { HISTORY_CANARY_CHECKS } from "../canary-checks-history";
 import { DEPEG_NO_PARITY_QUOTE_REVIEWS } from "../canary-checks-depeg";
 import { STABLECOIN_PRICE_GAP_REVIEWS, evaluateStablecoinActivePriceCoverage } from "../stablecoin-publication-coverage";
@@ -883,8 +883,10 @@ describe("pricing canaries", () => {
     expect(JSON.parse(String(cleared.write!.binds[1])).providers[key]).toEqual({ baseline: 3, active: false });
     const row = (entry: unknown, startedAt: number) => stablecoinsRunRows({ startedAt, pricingYield: { providers: { [key]: entry } } })[0]!;
     expect((await run([row(py(2, 0, { status: "zero" }), NOW - 60), row(idle, NOW - 960)], false)).outcome.status).toBe("ok");
-    for (const entry of [{ ...idle, blocked: true, blockedStatus: 403 }, { ...idle, resolved: "0" }, py(2, 0, { status: "zero" })])
-      expect((await run(two({ pricingYield: { providers: { [key]: entry } } }), true)).outcome.status).toBe("degraded");
+    // Block evidence, readable or not, contradicts "nothing to do", so the latch stays.
+    const blockEvidence = [{ blocked: true }, { blockedStatus: 403 }, { blockedStatus: "403" }, { blockedStatuses: [403] }, { blockedStatuses: [] }, { consecutiveBlocked: 3 }, { blockedAgeSec: 60 }];
+    for (const entry of [...blockEvidence.map((extra) => ({ ...idle, ...extra })), { ...idle, resolved: "0" }, py(2, 0, { status: "zero" })])
+      expect((await run(two({ pricingYield: { providers: { [key]: entry } } }), true)).outcome.status, JSON.stringify(entry)).toBe("degraded");
   });
 
   it("expires an idle provider high-water mark after seven days but never an active latch", async () => {
@@ -942,7 +944,7 @@ describe("pricing canaries", () => {
         matchCacheLookup([cacheRow(key, { version: 1, adapters: {}, ...state })]));
       const outcome = await check.run(db, NOW, {});
       const write = db.getHistory().find((h) => h.sql.includes("INSERT INTO cache"));
-      return { outcome, saved: write ? JSON.parse(String(write.binds[1])) as { total: { active: boolean; samples: { at: number; value: number }[] } } : null };
+      return { outcome, saved: write ? JSON.parse(String(write.binds[1])) as { total: RollingBaseline; adapters: Record<string, RollingBaseline> } : null };
     };
     // A single 88 among 40s used to latch every later 40 as a collapse.
     expect((await run({ total: rolling([40, 88, 40, 40]) }, [40, 0], [40, 0])).outcome).toMatchObject({ status: "ok", metadata: { totalBaseline: 40 } });
@@ -955,16 +957,79 @@ describe("pricing canaries", () => {
     expect(latched.outcome.error).toContain("(11 vs baseline 60)");
     expect(latched.saved!.total).toEqual(rolling([60, 60], true, old));
     expect((await run({ total: rolling([60, 60], false, old) }, [10, 1], [10, 1])).outcome).toMatchObject({ status: "ok", metadata: { totalBaseline: 11 } });
-    // The window stays bounded, and re-reading a generation adds nothing.
-    const full = await run({ total: rolling(Array.from({ length: 16 }, () => 40)) }, [44, 1], [40, 1]);
-    expect(full.saved!.total.samples).toHaveLength(16);
-    expect(full.saved!.total.samples.at(-1)).toEqual({ at: NOW - 1_800, value: 45 });
+    // The window keeps the latest sample per six-hour bucket for seven days, and re-reading a generation adds nothing.
+    const bucketed = Array.from({ length: 29 }, (_, i) => ({ at: NOW - 1_800 - (28 - i) * 21_600, value: 40 }));
+    const full = await run({ total: { active: false, samples: bucketed.slice(0, 28) } }, [44, 1], [40, 1]);
+    expect(full.saved!.total.samples).toEqual([...bucketed.slice(1, 28), { at: NOW - 1_800, value: 45 }]);
+    expect((await run({ total: { active: false, samples: [bucketed[27], { at: NOW - 5_400, value: 41 }] } }, [44, 1], [40, 1])).saved!.total.samples)
+      .toEqual([bucketed[27], { at: NOW - 1_800, value: 45 }]);
     const seen = { active: false, samples: [{ at: NOW - 1_800, value: 40 }] };
     expect((await run({ total: seen }, [44, 1], [40, 1])).saved!.total).toEqual(seen);
     const named = (reasons: Record<string, number>) => run({ total: rolling([60, 60]) }, [10, 1], [10, 1], reasons).then(({ outcome }) => outcome.metadata?.dominantExclusionReason);
     expect(await named({ "unsupported-derivation": 900, timeout: 2, "primary-age": 5 })).toBe("primary-age(5)");
     expect(await named({ "unsupported-derivation": 900, timeout: 0 })).toBe("unsupported-derivation(900)");
     expect(await named({ "unsupported-derivation": 900, "runtime-deadline-exceeded": 1 })).toBe("runtime-deadline-exceeded(1)");
+  });
+
+  it("raises DEX losses that land on the first comparison or on a thin adapter window", async () => {
+    const check = pricingCheck("pricing-dex-promotion-yield"), key = "canary:pricing-dex-promotion-yield:v3", pancake = "pancakeswap-dex";
+    type State = { total: RollingBaseline; adapters: Record<string, RollingBaseline> };
+    /** One hourly run; each count is [promoted, pancake], for this DEX generation and the one before it. */
+    const run = async (at: number, state: State | null, cur: [number, number], prev: [number, number]) => {
+      const row = ([promotedAggregate, count]: [number, number], startedAt: number) => stablecoinsRunRows({ startedAt, pricingYield: { dex: {
+        dexYieldVersion: 2, promotedAggregate, promotedByProtocol: { [pancake]: count }, priceChecksByProtocol: {}, exclusionReasons: {}, dexGenerationAt: startedAt - 600 } } });
+      const db = pricingDb([...row(cur, at - 60), ...row(prev, at - 3_660)], undefined,
+        state ? matchCacheLookup([cacheRow(key, { version: 1, ...state })]) : undefined);
+      const outcome = await check.run(db, at, {});
+      const write = db.getHistory().find((h) => h.sql.includes("INSERT INTO cache"));
+      return { outcome, state: write ? JSON.parse(String(write.binds[1])) as State : state };
+    };
+    // 100 -> 40 -> 40 with no stored window.
+    const first = await run(NOW, null, [40, 0], [100, 0]);
+    expect(first.outcome).toMatchObject({ status: "ok", metadata: { totalBaseline: 100 } });
+    expect(first.state!.total).toEqual({ active: false, samples: [{ at: NOW - 4_260, value: 100 }] });
+    expect((await run(NOW + 3_600, first.state, [40, 0], [40, 0])).outcome).toMatchObject({ status: "degraded", error: expect.stringContaining("(40 vs baseline 100)") });
+    // A usually populated adapter that empties: the first zero must not talk the canary out of the second.
+    for (const history of [[3], [3, 3, 0]]) {
+      const adapters = { [pancake]: rolling(history) };
+      const zero = await run(NOW, { total: rolling([40]), adapters }, [40, 0], [40, 3]);
+      expect(zero.outcome.status, history.join()).toBe("ok");
+      expect(zero.state!.adapters[pancake]).toEqual(adapters[pancake]);
+      const again = await run(NOW + 3_600, zero.state, [40, 0], [40, 0]);
+      expect(again.outcome, history.join()).toMatchObject({ status: "degraded", error: expect.stringContaining("pancakeswap-dex resolved 0 across 2 consecutive hourly generations") });
+      expect(again.state!.adapters[pancake]!.active).toBe(true);
+    }
+  });
+
+  it.each([900, 3_600, 7_200])("catches a slide of one tenth per 2.5 hours at a %s-second cadence", (cadence) => {
+    const start = NOW - 7 * 86_400, breached = (value: number, level: number) => value < level * 0.85;
+    let stored: RollingBaseline | undefined, previous: { at: number; value: number } | null = null, raised: { at: number; baseline: number } | null = null;
+    // A flat day fills four or five buckets, so the median cannot follow the slide that starts after it.
+    for (let at = start; at < start + 2 * 86_400 && !raised; at += cadence) {
+      const value = Math.round(1_000 * (1 - 0.1 * Math.max(0, at - start - 86_400) / 9_000));
+      const { baseline, active, next } = evaluateRollingDrop({ stored, current: { at, value }, previous, breached, nowSec: at });
+      if (active) raised = { at, baseline };
+      stored = next; previous = { at, value };
+    }
+    expect(stored!.samples.length).toBeLessThanOrEqual(6);
+    expect(raised).toMatchObject({ baseline: 1_000 });
+    expect(raised!.at - start - 86_400).toBeLessThanOrEqual(13_500 + 2 * cadence);
+  });
+
+  it("bounds the window to seven days at every cadence and ignores samples ahead of the clock", () => {
+    const evaluate = (stored: RollingBaseline | undefined, at: number, value: number, nowSec = at, previous: { at: number; value: number } | null = null) =>
+      evaluateRollingDrop({ stored, current: { at, value }, previous, breached: (v, level) => v < level * 0.9, nowSec });
+    for (const cadence of [900, 3_600, 7_200]) {
+      let stored: RollingBaseline | undefined;
+      for (let at = NOW - 10 * 86_400; at <= NOW; at += cadence) stored = evaluate(stored, at, 100).next;
+      expect(stored!.samples.length, String(cadence)).toBe(28);
+      expect(NOW - stored!.samples[0]!.at).toBeGreaterThan(6 * 86_400);
+    }
+    const ahead = { at: NOW + 60, value: 500 };
+    expect(evaluate({ active: false, samples: [{ at: NOW - 86_400, value: 100 }, ahead] }, NOW - 60, 99, NOW))
+      .toEqual({ baseline: 100, active: false, next: { active: false, samples: [{ at: NOW - 86_400, value: 100 }, { at: NOW - 60, value: 99 }] } });
+    expect(evaluate(undefined, NOW - 60, 99, NOW, ahead)).toMatchObject({ baseline: 99, next: { samples: [{ at: NOW - 60, value: 99 }] } });
+    expect(evaluate(undefined, NOW + 60, 99, NOW).next.samples).toEqual([]);
   });
 
   it("keeps depth baselines by regime and fails closed on unreadable state", async () => {
@@ -986,7 +1051,8 @@ describe("pricing canaries", () => {
     expect((await depth(wd, matchCacheLookup([cacheRow(wmKey, wm([160, 160], true, wd - 9 * 86_400))]), steady)).check.error).toContain("dropped 160 -> 118");
     expect((await depth(wd, matchCacheLookup([cacheRow(wmKey, wm([160, 160], false, wd - 9 * 86_400))]), steady)).check.status).toBe("ok");
     expect(await depth(wd, { match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [], throwError: new Error("d1") })).toMatchObject({ check: { status: "error", executionFailureReason: "pricing-watermark-read-failed" }, writes: 0 });
-    for (const bad of ["{bad", { version: 1, regimes: { weekday: { ge2: { baseline: 120, active: false } } } }])
+    // An active loss whose only level is ahead of the clock cannot be judged either.
+    for (const bad of ["{bad", { version: 1, regimes: { weekday: { ge2: { baseline: 120, active: false } } } }, wm([120, 120], true, wd + 86_400)])
       expect(await depth(wd, matchCacheLookup([cacheRow(wmKey, bad)]))).toMatchObject({ check: { status: "error", executionFailureReason: "pricing-watermark-malformed" }, writes: 0 });
   });
 });
