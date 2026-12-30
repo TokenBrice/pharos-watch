@@ -472,6 +472,24 @@ export const DEPEG_BLIND_EVENT_REVIEWS: readonly z.infer<typeof DepegBlindEventR
     sources: ["https://api.pharos.watch/api/stablecoins", "https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true"],
     reviewedAt: Date.UTC(2026, 11, 28, 19, 32) / 1000, expiresAt: Date.UTC(2027, 0, 11, 19, 32) / 1000,
   },
+  {
+    eventId: 91067, stablecoinId: "cgusd-cygnus-finance", owner: "ops",
+    reason: "Reviewed 2026-12-30 17:25 UTC (DEC-20261230-1, #2949). Event 91067 (started 2026-12-28 01:34:57 UTC, $0.9732, peak -291 bps) remained open and blind (blindAge 227,092s). CoinGecko single-source $0.970244 (-298 bps, observed 17:17:43 UTC) requires confirmation. Only two Base Curve pools carry priced TVL ($34,609 total across USDC/cgUSD $20,374 at $0.9717 and wcgUSD/cgUSD $14,235 at $0.9770, one cg_onchain family observed 00:06:54-06:06:55 UTC), far below the $1M/two-family floor and outside the 2,100-second budget; no DEX aggregate was admitted.",
+    sources: ["https://api.pharos.watch/api/stablecoins", "https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true", "https://github.com/TokenBrice/pharos-watch/pull/2949"],
+    reviewedAt: Date.UTC(2026, 11, 30, 17, 25) / 1000, expiresAt: Date.UTC(2027, 0, 13, 17, 25) / 1000,
+  },
+  {
+    eventId: 91068, stablecoinId: "hyusd-hylo", owner: "ops",
+    reason: "Reviewed 2026-12-30 17:25 UTC (DEC-20261230-1, #2949). Event 91068 (started 2026-12-29 00:17:54 UTC, $0.9883, peak -821 bps) remained open and blind (blindAge 145,315s). CoinGecko single-source $0.942024 (-580 bps, observed 17:17:43 UTC) requires confirmation. Total DEX TVL is $511,151 across 12 Solana pools, where the largest direct_api Orca/Meteora pools ($382,166 / $36,101 / $29,630) carry no measured price and seven cg_onchain pools contribute $59,679 in one family observed at 12:10:14 UTC ($0.9276-$1.0198), below the $1M/two-family floor and outside the 2,100-second budget; no DEX aggregate was admitted.",
+    sources: ["https://api.pharos.watch/api/stablecoins", "https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true", "https://github.com/TokenBrice/pharos-watch/pull/2949"],
+    reviewedAt: Date.UTC(2026, 11, 30, 17, 25) / 1000, expiresAt: Date.UTC(2027, 0, 13, 17, 25) / 1000,
+  },
+  {
+    eventId: 91069, stablecoinId: "lvusd-leverup", owner: "ops",
+    reason: "Reviewed 2026-12-30 17:25 UTC (DEC-20261230-1, #2949). Event 91069 (started 2026-12-29 10:45:57 UTC, $0.9899, peak -299 bps) remained open and blind (blindAge 107,632s). CoinGecko single-source $0.974688 (-253 bps, observed 17:17:43 UTC) requires confirmation. Only one Monad PancakeSwap pool (USDC/LVUSD, $97,431 TVL, $0.974692) contributes in one cg_onchain family observed at 12:11:18 UTC, far below the $1M/two-family floor and outside the 2,100-second budget.",
+    sources: ["https://api.pharos.watch/api/stablecoins", "https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true", "https://github.com/TokenBrice/pharos-watch/pull/2949"],
+    reviewedAt: Date.UTC(2026, 11, 30, 17, 25) / 1000, expiresAt: Date.UTC(2027, 0, 13, 17, 25) / 1000,
+  },
 ];
 
 export function resolveDepegBlindEventReviews(nowSec: number, reviews: readonly unknown[] = DEPEG_BLIND_EVENT_REVIEWS) {

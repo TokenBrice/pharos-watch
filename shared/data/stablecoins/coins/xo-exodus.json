@@ -76,7 +76,7 @@
     "suspended": {
       "reason": "XO’s mint authority changed and the former M vault no longer establishes backing. Pharos reserve research must verify a dated allocation against distinct XO liabilities, custody, mint and upgrade controls, and an executable holder exit before enabling a matching reader and validating its output.",
       "since": "2026-12-19",
-      "reviewBy": "2026-12-30"
+      "reviewBy": "2027-01-13"
     }
   },
   "launchDate": "2026-05-08",
