@@ -56,7 +56,7 @@ const YIELD_COVERAGE_SERIES = [
 ] as const;
 
 function parseYieldCoverageState(raw: string | null | undefined, nowSec: number): YieldCoverageState | null {
-  if (!raw) return { methodologyVersion: null, series: {} };
+  if (raw == null) return { methodologyVersion: null, series: {} };
   try {
     const parsed = JSON.parse(raw) as unknown;
     if (parsed == null || typeof parsed !== "object" || Array.isArray(parsed)) return null;
@@ -75,7 +75,7 @@ function parseLegacyActiveYieldCoverageState(
   raw: string | null | undefined,
   nowSec: number,
 ): YieldCoverageState | null {
-  if (!raw) return { methodologyVersion: null, series: {} };
+  if (raw == null) return { methodologyVersion: null, series: {} };
   try {
     const parsed = JSON.parse(raw) as unknown;
     if (parsed == null || typeof parsed !== "object" || Array.isArray(parsed)) return null;

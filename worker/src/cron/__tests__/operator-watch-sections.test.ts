@@ -304,8 +304,11 @@ describe("loadCanaryOperatorWatch", () => {
       // t5 sees t4's intervening degraded row in worker_canary_runs and resets clearRuns to 1 instead of recovering!
       const atT5 = await loadCanaryOperatorWatch(db, t5 + 60, "status");
       expect(atT5.conditions.find((c) => c.id === HEALTHY_ID)).toEqual({ id: HEALTHY_ID, active: false, unknown: true });
-      // A subsequent consecutive ok at t6 with no intervening non-ok now recovers cleanly.
-      const t6 = NOW + 4_500;
+      // A subsequent consecutive ok at t6 with no intervening completed non-ok now recovers cleanly
+      // even if an unmeasured failed execution occurred between t5 and t6.
+      const t5b = NOW + 4_000, t6 = NOW + 4_500;
+      sqlite.prepare("INSERT INTO worker_canary_runs (id, check_id, idempotency_key, status, severity, observed_at, duration_ms, metadata_json, error, mode) VALUES (?, ?, ?, 'error', 'error', ?, 1, '{\"executionStatus\":\"failed\"}', 'canary-source-unavailable', 'status')")
+        .run(`canary:${HEALTHY_ID}:${t5b}`, HEALTHY_ID, `${HEALTHY_ID}:${t5b}`, t5b);
       insert.run(`canary:${HEALTHY_ID}:${t6}`, HEALTHY_ID, `${HEALTHY_ID}:${t6}`, "ok", "info", t6);
       const atT6 = await loadCanaryOperatorWatch(db, t6 + 60, "status");
       expect(atT6.conditions.find((c) => c.id === HEALTHY_ID)).toBeUndefined();
@@ -781,6 +784,10 @@ describe("dex/yield operator watch", () => {
     // Future-dated yield evidence holds prior state without clearing an active loss or writing cache.
     const futureRun = fakeDb({ cache: yieldState(window([100, 100], true)), yieldRuns: [yieldRow({ rankings: 100, at: T0 + HOUR }), yieldRow({ rankings: 85, at: T0 - HOUR })] });
     expect(await coverage(futureRun.db, T0)).toMatchObject({ active: false, unknown: true });
+    // An existing empty-string legacy row is malformed, not absent: hold unknown and write no v2 row.
+    const emptyLegacy = fakeDb({ cache: { "operator-watch:yield-data-coverage:v1": { value: "", updated_at: T0 - HOUR } }, yieldRuns: [yieldRow({ rankings: 85, at: T0 }), yieldRow({ rankings: 85, at: T0 - HOUR })] });
+    expect(await coverage(emptyLegacy.db, T0)).toMatchObject({ active: false, unknown: true });
+    expect(emptyLegacy.cache.has(YIELD_KEY)).toBe(false);
   });
 
   it("raises a loss that lands on the first comparison instead of averaging it in", async () => {

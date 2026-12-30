@@ -221,14 +221,16 @@ export async function loadCanaryOperatorWatch(
           const isNewObservation = prior.lastClearObservedAt == null || check.observedAt > prior.lastClearObservedAt;
           let clearRuns = (prior.clearRuns ?? 0) + (isNewObservation ? 1 : 0);
           if (isNewObservation && prior.lastClearObservedAt != null && clearRuns >= CANARY_RECOVERY_CONFIRM_RUNS) {
-            // If an intervening non-ok observation failed to persist its cache reset,
-            // verify ledger continuity before accepting the second consecutive ok.
+            // If an intervening completed degraded/error observation failed to persist its cache reset,
+            // verify ledger continuity before accepting the second consecutive ok (failed/skipped hold dwell).
             let interveningNonOk: boolean;
             try {
               const row = await db
                 .prepare(
                   `SELECT 1 AS hit FROM worker_canary_runs
-                    WHERE check_id = ? AND mode = ? AND observed_at > ? AND observed_at < ? AND status != 'ok'
+                    WHERE check_id = ? AND mode = ? AND observed_at > ? AND observed_at < ?
+                      AND status IN ('degraded', 'error')
+                      AND CASE WHEN json_valid(metadata_json) THEN json_extract(metadata_json, '$.executionStatus') END = 'completed'
                     LIMIT 1`,
                 )
                 .bind(check.checkId, mode, prior.lastClearObservedAt, check.observedAt)

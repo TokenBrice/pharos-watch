@@ -607,15 +607,24 @@ interface AdapterPresenceBucket {
   populated: number;
 }
 
+interface AdapterPendingZeroBucket {
+  at: number;
+  zeros: number;
+}
+
 interface AdapterPresenceBaseline {
   buckets: AdapterPresenceBucket[];
   active: boolean;
-  /** Unconfirmed or active zero observations held out of `buckets` until the adapter populates again. */
-  pendingZeros?: number;
+  /**
+   * Unconfirmed or active zero observations held out of `buckets` by their
+   * original 6h bucket until the adapter populates again. Capped so one long
+   * outage cannot outvote a week of healthy history after recovery.
+   */
+  pendingZeroBuckets?: AdapterPendingZeroBucket[];
   lastAt?: number;
 }
 
-const MAX_PENDING_ADAPTER_ZEROS = 168;
+const MAX_PENDING_ADAPTER_ZEROS = 8;
 
 function parseAdapterPresenceBaseline(value: unknown, nowSec: number): AdapterPresenceBaseline | null {
   const entry = asRecord(value);
@@ -634,14 +643,25 @@ function parseAdapterPresenceBaseline(value: unknown, nowSec: number): AdapterPr
       ) return null;
       buckets.push({ at, seen, populated });
     }
-    const pendingZeros = entry.pendingZeros === undefined ? undefined : integerOrNull(entry.pendingZeros);
+    let pendingZeroBuckets: AdapterPendingZeroBucket[] | undefined;
+    if (entry.pendingZeroBuckets !== undefined) {
+      if (!Array.isArray(entry.pendingZeroBuckets)) return null;
+      pendingZeroBuckets = [];
+      for (const raw of entry.pendingZeroBuckets) {
+        const bucket = asRecord(raw);
+        const at = integerOrNull(bucket?.at);
+        const zeros = integerOrNull(bucket?.zeros);
+        if (at == null || zeros == null || zeros < 1 || at <= (pendingZeroBuckets.at(-1)?.at ?? -1)) return null;
+        pendingZeroBuckets.push({ at, zeros });
+      }
+    }
     const lastAt = entry.lastAt === undefined ? undefined : integerOrNull(entry.lastAt);
-    if (pendingZeros === null || lastAt === null) return null;
+    if (lastAt === null) return null;
     if (entry.active && buckets.length > 0 && buckets[0]!.at > nowSec) return null;
     return {
       buckets,
       active: entry.active,
-      ...(pendingZeros != null && pendingZeros > 0 ? { pendingZeros } : {}),
+      ...(pendingZeroBuckets && pendingZeroBuckets.length > 0 ? { pendingZeroBuckets } : {}),
       ...(lastAt != null ? { lastAt } : {}),
     };
   }
@@ -668,17 +688,79 @@ function activeAdapterBuckets(stored: AdapterPresenceBaseline | undefined, nowSe
   return stored.active ? past : past.filter((bucket) => nowSec - bucket.at <= BASELINE_MAX_AGE_SEC);
 }
 
+function recordPendingZeroBucket(
+  pending: readonly AdapterPendingZeroBucket[],
+  at: number,
+  nowSec: number,
+): AdapterPendingZeroBucket[] {
+  const byBucket = new Map<number, AdapterPendingZeroBucket>();
+  for (const bucket of pending) {
+    if (bucket.at > nowSec || nowSec - bucket.at > BASELINE_MAX_AGE_SEC) continue;
+    const key = Math.floor(bucket.at / BASELINE_BUCKET_SEC);
+    const existing = byBucket.get(key);
+    if (existing) {
+      existing.at = Math.max(existing.at, bucket.at);
+      existing.zeros += bucket.zeros;
+    } else {
+      byBucket.set(key, { ...bucket });
+    }
+  }
+  const key = Math.floor(at / BASELINE_BUCKET_SEC);
+  const existing = byBucket.get(key);
+  if (existing) {
+    existing.at = Math.max(existing.at, at);
+    existing.zeros += 1;
+  } else {
+    byBucket.set(key, { at, zeros: 1 });
+  }
+  const sorted = [...byBucket.values()]
+    .sort((left, right) => left.at - right.at)
+    .slice(-ROLLING_BASELINE_MAX_BUCKETS);
+  let excess = sorted.reduce((sum, bucket) => sum + bucket.zeros, 0) - MAX_PENDING_ADAPTER_ZEROS;
+  while (excess > 0 && sorted.length > 0) {
+    const oldest = sorted[0]!;
+    if (oldest.zeros <= excess) {
+      excess -= oldest.zeros;
+      sorted.shift();
+    } else {
+      oldest.zeros -= excess;
+      excess = 0;
+    }
+  }
+  return sorted;
+}
+
 function recordAdapterBucket(
   buckets: readonly AdapterPresenceBucket[],
   at: number,
   seenDelta: number,
   populatedDelta: number,
   nowSec: number,
+  pendingZeroBuckets: readonly AdapterPendingZeroBucket[] = [],
 ): AdapterPresenceBucket[] {
   const kept = buckets.filter((bucket) => bucket.at <= nowSec && nowSec - bucket.at <= BASELINE_MAX_AGE_SEC);
   const byBucket = new Map<number, AdapterPresenceBucket>();
   for (const bucket of kept) {
-    byBucket.set(Math.floor(bucket.at / BASELINE_BUCKET_SEC), { ...bucket });
+    const key = Math.floor(bucket.at / BASELINE_BUCKET_SEC);
+    const existing = byBucket.get(key);
+    if (existing) {
+      existing.at = Math.max(existing.at, bucket.at);
+      existing.seen += bucket.seen;
+      existing.populated += bucket.populated;
+    } else {
+      byBucket.set(key, { ...bucket });
+    }
+  }
+  for (const pending of pendingZeroBuckets) {
+    if (pending.at > nowSec || nowSec - pending.at > BASELINE_MAX_AGE_SEC) continue;
+    const key = Math.floor(pending.at / BASELINE_BUCKET_SEC);
+    const existing = byBucket.get(key);
+    if (existing) {
+      existing.at = Math.max(existing.at, pending.at);
+      existing.seen += pending.zeros;
+    } else {
+      byBucket.set(key, { at: pending.at, seen: pending.zeros, populated: 0 });
+    }
   }
   const bucketKey = Math.floor(at / BASELINE_BUCKET_SEC);
   const existing = byBucket.get(bucketKey);
@@ -709,12 +791,14 @@ function evaluateAdapterPresence(input: {
     : [{ at: priorAt, seen: 1, populated: prevCount > 0 ? 1 : 0 }];
   const totalSeen = buckets.reduce((sum, bucket) => sum + bucket.seen, 0);
   const totalPopulated = buckets.reduce((sum, bucket) => sum + bucket.populated, 0);
-  // Strictly >50% populated across the 7-day window; an even split is flaky.
+  // Expected when strictly more than half of observed generations in the 7-day
+  // window were populated (so <=50% intermittent adapters stop re-paging once recorded).
   const adapterExpected = totalPopulated * 2 > totalSeen;
   const active = adapterExpected && curCount === 0 && (stored?.active === true || prevCount === 0);
   const lastRecordedAt = stored?.lastAt ?? buckets.at(-1)?.at ?? -1;
   const isNewGeneration = currentAt != null && currentAt <= nowSec && currentAt > lastRecordedAt;
-  const priorPendingZeros = stored?.pendingZeros ?? 0;
+  const priorPendingZeroBuckets = (stored?.pendingZeroBuckets ?? [])
+    .filter((bucket) => bucket.at <= nowSec && nowSec - bucket.at <= BASELINE_MAX_AGE_SEC);
 
   if (!isNewGeneration) {
     return {
@@ -722,37 +806,44 @@ function evaluateAdapterPresence(input: {
       next: {
         buckets,
         active,
-        ...(priorPendingZeros > 0 ? { pendingZeros: priorPendingZeros } : {}),
+        ...(priorPendingZeroBuckets.length > 0 ? { pendingZeroBuckets: priorPendingZeroBuckets } : {}),
         ...(stored?.lastAt != null ? { lastAt: stored.lastAt } : {}),
       },
     };
   }
 
   if (active || (adapterExpected && curCount === 0)) {
-    // Hold zeros outside `buckets` while unconfirmed or active so a first zero
-    // cannot disarm a genuine outage, then flush them if the adapter populates again.
+    // Hold zeros by their original 6h buckets while unconfirmed or active so a
+    // first zero cannot disarm a genuine outage, then merge unexpired buckets on recovery.
     return {
       active,
       next: {
         buckets,
         active,
-        pendingZeros: Math.min(MAX_PENDING_ADAPTER_ZEROS, priorPendingZeros + 1),
+        pendingZeroBuckets: recordPendingZeroBucket(priorPendingZeroBuckets, currentAt, nowSec),
         lastAt: currentAt,
       },
     };
   }
 
   if (curCount > 0) {
-    const nextBuckets = recordAdapterBucket(buckets, currentAt, priorPendingZeros + 1, 1, nowSec);
+    const nextBuckets = recordAdapterBucket(buckets, currentAt, 1, 1, nowSec, priorPendingZeroBuckets);
     return { active: false, next: { buckets: nextBuckets, active: false, lastAt: currentAt } };
   }
 
-  const nextBuckets = recordAdapterBucket(buckets, currentAt, 1, 0, nowSec);
+  const nextBuckets = recordAdapterBucket(buckets, currentAt, 1, 0, nowSec, priorPendingZeroBuckets);
   return { active: false, next: { buckets: nextBuckets, active: false, lastAt: currentAt } };
 }
 
-function legacyActiveRollingBaseline(entry: WatermarkEntry | undefined, checkedAt: number): RollingBaseline | undefined {
-  if (!entry || !entry.active || entry.baseline <= 0) return undefined;
+function legacyActiveRollingBaseline(
+  entry: WatermarkEntry | undefined,
+  checkedAt: number,
+  allowZeroBaseline = false,
+): RollingBaseline | undefined {
+  if (!entry || !entry.active || entry.baseline < 0) return undefined;
+  if (entry.baseline === 0) {
+    return allowZeroBaseline ? { samples: [], active: true } : undefined;
+  }
   return { samples: [{ at: checkedAt, value: Math.round(entry.baseline) }], active: true };
 }
 
@@ -1339,7 +1430,7 @@ async function checkPricingDexPromotionYield(
         return watermarkFailureOutcome(legacyRead, LEGACY_PRICING_DEX_PROMOTION_STATE_KEY, runTimeMetadata(latestRow, observedAt));
       }
       if (legacyRead.kind === "ok") {
-        priorTotalEntry = legacyActiveRollingBaseline(legacyRead.value.total, legacyRead.value.checkedAt);
+        priorTotalEntry = legacyActiveRollingBaseline(legacyRead.value.total, legacyRead.value.checkedAt, true);
         const migratedAdapters: Record<string, AdapterPresenceBaseline> = {};
         for (const [adapter, entry] of Object.entries(legacyRead.value.adapters)) {
           const migrated = legacyActiveAdapterPresence(entry, legacyRead.value.checkedAt);

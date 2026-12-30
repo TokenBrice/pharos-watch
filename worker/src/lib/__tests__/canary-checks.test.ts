@@ -978,6 +978,16 @@ describe("pricing canaries", () => {
     const legacyDb = pricingDb([...stablecoinsRunRows({ startedAt: NOW - 60, ...at(20, 0, NOW - 1_800) }), ...stablecoinsRunRows({ startedAt: NOW - 3_700, ...at(20, 0, NOW - 5_400) })], undefined,
       matchCacheLookup([cacheRow("canary:pricing-dex-promotion-yield:v2", { version: 1, checkedAt: NOW - 900, total: { baseline: 80, active: true }, adapters: { "pancakeswap-dex": { baseline: 12, active: true } } })]));
     expect(await check.run(legacyDb, NOW, {})).toMatchObject({ status: "degraded", error: expect.stringMatching(/20 vs baseline 80.*pancakeswap-dex resolved 0/) });
+    // Active zero-baseline legacy v2 total must stay degraded across polls even with a single zero generation.
+    const zeroGenRow = stablecoinsRunRows({ startedAt: NOW - 60, ...at(0, 0, NOW - 1_800) });
+    const legacyZeroDb1 = pricingDb(zeroGenRow, undefined,
+      matchCacheLookup([cacheRow("canary:pricing-dex-promotion-yield:v2", { version: 1, checkedAt: NOW - 900, total: { baseline: 0, active: true }, adapters: {} })]));
+    const legacyZero1 = await check.run(legacyZeroDb1, NOW, {});
+    expect(legacyZero1).toMatchObject({ status: "degraded", error: expect.stringContaining("collapsed (0 vs baseline 0)") });
+    const savedZeroV3 = JSON.parse(String(legacyZeroDb1.getHistory().find((h) => h.sql.includes("INSERT INTO cache"))!.binds[1])) as { total: RollingBaseline };
+    expect(savedZeroV3.total).toEqual({ samples: [], active: true });
+    const legacyZeroDb2 = pricingDb(zeroGenRow, undefined, matchCacheLookup([cacheRow(key, savedZeroV3)]));
+    expect(await check.run(legacyZeroDb2, NOW + 300, {})).toMatchObject({ status: "degraded", error: expect.stringContaining("collapsed (0 vs baseline 0)") });
     const named = (reasons: Record<string, number>) => run({ total: rolling([60, 60]) }, [10, 1], [10, 1], reasons).then(({ outcome }) => outcome.metadata?.dominantExclusionReason);
     expect(await named({ "unsupported-derivation": 900, timeout: 2, "primary-age": 5 })).toBe("primary-age(5)");
     expect(await named({ "unsupported-derivation": 900, timeout: 0 })).toBe("unsupported-derivation(900)");
@@ -1007,7 +1017,7 @@ describe("pricing canaries", () => {
       const adapters = { [pancake]: rolling(history) };
       const zero = await run(NOW, { total: rolling([40]), adapters }, [40, 0], [40, 3]);
       expect(zero.outcome.status, history.join()).toBe("ok");
-      expect(zero.state!.adapters[pancake]).toMatchObject({ active: false, pendingZeros: 1 });
+      expect(zero.state!.adapters[pancake]).toMatchObject({ active: false, pendingZeroBuckets: [{ at: NOW - 660, zeros: 1 }] });
       const again = await run(NOW + 3_600, zero.state, [40, 0], [40, 0]);
       expect(again.outcome, history.join()).toMatchObject({ status: "degraded", error: expect.stringContaining("pancakeswap-dex resolved 0 across 2 consecutive hourly generations") });
       expect(again.state!.adapters[pancake]!.active).toBe(true);
@@ -1024,6 +1034,27 @@ describe("pricing canaries", () => {
         if (step.outcome.status === "degraded") degradedRuns++;
       }
       expect(degradedRuns, pattern.join(",")).toBeLessThanOrEqual(2);
+    }
+    // Long outage + recovery + relapse must still detect the relapse on its second empty generation
+    // (both after a week-long outage + 96h recovery and after an 84h outage + 3h brief recovery).
+    for (const [label, outageHours, recoveryHours] of [["7d outage + 96h recovery", 168, 96], ["84h outage + 3h recovery", 84, 3]] as const) {
+      const sequence = [
+        ...Array<number>(168).fill(3),
+        ...Array<number>(outageHours).fill(0),
+        ...Array<number>(recoveryHours).fill(3),
+        ...Array<number>(48).fill(0),
+      ];
+      let state: State | null = null;
+      const relapseStart = 168 + outageHours + recoveryHours;
+      let secondRelapseStatus: string | undefined;
+      for (let h = 0; h < sequence.length; h++) {
+        const curCount = sequence[h]!;
+        const prevCount = h > 0 ? sequence[h - 1]! : 3;
+        const step = await run(NOW - (sequence.length - h) * 3_600, state, [40, curCount], [40, prevCount]);
+        state = step.state;
+        if (h === relapseStart + 1) secondRelapseStatus = step.outcome.status;
+      }
+      expect(secondRelapseStatus, label).toBe("degraded");
     }
   });
 
