@@ -108,14 +108,24 @@ describe("blacklist config watch conditions", () => {
     ["without a claim clock", null, false],
     ["claimed in the future", NOW + 86_400, false],
   ])("holds prior state for a running attempt only while it can still be in flight (%s)", async (_title, attemptedAt, held) => {
-    for (const lastSucceededAt of [null, NOW - 3_600]) {
-      const condition = await watched(watchDb(syncStateRow(lastSucceededAt, attemptedAt, { last_outcome: "running" })));
-      if (held) expect(condition).toEqual({ section: "blacklist-config", id: config.configKey, active: false, unknown: true });
-      else {
-        expect(condition).toMatchObject({ active: true, label: expect.stringContaining("latest run abandoned") });
-        expect(condition).not.toHaveProperty("unknown");
-      }
+    const onboardingCondition = await watched(watchDb(syncStateRow(null, attemptedAt, { last_outcome: "running" })));
+    if (held) expect(onboardingCondition).toEqual({ section: "blacklist-config", id: config.configKey, active: false, unknown: true });
+    else {
+      expect(onboardingCondition).toMatchObject({ active: true, label: expect.stringContaining("latest run abandoned") });
+      expect(onboardingCondition).not.toHaveProperty("unknown");
     }
+
+    // Established configs fall back to their 12h freshness budget once an attempt exceeds the in-flight window.
+    const establishedFresh = await watched(watchDb(syncStateRow(NOW - 3_600, attemptedAt, { last_outcome: "running" })));
+    if (held) expect(establishedFresh).toEqual({ section: "blacklist-config", id: config.configKey, active: false, unknown: true });
+    else {
+      expect(establishedFresh).toMatchObject({ active: false });
+      expect(establishedFresh).not.toHaveProperty("unknown");
+    }
+
+    const establishedStale = await watched(watchDb(syncStateRow(NOW - BLACKLIST_CONFIG_STALE_AGE_SEC - 1, attemptedAt, { last_outcome: "running" })));
+    if (held) expect(establishedStale).toEqual({ section: "blacklist-config", id: config.configKey, active: false, unknown: true });
+    else expect(establishedStale).toMatchObject({ active: true });
   });
 
   it("expires onboarding grace twelve hours after the cursor last advanced, however recent the attempts", async () => {

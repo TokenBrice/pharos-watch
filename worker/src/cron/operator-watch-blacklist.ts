@@ -123,6 +123,7 @@ export async function loadBlacklistConfigWatchConditions(
         // A clock ahead of the watchdog proves no age, so it cannot claim fresh.
         const futureClock = clock.reason === "future-timestamp";
         const name = `${state.config.stablecoin} ${state.config.chain.chainName}`;
+        const abandonedOnboarding = lastSucceededAt == null && running;
         const onboarding = lastSucceededAt == null && !running
           && isActivelyOnboarding(state, progress[state.configKey]!, nowSec);
         const history = lastSucceededAt == null
@@ -133,10 +134,10 @@ export async function loadBlacklistConfigWatchConditions(
         return {
           section: "blacklist-config",
           id: state.configKey,
-          label: `${name} ${history}${running ? ", latest run abandoned" : ""} (${state.configKey})`,
-          active: running || (lastSucceededAt == null
+          label: `${name} ${history}${abandonedOnboarding ? ", latest run abandoned" : ""} (${state.configKey})`,
+          active: lastSucceededAt == null
             ? !onboarding
-            : futureClock || ageSec! > BLACKLIST_CONFIG_STALE_AGE_SEC),
+            : futureClock || ageSec! > BLACKLIST_CONFIG_STALE_AGE_SEC,
         };
       }),
     };
