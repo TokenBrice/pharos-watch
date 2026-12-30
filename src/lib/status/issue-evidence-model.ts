@@ -54,6 +54,12 @@ const PUBLICATION_CAUSE_CODES = new Set(["stablecoin_publication_incomplete", "s
 const ACTIVE_PRICE_COVERAGE_CAUSE_CODE = "active_price_coverage_incomplete";
 const ACTIVE_PRICE_COVERAGE_CAUSE_CODES = new Set([ACTIVE_PRICE_COVERAGE_CAUSE_CODE, "active_price_coverage_unknown"]);
 const MULTI_INSTANCE_CAUSE_CODES = new Set(["cache_warning"]);
+const CANARY_CAUSE_CODE_PREFIX = "canary_";
+
+/** Admin-only invariant-canary finding built by `buildCanaryTriageCauses`; never a public-impact code. */
+export function isCanaryCause(cause: Pick<StatusCause, "code">): boolean {
+  return cause.code.startsWith(CANARY_CAUSE_CODE_PREFIX);
+}
 
 export function buildQuerySync({
   key,
@@ -112,6 +118,7 @@ function getIssueKind(cause: StatusCause, publicImpacting: boolean): DashboardIs
 }
 
 function getAffectedSurface(cause: StatusCause, publicImpacting: boolean): string {
+  if (isCanaryCause(cause)) return "Invariant canary";
   if (ACTIVE_PRICE_COVERAGE_CAUSE_CODES.has(cause.code)) return "Stablecoin prices";
   if (publicImpacting) return "Public service";
   if (PUBLICATION_CAUSE_CODES.has(cause.code)) return "Publication";
@@ -163,6 +170,84 @@ export function buildPublicHealthStatusCauses(healthData: HealthResponse | null 
     value: coverage?.missingPriceCount ?? undefined,
     threshold: 1,
   }];
+}
+
+/**
+ * Active invariant-canary findings as Triage-only causes. They are built in the
+ * browser from admin `/api/status.canaries` and never enter `causes`, so they
+ * carry no status, score or availability authority.
+ *
+ * `off`/`shadow` publish an empty cohort that still names every active check as
+ * missing. An empty cohort is therefore unmeasured, not a missing-check finding.
+ */
+export function buildCanaryTriageCauses(canaries: StatusResponse["canaries"]): StatusCause[] {
+  if (canaries == null || canaries.totalChecks === 0) return [];
+  const causes: StatusCause[] = [];
+  for (const check of Object.values(canaries.checks)) {
+    // A failed or unknown execution measured nothing; the aggregate below reports it.
+    if (check.executionStatus !== "completed") continue;
+    if (check.status === "error") {
+      causes.push({
+        code: "canary_check_error", layer: "data-quality", severity: "critical", metric: check.checkId,
+        message: `${check.label}: ${check.error ?? "failed"}`,
+      });
+    } else if (check.status === "degraded") {
+      causes.push({
+        code: "canary_check_degraded", layer: "data-quality", severity: "warning", metric: check.checkId,
+        message: `${check.label}: ${check.error ?? "degraded"}`,
+      });
+    }
+  }
+  const missingCheckIds = canaries.missingCheckIds ?? [];
+  if (missingCheckIds.length > 0) {
+    causes.push({
+      code: "canary_cohort_missing", layer: "data-quality", severity: "critical",
+      message: `Invariant canaries with no recorded run: ${missingCheckIds.join(", ")}.`,
+    });
+  }
+  const incomplete = describeIncompleteCanaryExecution(canaries);
+  if (incomplete.length > 0) {
+    causes.push({
+      code: "canary_execution_incomplete", layer: "data-quality", severity: "warning",
+      message: `Invariant canary evidence is incomplete: ${incomplete.join(", ")}.`,
+    });
+  }
+  return causes;
+}
+
+function describeIncompleteCanaryExecution(canaries: NonNullable<StatusResponse["canaries"]>): string[] {
+  const { failedCount = 0, staleCount, unknownExecutionCount = 0 } = canaries;
+  return [
+    failedCount > 0 ? `${failedCount} failed to run` : null,
+    staleCount > 0 ? `${staleCount} stale` : null,
+    unknownExecutionCount > 0 ? `${unknownExecutionCount} with unknown execution` : null,
+  ].filter((part): part is string => part != null);
+}
+
+export interface CanaryTriageSummary {
+  /** Triage rows raised by canaries, so the workspace card and the inbox agree. */
+  findingCount: number;
+  criticalCount: number;
+  /** Compact counts for the Reliability card; null without findings. */
+  label: string | null;
+}
+
+export function summarizeCanaryTriage(canaries: StatusResponse["canaries"], causes: readonly StatusCause[]): CanaryTriageSummary {
+  if (canaries == null || causes.length === 0) return { findingCount: 0, criticalCount: 0, label: null };
+  const countCode = (code: string) => causes.filter((cause) => cause.code === code).length;
+  const errors = countCode("canary_check_error");
+  const degraded = countCode("canary_check_degraded");
+  const missing = canaries.missingCheckIds?.length ?? 0;
+  return {
+    findingCount: causes.length,
+    criticalCount: causes.filter((cause) => cause.severity === "critical").length,
+    label: [
+      errors > 0 ? `${errors} error` : null,
+      degraded > 0 ? `${degraded} degraded` : null,
+      missing > 0 ? `${missing} missing` : null,
+      ...describeIncompleteCanaryExecution(canaries),
+    ].filter((part) => part != null).join(", "),
+  };
 }
 
 function isStandingNotice(cause: StatusCause, allMissingPricesReviewed: boolean): boolean {
