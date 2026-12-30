@@ -590,6 +590,17 @@ export function getCollidingSymbolContractIssues(coins: readonly StablecoinMeta[
   return issues;
 }
 
+/**
+ * Operator-ruled `review-hold` listings that keep their mechanism archetype.
+ * Any other coin, or a listed coin whose archetype differs, fails closed.
+ */
+const OPERATOR_REVIEW_HOLDS: Readonly<
+  Record<string, { expectedArchetype: StablecoinMeta["mechanismArchetype"]; ruling: string }>
+> = {
+  // Reserves are unconfirmed since ctUSD left M; clearing the archetype would lift its grade.
+  "ctusd-citrea": { expectedArchetype: "fiat-cash", ruling: "DEC-20261230-9 (#2649)" },
+};
+
 export function getListingGovernanceIssues(
   coins: readonly StablecoinMeta[],
   listingDecisions: unknown = listingDecisionsAsset,
@@ -660,6 +671,16 @@ export function getListingGovernanceIssues(
       if (listingClass !== "review-hold") {
         issues.push(
           `listing-decisions.json class for "${coin.id}" is ${listingClass}; expected review-hold (unresolved mechanism review)`,
+        );
+      }
+      continue;
+    }
+
+    const operatorHold = Object.hasOwn(OPERATOR_REVIEW_HOLDS, coin.id) ? OPERATOR_REVIEW_HOLDS[coin.id] : undefined;
+    if (operatorHold && coin.mechanismArchetype === operatorHold.expectedArchetype) {
+      if (listingClass !== "review-hold") {
+        issues.push(
+          `listing-decisions.json class for "${coin.id}" is ${listingClass}; expected review-hold (${operatorHold.ruling})`,
         );
       }
       continue;

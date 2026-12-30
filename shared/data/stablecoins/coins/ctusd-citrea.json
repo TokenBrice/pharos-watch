@@ -14,7 +14,6 @@
   "collateral": "The ctUSD contract holds no reserve asset; it held M0's M token until a December 10, 2026 upgrade. Citrea's documentation, which predates that upgrade, describes the reserves as cash and short-term U.S. Treasury bills; MoonPay's stablecoin terms provide for reserve assets held for token holders in segregated accounts apart from corporate funds. These sources do not establish a ctUSD-specific SPV or a token-specific GENIUS authorization, and Pharos has not located on-chain proof of the current reserves.",
   "pegMechanism": "1:1 fiat-backed mint and redemption via MoonPay for eligible onboarded customers; an authorized issuer account mints and burns ctUSD through M0's IssuerGateway, with a delay and rate limit on issuer mints; fiat on/off ramp via Visa, Mastercard, Apple Pay, Google Pay, and PayPal through MoonPay's 30M+ verified user base",
   "mechanismArchetype": "fiat-cash",
-  "archetypeOverride": true,
   "mechanismArchetypeReview": {
     "disposition": "resolved",
     "reviewedAt": "2026-10-03",
@@ -31,9 +30,6 @@
       }
     ]
   },
-  "variantOf": "m-m0",
-  "variantKind": "pure-wrapper",
-  "pegReferenceId": "m-m0",
   "llamaId": "350",
   "detailProvider": "defillama",
   "geckoId": "citrea-usd",
@@ -69,5 +65,23 @@
   "custodyModel": "institutional-regulated",
   "governanceQuality": "regulated-entity",
   "collateralQuality": "rwa",
-  "launchDate": "2026-01-27"
+  "launchDate": "2026-01-27",
+  "notices": [
+    {
+      "type": "warning",
+      "title": "Reserves unconfirmed after leaving M",
+      "message": "Citrea USD stopped wrapping M0's M token on December 10, 2026, and its contract held no M on Citrea as of December 30, 2026. Citrea describes the reserves as cash and short-term Treasury bills, but MoonPay shares its attestations only with approved counterparties, so Pharos cannot confirm the current backing.",
+      "asOf": "2026-12-30",
+      "sources": [
+        {
+          "label": "Citrea RPC: M balance at block 17277331",
+          "url": "https://rpc.mainnet.citrea.xyz"
+        },
+        {
+          "label": "MoonPay: attestation portal",
+          "url": "https://www.moonpay.com/business/transparency"
+        }
+      ]
+    }
+  ]
 }
