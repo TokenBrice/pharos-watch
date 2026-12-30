@@ -35,7 +35,9 @@ const KNOWN_OUTAGE_MAX_DURATION_SEC = 31 * 86_400;
 
 const PRICING_PROVIDER_YIELD_STATE_KEY = "canary:pricing-provider-yield:v1";
 const PRICING_DEX_PROMOTION_STATE_KEY = "canary:pricing-dex-promotion-yield:v3";
+const LEGACY_PRICING_DEX_PROMOTION_STATE_KEY = "canary:pricing-dex-promotion-yield:v2";
 const PRICING_SOURCE_DEPTH_STATE_KEY = "canary:pricing-source-depth:v2";
+const LEGACY_PRICING_SOURCE_DEPTH_STATE_KEY = "canary:pricing-source-depth:v1";
 
 /** Older evidence no longer describes the current cohort; same horizon as `canary-checks-mintburn.ts`. */
 const BASELINE_MAX_AGE_SEC = 7 * 86_400;
@@ -512,6 +514,9 @@ function parseMapStrict<T>(value: unknown, parseEntry: (raw: unknown) => T | nul
 export interface RollingBaselineSample {
   at: number;
   value: number;
+  /** Running intra-bucket sum and count so a single cold-start peak cannot overwrite earlier healthy runs in the same 6h bucket. */
+  sum?: number;
+  count?: number;
 }
 
 /**
@@ -535,7 +540,17 @@ function parseRollingBaseline(value: unknown, nowSec: number): RollingBaseline |
     const at = integerOrNull(sample?.at);
     const count = integerOrNull(sample?.value);
     if (at == null || count == null || at <= (samples.at(-1)?.at ?? -1)) return null;
-    samples.push({ at, value: count });
+    const hasSum = sample?.sum !== undefined;
+    const hasCount = sample?.count !== undefined;
+    if (hasSum !== hasCount) return null;
+    if (hasSum) {
+      const sum = integerOrNull(sample?.sum);
+      const bucketCount = integerOrNull(sample?.count);
+      if (sum == null || bucketCount == null || bucketCount < 1) return null;
+      samples.push({ at, value: count, sum, count: bucketCount });
+    } else {
+      samples.push({ at, value: count });
+    }
   }
   // Future samples are pruned on use. An active loss with no other level cannot
   // be judged, so it is unreadable rather than recovered.
@@ -558,8 +573,9 @@ function baselineSamples(stored: RollingBaseline | undefined, nowSec: number): R
 }
 
 /**
- * The latest sample in a bucket replaces the earlier ones, and only a newer
- * evidence clock records: re-reading a generation cannot move the window.
+ * Observations in the same six-hour bucket fold into a rounded intra-bucket
+ * mean, and only a newer evidence clock records: re-reading a generation cannot
+ * move the window, and a single late-bucket peak cannot erase earlier normal runs.
  */
 function recordSample(
   samples: readonly RollingBaselineSample[],
@@ -569,8 +585,180 @@ function recordSample(
   const kept = unexpiredSamples(samples, nowSec);
   const { at, value } = current;
   if (at == null || at > nowSec || at <= (kept.at(-1)?.at ?? -1)) return kept;
-  const buckets = new Map([...kept, { at, value }].map((sample) => [Math.floor(sample.at / BASELINE_BUCKET_SEC), sample]));
+  const buckets = new Map<number, RollingBaselineSample>();
+  for (const sample of kept) {
+    buckets.set(Math.floor(sample.at / BASELINE_BUCKET_SEC), sample);
+  }
+  const bucketKey = Math.floor(at / BASELINE_BUCKET_SEC);
+  const existing = buckets.get(bucketKey);
+  if (existing) {
+    const count = (existing.count ?? 1) + 1;
+    const sum = (existing.sum ?? existing.value) + value;
+    buckets.set(bucketKey, { at, value: Math.round(sum / count), sum, count });
+  } else {
+    buckets.set(bucketKey, { at, value });
+  }
   return [...buckets.values()].slice(-ROLLING_BASELINE_MAX_BUCKETS);
+}
+
+interface AdapterPresenceBucket {
+  at: number;
+  seen: number;
+  populated: number;
+}
+
+interface AdapterPresenceBaseline {
+  buckets: AdapterPresenceBucket[];
+  active: boolean;
+  /** Unconfirmed or active zero observations held out of `buckets` until the adapter populates again. */
+  pendingZeros?: number;
+  lastAt?: number;
+}
+
+const MAX_PENDING_ADAPTER_ZEROS = 168;
+
+function parseAdapterPresenceBaseline(value: unknown, nowSec: number): AdapterPresenceBaseline | null {
+  const entry = asRecord(value);
+  if (!entry || typeof entry.active !== "boolean") return null;
+  if (Array.isArray(entry.buckets)) {
+    const buckets: AdapterPresenceBucket[] = [];
+    for (const raw of entry.buckets) {
+      const bucket = asRecord(raw);
+      const at = integerOrNull(bucket?.at);
+      const seen = integerOrNull(bucket?.seen);
+      const populated = integerOrNull(bucket?.populated);
+      if (
+        at == null || seen == null || populated == null ||
+        seen < 1 || populated > seen ||
+        at <= (buckets.at(-1)?.at ?? -1)
+      ) return null;
+      buckets.push({ at, seen, populated });
+    }
+    const pendingZeros = entry.pendingZeros === undefined ? undefined : integerOrNull(entry.pendingZeros);
+    const lastAt = entry.lastAt === undefined ? undefined : integerOrNull(entry.lastAt);
+    if (pendingZeros === null || lastAt === null) return null;
+    if (entry.active && buckets.length > 0 && buckets[0]!.at > nowSec) return null;
+    return {
+      buckets,
+      active: entry.active,
+      ...(pendingZeros != null && pendingZeros > 0 ? { pendingZeros } : {}),
+      ...(lastAt != null ? { lastAt } : {}),
+    };
+  }
+  // Backward-compatible reader for test fixtures or v3 pre-bucket `{ samples, active }` shapes.
+  const legacy = parseRollingBaseline(value, nowSec);
+  if (!legacy) return null;
+  return {
+    buckets: legacy.samples.map((sample) => ({
+      at: sample.at,
+      seen: 1,
+      populated: sample.value > 0 ? 1 : 0,
+    })),
+    active: legacy.active,
+  };
+}
+
+function parseAdapterPresenceMap(value: unknown, nowSec: number): Record<string, AdapterPresenceBaseline> | null {
+  return parseMapStrict(value, (entry) => parseAdapterPresenceBaseline(entry, nowSec));
+}
+
+function activeAdapterBuckets(stored: AdapterPresenceBaseline | undefined, nowSec: number): AdapterPresenceBucket[] {
+  if (!stored) return [];
+  const past = stored.buckets.filter((bucket) => bucket.at <= nowSec);
+  return stored.active ? past : past.filter((bucket) => nowSec - bucket.at <= BASELINE_MAX_AGE_SEC);
+}
+
+function recordAdapterBucket(
+  buckets: readonly AdapterPresenceBucket[],
+  at: number,
+  seenDelta: number,
+  populatedDelta: number,
+  nowSec: number,
+): AdapterPresenceBucket[] {
+  const kept = buckets.filter((bucket) => bucket.at <= nowSec && nowSec - bucket.at <= BASELINE_MAX_AGE_SEC);
+  const byBucket = new Map<number, AdapterPresenceBucket>();
+  for (const bucket of kept) {
+    byBucket.set(Math.floor(bucket.at / BASELINE_BUCKET_SEC), { ...bucket });
+  }
+  const bucketKey = Math.floor(at / BASELINE_BUCKET_SEC);
+  const existing = byBucket.get(bucketKey);
+  if (existing) {
+    existing.at = Math.max(existing.at, at);
+    existing.seen += seenDelta;
+    existing.populated += populatedDelta;
+  } else {
+    byBucket.set(bucketKey, { at, seen: seenDelta, populated: populatedDelta });
+  }
+  return [...byBucket.values()]
+    .sort((left, right) => left.at - right.at)
+    .slice(-ROLLING_BASELINE_MAX_BUCKETS);
+}
+
+function evaluateAdapterPresence(input: {
+  stored: AdapterPresenceBaseline | undefined;
+  currentAt: number | null;
+  curCount: number;
+  priorAt: number | null;
+  prevCount: number | null;
+  nowSec: number;
+}): { active: boolean; next: AdapterPresenceBaseline } {
+  const { stored, currentAt, curCount, priorAt, prevCount, nowSec } = input;
+  const history = activeAdapterBuckets(stored, nowSec);
+  const buckets = history.length > 0 || priorAt == null || prevCount == null || priorAt > nowSec
+    ? history
+    : [{ at: priorAt, seen: 1, populated: prevCount > 0 ? 1 : 0 }];
+  const totalSeen = buckets.reduce((sum, bucket) => sum + bucket.seen, 0);
+  const totalPopulated = buckets.reduce((sum, bucket) => sum + bucket.populated, 0);
+  // Strictly >50% populated across the 7-day window; an even split is flaky.
+  const adapterExpected = totalPopulated * 2 > totalSeen;
+  const active = adapterExpected && curCount === 0 && (stored?.active === true || prevCount === 0);
+  const lastRecordedAt = stored?.lastAt ?? buckets.at(-1)?.at ?? -1;
+  const isNewGeneration = currentAt != null && currentAt <= nowSec && currentAt > lastRecordedAt;
+  const priorPendingZeros = stored?.pendingZeros ?? 0;
+
+  if (!isNewGeneration) {
+    return {
+      active,
+      next: {
+        buckets,
+        active,
+        ...(priorPendingZeros > 0 ? { pendingZeros: priorPendingZeros } : {}),
+        ...(stored?.lastAt != null ? { lastAt: stored.lastAt } : {}),
+      },
+    };
+  }
+
+  if (active || (adapterExpected && curCount === 0)) {
+    // Hold zeros outside `buckets` while unconfirmed or active so a first zero
+    // cannot disarm a genuine outage, then flush them if the adapter populates again.
+    return {
+      active,
+      next: {
+        buckets,
+        active,
+        pendingZeros: Math.min(MAX_PENDING_ADAPTER_ZEROS, priorPendingZeros + 1),
+        lastAt: currentAt,
+      },
+    };
+  }
+
+  if (curCount > 0) {
+    const nextBuckets = recordAdapterBucket(buckets, currentAt, priorPendingZeros + 1, 1, nowSec);
+    return { active: false, next: { buckets: nextBuckets, active: false, lastAt: currentAt } };
+  }
+
+  const nextBuckets = recordAdapterBucket(buckets, currentAt, 1, 0, nowSec);
+  return { active: false, next: { buckets: nextBuckets, active: false, lastAt: currentAt } };
+}
+
+function legacyActiveRollingBaseline(entry: WatermarkEntry | undefined, checkedAt: number): RollingBaseline | undefined {
+  if (!entry || !entry.active || entry.baseline <= 0) return undefined;
+  return { samples: [{ at: checkedAt, value: Math.round(entry.baseline) }], active: true };
+}
+
+function legacyActiveAdapterPresence(entry: WatermarkEntry | undefined, checkedAt: number): AdapterPresenceBaseline | undefined {
+  if (!entry || !entry.active || entry.baseline <= 0) return undefined;
+  return { buckets: [{ at: checkedAt, seen: 1, populated: 1 }], active: true };
 }
 
 /**
@@ -671,7 +859,9 @@ interface ParsedProviderYield {
   acknowledgedCohort: number | null;
   confirmedNoWork: boolean;
   consecutiveBlocked: number | null;
+  consecutiveBlockedMalformed: boolean;
   blockedAgeSec: number | null;
+  blockedAgeMalformed: boolean;
   status: string;
 }
 
@@ -697,6 +887,8 @@ function parseProviderYieldMap(
     const countersMalformed = !entry || configured == null || (entry.attempted !== null && attempted == null) || resolved == null;
     const blockedStatus = entry ? integerOrNull(entry.blockedStatus) : null;
     const blockedStatuses = entry ? parseBlockedStatuses(entry.blockedStatuses) : null;
+    const consecutiveBlocked = entry ? integerOrNull(entry.consecutiveBlocked) : null;
+    const blockedAgeSec = entry ? integerOrNull(entry.blockedAgeSec) : null;
     parsed[provider] = {
       configured: configured ?? 0,
       attempted,
@@ -711,8 +903,10 @@ function parseProviderYieldMap(
         ? entry.errorClasses.filter((errorClass): errorClass is string => typeof errorClass === "string") : [],
       acknowledgedCohort: entry ? integerOrNull(entry.acknowledgedCohort) : null,
       confirmedNoWork: !countersMalformed && entry?.confirmedNoWork === true && configured === 0 && attempted === 0 && resolved === 0,
-      consecutiveBlocked: entry ? integerOrNull(entry.consecutiveBlocked) : null,
-      blockedAgeSec: entry ? integerOrNull(entry.blockedAgeSec) : null,
+      consecutiveBlocked,
+      consecutiveBlockedMalformed: entry != null && entry.consecutiveBlocked != null && consecutiveBlocked == null,
+      blockedAgeSec,
+      blockedAgeMalformed: entry != null && entry.blockedAgeSec != null && blockedAgeSec == null,
       status: entry && typeof entry.status === "string" ? entry.status : "ok",
     };
   }
@@ -723,12 +917,15 @@ function parseProviderYieldMap(
 function hasNoBlockEvidence(cur: ParsedProviderYield): boolean {
   return (
     !cur.blocked &&
+    cur.status !== "blocked" &&
     cur.blockedStatus == null &&
     !cur.blockedStatusMalformed &&
     cur.blockedStatuses == null &&
     !cur.blockedStatusesMalformed &&
     cur.consecutiveBlocked == null &&
-    cur.blockedAgeSec == null
+    !cur.consecutiveBlockedMalformed &&
+    cur.blockedAgeSec == null &&
+    !cur.blockedAgeMalformed
   );
 }
 
@@ -1071,6 +1268,12 @@ async function checkPricingDexPromotionYield(
     if (currentDex.dexYieldVersion !== 2) {
       return okResult({ ...runTimeMetadata(latestRow, observedAt), rolloutPending: true, currentTotal });
     }
+    if (currentDex.dexGenerationState === "timestamp" && currentDex.dexGenerationAt! > observedAt) {
+      return failedResult("pricing-dex-generation-future-timestamp", {
+        ...runTimeMetadata(latestRow, observedAt),
+        dexGenerationAt: currentDex.dexGenerationAt,
+      });
+    }
 
     const findPriorDistinctGeneration = (rows: readonly StablecoinsRunRow[]): { row: StablecoinsRunRow; dex: ParsedDexYield } | null => {
       if (currentDex.dexGenerationState === "unavailable") return null;
@@ -1105,7 +1308,7 @@ async function checkPricingDexPromotionYield(
         PRICING_DEX_PROMOTION_STATE_KEY,
         (raw) => {
           const total = parseRollingBaseline(raw.total, observedAt);
-          const adapters = parseRollingBaselineMap(raw.adapters, observedAt);
+          const adapters = parseAdapterPresenceMap(raw.adapters, observedAt);
           if (!total || !adapters) return null;
           return { total, adapters };
         },
@@ -1114,6 +1317,36 @@ async function checkPricingDexPromotionYield(
     ]);
     if (watermarkRead.kind === "read-error" || watermarkRead.kind === "malformed") {
       return watermarkFailureOutcome(watermarkRead, PRICING_DEX_PROMOTION_STATE_KEY, runTimeMetadata(latestRow, observedAt));
+    }
+
+    let priorTotalEntry = watermarkRead.kind === "ok" ? watermarkRead.value.total : undefined;
+    let priorAdapters: Record<string, AdapterPresenceBaseline> = watermarkRead.kind === "ok" ? watermarkRead.value.adapters : {};
+    if (watermarkRead.kind === "absent") {
+      const legacyRead = await readCanaryWatermark(
+        db,
+        LEGACY_PRICING_DEX_PROMOTION_STATE_KEY,
+        (raw) => {
+          const total = parseWatermarkEntryStrict(raw.total, observedAt);
+          const adapters = parseMapStrict(raw.adapters, (entry) => parseWatermarkEntryStrict(entry, observedAt));
+          if (!total || !adapters) return null;
+          const rawChecked = integerOrNull(raw.checkedAt);
+          const checkedAt = rawChecked != null && rawChecked <= observedAt ? rawChecked : observedAt;
+          return { checkedAt, total, adapters };
+        },
+        signal,
+      );
+      if (legacyRead.kind === "read-error" || legacyRead.kind === "malformed") {
+        return watermarkFailureOutcome(legacyRead, LEGACY_PRICING_DEX_PROMOTION_STATE_KEY, runTimeMetadata(latestRow, observedAt));
+      }
+      if (legacyRead.kind === "ok") {
+        priorTotalEntry = legacyActiveRollingBaseline(legacyRead.value.total, legacyRead.value.checkedAt);
+        const migratedAdapters: Record<string, AdapterPresenceBaseline> = {};
+        for (const [adapter, entry] of Object.entries(legacyRead.value.adapters)) {
+          const migrated = legacyActiveAdapterPresence(entry, legacyRead.value.checkedAt);
+          if (migrated) migratedAdapters[adapter] = migrated;
+        }
+        priorAdapters = migratedAdapters;
+      }
     }
 
     const dominant = dominantExclusionReason(currentDex.exclusionReasons);
@@ -1128,9 +1361,7 @@ async function checkPricingDexPromotionYield(
       });
     }
 
-    const priorTotalEntry = watermarkRead.kind === "ok" ? watermarkRead.value.total : undefined;
-    const priorAdapters = watermarkRead.kind === "ok" ? watermarkRead.value.adapters : {};
-    const nextAdapters: Record<string, RollingBaseline> = { ...priorAdapters };
+    const nextAdapters: Record<string, AdapterPresenceBaseline> = { ...priorAdapters };
     // Runs share a DEX generation for an hour, so its clock is the sample identity.
     const currentAt = currentDex.dexGenerationState === "unavailable"
       ? null
@@ -1160,35 +1391,23 @@ async function checkPricingDexPromotionYield(
       const curCount = adapterDexCount(currentDex, adapter);
       const prevCount = priorDex ? adapterDexCount(priorDex, adapter) : null;
       adapterYields[adapter] = curCount;
-      const storedAdapter = priorAdapters[adapter];
-      const history = baselineSamples(storedAdapter, observedAt);
-      const samples = history.length > 0 || priorAt == null || prevCount == null
-        ? history
-        : [{ at: priorAt, value: prevCount }];
-      // Median above zero, with an even split counted as zero: an adapter that
-      // is empty half the time is flaky, so two empty generations prove nothing.
-      const adapterExpected = samples.filter((sample) => sample.value > 0).length * 2 > samples.length;
-      const adapterActive =
-        adapterExpected &&
-        curCount === 0 &&
-        (storedAdapter?.active === true || prevCount === 0);
-      if (adapterActive) {
-        nextAdapters[adapter] = { samples, active: true };
+      const evaluated = evaluateAdapterPresence({
+        stored: priorAdapters[adapter],
+        currentAt,
+        curCount,
+        priorAt,
+        prevCount,
+        nowSec: observedAt,
+      });
+      nextAdapters[adapter] = evaluated.next;
+      if (evaluated.active) {
         issues.push(`${adapter} resolved 0 across 2 consecutive hourly generations`);
-      } else {
-        // An expected adapter's first zero is a breach awaiting confirmation: recording
-        // it could unset the expectation before the second one. Zeros of an adapter that
-        // is not expected are recorded, since they are what proves it flaky.
-        nextAdapters[adapter] = {
-          samples: adapterExpected && curCount === 0
-            ? samples
-            : recordSample(samples, { at: currentAt, value: curCount }, observedAt),
-          active: false,
-        };
       }
     }
 
-    const prevStateShape = JSON.stringify({ total: priorTotalEntry ?? null, adapters: priorAdapters });
+    const prevStateShape = watermarkRead.kind === "ok"
+      ? JSON.stringify({ total: priorTotalEntry ?? null, adapters: priorAdapters })
+      : null;
     const nextStateShape = JSON.stringify({ total: nextTotalEntry, adapters: nextAdapters });
     if (nextStateShape !== prevStateShape) {
       await writeCanaryWatermarkJson(
@@ -1310,7 +1529,42 @@ async function checkPricingSourceDepthRegression(
     if (watermarkRead.kind === "read-error" || watermarkRead.kind === "malformed") {
       return watermarkFailureOutcome(watermarkRead, PRICING_SOURCE_DEPTH_STATE_KEY, runTimeMetadata(latestRow, observedAt));
     }
-    const storedRegimes = watermarkRead.kind === "ok" ? watermarkRead.value : {};
+    let storedRegimes = watermarkRead.kind === "ok" ? watermarkRead.value : {};
+    if (watermarkRead.kind === "absent") {
+      const legacyRead = await readCanaryWatermark(
+        db,
+        LEGACY_PRICING_SOURCE_DEPTH_STATE_KEY,
+        (raw) => {
+          const regimes = asRecord(raw.regimes);
+          if (!regimes) return null;
+          const out: Record<string, Record<string, WatermarkEntry>> = {};
+          for (const [regimeKey, rawMap] of Object.entries(regimes)) {
+            const parsedMap = parseMapStrict(rawMap, (entry) => parseWatermarkEntryStrict(entry, observedAt));
+            if (!parsedMap) return null;
+            out[regimeKey] = parsedMap;
+          }
+          const rawChecked = integerOrNull(raw.checkedAt);
+          const checkedAt = rawChecked != null && rawChecked <= observedAt ? rawChecked : observedAt;
+          return { checkedAt, regimes: out };
+        },
+        signal,
+      );
+      if (legacyRead.kind === "read-error" || legacyRead.kind === "malformed") {
+        return watermarkFailureOutcome(legacyRead, LEGACY_PRICING_SOURCE_DEPTH_STATE_KEY, runTimeMetadata(latestRow, observedAt));
+      }
+      if (legacyRead.kind === "ok") {
+        const migrated: Record<string, Record<string, RollingBaseline>> = {};
+        for (const [regimeKey, map] of Object.entries(legacyRead.value.regimes)) {
+          const regimeOut: Record<string, RollingBaseline> = {};
+          for (const [seriesKey, entry] of Object.entries(map)) {
+            const rolling = legacyActiveRollingBaseline(entry, legacyRead.value.checkedAt);
+            if (rolling) regimeOut[seriesKey] = rolling;
+          }
+          if (Object.keys(regimeOut).length > 0) migrated[regimeKey] = regimeOut;
+        }
+        storedRegimes = migrated;
+      }
+    }
     const priorRegimeMap = storedRegimes[regime] ?? {};
     const nextRegimeMap: Record<string, RollingBaseline> = { ...priorRegimeMap };
 
@@ -1339,7 +1593,7 @@ async function checkPricingSourceDepthRegression(
       }
     }
 
-    if (JSON.stringify(nextRegimeMap) !== JSON.stringify(priorRegimeMap)) {
+    if (watermarkRead.kind !== "ok" || JSON.stringify(nextRegimeMap) !== JSON.stringify(priorRegimeMap)) {
       await writeCanaryWatermarkJson(
         db,
         PRICING_SOURCE_DEPTH_STATE_KEY,

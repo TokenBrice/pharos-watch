@@ -884,7 +884,11 @@ describe("pricing canaries", () => {
     const row = (entry: unknown, startedAt: number) => stablecoinsRunRows({ startedAt, pricingYield: { providers: { [key]: entry } } })[0]!;
     expect((await run([row(py(2, 0, { status: "zero" }), NOW - 60), row(idle, NOW - 960)], false)).outcome.status).toBe("ok");
     // Block evidence, readable or not, contradicts "nothing to do", so the latch stays.
-    const blockEvidence = [{ blocked: true }, { blockedStatus: 403 }, { blockedStatus: "403" }, { blockedStatuses: [403] }, { blockedStatuses: [] }, { consecutiveBlocked: 3 }, { blockedAgeSec: 60 }];
+    const blockEvidence = [
+      { blocked: true }, { status: "blocked" }, { blockedStatus: 403 }, { blockedStatus: "403" },
+      { blockedStatuses: [403] }, { blockedStatuses: [] }, { consecutiveBlocked: 3 },
+      { consecutiveBlocked: "3" }, { blockedAgeSec: 60 }, { blockedAgeSec: "60" },
+    ];
     for (const entry of [...blockEvidence.map((extra) => ({ ...idle, ...extra })), { ...idle, resolved: "0" }, py(2, 0, { status: "zero" })])
       expect((await run(two({ pricingYield: { providers: { [key]: entry } } }), true)).outcome.status, JSON.stringify(entry)).toBe("degraded");
   });
@@ -957,14 +961,23 @@ describe("pricing canaries", () => {
     expect(latched.outcome.error).toContain("(11 vs baseline 60)");
     expect(latched.saved!.total).toEqual(rolling([60, 60], true, old));
     expect((await run({ total: rolling([60, 60], false, old) }, [10, 1], [10, 1])).outcome).toMatchObject({ status: "ok", metadata: { totalBaseline: 11 } });
-    // The window keeps the latest sample per six-hour bucket for seven days, and re-reading a generation adds nothing.
+    // The window averages intra-bucket healthy runs and keeps 28 six-hour buckets for seven days.
     const bucketed = Array.from({ length: 29 }, (_, i) => ({ at: NOW - 1_800 - (28 - i) * 21_600, value: 40 }));
     const full = await run({ total: { active: false, samples: bucketed.slice(0, 28) } }, [44, 1], [40, 1]);
     expect(full.saved!.total.samples).toEqual([...bucketed.slice(1, 28), { at: NOW - 1_800, value: 45 }]);
     expect((await run({ total: { active: false, samples: [bucketed[27], { at: NOW - 5_400, value: 41 }] } }, [44, 1], [40, 1])).saved!.total.samples)
-      .toEqual([bucketed[27], { at: NOW - 1_800, value: 45 }]);
+      .toEqual([bucketed[27], { at: NOW - 1_800, value: 43, sum: 86, count: 2 }]);
     const seen = { active: false, samples: [{ at: NOW - 1_800, value: 40 }] };
     expect((await run({ total: seen }, [44, 1], [40, 1])).saved!.total).toEqual(seen);
+    // Reject future DEX generation timestamps before evaluating or mutating baselines.
+    const futureDb = pricingDb(stablecoinsRunRows({ startedAt: NOW - 60, ...at(40, 0, NOW + 600) }), undefined,
+      matchCacheLookup([cacheRow(key, { version: 1, total: rolling([60, 60], true), adapters: {} })]));
+    expect(await check.run(futureDb, NOW, {})).toMatchObject({ executionFailureReason: "pricing-dex-generation-future-timestamp" });
+    expect(futureDb.getHistory().some((h) => h.sql.includes("INSERT INTO cache"))).toBe(false);
+    // Migrate an active legacy v2 baseline when v3 is absent so deploy never falsely clears an outage.
+    const legacyDb = pricingDb([...stablecoinsRunRows({ startedAt: NOW - 60, ...at(20, 0, NOW - 1_800) }), ...stablecoinsRunRows({ startedAt: NOW - 3_700, ...at(20, 0, NOW - 5_400) })], undefined,
+      matchCacheLookup([cacheRow("canary:pricing-dex-promotion-yield:v2", { version: 1, checkedAt: NOW - 900, total: { baseline: 80, active: true }, adapters: { "pancakeswap-dex": { baseline: 12, active: true } } })]));
+    expect(await check.run(legacyDb, NOW, {})).toMatchObject({ status: "degraded", error: expect.stringMatching(/20 vs baseline 80.*pancakeswap-dex resolved 0/) });
     const named = (reasons: Record<string, number>) => run({ total: rolling([60, 60]) }, [10, 1], [10, 1], reasons).then(({ outcome }) => outcome.metadata?.dominantExclusionReason);
     expect(await named({ "unsupported-derivation": 900, timeout: 2, "primary-age": 5 })).toBe("primary-age(5)");
     expect(await named({ "unsupported-derivation": 900, timeout: 0 })).toBe("unsupported-derivation(900)");
@@ -994,10 +1007,37 @@ describe("pricing canaries", () => {
       const adapters = { [pancake]: rolling(history) };
       const zero = await run(NOW, { total: rolling([40]), adapters }, [40, 0], [40, 3]);
       expect(zero.outcome.status, history.join()).toBe("ok");
-      expect(zero.state!.adapters[pancake]).toEqual(adapters[pancake]);
+      expect(zero.state!.adapters[pancake]).toMatchObject({ active: false, pendingZeros: 1 });
       const again = await run(NOW + 3_600, zero.state, [40, 0], [40, 0]);
       expect(again.outcome, history.join()).toMatchObject({ status: "degraded", error: expect.stringContaining("pancakeswap-dex resolved 0 across 2 consecutive hourly generations") });
       expect(again.state!.adapters[pancake]!.active).toBe(true);
+    }
+    // An intermittent adapter ([3,0,0] or [2,0,0,0]) learns it is flaky once it recovers instead of re-paging 60-80x over 10 days.
+    for (const pattern of [[3, 0, 0], [2, 0, 0, 0]]) {
+      let state: State | null = null;
+      let degradedRuns = 0;
+      for (let h = 0; h < 240; h++) {
+        const curCount = pattern[h % pattern.length]!;
+        const prevCount = pattern[(h - 1 + pattern.length) % pattern.length]!;
+        const step = await run(NOW - (240 - h) * 3_600, state, [40, curCount], [40, prevCount]);
+        state = step.state;
+        if (step.outcome.status === "degraded") degradedRuns++;
+      }
+      expect(degradedRuns, pattern.join(",")).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("averages intra-bucket observations so a single cold-start peak cannot latch a false outage", () => {
+    const start = Date.UTC(2026, 10, 18, 12) / 1000;
+    const breached = (value: number, level: number) => value < level * 0.9;
+    let stored: RollingBaseline | undefined;
+    let previous: { at: number; value: number } | null = null;
+    for (const [offsetHours, value] of [[0, 100], [2, 100], [4, 115], [6, 100], [8, 100]] as const) {
+      const at = start + offsetHours * 3_600;
+      const result = evaluateRollingDrop({ stored, current: { at, value }, previous, breached, nowSec: at });
+      expect(result.active, `offset=${offsetHours}h value=${value}`).toBe(false);
+      stored = result.next;
+      previous = { at, value };
     }
   });
 
@@ -1048,6 +1088,9 @@ describe("pricing canaries", () => {
     expect((await depth(sat)).check).toMatchObject({ status: "ok", metadata: { regime: "weekend" } });
     const steady = { ...DEPTH_OK, ge2: 118 };
     expect((await depth(wd, matchCacheLookup([cacheRow(wmKey, wm([120, 160, 118, 119]))]), steady)).check).toMatchObject({ status: "ok", metadata: { baselines: { ge2: 119.5 } } });
+    // Migrate an active legacy v1 source-depth baseline when v2 is absent so deploy never falsely recovers an ongoing drop.
+    const legacyDepth = await depth(wd, matchCacheLookup([cacheRow("canary:pricing-source-depth:v1", { version: 1, checkedAt: wd - 900, regimes: { weekday: { ge2: { baseline: 120, active: true }, agreeingFamiliesGe2: { baseline: 100, active: false }, ge3: { baseline: 40, active: false } } } })]), drop);
+    expect(legacyDepth.check).toMatchObject({ status: "degraded", error: expect.stringContaining("dropped 120 -> 95") });
     expect((await depth(wd, matchCacheLookup([cacheRow(wmKey, wm([160, 160], true, wd - 9 * 86_400))]), steady)).check.error).toContain("dropped 160 -> 118");
     expect((await depth(wd, matchCacheLookup([cacheRow(wmKey, wm([160, 160], false, wd - 9 * 86_400))]), steady)).check.status).toBe("ok");
     expect(await depth(wd, { match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [], throwError: new Error("d1") })).toMatchObject({ check: { status: "error", executionFailureReason: "pricing-watermark-read-failed" }, writes: 0 });

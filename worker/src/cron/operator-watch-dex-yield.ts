@@ -30,6 +30,7 @@ export interface DexYieldWatchResult {
 }
 
 const YIELD_COVERAGE_STATE_KEY = "operator-watch:yield-data-coverage:v2";
+const LEGACY_YIELD_COVERAGE_STATE_KEY = "operator-watch:yield-data-coverage:v1";
 const MAX_LABEL_ITEMS = 3;
 
 interface YieldCoverageState {
@@ -65,6 +66,38 @@ function parseYieldCoverageState(raw: string | null | undefined, nowSec: number)
     if (record.version !== 1 || series == null) return null;
     if (methodologyVersion !== null && typeof methodologyVersion !== "string") return null;
     return { methodologyVersion, series };
+  } catch {
+    return null;
+  }
+}
+
+function parseLegacyActiveYieldCoverageState(
+  raw: string | null | undefined,
+  nowSec: number,
+): YieldCoverageState | null {
+  if (!raw) return { methodologyVersion: null, series: {} };
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (parsed == null || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    const record = parsed as Record<string, unknown>;
+    if (record.version !== 1 || record.series == null || typeof record.series !== "object" || Array.isArray(record.series)) {
+      return null;
+    }
+    const rawCheckedAt = typeof record.checkedAt === "number" && Number.isSafeInteger(record.checkedAt) && record.checkedAt >= 0
+      ? record.checkedAt
+      : nowSec;
+    const checkedAt = Math.min(rawCheckedAt, nowSec);
+    const series: Record<string, RollingBaseline> = {};
+    for (const [key, value] of Object.entries(record.series as Record<string, unknown>)) {
+      if (value == null || typeof value !== "object" || Array.isArray(value)) return null;
+      const entry = value as Record<string, unknown>;
+      if (typeof entry.baseline !== "number" || !Number.isFinite(entry.baseline) || entry.baseline < 0) return null;
+      if (typeof entry.active !== "boolean") return null;
+      if (entry.active && entry.baseline > 0) {
+        series[key] = { samples: [{ at: checkedAt, value: Math.round(entry.baseline) }], active: true };
+      }
+    }
+    return { methodologyVersion: null, series };
   } catch {
     return null;
   }
@@ -163,7 +196,21 @@ export async function loadYieldDataCoverageWatch(
 
   const latest = rows[0] ?? null;
   const previous = rows[1] ?? null;
-  const state = parseYieldCoverageState(stateRow?.value, nowSec);
+  // A future-dated producer clock proves neither health nor recovery: hold prior state.
+  if (latest != null && (!Number.isSafeInteger(latest.started_at) || latest.started_at > nowSec)) {
+    return { conditions: [unknownCoverage(), unknownFamilies()] };
+  }
+  let state = parseYieldCoverageState(stateRow?.value, nowSec);
+  const seededFromLegacy = stateRow == null;
+  if (seededFromLegacy) {
+    try {
+      const legacyRow = await getCache(db, LEGACY_YIELD_COVERAGE_STATE_KEY, signal);
+      state = parseLegacyActiveYieldCoverageState(legacyRow?.value, nowSec);
+    } catch (error) {
+      logWorkerEventArgs("handler", "warn", "[operator-watch] Legacy yield coverage baseline unavailable", error);
+      state = null;
+    }
+  }
   const familyReasons = latest ? parseQualityReasons(latest.quality_reasons) : [];
   const degradedFamilies = (familyReasons ?? [])
     .filter((reason) => reason.startsWith("yield-supplemental:family-degraded:"))
@@ -187,6 +234,8 @@ export async function loadYieldDataCoverageWatch(
   const latestVersion = toMethodologyVersion(latest.methodology_version);
   const priorSeries = isMethodologyChange(state.methodologyVersion, latestVersion) ? {} : state.series;
   const comparablePrevious = previous
+    && Number.isSafeInteger(previous.started_at)
+    && previous.started_at <= nowSec
     && !isMethodologyChange(toMethodologyVersion(previous.methodology_version), latestVersion)
     ? previous
     : null;
@@ -219,7 +268,7 @@ export async function loadYieldDataCoverageWatch(
   }
 
   const nextStateValue = buildYieldCoverageState(nextState, nowSec);
-  if (buildYieldCoverageState(nextState, 0) !== buildYieldCoverageState(state, 0)) {
+  if (seededFromLegacy || buildYieldCoverageState(nextState, 0) !== buildYieldCoverageState(state, 0)) {
     try {
       await setCache(db, YIELD_COVERAGE_STATE_KEY, nextStateValue, signal);
     } catch (error) {

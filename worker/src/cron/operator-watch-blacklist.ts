@@ -59,7 +59,7 @@ function nextOnboardingProgress(
   nowSec: number,
 ): OnboardingProgress {
   const cursor = state.cursorValue;
-  if (!prior) return { cursor, advancedAt: Math.min(state.lastAttemptedAt ?? nowSec, nowSec) };
+  if (!prior) return { cursor, advancedAt: Math.max(0, Math.min(state.lastAttemptedAt ?? nowSec, nowSec)) };
   return { cursor, advancedAt: cursor > prior.cursor ? nowSec : prior.advancedAt };
 }
 

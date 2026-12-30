@@ -290,6 +290,30 @@ describe("loadCanaryOperatorWatch", () => {
     }
   });
 
+  it("blocks premature recovery when an intervening non-ok canary run existed after a failed confirm write", async () => {
+    const { db, sqlite } = seedCanaryChecks();
+    try {
+      const insert = sqlite.prepare("INSERT INTO worker_canary_runs (id, check_id, idempotency_key, status, severity, observed_at, duration_ms, metadata_json, error, mode) VALUES (?, ?, ?, ?, ?, ?, 1, '{\"executionStatus\":\"completed\"}', NULL, 'status')");
+      // Seed confirm cache as if t1=degraded, t2=degraded, t3=ok (clearRuns=1), then t4=degraded failed setCache!
+      const t3 = NOW + 1_800, t4 = NOW + 2_700, t5 = NOW + 3_600;
+      insert.run(`canary:${HEALTHY_ID}:${t3}`, HEALTHY_ID, `${HEALTHY_ID}:${t3}`, "ok", "info", t3);
+      insert.run(`canary:${HEALTHY_ID}:${t4}`, HEALTHY_ID, `${HEALTHY_ID}:${t4}`, "degraded", "warning", t4);
+      insert.run(`canary:${HEALTHY_ID}:${t5}`, HEALTHY_ID, `${HEALTHY_ID}:${t5}`, "ok", "info", t5);
+      sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
+        .run("cron-staleness-watchdog:canary-confirm:v1", JSON.stringify({ [HEALTHY_ID]: { runs: 2, lastObservedAt: NOW + 900, kind: "degraded", clearRuns: 1, lastClearObservedAt: t3 } }), t3);
+      // t5 sees t4's intervening degraded row in worker_canary_runs and resets clearRuns to 1 instead of recovering!
+      const atT5 = await loadCanaryOperatorWatch(db, t5 + 60, "status");
+      expect(atT5.conditions.find((c) => c.id === HEALTHY_ID)).toEqual({ id: HEALTHY_ID, active: false, unknown: true });
+      // A subsequent consecutive ok at t6 with no intervening non-ok now recovers cleanly.
+      const t6 = NOW + 4_500;
+      insert.run(`canary:${HEALTHY_ID}:${t6}`, HEALTHY_ID, `${HEALTHY_ID}:${t6}`, "ok", "info", t6);
+      const atT6 = await loadCanaryOperatorWatch(db, t6 + 60, "status");
+      expect(atT6.conditions.find((c) => c.id === HEALTHY_ID)).toBeUndefined();
+    } finally {
+      sqlite.close();
+    }
+  });
+
   const CONFIRM_KEY = "cron-staleness-watchdog:canary-confirm:v1";
   function confirmedCanary(prior: Record<string, unknown> | null, id = HEALTHY_ID!) {
     const { db, sqlite } = seedCanaryChecks();
@@ -747,7 +771,16 @@ describe("dex/yield operator watch", () => {
     const at = T0 + 8 * DAY;
     const aged = fakeDb({ cache: yieldState(window([202, 202])), yieldRuns: [yieldRow({ rankings: 139, at }), yieldRow({ rankings: 139, at: at - HOUR })] });
     expect(await coverage(aged.db, at)).toMatchObject({ active: false });
-    expect(savedYield(aged.cache).series.rankings!.samples).toEqual([{ at, value: 139 }]);
+    expect(savedYield(aged.cache).series.rankings!.samples).toEqual([{ at, value: 139, sum: 278, count: 2 }]);
+  });
+
+  it("migrates active legacy v1 yield baselines and holds prior state on future-dated runs", async () => {
+    const legacyV1 = { "operator-watch:yield-data-coverage:v1": { value: JSON.stringify({ version: 1, checkedAt: T0 - HOUR, series: { rankings: { baseline: 100, active: true }, tracked: { baseline: 80, active: false }, opportunity: { baseline: 40, active: false } } }), updated_at: T0 - HOUR } };
+    const migrated = fakeDb({ cache: legacyV1, yieldRuns: [yieldRow({ rankings: 85, at: T0 }), yieldRow({ rankings: 85, at: T0 - HOUR })] });
+    expect(await coverage(migrated.db, T0)).toMatchObject({ active: true, label: expect.stringContaining("rankings 85 vs 100") });
+    // Future-dated yield evidence holds prior state without clearing an active loss or writing cache.
+    const futureRun = fakeDb({ cache: yieldState(window([100, 100], true)), yieldRuns: [yieldRow({ rankings: 100, at: T0 + HOUR }), yieldRow({ rankings: 85, at: T0 - HOUR })] });
+    expect(await coverage(futureRun.db, T0)).toMatchObject({ active: false, unknown: true });
   });
 
   it("raises a loss that lands on the first comparison instead of averaging it in", async () => {

@@ -219,7 +219,28 @@ export async function loadCanaryOperatorWatch(
         if (!prior) continue;
         if (priorConfirmed) {
           const isNewObservation = prior.lastClearObservedAt == null || check.observedAt > prior.lastClearObservedAt;
-          const clearRuns = (prior.clearRuns ?? 0) + (isNewObservation ? 1 : 0);
+          let clearRuns = (prior.clearRuns ?? 0) + (isNewObservation ? 1 : 0);
+          if (isNewObservation && prior.lastClearObservedAt != null && clearRuns >= CANARY_RECOVERY_CONFIRM_RUNS) {
+            // If an intervening non-ok observation failed to persist its cache reset,
+            // verify ledger continuity before accepting the second consecutive ok.
+            let interveningNonOk: boolean;
+            try {
+              const row = await db
+                .prepare(
+                  `SELECT 1 AS hit FROM worker_canary_runs
+                    WHERE check_id = ? AND mode = ? AND observed_at > ? AND observed_at < ? AND status != 'ok'
+                    LIMIT 1`,
+                )
+                .bind(check.checkId, mode, prior.lastClearObservedAt, check.observedAt)
+                .first<{ hit: number }>();
+              interveningNonOk = row != null;
+            } catch {
+              confirmReadOrWriteFailed = true;
+              conditions.push({ id: check.checkId, active: false, unknown: true });
+              continue;
+            }
+            if (interveningNonOk) clearRuns = 1;
+          }
           if (clearRuns < CANARY_RECOVERY_CONFIRM_RUNS) {
             if (isNewObservation) {
               nextConfirm[check.checkId] = { ...prior, clearRuns, lastClearObservedAt: check.observedAt };
