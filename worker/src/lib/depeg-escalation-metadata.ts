@@ -3,6 +3,7 @@ import {
   DDR_SEALED_TAIL_REGIME_ESCALATION_MIN_PEAK_BPS_V1,
   DDR_SEALED_TAIL_REGIME_ESCALATION_MULTIPLIER_V1,
 } from "@shared/lib/depeg-operational-config";
+import { incidentFirstStartedAtSql } from "./depeg-onset-override";
 import { parseJsonObject } from "./json-parse";
 
 const MEMBER_DISPUTED_EVIDENCE = reviewedDepegDisputeEvidenceSql("member", "member_prov");
@@ -53,7 +54,7 @@ function activeIncidentOwnerMatchFragment(ownerAlias: string, eventIdExpr: strin
 export function linkedOpenIncidentJsonFragment(eventAlias: string): string {
   return `(
     SELECT json_object(
-      'firstStartedAt', CASE WHEN typeof(canonical.first_started_at) = 'integer' THEN canonical.first_started_at END,
+      'firstStartedAt', CASE WHEN typeof(canonical.first_started_at) = 'integer' THEN ${incidentFirstStartedAtSql("canonical")} END,
       'familyStats', json(${incidentFamilyStatsJsonFragment("canonical", `${eventAlias}.stablecoin_id`, `${eventAlias}.direction`)})
     )
       FROM depeg_resolver_incidents open_owner
@@ -72,7 +73,7 @@ export function linkedOpenIncidentJsonFragment(eventAlias: string): string {
 
 export const PREV_INCIDENT_JSON_FRAGMENT = `(
   SELECT json_object(
-    'firstStartedAt', CASE WHEN typeof(prev_canonical.first_started_at) = 'integer' THEN prev_canonical.first_started_at END,
+    'firstStartedAt', CASE WHEN typeof(prev_canonical.first_started_at) = 'integer' THEN ${incidentFirstStartedAtSql("prev_canonical")} END,
     'sealedOutcomeKind', CASE WHEN typeof(sealed.outcome_kind) = 'text' THEN sealed.outcome_kind END,
     'sealedLockTimePeakBps', CASE
       WHEN typeof(sealed.sealed_payload_json) = 'text'

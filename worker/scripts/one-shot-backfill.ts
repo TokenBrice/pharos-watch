@@ -67,6 +67,11 @@ const jobs = {
     atomicImportOrder: 7, previewParameter: "dryRun",
     supportsGet: false,
   },
+  "repair-depeg-onset": {
+    load: () => import("./backfills/repair-depeg-onset").then((module) => module.handleRepairDepegOnset),
+    atomicImportOrder: 10, previewParameter: "dry-run",
+    supportsGet: false,
+  },
 } satisfies Record<OneShotBackfillJobName, {
   load: () => unknown;
   atomicImportOrder: number | null;

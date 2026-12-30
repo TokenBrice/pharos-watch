@@ -1,6 +1,6 @@
 # One-shot historical backfills
 
-> **Agent navigation** — Read the matched section only: [Operator contract](#operator-contract) · [Transport safety](#transport-safety) · [Interruption and cleanup](#interruption-and-cleanup) · [Classification evidence](#classification-evidence) · [Supply history](#backfill-supply-history) · [PSI history](#backfill-stability-index) · [Depeg replay](#backfill-depegs) · [Depeg audit](#audit-depeg-history) · [CG prices](#backfill-cg-prices) · [Mint/burn ingestion](#backfill-mint-burn) · [Mint/burn prices](#backfill-mint-burn-prices) · [Roundtrip reclassification](#reclassify-atomic-roundtrips) · [TAPE](#backfill-tape) · [Blacklist historical USD](#backfill-blacklist-historical-usd) · [Blacklist balances](#backfill-blacklist-current-balances).
+> **Agent navigation** — Read the matched section only: [Operator contract](#operator-contract) · [Transport safety](#transport-safety) · [Interruption and cleanup](#interruption-and-cleanup) · [Classification evidence](#classification-evidence) · [Supply history](#backfill-supply-history) · [PSI history](#backfill-stability-index) · [Depeg replay](#backfill-depegs) · [Depeg audit](#audit-depeg-history) · [Depeg onset repair](#repair-depeg-onset) · [CG prices](#backfill-cg-prices) · [Mint/burn ingestion](#backfill-mint-burn) · [Mint/burn prices](#backfill-mint-burn-prices) · [Roundtrip reclassification](#reclassify-atomic-roundtrips) · [TAPE](#backfill-tape) · [Blacklist historical USD](#backfill-blacklist-historical-usd) · [Blacklist balances](#backfill-blacklist-current-balances).
 
 These operator jobs run outside the deployed Worker. Their former HTTP routes are unregistered (authenticated requests return 404); they are not admin dashboard actions. Recurring repairs remain in the Worker.
 
@@ -16,7 +16,7 @@ Default database is `stablecoin-db`, default target is remote; `--database <name
 
 `--query` retains the documented parameter spelling, values, repeated keys and continuation cursors. `--body-json` retains optional body/query precedence where supported. `--method GET` is accepted only for audit previews; otherwise POST is the default. The CLI writes the unchanged job response body plus a final newline and exits nonzero on a non-2xx response. Save the output receipt and review embedded `errors`, `done`, `continuationCursor`, `hasMore` and any unavailable-input diagnostics before continuing: a successful process exit does not certify complete historical coverage.
 
-Live operation requires `--execute`. Without it only an explicit supported preview query is accepted: `dry-run=true` for depegs, PSI, depeg audit, mint/burn prices or TAPE; `dryRun=true` for blacklist balances and historical USD. Supply history also accepts `dry-run=true`. CG prices, ingestion and roundtrip reclassification require execution. Never assume an ignored parameter makes a command read-only.
+Live operation requires `--execute`. Without it only an explicit supported preview query is accepted: `dry-run=true` for depegs, PSI, depeg audit, depeg onset repair, mint/burn prices or TAPE; `dryRun=true` for blacklist balances and historical USD. Supply history also accepts `dry-run=true`. CG prices, ingestion and roundtrip reclassification require execution. Never assume an ignored parameter makes a command read-only.
 
 Before writing, record the exact scope, schema/release identity, a fresh D1 Time Travel bookmark and the prior rows needed for reconciliation. Use bounded windows/batches and run one operator job at a time. Existing algorithm leases and guarded publication checks are retained, but there is no HTTP idempotency reservation or automatic replay. `--idempotency-key` is a run identity for live price repair, not a generic retry guarantee. On interruption reconcile committed rows before explicitly resuming; do not blindly retry a destructive replay. No migration or deletion of product tables is part of this cutover.
 
@@ -38,6 +38,7 @@ The atomic jobs listed below (owned by `ATOMIC_IMPORT_BACKFILL_JOBS` in `worker/
 | `reclassify-atomic-roundtrips` | Per-hour aggregate delete/insert pairs after reclassification. |
 | `backfill-blacklist-historical-usd` | Guarded event valuation batches and subsequent derived-cache invalidation. |
 | `backfill-blacklist-current-balances` | Conditional Tron address-alias canonicalization plus alias deletion in one batch; the job-level gate applies even to non-Tron scopes. |
+| `repair-depeg-onset` | Guards, erratum, both repair grants, event and incident onset, tape claims and alert baselines for one sealed incident. |
 
 Only those jobs accept `--allow-atomic-import`; previews reject it and do not import. Single-statement writes use commands even in the atomic lane. Multi-statement batches in the atomic lane use one **unchunked** `--file` import for each existing algorithm batch, not one transaction for the whole job. Do not split a destructive batch to avoid the gate. Schedule these jobs in a coordinated maintenance window: [Wrangler's remote import implementation](https://github.com/cloudflare/workers-sdk/blob/wrangler%404.129.0/packages/wrangler/src/d1/execute.ts) warns that **D1 may be unavailable to the live Worker during import**. The flag explicitly acknowledges that impact; `--execute` alone is insufficient. A completed import commits atomically, but killing the operator process or losing the response does not prove rollback.
 
@@ -399,3 +400,35 @@ When a repair group is `source='backfill'` rows ending in the group's only live 
 Mutating delete/synthetic-repair runs and audit eligibility changes stage available PSI stability-index repairs into the same D1 batch commit. The canonical historical replay receives the post-audit event universe: invalidated events leave it and restored eligible events re-enter it. Supply prices, native quote-domain evidence and same-day DEWS archive rows match bounded backfill. Missing replay inputs retain the existing PSI day and log the named unavailable reason without inflating `daysRecomputed`. If the atomic provenance/mutation-plus-PSI commit fails, the job returns `500` with a specific error and leaves both provenance/events and PSI unchanged.
 
 `GET` is accepted only with `dry-run=true`; mutating audits require `POST`.
+
+## repair-depeg-onset
+
+Moves one sealed, still-open incident to its reviewed onset and permanently invalidates its public forecast. The reviewed identities and values live in `REVIEWED_ONSET_REPAIR` (`worker/src/lib/depeg-onset-override.ts`). They are not parameters. The only entry is HYUSD event 91068, incident `ddr2:d3554cec13fd2a3603ac9cb323334877` and forecast 148 under `DEC-20261230-10` (#2669): onset `1797033600` (2026-12-12T00:00:00Z), start and peak price $0.6715, peak -3,285 bps.
+
+`first_started_at` on a sealed incident is immutable, so the Worker carries a matching onset override. It applies only while the first event holds the reviewed start. Deploying it first changes nothing, and a Time Travel restore turns it off. This is a script, not a migration, because migrations apply on deploy, before the bookmark.
+
+1. **Deploy and confirm.** Merge and deploy the Worker with the override. `/api/depeg-events?stablecoin=hyusd-hylo` must still show the old start.
+2. **Preview (read-only).** Save the output as the pre-image packet. Continue only on `"ready": true`; otherwise `failed` names the reviewed fact that changed, which needs a new review.
+
+   ```bash
+   npx tsx worker/scripts/one-shot-backfill.ts repair-depeg-onset --query 'dry-run=true'
+   ```
+
+3. **Sign-off and bookmark.** Record the Operator's go-ahead, then capture a bookmark from `worker/` with `npx wrangler d1 time-travel info stablecoin-db --json`.
+4. **Apply** in an approved [maintenance window](#transport-safety), clear of the quarter-hour cron slots. A tape or alert run that read its baseline before the import could still announce the historical peak as new.
+
+   ```bash
+   npx tsx worker/scripts/one-shot-backfill.ts repair-depeg-onset --query "bookmark=$BOOKMARK&reviewed-by=<operator>" --execute --allow-atomic-import
+   ```
+
+5. **Read back.** Expect `"applied": true`. After the next stablecoin, tape, alert and resolver runs, check that:
+   - the event is still open with the reviewed start, start price and peak, in both the public API and `depeg_events`;
+   - the resolver shows the forecast as `invalidated` with its original row hash, and the event is not disputed;
+   - no new "peak worsened" tape entry or Telegram alert was sent;
+   - the recomputed peg score matches the reviewed estimate.
+
+One import writes, in order: the before guard and pre-image in `admin_action_audit`; an `event_identity_error` erratum; an `identity_update` grant, its consumption and one event `UPDATE`; an `incident_current_update` grant, its consumption, a revision and the incident `UPDATE`; the opened tape claim; the tape and Telegram peak baselines; the after guard. Any failed guard rolls back all of it. Never use an `input_corruption` erratum here: it marks the depeg disputed and removes it from scoring. The grant must list both `start_price` and `started_at`, because the trigger guards each changed column.
+
+Superseded "peak worsened" tape entries are retracted. Published PSI history is not replayed. To undo, restore the bookmark before other writes matter; the erratum and grants are append-only and cannot be removed by hand. A second run is refused. On an unknown outcome follow [Interruption and cleanup](#interruption-and-cleanup).
+
+For another incident, get a new Operator ruling and review the evidence, guards and override together.
