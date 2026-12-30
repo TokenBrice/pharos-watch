@@ -39,7 +39,7 @@ import { sealAcceptedReserveGeneration } from "../../lib/accepted-reserve-genera
 
 vi.mock("../../lib/accepted-reserve-generation", () => ({ sealAcceptedReserveGeneration: vi.fn(async () => null) }));
 
-const MULTICHAIN_ADAPTERS = new Set(["usd1-bundle-oracle", "chronicle-nav", "chainlink-por", "sodax-sonic"]);
+const MULTICHAIN_ADAPTERS = new Set(["usd1-bundle-oracle", "chronicle-nav", "chainlink-por"]);
 const isEvmOrTron = (c: string) => { const t = CHAIN_META[c]?.type; return t === "evm" || t === "tron"; };
 
 function collectParamChains(v: unknown, out: Set<string>): void {

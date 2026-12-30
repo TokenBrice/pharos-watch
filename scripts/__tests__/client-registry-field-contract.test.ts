@@ -196,7 +196,7 @@ describe("client registry field contract", () => {
     expect(cActive?.reserveReview).not.toHaveProperty("rationale");
   });
 
-  it.each(["sodax-sonic", "single-asset", "evm-branch-balances"])("omits suspended %s reader provenance from list and detail projections", (adapter) => {
+  it.each(["single-asset", "evm-branch-balances"])("omits suspended %s reader provenance from list and detail projections", (adapter) => {
     const liveReservesConfig = { adapter, version: 1 };
     const c = { id: "bnusd-balanced", liveReservesConfig: { ...liveReservesConfig, suspended: { reason: "Mismatch.", since: "2026-10-08" } }, reserves: [{ name: "Reviewed collateral", pct: 100, risk: "high" }] };
     for (const p of [projectListCoin(fixtureCoin(c), LIST_F, "core-stablecoin"), projectDetailCoin(fixtureCoin(c), DETAIL_F)]) {

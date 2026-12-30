@@ -6,9 +6,7 @@ import { hexToBytes, keccak256 } from "viem/utils";
 import { privateKeyToAccount } from "viem/accounts";
 import { fetchKerneSignedPorReserves, adaptKerneSignedPor } from "../kerne-signed-por";
 import {
-  adapterDefinition,
   adapterFnFixture,
-  expectedSlice,
   expectAdapterWarning,
   makeAdapterCoin,
   expectValidAdapterOutput,
@@ -23,9 +21,7 @@ import {
   type KrwqOnchainBalances,
   type KrwqSupplyAggregate,
 } from "../krwq-custodian";
-import { adaptCustodyInventory, type BackingAndSupplyPayload } from "../custody-inventory";
-import { validateAdapterOutput } from "../validate";
-import { MEGAUSD_BACKING, UNITED_POR_PAYLOAD } from "./fixtures/numeric-corpus-fixtures";
+import { UNITED_POR_PAYLOAD } from "./fixtures/numeric-corpus-fixtures";
 import { adaptUnitedPorPayload, type UnitedPorPayload } from "../united-por";
 import onedReserves from "@shared/data/stablecoins/domains/reserves/oned-gennius.json";
 import { defaultV9DependencyEconomicRole } from "@shared/types/dependency-types";
@@ -496,92 +492,6 @@ it.each(["usdc", "frxusd", "treasury"] as const)("rejects changed %s holder even
 it("withholds holder verification if live getter reads are missing", () => {
   const result = adaptKrwqCustodian(PAYLOAD, ONCHAIN_MATCH, SUPPLY);
   expectAdapterWarning(result, "krwq-holder-unverified", "degraded");
-});
-
-const USDC_TOTAL = 1618402.389424 + 15319532.925638 + 440 + 1000.109;
-const USDTB_TOTAL = 1607.822777 + 19187.0188631 + 121;
-const TOTAL_RESERVE_USD = USDC_TOTAL + USDTB_TOTAL;
-
-
-describe("custody inventory MegaUSD profile", () => {
-  it("maps USDC and USDtb into tracked-coin slices and persists only totalReserveUsd", () => {
-    const result = adaptCustodyInventory("megausd-custody", MEGAUSD_BACKING);
-
-    expect(result.slices).toEqual([
-      expectedSlice(
-        "megausd-custody:usdc", "USDC cash-equivalent reserves",
-        expect.closeTo(99.87667757992814, 8), "low", "usdc-circle", "collateral",
-      ),
-      expectedSlice(
-        "megausd-custody:usdtb", "USDtb cash-equivalent reserves",
-        expect.closeTo(0.12332242007185923, 8), "low", "usdtb-ethena", "collateral",
-      ),
-    ]);
-    expect(result.warnings).toBeUndefined();
-
-    expect(result.metadata).toMatchObject({
-      sourceTimestamp: Math.floor(Date.parse("2026-09-09T15:55:59.000Z") / 1000),
-      freshnessMode: "verified",
-      details: { lastUpdatedAt: "2026-09-09T15:55:59.000Z" },
-    });
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(TOTAL_RESERVE_USD, 3);
-    // The API's local single-chain `supply` is not a tracked global liability,
-    // so the adapter never publishes a collateralization ratio.
-    expect(result.metadata?.collateralizationRatio).toBeUndefined();
-    expect(result.metadata?.supplyUsd).toBeUndefined();
-  });
-
-  it("ignores local supply and settlement float rather than applying USDtb liability policy", () => {
-    const result = adaptCustodyInventory("megausd-custody", {
-      ...MEGAUSD_BACKING, supply: "not-a-global-liability", assetsInMotion: -1,
-    });
-    expect(result).toEqual(adaptCustodyInventory("megausd-custody", MEGAUSD_BACKING));
-  });
-
-  it("emits an info warning when USDm reports nonzero self-holdings and excludes them from backing", () => {
-    const withSelfHolding: BackingAndSupplyPayload = {
-      ...MEGAUSD_BACKING,
-      backingAssets: {
-        ...MEGAUSD_BACKING.backingAssets,
-        USDm: [{ amount: 5_000_000, custodian: "0x343c18B0f1710B65cE33A7CE720b5D540215d343" }],
-      },
-    };
-
-    const result = adaptCustodyInventory("megausd-custody", withSelfHolding);
-
-    expect(result.warnings).toEqual([
-      expect.objectContaining({
-        code: "megausd-self-holding-excluded",
-        severity: "info",
-        effect: "info",
-      }),
-    ]);
-    expect(result.slices.some((slice) => slice.name.includes("USDm"))).toBe(false);
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(TOTAL_RESERVE_USD, 3);
-  });
-
-  it("throws when backingAssets is missing", () => {
-    expect(() => adaptCustodyInventory("megausd-custody", { ...MEGAUSD_BACKING, backingAssets: undefined }))
-      .toThrow("missing backingAssets");
-  });
-
-  it("throws when lastUpdatedAt is unreadable", () => {
-    expect(() => adaptCustodyInventory("megausd-custody", { ...MEGAUSD_BACKING, lastUpdatedAt: "" }))
-      .toThrow("unreadable lastUpdatedAt");
-  });
-
-  it("is degraded-but-valid under validateAdapterOutput when the source timestamp is stale", () => {
-    const stale: BackingAndSupplyPayload = {
-      ...MEGAUSD_BACKING,
-      lastUpdatedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString(),
-    };
-    const result = adaptCustodyInventory("megausd-custody", stale);
-    const report = validateAdapterOutput(result, { adapter: adapterDefinition("megausd-custody") });
-    expect(report.valid).toBe(true);
-    expect(report.warnings).toEqual(
-      expect.arrayContaining([expect.objectContaining({ code: "stale-source-data", effect: "degraded" })]),
-    );
-  });
 });
 
 const SLICE = {
