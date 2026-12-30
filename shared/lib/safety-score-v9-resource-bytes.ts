@@ -2,9 +2,10 @@ import { z } from "zod";
 import { stableJsonStringifyChunksV1 } from "./stable-json";
 import { SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES } from "./safety-score-v9-publication-limits";
 
-// Calibrated card-unit regression bound: measured maximum 85,123 B plus
-// ceil(25%) = 21,281 B of detail-growth headroom, not a heap/value-size limit.
-export const RESOURCE_PUBLICATION_CARD_UNIT_MAX_BYTES = 106_404;
+// Calibrated card-unit regression bound: measured maximum 253,806 B (dai-makerdao
+// after the intentional 2026-12-31 D9/D13 107-proof governance expiry) plus
+// ceil(25%) = 63,452 B of detail-growth headroom, not a heap/value-size limit.
+export const RESOURCE_PUBLICATION_CARD_UNIT_MAX_BYTES = 317_258;
 // Preserve 958a14c's aggregate relative headroom (7,100,000 / 7,029,184):
 // ceil10KB(8,158,138 * 7,100,000 / 7,029,184) = 8,250,000 B.
 // This early regression ceiling stays below the independent 14 MB hard cap.

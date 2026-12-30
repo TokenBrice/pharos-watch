@@ -66,7 +66,7 @@ beforeEach(() => { fixture.changedFiles = ["worker/src/api/example.ts"]; h = har
 describe("isolated V9 resource execution", () => {
   const contagion = "evaluates a bounded nine-scenario matrix within 256 MiB of old-space";
   const report = (cases: Array<{ title: string; status: string }>) => ({ testResults: [{ name: resolve(repoRoot, RESOURCE_TEST_FILE), assertionResults: cases }] });
-  const pubBytes = { unit: "card", units: 396, largestUnitBytes: 85_123, unitLimitBytes: 106_404, streamedTotalBytes: 8_158_138, streamedTotalRegressionLimitBytes: 8_250_000, streamedTotalLimitBytes: 14_000_000 };
+  const pubBytes = { unit: "card", units: 396, largestUnitBytes: 253_806, unitLimitBytes: 317_258, streamedTotalBytes: 8_158_138, streamedTotalRegressionLimitBytes: 8_250_000, streamedTotalLimitBytes: 14_000_000 };
   const guardReport = (invocationId: string, publicationCycles: number) => ({
     schemaVersion: 1, invocationId, complete: true, diagnosticOnly: false, harnessRevision: RESOURCE_HARNESS_REVISION,
     profile: "compute", phaseManifest: "post-p2", violations: [], publicationCycles, policy: "unqualified", declaredPhases: [...RESOURCE_PHASES],
@@ -127,7 +127,7 @@ describe("isolated V9 resource execution", () => {
     expect(check({ ...unqualified, policy: "qualified" })).toThrow("missing-applied-resource-policy");
     expect(check({ ...faithful, policy: "unqualified" })).toThrow("unqualified-resource-policy-applied");
     for (const mode of ["live", "hard-cap"] as const) {
-      for (const invalid of [undefined, { publicationBytes: { ...pubBytes, largestUnitBytes: 106_405 } },
+      for (const invalid of [undefined, { publicationBytes: { ...pubBytes, largestUnitBytes: 317_259 } },
         { publicationBytes: { ...pubBytes, streamedTotalBytes: 8_250_001 } }, { publicationBytes: { ...pubBytes, streamedTotalBytes: 9_200_001 } }]) {
         expect(check({ ...faithful, runs: [{ ...faithful.runs[0], [mode]: { ...faithful.runs[0][mode], correctness: invalid } }] })).toThrow();
       }
@@ -139,8 +139,8 @@ describe("isolated V9 resource execution", () => {
     const dir = tempDirectory();
     expect(await runResource(dir, { env: {}, runCommand: resourceChild(dir, 2) })).toBe(0);
     const summary = readText(dir, "summary.md");
-    for (const t of ["| live | 396 | 85123 | 106404 | 8158138 | 8250000 | 14000000 |",
-      "| hard-cap | 396 | 85123 | 106404 | 8158138 | 8250000 | 14000000 |",
+    for (const t of ["| live | 396 | 253806 | 317258 | 8158138 | 8250000 | 14000000 |",
+      "| hard-cap | 396 | 253806 | 317258 | 8158138 | 8250000 | 14000000 |",
       "Natural 128 MiB exit status: 0", 'policy: **"unqualified"**', "2 publication cycles", "Contagion: **passed**"]) expect(summary).toContain(t);
   });
 

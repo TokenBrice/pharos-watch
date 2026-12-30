@@ -31,7 +31,7 @@ describe("Safety Score V9 incremental publication byte budgets", () => {
     const hMax = SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES;
     const card = { id: "unit", text: "x".repeat(uMax - Buffer.byteLength(JSON.stringify({ id: "unit", text: "" }))) };
     const metrics = measurePublicationByteBudget({ cards: [card] }, rMax);
-    expect([metrics.largestUnitBytes, rMax, uMax, rMax < hMax]).toEqual([uMax, 8_250_000, 106_404, true]);
+    expect([metrics.largestUnitBytes, rMax, uMax, rMax < hMax]).toEqual([uMax, 8_250_000, 317_258, true]);
     const oversized = { ...card, text: `${card.text}x` };
     expect(() => measurePublicationByteBudget({ cards: [oversized] }, rMax)).toThrow("synthetic-publication-card-unit-byte-budget:unit");
     expect(() => measurePublicationByteBudget({ cards: [{ id: "unit" }] }, hMax + 1)).toThrow();
