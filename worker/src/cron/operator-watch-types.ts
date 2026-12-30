@@ -1,9 +1,16 @@
+/**
+ * How hard the evidence failed. `OPERATOR_WATCHES` decides whether a section
+ * tiers on it (ADR-32); an omitted severity always takes the louder tier.
+ */
+export type OperatorWatchSeverity = "error" | "degraded";
+
 export interface OperatorWatchEvidenceCondition {
   id: string;
   label?: string;
   active: boolean;
   /** This condition's evidence could not be measured this run: keep its prior state. */
   unknown?: boolean;
+  severity?: OperatorWatchSeverity;
 }
 
 /**
@@ -23,6 +30,7 @@ export interface OperatorWatchCondition {
   unknown?: boolean;
   /** Point-in-time generation events notify on raise only; disappearing is not a recovery. */
   entryOnly?: boolean;
+  severity?: OperatorWatchSeverity;
 }
 
 export type OperatorWatchSection = "producer" | "detail-write" | "dependency" | "safety-publication" | "supply" | "canary" | "probe" | "fx-rates" | "daily-lane" | "producer-quality" | "psi-daily-coverage" | "blacklist-config" | "mint-burn-config" | "api-key-expiry";

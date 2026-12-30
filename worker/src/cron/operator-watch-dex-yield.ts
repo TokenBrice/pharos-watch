@@ -1,4 +1,9 @@
 import { STATUS_YIELD_DATA_COVERAGE_WATCH } from "@shared/lib/status-thresholds";
+import {
+  evaluateRollingDrop,
+  parseRollingBaselineMap,
+  type RollingBaseline,
+} from "../lib/canary-checks-pricing";
 import { runWithOverloadRetry } from "../lib/d1-overload-retry";
 import { getCache, setCache } from "../lib/db-cache";
 import { logWorkerEventArgs } from "../lib/structured-log";
@@ -24,18 +29,18 @@ export interface DexYieldWatchResult {
   conditions: DexYieldWatchCondition[];
 }
 
-const YIELD_COVERAGE_STATE_KEY = "operator-watch:yield-data-coverage:v1";
+const YIELD_COVERAGE_STATE_KEY = "operator-watch:yield-data-coverage:v2";
 const MAX_LABEL_ITEMS = 3;
 
-interface YieldCoverageSeriesState {
-  baseline: number;
-  active: boolean;
+interface YieldCoverageState {
+  /** Yield methodology the samples were published under; null until a run reports one. */
+  methodologyVersion: string | null;
+  series: Record<string, RollingBaseline>;
 }
-
-type YieldCoverageState = Record<string, YieldCoverageSeriesState>;
 
 interface YieldCoverageRow {
   started_at: number;
+  methodology_version: string | null;
   published_ranking_count: number | null;
   published_tracked_count: number | null;
   published_opportunity_count: number | null;
@@ -50,30 +55,28 @@ const YIELD_COVERAGE_SERIES = [
 ] as const;
 
 function parseYieldCoverageState(raw: string | null | undefined): YieldCoverageState | null {
-  if (!raw) return {};
+  if (!raw) return { methodologyVersion: null, series: {} };
   try {
     const parsed = JSON.parse(raw) as unknown;
     if (parsed == null || typeof parsed !== "object" || Array.isArray(parsed)) return null;
     const record = parsed as Record<string, unknown>;
-    if (record.version !== 1 || record.series == null || typeof record.series !== "object" || Array.isArray(record.series)) {
-      return null;
-    }
-    const state: YieldCoverageState = {};
-    for (const [key, value] of Object.entries(record.series as Record<string, unknown>)) {
-      if (value == null || typeof value !== "object" || Array.isArray(value)) continue;
-      const entry = value as Record<string, unknown>;
-      if (typeof entry.baseline !== "number" || !Number.isFinite(entry.baseline) || entry.baseline <= 0) continue;
-      if (typeof entry.active !== "boolean") continue;
-      state[key] = { baseline: entry.baseline, active: entry.active };
-    }
-    return state;
+    const methodologyVersion = record.methodologyVersion ?? null;
+    const series = parseRollingBaselineMap(record.series);
+    if (record.version !== 1 || series == null) return null;
+    if (methodologyVersion !== null && typeof methodologyVersion !== "string") return null;
+    return { methodologyVersion, series };
   } catch {
     return null;
   }
 }
 
 function buildYieldCoverageState(state: YieldCoverageState, checkedAt: number): string {
-  return JSON.stringify({ version: 1, checkedAt, series: state });
+  return JSON.stringify({ version: 1, checkedAt, ...state });
+}
+
+/** A run that reports no version proves no change, so only two different known versions disagree. */
+function isMethodologyChange(left: string | null, right: string | null): boolean {
+  return left != null && right != null && left !== right;
 }
 
 function parseQualityReasons(value: string | null): string[] | null {
@@ -92,16 +95,21 @@ function toCount(value: unknown): number | null {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null;
 }
 
+function toMethodologyVersion(value: unknown): string | null {
+  return typeof value === "string" && value.length > 0 ? value : null;
+}
+
 function boundedLabels(labels: readonly string[]): string {
   if (labels.length <= MAX_LABEL_ITEMS) return labels.join(", ");
   return `${labels.slice(0, MAX_LABEL_ITEMS).join(", ")} +${labels.length - MAX_LABEL_ITEMS} more`;
 }
 
 /**
- * Two consecutive published generations below the pre-event baseline. The
- * persisted pre-event baseline is what keeps a lasting step loss reported
- * instead of silently becoming the next comparison level; recovery requires
- * the latest generation back inside the budget.
+ * Two consecutive published generations below the rolling median of recent
+ * healthy ones. The window is frozen while a loss is active, which keeps a
+ * lasting step loss reported instead of silently becoming the next comparison
+ * level; recovery requires the latest generation back inside the budget. A new
+ * yield methodology redefines the cohort, so its counts start a new window.
  */
 export async function loadYieldDataCoverageWatch(
   db: D1Database,
@@ -130,6 +138,7 @@ export async function loadYieldDataCoverageWatch(
           db
             .prepare(
               `SELECT started_at,
+                      CASE WHEN json_valid(metadata) THEN json_extract(metadata, '$.methodologyVersion') END AS methodology_version,
                       CASE WHEN json_valid(metadata) THEN json_extract(metadata, '$.sourceCoverage.publishedRankingCount') END AS published_ranking_count,
                       CASE WHEN json_valid(metadata) THEN json_extract(metadata, '$.sourceCoverage.publishedYieldBearingCount') END AS published_tracked_count,
                       CASE WHEN json_valid(metadata) THEN json_extract(metadata, '$.sourceCoverage.publishedOpportunityCount') END AS published_opportunity_count,
@@ -174,31 +183,38 @@ export async function loadYieldDataCoverageWatch(
     return { conditions: [unknownCoverage(), familyCondition] };
   }
 
-  const nextState: YieldCoverageState = { ...state };
+  const latestVersion = toMethodologyVersion(latest.methodology_version);
+  const priorSeries = isMethodologyChange(state.methodologyVersion, latestVersion) ? {} : state.series;
+  const comparablePrevious = previous
+    && !isMethodologyChange(toMethodologyVersion(previous.methodology_version), latestVersion)
+    ? previous
+    : null;
+  const nextState: YieldCoverageState = {
+    methodologyVersion: latestVersion ?? state.methodologyVersion,
+    series: { ...priorSeries },
+  };
   const activeSeries: string[] = [];
   let unknownSeries = false;
   for (const series of YIELD_COVERAGE_SERIES) {
     const latestCount = toCount(latest[series.column]);
-    const previousCount = toCount(previous?.[series.column]);
+    const previousCount = toCount(comparablePrevious?.[series.column]);
     if (latestCount == null) {
       unknownSeries = true;
       continue;
     }
-    const stored = state[series.key];
-    const baseline = stored?.baseline ?? Math.max(latestCount, previousCount ?? latestCount);
-    if (baseline < STATUS_YIELD_DATA_COVERAGE_WATCH.minBaselineCount) {
-      nextState[series.key] = { baseline: latestCount, active: false };
-      continue;
-    }
-    const threshold = baseline * STATUS_YIELD_DATA_COVERAGE_WATCH.dropRatio;
-    const confirmedDrop = previousCount != null && latestCount < threshold && previousCount < threshold;
-    const active = stored?.active === true ? latestCount < threshold : confirmedDrop;
-    if (active) {
-      activeSeries.push(`${series.label} ${latestCount} vs ${baseline}`);
-      nextState[series.key] = { baseline, active: true };
-    } else {
-      nextState[series.key] = { baseline: Math.max(baseline, latestCount), active: false };
-    }
+    const { baseline, active, next } = evaluateRollingDrop({
+      stored: priorSeries[series.key],
+      current: { at: latest.started_at, value: latestCount },
+      previous: comparablePrevious && previousCount != null
+        ? { at: comparablePrevious.started_at, value: previousCount }
+        : null,
+      breached: (value, level) =>
+        level >= STATUS_YIELD_DATA_COVERAGE_WATCH.minBaselineCount
+        && value < level * STATUS_YIELD_DATA_COVERAGE_WATCH.dropRatio,
+      nowSec,
+    });
+    nextState.series[series.key] = next;
+    if (active) activeSeries.push(`${series.label} ${latestCount} vs ${baseline}`);
   }
 
   const nextStateValue = buildYieldCoverageState(nextState, nowSec);

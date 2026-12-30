@@ -1,12 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { getCronJobMeta } from "@shared/lib/cron-jobs";
 import { CACHE_FRESHNESS_LANES } from "@shared/lib/api-freshness";
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { STATUS_REVIEW_EXPIRY_REMINDER_WINDOW_SEC } from "@shared/lib/status-thresholds";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { matchRows, mockD1 } from "@shared/test-utils/mock-d1";
 import { CONTRACT_CONFIGS } from "../../lib/blacklist-contracts";
 import { ACTIVE_CANARY_CHECK_IDS } from "../../lib/canary-checks";
 import { MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
+import { STABLECOIN_MARKET_HOURS_CALENDARS, STABLECOIN_PRICE_GAP_REVIEWS } from "../../lib/stablecoin-publication-reviews";
 import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import { includeActiveTrackedIds } from "../../lib/exclude-frozen";
 import { BLACKLIST_CONFIG_STALE_AGE_SEC, loadBlacklistConfigWatchConditions } from "../operator-watch-blacklist";
@@ -58,22 +60,35 @@ describe("blacklist config watch conditions", () => {
   const NOW = 1_775_900_000;
   const config = CONTRACT_CONFIGS.find((candidate) => WORKER_ACTIVE_IDS.has(candidate.stablecoinId))!;
 
-  const syncStateRow = (lastSucceededAt: number | null, lastAttemptedAt: number | null) => ({
+  const syncStateRow = (lastSucceededAt: number | null, lastAttemptedAt: number | null, over: Record<string, unknown> = {}) => ({
     config_key: config.configKey, last_block: 100, cursor_value: null, attempt_generation: 1,
     last_attempted_at: lastAttemptedAt, last_succeeded_at: lastSucceededAt, last_skipped_at: null,
-    last_failed_at: null, consecutive_skips: 0, consecutive_failures: 0, last_outcome: "attempted",
+    last_failed_at: null, consecutive_skips: 0, consecutive_failures: 0, last_outcome: "attempted", ...over,
   });
 
   it.each([
     ["stale", NOW - BLACKLIST_CONFIG_STALE_AGE_SEC - 1, config.stablecoin],
     ["fresh", NOW - 60, null],
-    ["never succeeded", null, "never succeeded"],
     ["future", NOW + 10 * 86_400, "in the future"],
   ])("evaluates blacklist config (%s)", async (_title, lastSucceededAt, label) => {
     const result = await loadBlacklistConfigWatchConditions(mockD1([matchRows("FROM blacklist_sync_state", [syncStateRow(lastSucceededAt, NOW - 60)])]), NOW);
     expect(result.readFailed).toBe(false);
     expect(result.conditions.find((c) => c.id === config.configKey)).toMatchObject(
       label === null ? { active: false } : { section: "blacklist-config", active: true, label: expect.stringContaining(label) });
+  });
+
+  it.each([
+    ["recent clean attempt", NOW - 60, {}, false],
+    ["attempt at the stale boundary", NOW - BLACKLIST_CONFIG_STALE_AGE_SEC, {}, false],
+    ["attempt past the stale boundary", NOW - BLACKLIST_CONFIG_STALE_AGE_SEC - 1, {}, true],
+    ["future attempt", NOW + 86_400, {}, true],
+    ["never attempted", null, {}, true],
+    ["cursor not started", NOW - 60, { last_block: 0 }, true],
+    ["failing", NOW - 60, { consecutive_failures: 1 }, true],
+    ["skipped", NOW - 60, { consecutive_skips: 1 }, true],
+  ])("grants a never-succeeded config onboarding grace only while it progresses (%s)", async (_title, attemptedAt, over, active) => {
+    const { conditions } = await loadBlacklistConfigWatchConditions(mockD1([matchRows("FROM blacklist_sync_state", [syncStateRow(null, attemptedAt, over)])]), NOW);
+    expect(conditions.find((c) => c.id === config.configKey)).toMatchObject({ active, label: expect.stringContaining(active ? "never succeeded" : "onboarding") });
   });
 
   it("reports a failed config-state read instead of healthy conditions", async () => {
@@ -168,7 +183,8 @@ describe("loadCanaryOperatorWatch", () => {
         .run(NOW + 900, "safety-score-v9-publication", HEALTHY_ID);
       const second = await loadCanaryOperatorWatch(db, NOW + 960, "status");
       expect(second.conditions.find((entry) => entry.id === "safety-score-v9-publication")?.active).toBe(true);
-      expect(second.conditions.find(degraded)?.active).toBe(true);
+      expect(second.conditions.find((entry) => entry.id === "safety-score-v9-publication")?.severity).toBe("error");
+      expect(second.conditions.find(degraded)).toMatchObject({ active: true, severity: "degraded" });
       // Corrupt confirmation state holds prior state (unknown: true) and surfaces readFailed.
       sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
         .run("cron-staleness-watchdog:canary-confirm:v1", "{bad", NOW + 960);
@@ -178,6 +194,71 @@ describe("loadCanaryOperatorWatch", () => {
     } finally {
       sqlite.close();
     }
+  });
+
+  const CONFIRM_KEY = "cron-staleness-watchdog:canary-confirm:v1";
+  function confirmedCanary(prior: Record<string, unknown> | null) {
+    const { db, sqlite } = seedCanaryChecks();
+    const put = (value: string) => sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(CONFIRM_KEY, value, NOW);
+    if (prior) put(JSON.stringify({ [HEALTHY_ID]: prior }));
+    const entry = () => (JSON.parse((sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(CONFIRM_KEY) as { value: string } | undefined)?.value ?? "{}") as Record<string, unknown>)[HEALTHY_ID];
+    const observe = async (offset: number, status: "ok" | "degraded" | "error") => {
+      sqlite.prepare("UPDATE worker_canary_runs SET status = ?, severity = ?, error = ?, observed_at = ? WHERE check_id = ?")
+        .run(status, status === "ok" ? "info" : status === "error" ? "error" : "warning", status === "ok" ? null : "finding", NOW + offset, HEALTHY_ID);
+      const evidence = await loadCanaryOperatorWatch(db, NOW + offset + 1, "status");
+      return { evidence, condition: evidence.conditions.find((c) => c.id === HEALTHY_ID) };
+    };
+    return { db, sqlite, put, entry, observe };
+  }
+  const HELD = { active: false, unknown: true };
+
+  it("clears a confirmed finding only on its second distinct clean observation", async () => {
+    // A pre-hysteresis entry carries no clear fields.
+    const { sqlite, entry, observe } = confirmedCanary({ runs: 2, lastObservedAt: NOW - 900 });
+    try {
+      expect((await observe(0, "ok")).condition).toMatchObject(HELD);
+      expect(entry()).toEqual({ runs: 2, lastObservedAt: NOW - 900, clearRuns: 1, lastClearObservedAt: NOW });
+      expect((await observe(0, "ok")).condition).toMatchObject(HELD);
+      expect(entry()).toMatchObject({ clearRuns: 1 });
+      expect((await observe(900, "ok")).condition).toBeUndefined();
+      expect(entry()).toBeUndefined();
+    } finally { sqlite.close(); }
+  });
+
+  it.each(["degraded", "error"] as const)("restarts the recovery dwell when the finding returns as %s", async (status) => {
+    const { sqlite, entry, observe } = confirmedCanary({ runs: 2, lastObservedAt: NOW - 900 });
+    try {
+      await observe(0, "ok");
+      expect((await observe(900, status)).condition).toMatchObject({ active: true, severity: status });
+      expect(entry()).not.toHaveProperty("clearRuns");
+      expect((await observe(1_800, "ok")).condition).toMatchObject(HELD);
+      expect((await observe(2_700, "ok")).condition).toBeUndefined();
+    } finally { sqlite.close(); }
+  });
+
+  it("drops an unconfirmed finding on its first clean observation", async () => {
+    const { sqlite, entry, observe } = confirmedCanary({ runs: 1, lastObservedAt: NOW - 900 });
+    try {
+      expect((await observe(0, "ok")).condition).toBeUndefined();
+      expect(entry()).toBeUndefined();
+    } finally { sqlite.close(); }
+  });
+
+  it("holds a clean canary when the confirmation row is unreadable or its clear cannot be saved", async () => {
+    const { db, sqlite, put, observe } = confirmedCanary({ runs: 2, lastObservedAt: NOW - 900, clearRuns: 1, lastClearObservedAt: NOW - 1 });
+    try {
+      const prepare = db.prepare.bind(db);
+      const failWrites = vi.spyOn(db, "prepare").mockImplementation((sql: string) => {
+        if (sql.startsWith("INSERT INTO cache")) throw new Error("D1 write failed");
+        return prepare(sql);
+      });
+      const unsaved = await observe(0, "ok");
+      expect(unsaved.condition).toMatchObject(HELD); expect(unsaved.evidence.readFailed).toBe(true);
+      failWrites.mockRestore();
+      put(JSON.stringify({ [HEALTHY_ID]: { runs: 2, lastObservedAt: NOW, clearRuns: -1 } }));
+      const corrupt = await observe(900, "ok");
+      expect(corrupt.condition).toMatchObject(HELD); expect(corrupt.evidence.readFailed).toBe(true);
+    } finally { sqlite.close(); }
   });
 });
 
@@ -381,6 +462,26 @@ describe("pricing operator conditions", () => {
   });
 });
 
+it("raises an expired review as its own condition instead of relabelling the expiring one", async () => {
+  const db = () => mockD1([{ match: "FROM cache WHERE key IN", rows: [] }, { match: "FROM cache AS coverage", rows: [] }]);
+  for (const [registry, entries] of [
+    ["gap-reviews", STABLECOIN_PRICE_GAP_REVIEWS.map((r) => ({ id: r.stablecoinId, from: r.reviewedAt, until: r.expiresAt }))],
+    ["market-hours-calendars", STABLECOIN_MARKET_HOURS_CALENDARS.map((c) => ({ id: c.calendarId, from: c.reviewedAt, until: c.reviewDeadline }))],
+  ] as const) {
+    const first = [...entries].sort((a, b) => a.until - b.until)[0]!;
+    const at = async (nowSec: number) => {
+      const conditions = await buildPricingOperatorConditions(db(), { caches: {}, nowSec });
+      return (["expired", "expiring"] as const).map((state) => conditions.find((c) => c.id === `pricing-review-expiry:${registry}-${state}`));
+    };
+    const [notExpired, expiring] = await at(Math.max(first.from, first.until - STATUS_REVIEW_EXPIRY_REMINDER_WINDOW_SEC));
+    expect(notExpired).toMatchObject({ section: "fx-rates", active: false });
+    expect(expiring).toMatchObject({ active: true, label: expect.stringContaining("expiring <48h") });
+    const [expired] = await at(first.until);
+    expect(expired).toMatchObject({ active: true, label: expect.stringMatching(/\d+ expired \(/) });
+    expect(expired!.label).toContain(first.id);
+  }
+});
+
 const firstMeasured = async (db: D1Database) => (await loadMeasuredExecutionChainWatch(db)).conditions[0];
 
 describe("dex/yield operator watch", () => {
@@ -447,9 +548,12 @@ describe("dex/yield operator watch", () => {
     opportunity?: number | null;
     reasons?: string[];
     metadataValid?: number;
+    at?: number;
+    methodology?: string | null;
   }) {
     return {
-      started_at: 1_700_000_000,
+      started_at: counts.at ?? 1_700_000_000,
+      methodology_version: counts.methodology ?? null,
       published_ranking_count: counts.rankings,
       published_tracked_count: counts.tracked ?? 200,
       published_opportunity_count: counts.opportunity ?? 40,
@@ -458,19 +562,61 @@ describe("dex/yield operator watch", () => {
     };
   }
 
-  it("activates yield coverage only after two consecutive generations below the pre-event baseline", async () => {
-    const opts = { yieldRuns: [yieldRow({ rankings: 86 }), yieldRow({ rankings: 100 })] }, { db } = fakeDb(opts);
-    const find = (r: Awaited<ReturnType<typeof loadYieldDataCoverageWatch>>) => r.conditions.find((c) => c.id === "yield-data-coverage");
-    expect(find(await loadYieldDataCoverageWatch(db, 1_700_000_000))).toMatchObject({ active: false });
-    opts.yieldRuns = [yieldRow({ rankings: 80 }), yieldRow({ rankings: 86 })];
-    expect(find(await loadYieldDataCoverageWatch(db, 1_700_000_900))).toMatchObject({ active: true, label: expect.stringMatching(/rankings 80 vs 100.*budget 90%/) });
-    opts.yieldRuns = [yieldRow({ rankings: 95 }), yieldRow({ rankings: 80 })];
-    expect(find(await loadYieldDataCoverageWatch(db, 1_700_001_800))).toMatchObject({ active: false });
+  const YIELD_KEY = "operator-watch:yield-data-coverage:v2", T0 = 1_700_000_000, HOUR = 3_600, DAY = 86_400;
+  const window = (values: number[], active = false, end = T0) => ({ active, samples: values.map((value, i) => ({ at: end - (values.length - i) * HOUR, value })) });
+  const yieldState = (rankings: unknown, methodologyVersion: string | null = null) => ({ [YIELD_KEY]: { value: JSON.stringify({ version: 1, methodologyVersion, series: { rankings } }), updated_at: T0 } });
+  const coverage = async (db: D1Database, now: number) => (await loadYieldDataCoverageWatch(db, now)).conditions.find((c) => c.id === "yield-data-coverage");
+  const savedYield = (cache: Map<string, CacheRow>) => JSON.parse(cache.get(YIELD_KEY)!.value) as { methodologyVersion: string | null; series: Record<string, ReturnType<typeof window>> };
+
+  it("activates yield coverage only after two consecutive generations below the rolling median", async () => {
+    const opts = { cache: yieldState(window([100, 100, 100])), yieldRuns: [yieldRow({ rankings: 86, at: T0 }), yieldRow({ rankings: 100, at: T0 - HOUR })] };
+    const { db, cache } = fakeDb(opts);
+    expect(await coverage(db, T0)).toMatchObject({ active: false });
+    expect(savedYield(cache).series.tracked!.samples.map((s) => s.value)).toEqual([200, 200]);
+    // The unconfirmed drop never enters the window it is judged against.
+    expect(savedYield(cache).series).not.toMatchObject({ rankings: { samples: expect.arrayContaining([{ at: T0, value: 86 }]) } });
+    opts.yieldRuns = [yieldRow({ rankings: 80, at: T0 + HOUR }), yieldRow({ rankings: 86, at: T0 })];
+    expect(await coverage(db, T0 + HOUR)).toMatchObject({ active: true, label: expect.stringMatching(/rankings 80 vs 100.*budget 90%/) });
+    opts.yieldRuns = [yieldRow({ rankings: 95, at: T0 + 2 * HOUR }), yieldRow({ rankings: 80, at: T0 + HOUR })];
+    expect(await coverage(db, T0 + 2 * HOUR)).toMatchObject({ active: false });
   });
 
-  it("keeps a confirmed coverage loss active until the level recovers", async () => {
-    const { db } = fakeDb({ cache: { "operator-watch:yield-data-coverage:v1": { value: JSON.stringify({ version: 1, series: { rankings: { baseline: 100, active: true } } }), updated_at: 1_700_000_000 } }, yieldRuns: [yieldRow({ rankings: 70 }), yieldRow({ rankings: 72 })] });
-    expect((await loadYieldDataCoverageWatch(db, 1_700_000_900)).conditions.find((c) => c.id === "yield-data-coverage")).toMatchObject({ active: true });
+  it("keeps a confirmed coverage loss active past the seven-day window until the level recovers", async () => {
+    const at = T0 + 30 * DAY;
+    const { db } = fakeDb({ cache: yieldState(window([100, 100], true)), yieldRuns: [yieldRow({ rankings: 70, at }), yieldRow({ rankings: 72, at: at - HOUR })] });
+    expect(await coverage(db, at)).toMatchObject({ active: true });
+  });
+
+  it("ignores one outlier peak and forgets healthy levels older than seven days", async () => {
+    const peak = fakeDb({ cache: yieldState(window([139, 139, 202, 139])), yieldRuns: [yieldRow({ rankings: 139, at: T0 }), yieldRow({ rankings: 139, at: T0 - HOUR })] });
+    expect(await coverage(peak.db, T0)).toMatchObject({ active: false });
+    const at = T0 + 8 * DAY;
+    const aged = fakeDb({ cache: yieldState(window([202, 202])), yieldRuns: [yieldRow({ rankings: 139, at }), yieldRow({ rankings: 139, at: at - HOUR })] });
+    expect(await coverage(aged.db, at)).toMatchObject({ active: false });
+    expect(savedYield(aged.cache).series.rankings!.samples.map((s) => s.value)).toEqual([139, 139]);
+  });
+
+  it("starts a new window when the yield methodology changes, never when a run omits it", async () => {
+    const run = async (stored: string | null, latest: string | null, previous: string | null) => {
+      const { db, cache } = fakeDb({ cache: yieldState(window([202, 202], true), stored), yieldRuns: [
+        yieldRow({ rankings: 139, at: T0, methodology: latest }), yieldRow({ rankings: 139, at: T0 - HOUR, methodology: previous }),
+      ] });
+      return { condition: await coverage(db, T0), saved: savedYield(cache) };
+    };
+    const changed = await run("8.9", "9.0", "8.9");
+    expect(changed.condition).toMatchObject({ active: false });
+    // The previous run used the old methodology, so it seeds nothing.
+    expect(changed.saved).toMatchObject({ methodologyVersion: "9.0", series: { rankings: { active: false, samples: [{ at: T0, value: 139 }] } } });
+    expect((await run("9.0", "9.0", "9.0")).condition).toMatchObject({ active: true });
+    expect((await run("9.0", null, null)).condition).toMatchObject({ active: true });
+    expect(await run(null, "9.0", null)).toMatchObject({ condition: { active: true }, saved: { methodologyVersion: "9.0" } });
+  });
+
+  it("reports unknown on a malformed baseline instead of silently re-anchoring", async () => {
+    for (const rankings of [{ baseline: 100, active: true }, { active: true, samples: [{ at: 2, value: 1 }, { at: 1, value: 1 }] }]) {
+      const { db } = fakeDb({ cache: yieldState(rankings), yieldRuns: [yieldRow({ rankings: 70, at: T0 }), yieldRow({ rankings: 70, at: T0 - HOUR })] });
+      expect(await coverage(db, T0)).toMatchObject({ active: false, unknown: true });
+    }
   });
 
   it("reports unknown when a yield coverage count cannot be read", async () => {

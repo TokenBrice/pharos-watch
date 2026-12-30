@@ -3,6 +3,7 @@ import { assessFreshnessTimestamp } from "./api-freshness-age";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { isMentoMarketClosed } from "@shared/lib/reference-market-hours";
 import { readRecord as asRecord } from "@shared/lib/type-guards";
+import { median } from "@shared/lib/stats";
 import { countActivePriceBreadthGaps, getActiveAssetServiceBreadthThreshold, getActivePriceCoverageBreadthStatus } from "@shared/lib/status-thresholds";
 import { degradedResult, errorResult, failedResult, okResult, unavailableResult, type CanaryCheckOutcome } from "./canary-check-results";
 import type { CanaryCheckContext, CanaryCheckDefinition } from "./canary-checks";
@@ -33,8 +34,12 @@ const DEX_ELIGIBLE_MIN_TVL_USD = 50_000;
 const KNOWN_OUTAGE_MAX_DURATION_SEC = 31 * 86_400;
 
 const PRICING_PROVIDER_YIELD_STATE_KEY = "canary:pricing-provider-yield:v1";
-const PRICING_DEX_PROMOTION_STATE_KEY = "canary:pricing-dex-promotion-yield:v2";
-const PRICING_SOURCE_DEPTH_STATE_KEY = "canary:pricing-source-depth:v1";
+const PRICING_DEX_PROMOTION_STATE_KEY = "canary:pricing-dex-promotion-yield:v3";
+const PRICING_SOURCE_DEPTH_STATE_KEY = "canary:pricing-source-depth:v2";
+
+/** Older evidence no longer describes the current cohort; same horizon as `canary-checks-mintburn.ts`. */
+const BASELINE_MAX_AGE_SEC = 7 * 86_400;
+const ROLLING_BASELINE_MAX_SAMPLES = 16;
 
 const CORE_PRICING_YIELD_PROVIDERS = [
   "binance",
@@ -463,6 +468,8 @@ async function checkDepegObservationCoverage(
 interface WatermarkEntry {
   baseline: number;
   active: boolean;
+  /** When the high-water mark last advanced; absent on entries written before baselines expired. */
+  observedAt?: number;
 }
 
 type WatermarkReadResult<T> =
@@ -471,30 +478,117 @@ type WatermarkReadResult<T> =
   | { kind: "read-error"; error: unknown }
   | { kind: "malformed" };
 
-function parseWatermarkEntryStrict(value: unknown): WatermarkEntry | null {
+function parseWatermarkEntryStrict(value: unknown, nowSec: number): WatermarkEntry | null {
   const entry = asRecord(value);
+  const observedAt = entry?.observedAt === undefined ? undefined : integerOrNull(entry.observedAt);
   if (
     !entry ||
     typeof entry.baseline !== "number" ||
     !Number.isFinite(entry.baseline) ||
     entry.baseline < 0 ||
-    typeof entry.active !== "boolean"
+    typeof entry.active !== "boolean" ||
+    observedAt === null ||
+    (observedAt !== undefined && observedAt > nowSec)
   ) {
     return null;
   }
-  return { baseline: entry.baseline, active: entry.active };
+  return { baseline: entry.baseline, active: entry.active, ...(observedAt !== undefined ? { observedAt } : {}) };
 }
 
-function parseWatermarkMapStrict(value: unknown): Record<string, WatermarkEntry> | null {
+function parseMapStrict<T>(value: unknown, parseEntry: (raw: unknown) => T | null): Record<string, T> | null {
   const rec = asRecord(value);
   if (!rec) return null;
-  const out: Record<string, WatermarkEntry> = {};
+  const out: Record<string, T> = {};
   for (const [key, raw] of Object.entries(rec)) {
-    const entry = parseWatermarkEntryStrict(raw);
+    const entry = parseEntry(raw);
     if (!entry) return null;
     out[key] = entry;
   }
   return out;
+}
+
+export interface RollingBaselineSample {
+  at: number;
+  value: number;
+}
+
+/**
+ * Bounded window of recent healthy observations, oldest first. Its median is
+ * the comparison level: one outlier run cannot raise it, and unlike a
+ * high-water mark it follows a legitimately smaller cohort. The window is
+ * frozen while `active`, so a real sustained drop never becomes the baseline.
+ */
+export interface RollingBaseline {
+  samples: RollingBaselineSample[];
+  active: boolean;
+}
+
+function parseRollingBaseline(value: unknown): RollingBaseline | null {
+  const entry = asRecord(value);
+  if (!entry || typeof entry.active !== "boolean" || !Array.isArray(entry.samples)) return null;
+  const samples: RollingBaselineSample[] = [];
+  for (const raw of entry.samples) {
+    const sample = asRecord(raw);
+    const at = integerOrNull(sample?.at);
+    const count = integerOrNull(sample?.value);
+    if (at == null || count == null || at <= (samples.at(-1)?.at ?? -1)) return null;
+    samples.push({ at, value: count });
+  }
+  return { samples, active: entry.active };
+}
+
+export function parseRollingBaselineMap(value: unknown): Record<string, RollingBaseline> | null {
+  return parseMapStrict(value, parseRollingBaseline);
+}
+
+function unexpiredSamples(samples: readonly RollingBaselineSample[], nowSec: number): RollingBaselineSample[] {
+  return samples.filter((sample) => nowSec - sample.at <= BASELINE_MAX_AGE_SEC);
+}
+
+function baselineSamples(stored: RollingBaseline | undefined, nowSec: number): RollingBaselineSample[] {
+  if (!stored) return [];
+  return stored.active ? stored.samples : unexpiredSamples(stored.samples, nowSec);
+}
+
+/** One sample per evidence clock: re-reading a generation cannot fill the window with it. */
+function recordSample(
+  samples: readonly RollingBaselineSample[],
+  current: { at: number | null; value: number },
+  nowSec: number,
+): RollingBaselineSample[] {
+  const kept = unexpiredSamples(samples, nowSec);
+  const { at, value } = current;
+  if (at == null || at > nowSec || at <= (kept.at(-1)?.at ?? -1)) return kept;
+  return [...kept, { at, value }].slice(-ROLLING_BASELINE_MAX_SAMPLES);
+}
+
+/**
+ * Two consecutive observations below the rolling median raise; one back inside
+ * the budget clears. A breached observation is never recorded, even before it
+ * is confirmed, so the pre-event level survives the confirmation run.
+ */
+export function evaluateRollingDrop(input: {
+  stored: RollingBaseline | undefined;
+  /** `at: null` marks evidence whose generation is unknown: compared, never recorded. */
+  current: { at: number | null; value: number };
+  previous: RollingBaselineSample | null;
+  breached: (value: number, baseline: number) => boolean;
+  nowSec: number;
+}): { baseline: number; active: boolean; next: RollingBaseline } {
+  const { stored, current, previous, breached, nowSec } = input;
+  const history = baselineSamples(stored, nowSec);
+  const baseline = median(history.length > 0
+    ? history.map((sample) => sample.value)
+    : [current.value, previous?.value ?? current.value]) ?? current.value;
+  const currentBreached = breached(current.value, baseline);
+  const previousBreached = previous != null && breached(previous.value, baseline);
+  const active = currentBreached && (stored?.active === true || previousBreached);
+  const samples = history.length > 0 || previous == null || previousBreached ? history : [previous];
+  return {
+    baseline,
+    active,
+    next: { samples: currentBreached ? samples : recordSample(samples, current, nowSec), active },
+  };
 }
 
 async function readCanaryWatermark<T>(
@@ -630,6 +724,14 @@ function isCoherentNotRunProviderYield(cur: ParsedProviderYield): boolean {
 }
 
 /**
+ * Every candidate was already acknowledged, so there was nothing to resolve: 0
+ * of 0 measures no provider failure, whatever the lane's circuit reported.
+ */
+function hasNoUnacknowledgedWork(cur: ParsedProviderYield): boolean {
+  return cur.configured === 0 && cur.resolved === 0 && !cur.blocked && !cur.countersMalformed && cur.status !== "not-run";
+}
+
+/**
  * Zero-fetch regression canary for core pricing providers. Flags `degraded`
  * when any enabled core provider resolves 0 across 2 published generations
  * (naming environment blocks explicitly) or drops below 50% of configured pairs.
@@ -657,7 +759,7 @@ async function checkPricingProviderZeroYield(
     const watermarkRead = await readCanaryWatermark(
       db,
       PRICING_PROVIDER_YIELD_STATE_KEY,
-      (raw) => parseWatermarkMapStrict(raw.providers),
+      (raw) => parseMapStrict(raw.providers, (entry) => parseWatermarkEntryStrict(entry, observedAt)),
       signal,
     );
     if (watermarkRead.kind === "read-error" || watermarkRead.kind === "malformed") {
@@ -677,14 +779,39 @@ async function checkPricingProviderZeroYield(
       if (isCoherentNotRunProviderYield(cur)) {
         // Unlatch a previously active fallback-only watermark when the fallback did not need to run.
         if (cur.confirmedNoWork && priorWatermarks[provider]?.active === true) {
-          nextWatermarks[provider] = { baseline: priorWatermarks[provider].baseline, active: false };
+          nextWatermarks[provider] = { ...priorWatermarks[provider], active: false };
         }
         continue;
       }
+      if (hasNoUnacknowledgedWork(cur)) {
+        if (priorWatermarks[provider]?.active === true) {
+          nextWatermarks[provider] = { ...priorWatermarks[provider], active: false };
+        }
+        providerSummary[provider] = {
+          configured: 0,
+          resolved: 0,
+          status: cur.status,
+          noUnacknowledgedWork: true,
+          ...(cur.errorClasses.length > 0 ? { errorClasses: cur.errorClasses } : {}),
+          ...(cur.acknowledgedCohort != null ? { acknowledgedCohort: cur.acknowledgedCohort } : {}),
+        };
+        continue;
+      }
       const prev = previousMap?.[provider];
-      const prevRan = prev != null && !prev.countersMalformed && !isCoherentNotRunProviderYield(prev);
-      const stored = priorWatermarks[provider];
+      const prevRan = prev != null && !prev.countersMalformed
+        && !isCoherentNotRunProviderYield(prev) && !hasNoUnacknowledgedWork(prev);
+      const priorWatermark = priorWatermarks[provider];
+      // An active latch never expires; only its idle high-water mark does.
+      const expired = priorWatermark?.active === false && priorWatermark.observedAt != null
+        && observedAt - priorWatermark.observedAt > BASELINE_MAX_AGE_SEC;
+      const stored = expired ? undefined : priorWatermark;
       const baseline = stored?.baseline ?? Math.max(cur.resolved, prevRan ? prev.resolved : 0);
+      // Renew the clock only when the mark advances, so an unmatched peak still expires.
+      const watermark = (nextBaseline: number, nextActive: boolean): WatermarkEntry => ({
+        baseline: nextBaseline,
+        active: nextActive,
+        observedAt: stored?.observedAt != null && stored.baseline === nextBaseline ? stored.observedAt : observedAt,
+      });
 
       const curZero = cur.resolved === 0;
       const prevZero = prevRan && prev.resolved === 0;
@@ -727,12 +854,12 @@ async function checkPricingProviderZeroYield(
         issues.push(malformedNotRun
           ? `${provider} reported contradictory not-run status (${contradictions.join(", ")})`
           : `${provider} reported malformed pricing yield counters (${contradictions.join(", ")})`);
-        if (!cur.countersMalformed && active) nextWatermarks[provider] = { baseline, active: true };
+        if (!cur.countersMalformed && active) nextWatermarks[provider] = watermark(baseline, true);
         continue;
       }
 
       if (active) {
-        nextWatermarks[provider] = { baseline, active: true };
+        nextWatermarks[provider] = watermark(baseline, true);
         const review = outages.activeByProvider.get(provider);
         if (review && matchesReviewedBlock(cur, review)) {
           acknowledgedProviders.push(provider);
@@ -753,7 +880,7 @@ async function checkPricingProviderZeroYield(
           issues.push(`${provider} resolved ${cur.resolved}/${cur.configured} (<50% configured) across 2 published generations${errors}`);
         }
       } else {
-        nextWatermarks[provider] = { baseline: Math.max(baseline, cur.resolved), active: false };
+        nextWatermarks[provider] = watermark(Math.max(baseline, cur.resolved), false);
       }
     }
 
@@ -843,10 +970,30 @@ function adapterDexCount(dex: ParsedDexYield, adapter: string): number {
   return (dex.promotedByProtocol[adapter] ?? 0) + (dex.priceChecksByProtocol[adapter] ?? 0);
 }
 
+/**
+ * Exclusions that say the lane failed this run. Structural ones such as
+ * `unsupported-derivation` are permanent and usually far more numerous, so
+ * ranking by count alone would never name the actual cause of a drop.
+ */
+const OPERATIONAL_EXCLUSION_REASONS: ReadonlySet<string> = new Set([
+  "timeout",
+  "blocked",
+  "missing-provider",
+  "expired-at-check",
+  "primary-age",
+  "primary-changed",
+  "sourceExpired",
+  "deadline",
+  "runtime-deadline-exceeded",
+  "request-budget-exhausted",
+]);
+
 function dominantExclusionReason(reasons: Record<string, number>): string {
   const sorted = Object.entries(reasons)
     .filter(([, count]) => count > 0)
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    .sort((a, b) =>
+      Number(OPERATIONAL_EXCLUSION_REASONS.has(b[0])) - Number(OPERATIONAL_EXCLUSION_REASONS.has(a[0]))
+      || b[1] - a[1] || a[0].localeCompare(b[0]));
   return sorted.length > 0 ? `${sorted[0][0]}(${sorted[0][1]})` : "none";
 }
 
@@ -937,8 +1084,8 @@ async function checkPricingDexPromotionYield(
         db,
         PRICING_DEX_PROMOTION_STATE_KEY,
         (raw) => {
-          const total = parseWatermarkEntryStrict(raw.total);
-          const adapters = parseWatermarkMapStrict(raw.adapters);
+          const total = parseRollingBaseline(raw.total);
+          const adapters = parseRollingBaselineMap(raw.adapters);
           if (!total || !adapters) return null;
           return { total, adapters };
         },
@@ -963,21 +1110,22 @@ async function checkPricingDexPromotionYield(
 
     const priorTotalEntry = watermarkRead.kind === "ok" ? watermarkRead.value.total : undefined;
     const priorAdapters = watermarkRead.kind === "ok" ? watermarkRead.value.adapters : {};
-    const nextAdapters: Record<string, WatermarkEntry> = { ...priorAdapters };
+    const nextAdapters: Record<string, RollingBaseline> = { ...priorAdapters };
+    // Runs share a DEX generation for an hour, so its clock is the sample identity.
+    const currentAt = currentDex.dexGenerationState === "unavailable"
+      ? null
+      : currentDex.dexGenerationAt ?? latestRow.started_at;
+    const priorAt = priorMatch ? priorMatch.dex.dexGenerationAt ?? priorMatch.row.started_at : null;
 
-    const totalBaseline = priorTotalEntry?.baseline ?? Math.max(currentTotal, priorTotal ?? currentTotal);
-
-    const totalCollapsedNow =
-      (totalBaseline >= 5 && currentTotal < totalBaseline * 0.5) ||
-      (eligibleDexRows != null && eligibleDexRows > 0 && currentTotal === 0);
-    const totalCollapsedPrev =
-      priorTotal != null &&
-      ((totalBaseline >= 5 && priorTotal < totalBaseline * 0.5) ||
-        (eligibleDexRows != null && eligibleDexRows > 0 && priorTotal === 0));
-    const totalActive = priorTotalEntry?.active === true ? totalCollapsedNow : totalCollapsedNow && totalCollapsedPrev;
-    const nextTotalEntry: WatermarkEntry = totalActive
-      ? { baseline: totalBaseline, active: true }
-      : { baseline: Math.max(totalBaseline, currentTotal), active: false };
+    const { baseline: totalBaseline, active: totalActive, next: nextTotalEntry } = evaluateRollingDrop({
+      stored: priorTotalEntry,
+      current: { at: currentAt, value: currentTotal },
+      previous: priorAt != null && priorTotal != null ? { at: priorAt, value: priorTotal } : null,
+      breached: (value, baseline) =>
+        (baseline >= 5 && value < baseline * 0.5) ||
+        (eligibleDexRows != null && eligibleDexRows > 0 && value === 0),
+      nowSec: observedAt,
+    });
 
     const issues: string[] = [];
     if (totalActive) {
@@ -992,17 +1140,26 @@ async function checkPricingDexPromotionYield(
       const prevCount = priorDex ? adapterDexCount(priorDex, adapter) : null;
       adapterYields[adapter] = curCount;
       const storedAdapter = priorAdapters[adapter];
-      const adapterBaseline = storedAdapter?.baseline ?? Math.max(curCount, prevCount ?? curCount);
-      const adapterExpected = adapterBaseline > 0;
+      const history = baselineSamples(storedAdapter, observedAt);
+      const samples = history.length > 0 || priorAt == null || prevCount == null
+        ? history
+        : [{ at: priorAt, value: prevCount }];
+      // Median above zero, with an even split counted as zero: an adapter that
+      // is empty half the time is flaky, so two empty generations prove nothing.
+      const adapterExpected = samples.filter((sample) => sample.value > 0).length * 2 > samples.length;
       const adapterActive =
         adapterExpected &&
         curCount === 0 &&
         (storedAdapter?.active === true || prevCount === 0);
       if (adapterActive) {
-        nextAdapters[adapter] = { baseline: adapterBaseline, active: true };
+        nextAdapters[adapter] = { samples, active: true };
         issues.push(`${adapter} resolved 0 across 2 consecutive hourly generations`);
       } else {
-        nextAdapters[adapter] = { baseline: Math.max(adapterBaseline, curCount), active: false };
+        // Zeros are recorded here, unlike a total collapse: they are what proves an adapter flaky.
+        nextAdapters[adapter] = {
+          samples: recordSample(samples, { at: currentAt, value: curCount }, observedAt),
+          active: false,
+        };
       }
     }
 
@@ -1081,8 +1238,8 @@ function sourceDepthRegime(atSec: number): DepthRegime {
 
 /**
  * Zero-fetch regression canary for non-NAV source depth against a persisted
- * weekday/weekend-aware pre-event watermark so permanent step-drops never fade
- * after one 15-minute cycle and Saturday Mento closures never false-alarm.
+ * weekday/weekend-aware rolling median, frozen while a drop is active, so
+ * permanent step-drops never fade and Saturday Mento closures never false-alarm.
  */
 async function checkPricingSourceDepthRegression(
   db: D1Database,
@@ -1115,9 +1272,9 @@ async function checkPricingSourceDepthRegression(
       (raw) => {
         const regimes = asRecord(raw.regimes);
         if (!regimes) return null;
-        const out: Record<string, Record<string, WatermarkEntry>> = {};
+        const out: Record<string, Record<string, RollingBaseline>> = {};
         for (const [regimeKey, rawMap] of Object.entries(regimes)) {
-          const parsedMap = parseWatermarkMapStrict(rawMap);
+          const parsedMap = parseRollingBaselineMap(rawMap);
           if (!parsedMap) return null;
           out[regimeKey] = parsedMap;
         }
@@ -1130,33 +1287,30 @@ async function checkPricingSourceDepthRegression(
     }
     const storedRegimes = watermarkRead.kind === "ok" ? watermarkRead.value : {};
     const priorRegimeMap = storedRegimes[regime] ?? {};
-    const nextRegimeMap: Record<string, WatermarkEntry> = { ...priorRegimeMap };
+    const nextRegimeMap: Record<string, RollingBaseline> = { ...priorRegimeMap };
 
     const issues: string[] = [];
     const baselines: Record<string, number> = {};
 
     for (const series of DEPTH_REGRESSION_SERIES) {
       const curVal = currentDepth[series.key];
-      const prevVal = sameRegimePrevious ? sameRegimePrevious[series.key] : null;
-      const stored = priorRegimeMap[series.key];
-      const baseline = stored?.baseline ?? Math.max(curVal, prevVal ?? curVal);
+      const { baseline, active, next } = evaluateRollingDrop({
+        stored: priorRegimeMap[series.key],
+        current: { at: latestRow.started_at, value: curVal },
+        previous: previousRow && sameRegimePrevious
+          ? { at: previousRow.started_at, value: sameRegimePrevious[series.key] }
+          : null,
+        breached: (value, level) =>
+          level > 0 && level - value >= series.minDropCoins && (level - value) / level >= series.minDropPct,
+        nowSec: observedAt,
+      });
       baselines[series.key] = baseline;
-
-      const breached = (value: number) =>
-        baseline > 0 &&
-        baseline - value >= series.minDropCoins &&
-        (baseline - value) / baseline >= series.minDropPct;
-
-      const confirmedDrop = prevVal != null && breached(curVal) && breached(prevVal);
-      const active = stored?.active === true ? breached(curVal) : confirmedDrop;
+      nextRegimeMap[series.key] = next;
 
       if (active) {
-        nextRegimeMap[series.key] = { baseline, active: true };
         const dropCoins = baseline - curVal;
         const dropPct = ((dropCoins / baseline) * 100).toFixed(1);
         issues.push(`${series.label} dropped ${baseline} -> ${curVal} (-${dropCoins}, -${dropPct}%) [${regime}]`);
-      } else {
-        nextRegimeMap[series.key] = { baseline: Math.max(baseline, curVal), active: false };
       }
     }
 
@@ -1221,7 +1375,7 @@ export const PRICING_CANARY_CHECKS: readonly CanaryCheckDefinition[] = [
   {
     checkId: "pricing-source-depth-regression",
     label: "Non-NAV price source depth",
-    description: "Non-NAV source depth and family agreement stay within regression budgets relative to the persisted weekday/weekend pre-event watermark.",
+    description: "Non-NAV source depth and family agreement stay within regression budgets relative to the weekday/weekend rolling median of recent healthy runs.",
     run: checkPricingSourceDepthRegression,
   },
 ] as const;

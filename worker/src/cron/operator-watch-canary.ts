@@ -41,12 +41,24 @@ const TRUNCATION_MARKER_CHARS = 3;
  */
 const CANARY_CONFIRM_STATE_KEY = "cron-staleness-watchdog:canary-confirm:v1";
 const CANARY_CONFIRM_RUNS = 2;
+/**
+ * A confirmed finding clears only after this many distinct fresh `ok`
+ * observations, so one good run cannot page a recovery that the next undoes.
+ */
+const CANARY_RECOVERY_CONFIRM_RUNS = 2;
 /** ADR-42: reserve and redemption findings stay on `/status` and never page, whichever check reports them. */
 const STATUS_LEVEL_ONLY_CHECK_ID = /reserve|redemption/;
 
 interface CanaryConfirmEntry {
   runs: number;
   lastObservedAt: number;
+  /** Consecutive `ok` observations since the last finding; absent while the finding persists. */
+  clearRuns?: number;
+  lastClearObservedAt?: number;
+}
+
+function isNonNegativeInteger(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
 function parseCanaryConfirmState(value: string | null | undefined): { ok: true; state: Record<string, CanaryConfirmEntry> } | { ok: false; state: Record<string, CanaryConfirmEntry> } {
@@ -56,15 +68,20 @@ function parseCanaryConfirmState(value: string | null | undefined): { ok: true; 
   const result: Record<string, CanaryConfirmEntry> = {};
   for (const [id, raw] of Object.entries(parsed)) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, state: {} };
-    const entry = raw as { runs?: unknown; lastObservedAt?: unknown };
+    const { runs, lastObservedAt, clearRuns, lastClearObservedAt } = raw as Record<string, unknown>;
     if (
-      typeof entry.runs === "number" && Number.isSafeInteger(entry.runs) && entry.runs >= 0
-      && typeof entry.lastObservedAt === "number" && Number.isSafeInteger(entry.lastObservedAt) && entry.lastObservedAt >= 0
+      !isNonNegativeInteger(runs) || !isNonNegativeInteger(lastObservedAt)
+      || (clearRuns !== undefined && !isNonNegativeInteger(clearRuns))
+      || (lastClearObservedAt !== undefined && !isNonNegativeInteger(lastClearObservedAt))
     ) {
-      result[id] = { runs: entry.runs, lastObservedAt: entry.lastObservedAt };
-    } else {
       return { ok: false, state: {} };
     }
+    result[id] = {
+      runs,
+      lastObservedAt,
+      ...(clearRuns !== undefined ? { clearRuns } : {}),
+      ...(lastClearObservedAt !== undefined ? { lastClearObservedAt } : {}),
+    };
   }
   return { ok: true, state: result };
 }
@@ -103,7 +120,8 @@ function canaryConditionLabel(
 
 /**
  * Only a completed check that reports an `error` finding, or a `degraded` one
- * sustained for two observations, is a statement about the producer. `failed` executions (a read error, a check exception) are
+ * sustained for two observations, is a statement about the producer. A confirmed
+ * finding likewise recovers only on its second `ok` observation. `failed` executions (a read error, a check exception) are
  * unmeasured evidence: they hold the check's prior state instead of paging or
  * reporting a recovery (R2). Completed findings stay `ok` + `metadata.quality`
  * in status mode, so this converts them into operator transitions without
@@ -141,6 +159,7 @@ export async function loadCanaryOperatorWatch(
     const nextConfirm: Record<string, CanaryConfirmEntry> = { ...priorConfirm };
     let confirmDirty = false;
     const confirming = new Set<string>();
+    const cleared: string[] = [];
     const conditions: OperatorWatchEvidenceCondition[] = [];
     const missing = status.missingCheckIds ?? [];
     if (missing.length > 0) {
@@ -165,9 +184,46 @@ export async function loadCanaryOperatorWatch(
           && check.status === "error"
           && rawReason.startsWith("v9-publication-stale");
 
-      if (!needsConfirmation && !confirmUnavailable && nextConfirm[check.checkId]) {
+      const prior = priorConfirm[check.checkId];
+      const priorConfirmed = prior != null && prior.runs >= CANARY_CONFIRM_RUNS;
+
+      if (check.status === "ok") {
+        if (confirmUnavailable) {
+          // Without the confirmation row this may be the first clean run of a
+          // confirmed finding: hold prior state rather than claim a recovery.
+          conditions.push({ id: check.checkId, active: false, unknown: true });
+          continue;
+        }
+        if (!prior) continue;
+        if (priorConfirmed) {
+          const isNewObservation = prior.lastClearObservedAt == null || check.observedAt > prior.lastClearObservedAt;
+          const clearRuns = (prior.clearRuns ?? 0) + (isNewObservation ? 1 : 0);
+          if (clearRuns < CANARY_RECOVERY_CONFIRM_RUNS) {
+            if (isNewObservation) {
+              nextConfirm[check.checkId] = { ...prior, clearRuns, lastClearObservedAt: check.observedAt };
+              confirmDirty = true;
+            }
+            conditions.push({ id: check.checkId, active: false, unknown: true });
+            continue;
+          }
+          cleared.push(check.checkId);
+        }
         delete nextConfirm[check.checkId];
         confirmDirty = true;
+        continue;
+      }
+
+      if (!needsConfirmation && prior) {
+        if (check.status === "error" && priorConfirmed) {
+          // Escalating to `error` is still the same confirmed finding: restart its recovery dwell.
+          if (prior.clearRuns != null) {
+            nextConfirm[check.checkId] = { runs: prior.runs, lastObservedAt: check.observedAt };
+            confirmDirty = true;
+          }
+        } else {
+          delete nextConfirm[check.checkId];
+          confirmDirty = true;
+        }
       }
 
       if (check.status !== "error" && !needsConfirmation) continue;
@@ -180,13 +236,12 @@ export async function loadCanaryOperatorWatch(
           conditions.push({ id: check.checkId, active: false, unknown: true });
           continue;
         }
-        const prior = priorConfirm[check.checkId];
         const runs = prior == null
           ? 1
           : check.observedAt > prior.lastObservedAt
             ? prior.runs + 1
             : prior.runs;
-        if (prior == null || prior.runs !== runs || prior.lastObservedAt !== check.observedAt) {
+        if (prior == null || prior.runs !== runs || prior.lastObservedAt !== check.observedAt || prior.clearRuns != null) {
           nextConfirm[check.checkId] = { runs, lastObservedAt: check.observedAt };
           confirmDirty = true;
         }
@@ -207,6 +262,7 @@ export async function loadCanaryOperatorWatch(
         id: check.checkId,
         label: canaryConditionLabel(check, rawReason),
         active: true,
+        severity: check.status === "degraded" ? "degraded" : "error",
       });
     }
     if (confirmDirty && !confirmUnavailable) {
@@ -217,6 +273,8 @@ export async function loadCanaryOperatorWatch(
         for (const [index, { id }] of conditions.entries()) {
           if (confirming.has(id)) conditions[index] = { id, active: false, unknown: true };
         }
+        // An unsaved clear would restart from the old streak, so its recovery waits too.
+        for (const id of cleared) conditions.push({ id, active: false, unknown: true });
       }
     }
     const coverage = status.checks["depeg-open-coverage"];
