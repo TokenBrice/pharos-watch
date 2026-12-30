@@ -648,7 +648,7 @@ function parseAdapterPresenceBaseline(value: unknown, nowSec: number): AdapterPr
       const outages = bucket?.outages === undefined ? undefined : integerOrNull(bucket.outages);
       if (
         at == null || seen == null || populated == null || outages === null ||
-        seen < 1 || populated > seen ||
+        seen < 1 || populated > seen || (outages ?? 0) > populated ||
         at <= (buckets.at(-1)?.at ?? -1)
       ) return null;
       buckets.push({
@@ -821,11 +821,14 @@ export function evaluateAdapterPresence(input: {
     .filter((bucket) => bucket.at <= nowSec && nowSec - bucket.at <= BASELINE_MAX_AGE_SEC);
 
   if (!isNewGeneration) {
+    // Preserve an active outage across duplicate/undated polls until a distinct
+    // populated generation records the recovery, merges pending zeros, and arms relapse watch.
+    const persistedActive = stored?.active === true || active;
     return {
       active,
       next: {
         buckets,
-        active,
+        active: persistedActive,
         ...(priorPendingZeroBuckets.length > 0 ? { pendingZeroBuckets: priorPendingZeroBuckets } : {}),
         ...(priorRelapseWatchAt != null ? { relapseWatchAt: priorRelapseWatchAt } : {}),
         ...(stored?.lastAt != null ? { lastAt: stored.lastAt } : {}),

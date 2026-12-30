@@ -1081,6 +1081,35 @@ describe("pricing canaries", () => {
         expect(relapseDegraded.length, `${label} offset=${offsetHour}h`).toBe(47);
       }
     }
+    // Quarter-hourly (4 polls/hour) replay: a positive repeat poll on the final outage generation
+    // must not clear stored.active early or suppress relapse detection on the next distinct generation.
+    for (let offsetHour = 0; offsetHour < 6; offsetHour++) {
+      const sequence = [
+        ...Array<number>(168).fill(3),
+        ...Array<number>(84).fill(0),
+        ...Array<number>(3).fill(3),
+        ...Array<number>(48).fill(0),
+      ];
+      const finalOutageGen = 168 + 84 - 1;
+      const relapseStart = 168 + 84 + 3;
+      let stored: AdapterPresenceBaseline | undefined;
+      let relapseDegradedHours = 0;
+      for (let h = 0; h < sequence.length; h++) {
+        const genAt = NOW + offsetHour * 3_600 - (sequence.length - h) * 3_600 - 600;
+        const priorAt = genAt - 3_600;
+        let hourDegraded = false;
+        for (let poll = 0; poll < 4; poll++) {
+          const nowSec = genAt + 600 + poll * 900;
+          const curCount = h === finalOutageGen && poll >= 1 ? 3 : sequence[h]!;
+          const prevCount = h > 0 ? (h - 1 === finalOutageGen ? 3 : sequence[h - 1]!) : 3;
+          const evaluated = evaluateAdapterPresence({ stored, currentAt: genAt, curCount, priorAt, prevCount, nowSec });
+          stored = JSON.parse(JSON.stringify(evaluated.next)) as AdapterPresenceBaseline;
+          if (poll === 0 && evaluated.active) hourDegraded = true;
+        }
+        if (h >= relapseStart + 1 && hourDegraded) relapseDegradedHours++;
+      }
+      expect(relapseDegradedHours, `4-poll/h repeat-poll recovery offset=${offsetHour}h`).toBe(47);
+    }
     // End-to-end canary check persistence for intermittent cycle + relapseWatchAt cache round-trip & malformed rejection.
     {
       let state: State | null = null;
@@ -1107,11 +1136,13 @@ describe("pricing canaries", () => {
       };
       const relapse = await run(NOW, watchState as unknown as State, [40, 0], [40, 0]);
       expect(relapse.outcome).toMatchObject({ status: "degraded", error: expect.stringContaining("pancakeswap-dex resolved 0") });
-      const badFutureWatch = await run(NOW, {
-        total: rolling([40]),
-        adapters: { [pancake]: { buckets: [{ at: NOW - 7_200, seen: 10, populated: 10 }], active: true, relapseWatchAt: NOW + 60 } },
-      } as unknown as State, [40, 0], [40, 0]);
-      expect(badFutureWatch.outcome).toMatchObject({ status: "error", executionFailureReason: "pricing-watermark-malformed" });
+      for (const badAdapter of [
+        { buckets: [{ at: NOW - 7_200, seen: 10, populated: 10 }], active: true, relapseWatchAt: NOW + 60 },
+        { buckets: [{ at: NOW - 7_200, seen: 10, populated: 0, outages: 1 }], active: false },
+      ]) {
+        const bad = await run(NOW, { total: rolling([40]), adapters: { [pancake]: badAdapter } } as unknown as State, [40, 0], [40, 0]);
+        expect(bad.outcome).toMatchObject({ status: "error", executionFailureReason: "pricing-watermark-malformed" });
+      }
     }
   });
 
