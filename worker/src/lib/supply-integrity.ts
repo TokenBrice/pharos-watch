@@ -78,21 +78,9 @@ export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueReba
       ethereumDec30SupplyBlock,
       "https://arbiscan.io/block/538112911",
       "https://pharos.watch/stablecoin/yousd-yield-optimizer/",
+      "https://github.com/TokenBrice/pharos-watch/pull/2949",
     ],
-    reason: "Reviewed 2026-12-30 17:25 UTC (Operator approval). Verified real ~63% multi-chain ERC-4626 vault redemption from $15.97M to $5.93M: Base finalized block 77298398 (0x9adcd8be6dc1b27e5e3dfe8bfe125bddf1359e745f07243fa872be8f9056160d) holds 1,968,390.402929 shares / 2,120,206.449535 USDC, Ethereum finalized block 26744505 (0xd0db7fbb351bdb7cdb0c23426dd68e8e1363e581517bd629102f9a2908cd9499) holds 3,374,440.800162 shares / 3,634,697.921315 USDC, and Arbitrum block 538112911 (0xc0cd0b557f91014b9b187f738d352937f00c8b7a65b19bc97ec3a5f9c07bec3b, two RPCs) holds 161,362.348714 shares / 173,807.742583 USDC (total $5,928,712.11; convertToAssets 1.077126-1.077127 USDC). Pharos publishes $5,928,715.49.",
-  },
-  {
-    reviewedAt: DECEMBER_30_REVIEW_AT,
-    expiresAt: JANUARY_13_EXPIRY_AT,
-    stablecoinId: "usdcx-movement",
-    baselineUsd: 242_606.67,
-    evidenceUrls: [
-      ethereumDec30SupplyBlock,
-      "https://mainnet.movementnetwork.xyz/v1/accounts/0xba11833544a2f99eec743f41a228ca6ffa7f13c3b6b04681d5a79a8b75ff225e/resource/0x1::fungible_asset::ConcurrentSupply?ledger_version=247203651",
-      "https://github.com/TokenBrice/pharos-watch/issues/2710",
-      "https://pharos.watch/stablecoin/usdcx-movement/",
-    ],
-    reason: "Reviewed 2026-12-30 17:25 UTC (#2710, Operator approval following DEC-20261228-14 Ethereum+Arc xReserve reconciliation). Movement ledger 247203651 ConcurrentSupply is 242,606.674887 USDCx, reconciled to 242,654.674887 USDC combined Circle xReserve domain 10005 backing across Ethereum finalized block 26744505 (242,517.726969 USDC) and Arc block 39116618/39116619 (136.947918 USDC across two RPCs; +48.00 USDC / 1.98 bps excess, zero deficit). Pharos publishes $242,606.67.",
+    reason: "DEC-20261230-1 (2026-12-30 17:25 UTC, #2949). Verified real ~63% multi-chain ERC-4626 vault redemption from $15.97M to $5.93M: Base finalized block 77298398 (0x9adcd8be6dc1b27e5e3dfe8bfe125bddf1359e745f07243fa872be8f9056160d) holds 1,968,390.402929 shares / 2,120,206.449535 USDC, Ethereum finalized block 26744505 (0xd0db7fbb351bdb7cdb0c23426dd68e8e1363e581517bd629102f9a2908cd9499) holds 3,374,440.800162 shares / 3,634,697.921315 USDC, and Arbitrum block 538112911 (0xc0cd0b557f91014b9b187f738d352937f00c8b7a65b19bc97ec3a5f9c07bec3b, two RPCs) holds 161,362.348714 shares / 173,807.742583 USDC (total $5,928,712.11; convertToAssets 1.077126-1.077127 USDC). Pharos publishes $5,928,715.49.",
   },
   {
     reviewedAt: DECEMBER_28_BAND_REVIEW_AT,

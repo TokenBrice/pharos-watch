@@ -310,13 +310,14 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     stablecoinId: "xo-exodus",
     owner: "ops",
     reason:
-      "Re-reviewed 2026-12-30 17:25 UTC (#2709, Operator approval): Jupiter v3 quote ($0.9998 at Solana block 487875492) still omits liquidity ($50K gate rejects), CoinGecko xo-cash is empty, DexScreener Solana has 0 pairs, and no dated replacement reserve report exists; aligned to 2027-01-13 reserve review.",
+      "Re-reviewed 2026-12-30 17:25 UTC (DEC-20261230-1, #2709, #2949): Jupiter v3 quote ($0.9998 at Solana block 487875492) still omits liquidity ($50K gate rejects), CoinGecko xo-cash is empty, DexScreener Solana has 0 pairs, and no dated replacement reserve report exists; aligned to 2027-01-13 reserve review.",
     sources: [
       "https://api.jup.ag/price/v3?ids=xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y",
       "https://api.coingecko.com/api/v3/simple/price?ids=xo-cash&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true",
       "https://api.dexscreener.com/token-pairs/v1/solana/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y",
       "https://explorer.solana.com/address/xoUSDq85Rjsb6SbUwJyreFgeWQvxdkT7R3c3g7s6p5Y",
       "https://github.com/TokenBrice/pharos-watch/issues/2709",
+      "https://github.com/TokenBrice/pharos-watch/pull/2949",
     ],
     reviewedAt: Date.UTC(2026, 11, 30, 17, 25) / 1000,
     expiresAt: Date.UTC(2027, 0, 13, 17, 25) / 1000,

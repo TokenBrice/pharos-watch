@@ -654,7 +654,7 @@ describe("supply integrity", () => {
   });
 
   it("honours reviewed re-baselines", async () => {
-    expect(REVIEWED_SUPPLY_VALUE_REBASELINES.map(({ stablecoinId }) => stablecoinId)).not.toContain("usdglo-glo");
+    expect(REVIEWED_SUPPLY_VALUE_REBASELINES.map(({ stablecoinId }) => stablecoinId)).not.toContain("usdcx-movement");
     const start = Date.parse("2026-11-23T12:54:00Z") / 1000;
     const review = (stablecoinId: string, baselineUsd: number) =>
       ({ stablecoinId, baselineUsd, reviewedAt: start, expiresAt: start + 7 * 86400, evidenceUrls: [], reason: "fixture" });
@@ -675,8 +675,8 @@ describe("supply integrity", () => {
       [start, current * 0.5, true, reviews, reviewed], [start, current * 2, true, reviews, reviewed],
       [start, current * 0.49, false, reviews, reviewed], [start, current * 2.01, false, reviews, reviewed],
       [expiry - 1, current * 0.9, true, reviews, reviewed], [expiry, current, false, reviews, reviewed],
-      // Unreviewed asset: another asset's review never covers it.
-      [start, current, false, reviews, "usdglo-glo"],
+      // Unreviewed on purpose (DEC-20261228-14): another asset's review never covers it.
+      [start, current, false, reviews, "usdcx-movement"],
     ] as const) {
       const report = await loadReport({
         assets: [{ id, current: value, previous }],
