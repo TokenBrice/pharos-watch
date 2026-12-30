@@ -15,11 +15,7 @@ import { getCache, setCacheIfNewer } from "../../lib/db-cache";
 import { DEX_PROTOCOL_SOURCE_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { sleepWithSignal, throwIfAborted } from "../../lib/abort";
-import {
-  D1_HEAVY_STATEMENT_IDLE_RATIO,
-  D1_RESOURCE_WINDOW_MS,
-  runWithOverloadRetry,
-} from "../../lib/d1-overload-retry";
+import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { runCappedPruneFamily } from "../../lib/capped-delete";
 import {
   MeasuredTargetReadLimitError,
@@ -28,7 +24,7 @@ import {
   DEX_MEASURED_COHORT_FETCH_MAX_PARTS,
   DEX_MEASURED_COHORT_READ_PAGE_SIZE,
   DEX_MEASURED_HISTORY_COHORT_BATCH_MAX_BYTES,
-  fetchQuoteCohortPartBatch,
+  fetchCohortStreamBatch,
   packCohortPartsIntoByteBoundedBatches,
   packMeasuredCohortParts,
   streamTargetCohortRows,
@@ -343,14 +339,8 @@ export async function loadPositiveEmptyPoolQuarantines(
     for (let batchIndex = 0; batchIndex < partBatches.length; batchIndex++) {
       const partBatch = partBatches[batchIndex]!;
       if (unresolved.size === 0) break;
-      const batchStartedAtMs = Date.now();
-      const page: Array<MeasuredCohortRow | undefined> = await fetchQuoteCohortPartBatch(
-        db,
-        partBatch,
-        signal,
-        { waitOutResourceWindow: true },
-      );
-      const batchElapsedMs = Math.max(0, Date.now() - batchStartedAtMs);
+      const { rows, idleMs } = await fetchCohortStreamBatch(db, "quote", partBatch, signal);
+      const page: Array<MeasuredCohortRow | undefined> = rows;
       const returnedKeys = new Set(
         page.filter((row): row is MeasuredCohortRow => row != null).map((row) => `${row.stablecoin_id}\0${row.part}`),
       );
@@ -391,11 +381,8 @@ export async function loadPositiveEmptyPoolQuarantines(
       }
       page.length = 0;
       if (stopAll) break;
-      if (batchIndex + 1 < partBatches.length && unresolved.size > 0 && batchElapsedMs > 0) {
-        await sleepWithSignal(
-          Math.min(D1_RESOURCE_WINDOW_MS, batchElapsedMs * D1_HEAVY_STATEMENT_IDLE_RATIO),
-          signal,
-        );
+      if (batchIndex + 1 < partBatches.length && unresolved.size > 0 && idleMs > 0) {
+        await sleepWithSignal(idleMs, signal);
       }
     }
     if (stopAll) break;
@@ -962,8 +949,7 @@ async function readPublishedEvmMeasuredTargets(
     generationId: generation.generation_id,
     label: `${config.label} measured`,
     subset,
-    // Pricing shares ten seconds with the RPC probes. Pack small cohorts up
-    // to the existing tuple limit, still bounded by 384 KiB and paced by D1.
+    // Maximize tuples per pricing read within the existing byte and D1 pacing limits.
     pageSize: price?.pricingCatalog ? DEX_MEASURED_COHORT_FETCH_MAX_PARTS : undefined,
     signal,
     onRow: (row) => {

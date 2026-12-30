@@ -18,6 +18,7 @@ import type * as AbortModule from "../../../lib/abort";
 import { buildSourceDepthDistributionFromAssets, hasLiveFamilyAgreement } from "@shared/lib/price-source-depth";
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { mockD1 } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { normalizeStablecoinsPayload } from "../payload-normalize";
@@ -30,6 +31,7 @@ import * as circuit from "../../../lib/circuit-breaker";
 import { getCache, setCacheIfNewer } from "../../../lib/db-cache";
 import { CIRCUIT_SOURCE } from "../../../lib/constants";
 import { buildChainRpcs } from "../../../lib/chain-registry";
+import { CRON_TIMEOUT_MS } from "../../../lib/cron-timeouts";
 import * as dexscreener from "../../../lib/dexscreener";
 import { coingeckoResponse } from "../../../lib/__tests__/address-price-providers.test-support";
 import * as coverage from "../../../lib/stablecoin-publication-coverage";
@@ -314,6 +316,84 @@ describe("DEX refresh continuity", () => {
     const probe = vi.spyOn(probes, "probePriceRoutes").mockResolvedValue({ quotes: [quote], requestsUsed: 6, rejections: {} });
     return { route, reverse, probe, quote, point };
   }
+
+  async function setupAmmBudget(remainingMs: number) {
+    vi.useFakeTimers({ now: now * 1000 });
+    const asset = cg("usd0-usual", "USD0", now);
+    const { route, probe } = setupSell(asset.id);
+    await publishDexMeasuredTargetInventory({ db, capturedAt: now, targets: [route] });
+    const wave = createEmptyPrimaryConsensusQuoteMaps();
+    wave.bitstampPrices.set("USDC", 1);
+    wave.bitstampObservedAtBySymbol.set("USDC", now);
+    const syncStartSec = now - (CRON_TIMEOUT_MS["sync-stablecoins"] - 60_000 - remainingMs) / 1000;
+    const parent = new AbortController();
+    const run = (database = db) => checks.runPreConsensusAmmProbes({
+      db: database, chainRpcs: buildChainRpcs(), syncStartSec, signal: parent.signal,
+    }, [asset], wave);
+    return { run, probe, parent };
+  }
+
+  it.each([
+    { remainingMs: 30_000, quoteMs: 10_000 },
+    { remainingMs: 16_000, quoteMs: 4_000 },
+  ])("gives RPCs $quoteMs ms after 12s of AMM inventory with $remainingMs ms before publication", async ({
+    remainingMs, quoteMs,
+  }) => {
+    const { run, probe, parent } = await setupAmmBudget(remainingMs);
+    const pending = run();
+    // Advance before the first asynchronous D1 read settles.
+    vi.advanceTimersByTime(12_000);
+    expect((await pending).summary).toMatchObject({ status: "ok", inventoryMs: 12_000, quoted: 1 });
+    expect(probe).toHaveBeenCalledWith(expect.objectContaining({
+      deadlineMs: Date.now() + quoteMs, signal: parent.signal,
+    }));
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it.each([
+    { remainingMs: 30_000, inventoryMs: 15_000 },
+    { remainingMs: 3_000, inventoryMs: 3_000 },
+  ])("stops a stalled AMM inventory read at $inventoryMs ms with $remainingMs ms before publication", async ({
+    remainingMs, inventoryMs,
+  }) => {
+    const { run, probe } = await setupAmmBudget(remainingMs);
+    const stalled = mockD1([{ match: "FROM surface_publication_generations", rows: [], delayMs: inventoryMs + 1 }]);
+    const pending = run(stalled);
+    await vi.advanceTimersByTimeAsync(inventoryMs);
+    expect((await pending).summary).toMatchObject({ status: "deadline", inventoryMs });
+    expect(probe).not.toHaveBeenCalled();
+    // When the binding finally resolves, the cancelled loader must not start the next read.
+    await vi.advanceTimersByTimeAsync(1);
+    expect(stalled.getHistory()).toHaveLength(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("skips both AMM phases when the publication reserve has already started", async () => {
+    const { run, probe } = await setupAmmBudget(0);
+    const unused = mockD1();
+    expect((await run(unused)).summary).toEqual({ status: "deadline" });
+    expect(unused.getHistory()).toHaveLength(0);
+    expect(probe).not.toHaveBeenCalled();
+  });
+
+  it("rejects late inventory even if its timer callback has not run", async () => {
+    const { run, probe } = await setupAmmBudget(30_000);
+    const pending = run();
+    vi.setSystemTime(Date.now() + 15_001);
+    expect((await pending).summary).toMatchObject({ status: "deadline", inventoryMs: 15_001 });
+    expect(probe).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("propagates parent cancellation during AMM inventory and releases the timer", async () => {
+    const { run, probe, parent } = await setupAmmBudget(30_000);
+    const pending = run();
+    const reason = new Error("sync cancelled");
+    parent.abort(reason);
+    await expect(pending).rejects.toBe(reason);
+    expect(probe).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
 
   it.each(["uniswap-v3", "uniswap-v4", "pancakeswap", "aerodrome-slipstream", "aero-slipstream"])("probes an unscored single-source coin on %s", async project => {
     vi.useFakeTimers().setSystemTime(now * 1000);

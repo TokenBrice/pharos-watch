@@ -52,6 +52,7 @@ interface Inputs {
 }
 
 // Leave time for publication and depeg detection even after slow providers.
+const INVENTORY_BUDGET_MS = 15_000;
 const PROBE_BUDGET_MS = 10_000;
 const PUBLICATION_RESERVE_MS = 60_000;
 const MAX_ROUTES = 120;
@@ -208,21 +209,44 @@ async function collectExecutionChecks(
   input: ProbeInput, eligible: ReadonlyMap<string, ProbeCandidate>, marks: ReadonlyMap<QuoteAssetId, Conversion[]>,
   reject: (reason: string, count?: number) => void, quotes: Map<string, PreConsensusAmmQuote[]>,
 ): Promise<ExecutionSummary> {
+  throwIfAborted(input.signal);
   if (!eligible.size) return { status: "not-needed" };
   if (!input.chainRpcs?.size) return { status: "no-rpc" };
-  const deadlineMs = Math.min(Date.now() + PROBE_BUDGET_MS,
-    input.syncStartSec * 1000 + CRON_TIMEOUT_MS["sync-stablecoins"] - PUBLICATION_RESERVE_MS);
-  if (deadlineMs <= Date.now()) return { status: "deadline" };
-  const timeout = createTimeoutSignal({ parentSignal: input.signal, timeoutMs: deadlineMs - Date.now(),
-    timeoutReason: new DOMException("Market check budget exhausted", "TimeoutError") });
+  const cronDeadlineMs = input.syncStartSec * 1000 + CRON_TIMEOUT_MS["sync-stablecoins"] - PUBLICATION_RESERVE_MS;
+  const startedAt = Date.now();
+  const inventoryDeadlineMs = Math.min(startedAt + INVENTORY_BUDGET_MS, cronDeadlineMs);
+  if (inventoryDeadlineMs <= startedAt) return { status: "deadline" };
+  if (![...marks.values()].some(rows => rows.length)) { reject("usd-conversion"); return { status: "not-needed" }; }
+
   const summary: ExecutionSummary = { status: "read-error" };
+  const inventoryTimeout = createTimeoutSignal({ parentSignal: input.signal, timeoutMs: inventoryDeadlineMs - startedAt,
+    timeoutReason: new DOMException("Market inventory budget exhausted", "TimeoutError") });
+  // D1 can only check cancellation between reads. Bound our wait for an in-flight read too.
+  let onAbort!: () => void;
+  const aborted = new Promise<never>((_, reject) => {
+    onAbort = () => reject(inventoryTimeout.signal.reason);
+    inventoryTimeout.signal.addEventListener("abort", onAbort, { once: true });
+  });
+  let inventory;
   try {
-    const nowSec = Math.floor(Date.now() / 1000);
-    if (![...marks.values()].some(rows => rows.length)) { reject("usd-conversion"); return { status: "not-needed" }; }
-    const startedAt = Date.now();
-    const inventory = await loadPricingProbeTargets(input.db, nowSec, timeout.signal, new Set(eligible.keys()));
+    inventory = await Promise.race([
+      loadPricingProbeTargets(input.db, Math.floor(startedAt / 1000), inventoryTimeout.signal, new Set(eligible.keys())),
+      aborted,
+    ]);
+    throwIfAborted(inventoryTimeout.signal);
+  } catch {
+    throwIfAborted(input.signal);
+    if (inventoryTimeout.isTimedOut() || Date.now() >= inventoryDeadlineMs) summary.status = "deadline";
+    return summary;
+  } finally {
+    inventoryTimeout.signal.removeEventListener("abort", onAbort);
+    inventoryTimeout.dispose();
     summary.inventoryMs = Math.max(0, Date.now() - startedAt);
-    throwIfAborted(timeout.signal);
+  }
+  // A late D1 response may settle before the timer callback runs.
+  if (Date.now() >= inventoryDeadlineMs) return { ...summary, status: "deadline" };
+  const probeDeadlineMs = Math.min(Date.now() + PROBE_BUDGET_MS, cronDeadlineMs);
+  try {
     const { aeroPricing, pricingOnly, status, laneFailures, expired, invalid } = inventory.telemetry;
     if (aeroPricing !== "ok") reject("pricing-catalog-" + aeroPricing, invalid || 1);
     if (pricingOnly !== "ok") reject("pricing-catalog-" + pricingOnly);
@@ -238,12 +262,13 @@ async function collectExecutionChecks(
     summary.selected = plan.selected.length;
     summary.deferred = plan.deferred;
     if (!plan.selected.length) return { ...summary, status: status === "partial" ? status : "not-needed" };
+    if (probeDeadlineMs <= Date.now()) return { ...summary, status: "deadline" };
     for (const { target } of plan.selected) quotes.set(target.stablecoinId, []);
     summary.status = "probe-error";
     // The probe has separate work and verification deadlines. A local
     // timeout must not invalidate other chains that already closed.
     const result = await probePriceRoutes({ targets: plan.selected.map(r => r.target), chainRpcs: input.chainRpcs,
-      signal: input.signal ?? new AbortController().signal, deadlineMs, maxRequests: MAX_RPC_REQUESTS, allowPricingTargets: true });
+      signal: input.signal ?? new AbortController().signal, deadlineMs: probeDeadlineMs, maxRequests: MAX_RPC_REQUESTS, allowPricingTargets: true });
     throwIfAborted(input.signal);
     summary.requests = result.requestsUsed;
     summary.quoted = result.quotes.length;
@@ -252,7 +277,7 @@ async function collectExecutionChecks(
     // Quoting stops early to leave time for closing block checks. All routes
     // can time out before the caller's publication deadline.
     const allTimedOut = result.rejections["runtime-deadline-exceeded"] === plan.selected.length;
-    if (!result.quotes.length && (allTimedOut || Date.now() >= deadlineMs)) return { ...summary, status: "deadline" };
+    if (!result.quotes.length && (allTimedOut || Date.now() >= probeDeadlineMs)) return { ...summary, status: "deadline" };
     let usable = 0;
     for (const quote of result.quotes) {
       const route = plan.selected.find(r => r.target.targetId === quote.target.targetId);
@@ -286,10 +311,8 @@ async function collectExecutionChecks(
   } catch {
     throwIfAborted(input.signal);
     for (const group of quotes.values()) group.length = 0;
-    if (timeout.isTimedOut()) summary.status = "deadline";
+    if (Date.now() >= probeDeadlineMs) summary.status = "deadline";
     return summary;
-  } finally {
-    timeout.dispose();
   }
 }
 
