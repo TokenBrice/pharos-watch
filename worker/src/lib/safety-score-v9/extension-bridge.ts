@@ -1155,8 +1155,8 @@ export function adaptBridgeReview(
   const hasCompleteScope = profile.controls?.some((control) =>
     compileReviewedControlScope(control.executionScope, `${control.controllerChain ?? "chain-unresolved"}:${control.controllerAddress ?? ""}`, meta.id, clockSec, V9_REVIEW_EVIDENCE_MAX_AGE_SEC).complete);
   const structuredControls = new Set((profile.controls ?? []).filter((control) =>
-    hasCompleteScope || (!reviewStale &&
-      (control.observedAt === undefined || researchReviewObservationState(control.observedAt, clockSec) === "current"))));
+    hasCompleteScope || control.observedAt === undefined ||
+      researchReviewObservationState(control.observedAt, clockSec) === "current"));
   const nativeRouteIds = new Set(
     profileRoutes
       .filter((route) => !isBridgeRepresentationRoute(route, profile, meta.id))
@@ -1319,7 +1319,7 @@ export function adaptBridgeReview(
             meta.id,
             member,
             null,
-            !reviewStale && bridgeRouteObservationState(member, clockSec) === "current",
+            bridgeRouteObservationState(member, clockSec) === "current",
           );
           if (!overlay) throw new Error(`Missing representation-group member control ${routeId} for ${meta.id}`);
           // A route controller address alone is not a researched signing model.
@@ -1327,7 +1327,7 @@ export function adaptBridgeReview(
             authorityKey: `bridge-route:${routeId}`, model: "unknown" as const, threshold: null,
           } }];
         }),
-        !reviewStale && members.every((member) => {
+        members.every((member) => {
           const routeId = normalizedBridgeDeploymentId(member.id);
           return member.reviewDisposition === "reviewed" &&
             bridgeRouteObservationState(member, clockSec) === "current" &&
@@ -1360,7 +1360,7 @@ export function adaptBridgeReview(
         meta.id,
         route,
         safetyScoreV9RouteSupplyShare(supplyReview ?? null, normalizedBridgeDeploymentId(route.id)),
-        !reviewStale && bridgeRouteObservationState(route, clockSec) === "current",
+        bridgeRouteObservationState(route, clockSec) === "current",
       ),
     )
     .filter((control): control is ControlOverlay => control !== null);
@@ -1400,7 +1400,7 @@ export function adaptBridgeReview(
     failureDomains,
   });
   const nativeTransferEntries = (profile.nativeExternalTransferReviews ?? []).flatMap((transfer) => {
-    if (reviewStale || Date.parse(transfer.reviewedAt) / 1_000 > clockSec ||
+    if (Date.parse(transfer.reviewedAt) / 1_000 > clockSec ||
         researchReviewObservationState(transfer.reviewedAt, clockSec) !== "current") return [];
     const transferEvidenceKeys = evidence.add({
       componentKeys: ["economic-control:bridge"],
@@ -1543,7 +1543,6 @@ export function adaptBridgeReview(
   // while every selected supply route is reviewed native issuance. It does not
   // make the asset bridge-exposed or require a synthetic bridge route row.
   if (
-    !reviewStale &&
     lapsedRoutes.length === 0 &&
     !hasUnresolvedSupplyRow &&
     !hasNonCurrentNativeSupplyRoute &&
@@ -1592,7 +1591,7 @@ export function adaptBridgeReview(
     };
   }
   const state =
-    !reviewStale && !hasNonCurrentNativeSupplyRoute && allMaterialRoutesReviewed && reviewedObservationState(confidence) === "known"
+    !hasNonCurrentNativeSupplyRoute && allMaterialRoutesReviewed && reviewedObservationState(confidence) === "known"
       ? "known"
       : "bounded-unknown";
   return {
