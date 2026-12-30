@@ -586,6 +586,88 @@ describe("post-deploy first-execution monitor", () => {
       .toMatchObject({ outcome: "skip", reason: "no-queue-delivery" });
   });
 
+  describe("publication whose run has no history row yet", () => {
+    const cadence = 900;
+    const generation = startedAt + cadence;
+    const recorded = (at: number, patch: object = {}, fields: object = {}) =>
+      ({ ...coins, started_at: at, ...patch, metadata: { ...metadata, syncStartSec: at, ...fields } });
+    const verdict = (nowSec: number, updatedAt: number, runs: unknown, patch = {}) => {
+      const result = check({ nowSec, lookbackSec: 129_600, publishedStablecoins: publication(updatedAt),
+        cronRuns: { ...byJob(dex, v9), [job]: runs }, ...patch });
+      return result.jobs.filter((entry) => entry.job === job).map(({ outcome, reason }) => [outcome, reason]);
+    };
+    const pending = [["pending", "publication-run-unrecorded"]];
+    const failed = [["failed", "publication-generation-unconfirmed"]];
+
+    it("waits less than one cadence and fails at exactly one", () => {
+      expect(verdict(generation + cadence - 1, generation, [coins])).toEqual(pending);
+      expect(verdict(generation + cadence, generation, [coins])).toEqual(failed);
+      // A long-lived version gets the same single cadence, also while its issue is open. Pending never closes that issue.
+      const openIssue = { number: 1, body: "<!-- post-deploy-failed-jobs: stablecoin-api:sync-stablecoins -->" };
+      const last = startedAt + 200 * cadence, now = last + cadence + 300;
+      for (const issue of [undefined, openIssue]) {
+        expect(verdict(now, last + cadence, [recorded(last)], { openIssue: issue })).toEqual(pending);
+        expect(verdict(last + 2 * cadence, last + cadence, [recorded(last)], { openIssue: issue })).toEqual(failed);
+      }
+      expect(check({ nowSec: now, lookbackSec: 129_600, openIssue, publishedStablecoins: publication(last + cadence),
+        cronRuns: byJob(recorded(last), dex, v9) })).toMatchObject({ status: "pending", canCloseIssue: false });
+    });
+
+    it("passes once the matching run is recorded", () => {
+      expect(verdict(generation + 400, generation, [coins, recorded(generation, { duration_ms: 390_000 })]))
+        .toEqual([["passed", "execution-and-publication-confirmed"]]);
+    });
+
+    it("rejects recorded evidence that contradicts an unrecorded run", () => {
+      const now = generation + cadence - 1;
+      for (const run of [
+        { ...recorded(generation, { worker_version: null }), metadata: { syncStartSec: generation } },
+        recorded(generation, { worker_version: heavy }),
+        recorded(generation + 60, { status: "skipped_locked" }),
+        // Started earlier, but it names a later generation or was still running at the published one.
+        recorded(generation - 5, {}, { syncStartSec: generation + 1 }),
+        recorded(generation - 5, { duration_ms: 60_000 }),
+      ]) {
+        expect(verdict(now, generation, [coins, run])).toEqual(failed);
+      }
+      expect(verdict(now, generation, [coins, recorded(generation, {}, { cacheWriteMode: "skipped-newer" })]))
+        .toEqual([["failed", "publication-write-unconfirmed"]]);
+      // A run recorded as failed at that generation stays a failure.
+      expect(verdict(now, generation, [coins, recorded(generation, { status: "error" })])).toEqual([["failed", "run-failed"]]);
+      // Without a recorded write there is nothing to wait on.
+      expect(verdict(now, generation, [])).toEqual([["failed", "run-missing"]]);
+      expect(verdict(now, generation, [recorded(startedAt, {}, { cacheWriteSucceeded: false })])).toEqual([["failed", "publication-write-unconfirmed"]]);
+    });
+
+    it("keeps unread rows between split pages unavailable", () => {
+      const page = (id: number, from: number, length = 500) => Array.from({ length }, (_, i) => recorded(from + i * 2, { id: id + i }));
+      const latestFrom = startedAt + 2_000, last = latestFrom + 499 * 2, next = last + cadence;
+      const split = { first: page(1, startedAt), latest: page(1_001, latestFrom) };
+      expect(verdict(next + 60, next, split)).toEqual([["unavailable", "cron-runs-truncated"]]);
+      // Overlapping pages leave no unread rows.
+      expect(verdict(next + 60, next, { ...split, latest: [...split.first.slice(-1), ...split.latest.slice(1)] })).toEqual(pending);
+    });
+
+    it("never lets advancing generations or replaced versions hide missing run records", () => {
+      // The next slot may wait. Every later one proves that a row is missing, however fresh its generation is.
+      expect(verdict(generation + 890, generation, [coins])).toEqual(pending);
+      for (let slot = 2; slot <= 8; slot++) for (const jitter of [-9, 0, 60]) {
+        const updatedAt = startedAt + slot * cadence + jitter;
+        expect(verdict(updatedAt + 1, updatedAt, [coins])).toEqual(failed);
+      }
+      // Rows that record no write do not restart the wait.
+      const skipped = Array.from({ length: 8 }, (_, i) => recorded(startedAt + (i + 1) * cadence, {}, { cacheWriteMode: "skipped-newer" }));
+      const after = startedAt + 9 * cadence;
+      expect(verdict(after + 1, after, [coins, ...skipped])).toEqual(failed);
+      // A replacement version cannot borrow its predecessor's recorded write.
+      const next = workerVersion.replace("bbbb", "0002"), activation = startedAt + 600;
+      const rollout = { deployments: { ...deployments, "stablecoin-api": [deploy(next, activation), deploy(workerVersion)] } };
+      const replaced = (nowSec: number, updatedAt: number) => verdict(nowSec, updatedAt, [coins], rollout)[0];
+      expect(replaced(activation + 1_799, activation + 1_790)).toEqual(["pending", "run-missing"]);
+      for (const age of [1_800, 2_700, 9_000]) expect(replaced(activation + age, activation + age - 1)).toEqual(["failed", "run-missing"]);
+    });
+  });
+
   it("keeps known failures actionable when publication evidence is unavailable", () => {
     const openIssue = { number: 10, body: "<!-- post-deploy-failed-jobs: stablecoin-heavy:sync-dex-liquidity -->" };
     const patch = { openIssue, publishedStablecoins: null };
