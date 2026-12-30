@@ -351,7 +351,8 @@ export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs
       (state.roles ??= {})[fact] = held && BigInt(held) <= 1n ? BigInt(held) === 1n : null;
     }
     // An address without valid contract bytecode answers every call with "0x". That is a missing/non-contract, not a missing getter.
-    const isContractBytecode = (value: string | null): boolean => value !== null && /^0x(?:[0-9a-f]{2})+$/.test(value);
+    const isContractBytecode = (value: string | null): boolean =>
+      value !== null && value.length > 2 && value.length % 2 === 0 && /^0x[0-9a-f]+$/.test(value);
     const needsSubjectCode = [...absent].some((fact) => fact !== "admin-owner" || !state.admin);
     const subjectCode = needsSubjectCode ? await rpc(url, "eth_getCode", [address, "latest"]).catch(() => null) : null;
     if (needsSubjectCode && !isContractBytecode(subjectCode)) {
