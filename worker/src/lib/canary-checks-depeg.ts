@@ -59,15 +59,15 @@ export const DEPEG_NO_PARITY_QUOTE_REVIEWS: readonly StablecoinPriceGapReview[] 
   {
     stablecoinId: "susd-solayer",
     owner: "ops",
-    reason: "Re-reviewed 2026-12-24 10:43 UTC. The published sUSD mark comes from protocol-redeem alone (upstream clock 09:16:36 UTC). The four sync-stablecoins censuses from 09:47 to 10:31 UTC list susd-solayer as primary-unusable with observedNonParityProtocolRedeem: true. That mark was the token's interest multiplier (1.1814). From this release it is the fixed payout in the program's sunset account, 1.147624 USDC per raw token (Solana slot 485368360, two operators). Both are values per raw token, not market quotes against $1, and no comparable market quote is admitted. Self-serve withdrawals end 2026-12-31. Solayer announced manual processing thereafter. Ops retains the separate holder-exit and freeze decision under #2340 due 2027-01-02.",
+    reason: "Re-reviewed 2026-12-30 18:55 UTC (#2340). The published sUSD mark still comes from protocol-redeem alone: the fixed sunset payout of 1.147623593824928 USDC per raw token. The depeg canary still lists susd-solayer under noParityQuoteByDesign. The payout vault holds 435,469.94 USDC against 436,049.45 owed. The mark is a value per raw token, not a market quote against $1, and no comparable market quote is admitted. Self-serve withdrawals end 2026-12-31. DEC-20261225-6 D1 freezes the coin to the Cemetery on 2027-01-02, which retires this review.",
     sources: [
       "https://api.pharos.watch/api/stablecoins",
       "https://solscan.io/account/EtKFLi9f8HnUpDbc9y8KeaA1dbYeYgUq34ruAJ9P2cZh",
       "https://x.com/solayer_labs/status/2080010441087222114",
       "https://github.com/TokenBrice/pharos-watch/issues/2340",
     ],
-    reviewedAt: Date.UTC(2026, 11, 24, 10, 43) / 1000,
-    expiresAt: Date.UTC(2026, 11, 31, 10, 43) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 30, 18, 55) / 1000,
+    expiresAt: Date.UTC(2027, 0, 6, 18, 55) / 1000,
   },
 ];
 
