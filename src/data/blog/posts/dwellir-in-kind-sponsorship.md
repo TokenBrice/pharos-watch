@@ -38,6 +38,8 @@ A sponsor's endpoint gets the same scrutiny as any other data source. Pharos pub
 
 The monitor keeps running after promotion. In the week to October 19, 32 of the 37 chains passed every check. Ethereum, Polygon and HyperEVM each returned a stale "latest" block at least once, 11 of Polygon's 146 log calls failed, Flow lagged the chain head, and XDC does not yet have enough freshness checks on record to judge. Those flags do not reroute traffic by themselves. They tell us where to look, and taking a chain off Dwellir is one setting away.
 
+*Updated December 30, 2026:* The hourly comparison monitor was retired on December 29, after the evaluation it was built for ended. Dwellir remains the default provider on the chains where it was promoted. Failed calls on those chains still move to the next provider, and Pharos still meters its Dwellir usage against a monthly credit budget.
+
 Working with Dwellir also improved our own tooling. Chasing small discrepancies turned up three bugs on our side. The parity monitor blamed the provider for timeouts that our own run deadline had caused. The store meant to hold a week of gate evidence was pruning itself to about two and a half days. And a price-quote path that ran out of gas on a batched call replayed the same batch, unchanged, on the next provider, doubling the work on Alchemy. All three were fixed on October 15.
 
 ## What it means
