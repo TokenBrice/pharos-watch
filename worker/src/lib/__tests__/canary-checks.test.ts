@@ -871,11 +871,49 @@ describe("pricing canaries", () => {
     expect(db.getHistory().some(h => h.sql.includes("INSERT INTO cache"))).toBe(confirmedNoWork);
   });
 
+  it("treats a zero of zero configured work as idle, unlatching it without counting it as a prior zero", async () => {
+    const key = "dexscreener-exact", check = pricingCheck("pricing-provider-zero-yield");
+    const idle = py(0, 0, { attempted: 1, status: "zero", errorClasses: ["circuit-open"] });
+    const run = (rows: Record<string, unknown>[], active: boolean) => {
+      const db = pricingDb(rows, undefined, matchCacheLookup([cacheRow("canary:pricing-provider-yield:v1", { version: 1, providers: { [key]: { baseline: 3, active } } })]));
+      return check.run(db, NOW, {}).then((outcome) => ({ outcome, write: db.getHistory().find((h) => h.sql.includes("INSERT INTO cache")) }));
+    };
+    const cleared = await run(two({ pricingYield: { providers: { [key]: idle } } }), true);
+    expect(cleared.outcome).toMatchObject({ status: "ok", metadata: { providers: { [key]: { noUnacknowledgedWork: true, errorClasses: ["circuit-open"] } } } });
+    expect(JSON.parse(String(cleared.write!.binds[1])).providers[key]).toEqual({ baseline: 3, active: false });
+    const row = (entry: unknown, startedAt: number) => stablecoinsRunRows({ startedAt, pricingYield: { providers: { [key]: entry } } })[0]!;
+    expect((await run([row(py(2, 0, { status: "zero" }), NOW - 60), row(idle, NOW - 960)], false)).outcome.status).toBe("ok");
+    for (const entry of [{ ...idle, blocked: true, blockedStatus: 403 }, { ...idle, resolved: "0" }, py(2, 0, { status: "zero" })])
+      expect((await run(two({ pricingYield: { providers: { [key]: entry } } }), true)).outcome.status).toBe("degraded");
+  });
+
+  it("expires an idle provider high-water mark after seven days but never an active latch", async () => {
+    const day = 86_400, check = pricingCheck("pricing-provider-zero-yield");
+    const run = async (kraken: Record<string, unknown>, resolved: number) => {
+      const db = pricingDb(two({ pricingYield: { providers: { kraken: py(30, resolved) } } }), undefined,
+        matchCacheLookup([cacheRow("canary:pricing-provider-yield:v1", { version: 1, providers: { kraken } })]));
+      const outcome = await check.run(db, NOW, {});
+      const write = db.getHistory().find((h) => h.sql.includes("INSERT INTO cache"));
+      return { outcome, saved: write ? JSON.parse(String(write.binds[1])).providers.kraken : null };
+    };
+    expect((await run({ baseline: 30, active: false, observedAt: NOW - 7 * day - 1 }, 20)).saved).toEqual({ baseline: 20, active: false, observedAt: NOW });
+    expect((await run({ baseline: 30, active: false, observedAt: NOW - 7 * day }, 20)).saved).toBeNull();
+    // Entries written before expiry existed start their clock now instead of expiring at once.
+    expect((await run({ baseline: 30, active: false }, 20)).saved).toEqual({ baseline: 30, active: false, observedAt: NOW });
+    expect(await run({ baseline: 30, active: true, observedAt: NOW - 30 * day }, 0)).toMatchObject({ outcome: { status: "degraded" }, saved: null });
+    for (const observedAt of [NOW + 60, -1, "1"])
+      expect((await run({ baseline: 30, active: false, observedAt }, 20)).outcome).toMatchObject({ executionFailureReason: "pricing-watermark-malformed" });
+  });
+
+  /** `values` oldest first, one per hour, ending an hour before `end`. */
+  const samples = (values: number[], end: number) => values.map((value, i) => ({ at: end - (values.length - i) * 3_600, value }));
+  const rolling = (values: number[], active = false, end = NOW - 7_200) => ({ active, samples: samples(values, end) });
+
   it("compares only distinct v2 DEX generations without masking aggregate or AMM drops", async () => {
     const check = pricingCheck("pricing-dex-promotion-yield");
-    const { dex } = YIELD_OK, key = "canary:pricing-dex-promotion-yield:v2";
+    const { dex } = YIELD_OK, key = "canary:pricing-dex-promotion-yield:v3";
     const bad = { ...dex, promotedAggregate: 0, promotedByProtocol: {}, priceChecksByProtocol: { ...dex.priceChecksByProtocol, "aerodrome-dex": 0 }, exclusionReasons: { outside_co_leg_budget: 12 } };
-    const wm = { version: 1, total: { baseline: 32, active: false }, adapters: { "aerodrome-dex": { baseline: 3, active: false } } };
+    const wm = { version: 1, total: rolling([32, 32, 32]), adapters: { "aerodrome-dex": rolling([3, 3, 3]) } };
     const pair = (d: unknown) => two({ pricingYield: { dex: d } }, NOW - 60, NOW - 3700);
     const run = (rows: ReturnType<typeof pair>, state?: unknown) => check.run(pricingDb(rows, undefined,
       state ? matchCacheLookup([cacheRow(key, state)]) : undefined), NOW, {});
@@ -892,22 +930,64 @@ describe("pricing canaries", () => {
     for (const [a, b] of [[1, 1], [null, null], [null, 1], [1, null]] as const) expect(await timed(a, b)).toMatchObject(noPrior);
     expect(await run(two({ pricingYield: { dex: bad } }), wm)).toMatchObject(noPrior);
     expect((await run(pair({ ...bad, promotedAggregate: 10 }))).status).toBe("ok");
-    expect((await run(pair({ ...dex, promotedAggregate: 0, priceChecksByProtocol: {}, ammCandidateCount: 39, ammResolvedCount: 20 }), { version: 1, total: { baseline: 60, active: false }, adapters: {} })).error).toContain("collapsed");
+    expect((await run(pair({ ...dex, promotedAggregate: 0, priceChecksByProtocol: {}, ammCandidateCount: 39, ammResolvedCount: 20 }), { version: 1, total: rolling([60, 60]), adapters: {} })).error).toContain("collapsed");
+  });
+
+  it("judges DEX yield against a bounded median that outliers, flaky adapters and old levels cannot poison", async () => {
+    const check = pricingCheck("pricing-dex-promotion-yield"), key = "canary:pricing-dex-promotion-yield:v3";
+    const at = (promotedAggregate: number, pancake: number, generation: number, exclusionReasons: Record<string, number> = {}) => ({ pricingYield: { dex: {
+      dexYieldVersion: 2, promotedAggregate, promotedByProtocol: {}, priceChecksByProtocol: { "pancakeswap-dex": pancake }, exclusionReasons, dexGenerationAt: generation } } });
+    const run = async (state: { total: unknown; adapters?: Record<string, unknown> }, cur: [number, number], prev: [number, number], reasons?: Record<string, number>) => {
+      const db = pricingDb([...stablecoinsRunRows({ startedAt: NOW - 60, ...at(...cur, NOW - 1_800, reasons) }), ...stablecoinsRunRows({ startedAt: NOW - 3_700, ...at(...prev, NOW - 5_400) })], undefined,
+        matchCacheLookup([cacheRow(key, { version: 1, adapters: {}, ...state })]));
+      const outcome = await check.run(db, NOW, {});
+      const write = db.getHistory().find((h) => h.sql.includes("INSERT INTO cache"));
+      return { outcome, saved: write ? JSON.parse(String(write.binds[1])) as { total: { active: boolean; samples: { at: number; value: number }[] } } : null };
+    };
+    // A single 88 among 40s used to latch every later 40 as a collapse.
+    expect((await run({ total: rolling([40, 88, 40, 40]) }, [40, 0], [40, 0])).outcome).toMatchObject({ status: "ok", metadata: { totalBaseline: 40 } });
+    // Routinely empty (including an even split) is flaky; usually populated is an outage.
+    for (const [history, status] of [[[0, 2, 0, 0], "ok"], [[2, 0, 3, 0], "ok"], [[2, 3, 2, 0], "degraded"]] as const)
+      expect((await run({ total: rolling([40]), adapters: { "pancakeswap-dex": rolling([...history]) } }, [40, 0], [40, 0])).outcome.status, history.join()).toBe(status);
+    // An active loss keeps its frozen window however old; an idle one re-anchors after seven days.
+    const old = NOW - 9 * 86_400;
+    const latched = await run({ total: rolling([60, 60], true, old) }, [10, 1], [10, 1]);
+    expect(latched.outcome.error).toContain("(11 vs baseline 60)");
+    expect(latched.saved!.total).toEqual(rolling([60, 60], true, old));
+    expect((await run({ total: rolling([60, 60], false, old) }, [10, 1], [10, 1])).outcome).toMatchObject({ status: "ok", metadata: { totalBaseline: 11 } });
+    // The window stays bounded, and re-reading a generation adds nothing.
+    const full = await run({ total: rolling(Array.from({ length: 16 }, () => 40)) }, [44, 1], [40, 1]);
+    expect(full.saved!.total.samples).toHaveLength(16);
+    expect(full.saved!.total.samples.at(-1)).toEqual({ at: NOW - 1_800, value: 45 });
+    const seen = { active: false, samples: [{ at: NOW - 1_800, value: 40 }] };
+    expect((await run({ total: seen }, [44, 1], [40, 1])).saved!.total).toEqual(seen);
+    const named = (reasons: Record<string, number>) => run({ total: rolling([60, 60]) }, [10, 1], [10, 1], reasons).then(({ outcome }) => outcome.metadata?.dominantExclusionReason);
+    expect(await named({ "unsupported-derivation": 900, timeout: 2, "primary-age": 5 })).toBe("primary-age(5)");
+    expect(await named({ "unsupported-derivation": 900, timeout: 0 })).toBe("unsupported-derivation(900)");
+    expect(await named({ "unsupported-derivation": 900, "runtime-deadline-exceeded": 1 })).toBe("runtime-deadline-exceeded(1)");
   });
 
   it("keeps depth baselines by regime and fails closed on unreadable state", async () => {
     const wd = Date.UTC(2026, 10, 18, 12) / 1000, sat = Date.UTC(2026, 10, 21, 12) / 1000, drop = { ge3: 30, ge2: 95, exact1: 105, missing: 5, agreeingFamiliesGe2: 80 };
-    const base = (baseline: number) => ({ baseline, active: false });
-    const wmKey = "canary:pricing-source-depth:v1", wm = { version: 1, regimes: { weekday: { ge2: base(120), agreeingFamiliesGe2: base(100), ge3: base(40) } } };
-    const depth = async (at: number, cacheFix = matchCacheLookup([cacheRow(wmKey, wm)])) => {
-      const db = pricingDb(two({ nonNavSourceDepth: drop }, at - 60, at - 960), undefined, cacheFix);
+    const wmKey = "canary:pricing-source-depth:v2";
+    const wm = (ge2: number[], active = false, end = wd - 7_200) => ({ version: 1, regimes: { weekday: { ge2: rolling(ge2, active, end), agreeingFamiliesGe2: rolling([100, 100], false, end), ge3: rolling([40, 40], false, end) } } });
+    const depth = async (at: number, cacheFix = matchCacheLookup([cacheRow(wmKey, wm([120, 120, 120]))]), values: Record<string, number> = drop) => {
+      const db = pricingDb(two({ nonNavSourceDepth: values }, at - 60, at - 960), undefined, cacheFix);
       const check = await pricingCheck("pricing-source-depth-regression").run(db, at, {});
-      return { check, writes: db.getHistory().filter(h => h.sql.includes("INSERT INTO cache")).length };
+      const writes = db.getHistory().filter(h => h.sql.includes("INSERT INTO cache"));
+      return { check, writes: writes.length, saved: writes[0] ? JSON.parse(String(writes[0].binds[1])) as ReturnType<typeof wm> : null };
     };
-    expect((await depth(wd)).check).toMatchObject({ status: "degraded", metadata: { regime: "weekday" } });
+    const raised = await depth(wd);
+    expect(raised.check).toMatchObject({ status: "degraded", error: expect.stringContaining("dropped 120 -> 95 (-25, -20.8%) [weekday]"), metadata: { regime: "weekday" } });
+    expect(raised.saved!.regimes.weekday.ge2).toEqual(rolling([120, 120, 120], true, wd - 7_200));
     expect((await depth(sat)).check).toMatchObject({ status: "ok", metadata: { regime: "weekend" } });
+    const steady = { ...DEPTH_OK, ge2: 118 };
+    expect((await depth(wd, matchCacheLookup([cacheRow(wmKey, wm([120, 160, 118, 119]))]), steady)).check).toMatchObject({ status: "ok", metadata: { baselines: { ge2: 119.5 } } });
+    expect((await depth(wd, matchCacheLookup([cacheRow(wmKey, wm([160, 160], true, wd - 9 * 86_400))]), steady)).check.error).toContain("dropped 160 -> 118");
+    expect((await depth(wd, matchCacheLookup([cacheRow(wmKey, wm([160, 160], false, wd - 9 * 86_400))]), steady)).check.status).toBe("ok");
     expect(await depth(wd, { match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [], throwError: new Error("d1") })).toMatchObject({ check: { status: "error", executionFailureReason: "pricing-watermark-read-failed" }, writes: 0 });
-    expect(await depth(wd, matchCacheLookup([cacheRow(wmKey, "{bad")]))).toMatchObject({ check: { status: "error", executionFailureReason: "pricing-watermark-malformed" }, writes: 0 });
+    for (const bad of ["{bad", { version: 1, regimes: { weekday: { ge2: { baseline: 120, active: false } } } }])
+      expect(await depth(wd, matchCacheLookup([cacheRow(wmKey, bad)]))).toMatchObject({ check: { status: "error", executionFailureReason: "pricing-watermark-malformed" }, writes: 0 });
   });
 });
 

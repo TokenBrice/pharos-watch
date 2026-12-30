@@ -75,7 +75,17 @@ import type { OperatorWatchCondition, OperatorWatchSection } from "./operator-wa
 const WATCHDOG_STATE_KEY = "cron-staleness-watchdog:producer-state:v1";
 const WATCHDOG_ALERT_KEY = "cron-staleness-watchdog:alert:direct:v1";
 const WATCHDOG_P2_ALERT_KEY = "cron-staleness-watchdog:alert:p2:v1";
-export const CRON_STALENESS_ALERT_COOLDOWN_SEC = 30 * 60;
+/**
+ * Two 15-minute ticks less a start-jitter margin. At exactly 30 minutes a tick
+ * that starts a few seconds early stays in cooldown and delays the page by 15.
+ */
+export const CRON_STALENESS_ALERT_COOLDOWN_SEC = 28 * 60;
+
+/** Keys split into `-expired` / `-expiring`: drop them silently, since their disappearance is not a recovery. */
+const RETIRED_WATCH_KEYS: ReadonlySet<string> = new Set([
+  "fx-rates:pricing-review-expiry:gap-reviews",
+  "fx-rates:pricing-review-expiry:market-hours-calendars",
+]);
 
 export interface ProducerFreshnessLane {
   producerJob: string;
@@ -421,10 +431,23 @@ function buildDependencyRecoveryChecks(observations: readonly CronStalenessObser
 interface StoredConditionState {
   state: "ok" | "stale";
   label?: string;
+  /** Current severity of the open condition. */
   tier?: OperatorAlertTier;
   paged?: boolean;
+  /** Loudest tier delivered this episode: escalation re-pages once, and the recovery matches it. */
+  pagedTier?: OperatorAlertTier;
   raisedAt?: number;
   entryOnly?: boolean;
+}
+
+function isOperatorAlertTier(value: unknown): value is OperatorAlertTier {
+  return value === "P1" || value === "P2" || value === "P3";
+}
+
+/** Entries written before `pagedTier` existed were paged at their stored tier. */
+function deliveredTier(entry: StoredConditionState | undefined): OperatorAlertTier | undefined {
+  if (!entry?.paged) return undefined;
+  return entry.pagedTier ?? entry.tier;
 }
 
 type ProducerFreshnessState = Record<string, StoredConditionState>;
@@ -466,7 +489,10 @@ function parseProducerFreshnessStateStrict(value: string | null | undefined): Pa
     if (record.label !== undefined && typeof record.label !== "string") {
       return { status: "invalid", state: null };
     }
-    if (record.tier !== undefined && record.tier !== "P1" && record.tier !== "P2" && record.tier !== "P3") {
+    if (record.tier !== undefined && !isOperatorAlertTier(record.tier)) {
+      return { status: "invalid", state: null };
+    }
+    if (record.pagedTier !== undefined && !isOperatorAlertTier(record.pagedTier)) {
       return { status: "invalid", state: null };
     }
     if (record.paged !== undefined && typeof record.paged !== "boolean") {
@@ -483,6 +509,7 @@ function parseProducerFreshnessStateStrict(value: string | null | undefined): Pa
       ...(record.label !== undefined ? { label: record.label } : {}),
       ...(record.tier !== undefined ? { tier: record.tier } : {}),
       ...(record.paged !== undefined ? { paged: record.paged } : {}),
+      ...(record.pagedTier !== undefined ? { pagedTier: record.pagedTier } : {}),
       ...(record.raisedAt !== undefined ? { raisedAt: record.raisedAt } : {}),
       ...(record.entryOnly !== undefined ? { entryOnly: record.entryOnly } : {}),
     };
@@ -540,6 +567,18 @@ function formatBoundedGroupLabels(labels: readonly string[], budgetChars: number
   const hidden = labels.length - shown.length;
   const body = shown.join(", ");
   return hidden > 0 ? `${body}${body ? ", " : ""}+${hidden} more` : body;
+}
+
+/**
+ * A recovery repeats the evidence that raised it, so frame that evidence as
+ * past: the bare label ("resolved 0/2 (errors: ...)") reads as a live failure.
+ */
+function formatRecoveredLabel(id: string, label: string | undefined): string {
+  if (!label || label === id) return id;
+  const evidence = label.startsWith(id) && /^[:\s]/.test(label.slice(id.length))
+    ? label.slice(id.length).replace(/^[:\s]+/, "")
+    : label.replace(` (${id})`, "");
+  return `${id} (was: ${evidence.replace(/^\(([^()]*)\)$/, "$1")})`;
 }
 
 function buildTieredFreshnessCard(
@@ -643,7 +682,7 @@ function computeFreshnessTransitions(params: {
     const current: "ok" | "stale" = condition.active ? "stale" : "ok";
     const priorEntry = previous[key];
     const prior = priorEntry?.state ?? "ok";
-    const tier = classifyFreshnessConditionTier(condition.section, condition.id);
+    const tier = classifyFreshnessConditionTier(condition.section, condition.id, condition);
     const label = condition.label ?? condition.id;
 
     if (condition.unknown) {
@@ -657,15 +696,22 @@ function computeFreshnessTransitions(params: {
     if (current === "stale") {
       activeFreshnessKeys.add(key);
       if (prior === "stale") {
-        // Refresh label while preserving original raisedAt and paged flag.
+        // Refresh label and severity while preserving original raisedAt and delivery history.
+        const pagedTier = deliveredTier(priorEntry);
         next[key] = {
           state: "stale",
           label,
           tier,
           paged: priorEntry?.paged ?? false,
+          ...(pagedTier ? { pagedTier } : {}),
           raisedAt: priorEntry?.raisedAt ?? nowSec,
           ...(condition.entryOnly ? { entryOnly: true } : {}),
         };
+        // An open warning that worsens to P1 must page: only its P2 card was sent, or it is still queued overnight.
+        if (tier === "P1" && priorEntry?.tier !== "P1" && pagedTier !== "P1") {
+          stale.push(key);
+          p1Items.push({ key, section: condition.section, id: condition.id, label, tier, direction: "raised" });
+        }
         continue;
       }
       stale.push(key);
@@ -688,13 +734,12 @@ function computeFreshnessTransitions(params: {
       recovered.push(key);
       // Only send a recovery ping for conditions that actually paged P1/P2.
       if (priorEntry?.paged === true) {
-        const recoveryTier = priorEntry.tier === "P1" ? "P1" : "P2";
-        const recoveryLabel = priorEntry.label ?? label;
+        const recoveryTier = deliveredTier(priorEntry) === "P1" ? "P1" : "P2";
         const item: TieredTransitionItem = {
           key,
           section: condition.section,
           id: condition.id,
-          label: recoveryLabel,
+          label: formatRecoveredLabel(condition.id, priorEntry.label),
           tier: recoveryTier,
           direction: "recovered",
         };
@@ -715,17 +760,17 @@ function computeFreshnessTransitions(params: {
       }
       continue;
     }
-    if (priorEntry.state !== "stale") continue;
+    if (priorEntry.state !== "stale" || RETIRED_WATCH_KEYS.has(key)) continue;
     const id = operatorWatchIdOfKey(key, section);
     if (priorEntry.entryOnly || isEntryOnlyWatchCondition(section, id)) continue;
     recovered.push(key);
     if (priorEntry.paged === true) {
-      const recoveryTier = priorEntry.tier === "P1" ? "P1" : "P2";
+      const recoveryTier = deliveredTier(priorEntry) === "P1" ? "P1" : "P2";
       const item: TieredTransitionItem = {
         key,
         section,
         id,
-        label: priorEntry.label ?? id,
+        label: formatRecoveredLabel(id, priorEntry.label),
         tier: recoveryTier,
         direction: "recovered",
       };
@@ -742,12 +787,13 @@ function computeFreshnessTransitions(params: {
       const ageSec = nowSec - raisedAt;
       if (ageSec < OPERATOR_STANDING_MIN_AGE_SEC) return [];
       const section = operatorWatchSectionOfKey(key);
+      const id = operatorWatchIdOfKey(key, section);
       return [{
-        label: `${OPERATOR_WATCHES[section].raisedTitle}: ${entry.label ?? operatorWatchIdOfKey(key, section)}`,
+        label: `${OPERATOR_WATCHES[section].raisedTitle}: ${entry.label ?? id}`,
         ageSec,
+        tier: entry.tier ?? classifyFreshnessConditionTier(section, id),
       }];
-    })
-    .sort((left, right) => right.ageSec - left.ageSec);
+    });
 
   return { next, stale, recovered, p1Items, p2Items, p3Items, activeFreshnessKeys, standingItems };
 }
@@ -827,7 +873,7 @@ async function alertOnFreshnessTransitions(params: {
   const markPaged = (items: readonly TieredTransitionItem[]) => {
     for (const item of items) {
       if (item.direction === "raised" && commitState[item.key]?.state === "stale") {
-        commitState[item.key] = { ...commitState[item.key]!, paged: true };
+        commitState[item.key] = { ...commitState[item.key]!, paged: true, pagedTier: item.tier };
       }
     }
   };
@@ -970,6 +1016,11 @@ async function alertOnFreshnessTransitions(params: {
   const serialized = serializeProducerFreshnessState(commitState);
   if (serialized !== stateCache?.value) {
     await setCache(params.db, WATCHDOG_STATE_KEY, serialized, params.signal, WAIT_OUT_WINDOW);
+  }
+
+  // A P1 page supersedes the overnight P2 card for the same condition: let the flush prune it.
+  for (const key of activeFreshnessKeys) {
+    if (deliveredTier(commitState[key]) === "P1") activeFreshnessKeys.delete(key);
   }
 
   return {
@@ -1191,6 +1242,7 @@ export async function runCronStalenessWatchdog(
         ...(condition.label ? { label: condition.label } : {}),
         active: condition.active,
         unknown: condition.unknown,
+        ...(condition.severity ? { severity: condition.severity } : {}),
       })),
       ...probeWatch.conditions.map((condition): OperatorWatchCondition => ({
         section: "probe",
@@ -1273,7 +1325,7 @@ export async function runCronStalenessWatchdog(
     let updatedPaged = false;
     for (const key of p2Flush.sentFreshnessKeys) {
       if (latestState[key]?.state === "stale" && !latestState[key]!.paged) {
-        latestState[key] = { ...latestState[key]!, paged: true };
+        latestState[key] = { ...latestState[key]!, paged: true, pagedTier: "P2" };
         updatedPaged = true;
       }
     }

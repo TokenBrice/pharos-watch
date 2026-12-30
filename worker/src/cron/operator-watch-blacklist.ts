@@ -2,6 +2,7 @@ import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import type { OperatorWatchCondition } from "./operator-watch-types";
 import { loadBlacklistConfigStates } from "../lib/blacklist/config-states";
+import type { BlacklistConfigState } from "../lib/blacklist/state";
 
 /**
  * One missed six-hourly run leaves a config behind; two consecutive misses mean
@@ -14,6 +15,18 @@ export const BLACKLIST_CONFIG_STALE_AGE_SEC = CRON_INTERVALS["sync-blacklist"] *
 export interface BlacklistConfigWatchResult {
   conditions: OperatorWatchCondition[];
   readFailed: boolean;
+}
+
+/**
+ * A new config has no success to age until its first scan reaches the safe
+ * head. It is onboarding, not stalled, only while its cursor has started, its
+ * latest attempt is recent and nothing has failed or been skipped.
+ */
+function isActivelyOnboarding(state: BlacklistConfigState, nowSec: number): boolean {
+  if (state.lastSucceededAt != null) return false;
+  if (state.cursorValue <= 0 || state.consecutiveFailures !== 0 || state.consecutiveSkips !== 0) return false;
+  const attempt = assessFreshnessTimestamp(nowSec, state.lastAttemptedAt);
+  return attempt.reason == null && attempt.ageSeconds <= BLACKLIST_CONFIG_STALE_AGE_SEC;
 }
 
 export async function loadBlacklistConfigWatchConditions(
@@ -32,15 +45,18 @@ export async function loadBlacklistConfigWatchConditions(
         // A clock ahead of the watchdog proves no age, so it cannot claim fresh.
         const futureClock = clock.reason === "future-timestamp";
         const name = `${state.config.stablecoin} ${state.config.chain.chainName}`;
+        const onboarding = isActivelyOnboarding(state, nowSec);
         return {
           section: "blacklist-config",
           id: state.configKey,
           label: lastSucceededAt == null
-            ? `${name} never succeeded (${state.configKey})`
+            ? `${name} ${onboarding ? "onboarding, no completed scan yet" : "never succeeded"} (${state.configKey})`
             : futureClock
               ? `${name} last success clock is in the future (${state.configKey})`
               : `${name} last succeeded ${Math.floor(ageSec! / 3600)}h ago (${state.configKey})`,
-          active: lastSucceededAt == null || futureClock || ageSec! > BLACKLIST_CONFIG_STALE_AGE_SEC,
+          active: lastSucceededAt == null
+            ? !onboarding
+            : futureClock || ageSec! > BLACKLIST_CONFIG_STALE_AGE_SEC,
         };
       }),
     };
