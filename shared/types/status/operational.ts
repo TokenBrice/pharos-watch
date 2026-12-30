@@ -209,7 +209,7 @@ const CanaryStatusCheckSchema = z.object({
   error: z.string().optional(),
 });
 
-export const CANARY_MODE_VALUES = ["off", "shadow", "status", "alert"] as const;
+const CANARY_MODE_VALUES = ["off", "shadow", "status", "alert"] as const;
 export type CanaryMode = (typeof CANARY_MODE_VALUES)[number];
 
 export const CanaryStatusSchema = z.object({

@@ -13,6 +13,10 @@
  * test must select one, and at least one commit in the window must produce a
  * non-empty comparison on either side.
  *
+ * The planner deliberately omits tests that reach an adapter only through the
+ * reserve registry's lazy imports. Vitest follows those edges, so such files are
+ * reported as lazy skips: neither missed nor counted as comparison evidence.
+ *
  * The canary replays the *current* planner over older trees, so a commit that
  * predates one of the planner's own inputs cannot be planned at all. That commit
  * is reported as not comparable with the fallback reason instead of failing the
@@ -29,7 +33,7 @@ import { parseCliInteger, parseStrictCliArgs, runDirectCli, writeCliHelpIfReques
 import { collectGitPaths } from "../lib/changed-files.mts";
 import { localBin } from "../lib/local-bin.mts";
 import { isNightlyTestFile } from "../lib/nightly-test-tier.mts";
-import { buildPrImportGraph, collectExecutableTestFiles, isStablecoinCatalogDataOnly, planPrTestSelection, type PrTestSelectionMode, type PrTestSelectionResult } from "../lib/pr-import-graph.mts";
+import { buildPrImportGraph, collectExecutableTestFiles, isStablecoinCatalogDataOnly, planPrTestSelection, selectImportGraphTests, type PrTestSelectionMode, type PrTestSelectionResult } from "../lib/pr-import-graph.mts";
 import { parseVitestFileList } from "../lib/pr-test-selection.mts";
 
 const DEFAULT_COMMITS = 5;
@@ -53,6 +57,8 @@ export interface CommitParity {
   skipped?: "data-only";
   /** Tests Vitest selects that the static planner misses (failures). */
   missing: string[];
+  /** Tests Vitest reaches only through lazy registry edges (intentional, never evidence). */
+  lazySkipped: number;
   /** Tests only the static planner selects (allowed: run more, never less). */
   staticOnly: number;
   /** Vite selected nothing although the static planner found tests. */
@@ -91,6 +97,7 @@ export function incomparableCommit(
     viteCount: 0,
     fallback: reason,
     missing: [],
+    lazySkipped: 0,
     staticOnly: 0,
     vacuous: false,
     comparable: false,
@@ -104,12 +111,15 @@ export function incomparableCommit(
  * pass, it is missing evidence. `unproven` covers the mirror case of a commit
  * that changed an executable test file — such a commit must reach a selection
  * on both sides, so two empty sets mean the planner or the filter is broken.
+ * Files in `lazyAdapterFiles` that the planner omits are intentional skips; the
+ * three evidence flags count only the Vitest files left after removing them.
  */
 export function compareCommitSelections(
   selection: PrTestSelectionResult,
   viteFiles: readonly string[],
   changedExecutableTests = 0,
-): Pick<CommitParity, "mode" | "staticCount" | "viteCount" | "skipped" | "missing" | "staticOnly" | "vacuous" | "comparable" | "unproven"> {
+  lazyAdapterFiles: readonly string[] = [],
+): Pick<CommitParity, "mode" | "staticCount" | "viteCount" | "skipped" | "missing" | "lazySkipped" | "staticOnly" | "vacuous" | "comparable" | "unproven"> {
   // Vitest sees imports, not the extra catalog contracts. Keep overlapping
   // owners in the comparison when the import graph reaches them too.
   const { mode, closureFiles: staticFiles = selection.files } = selection;
@@ -120,6 +130,7 @@ export function compareCommitSelections(
       viteCount: 0,
       skipped: "data-only",
       missing: [],
+      lazySkipped: 0,
       staticOnly: 0,
       vacuous: false,
       comparable: false,
@@ -128,15 +139,21 @@ export function compareCommitSelections(
   }
   const staticSet = new Set(staticFiles);
   const viteSet = new Set(viteFiles);
+  const lazySet = new Set(lazyAdapterFiles);
+  const unselected = viteFiles.filter((file) => !staticSet.has(file));
+  const missing = unselected.filter((file) => !lazySet.has(file)).sort();
+  const lazySkipped = unselected.length - missing.length;
+  const compared = viteFiles.length - lazySkipped;
   return {
     mode,
     staticCount: staticFiles.length,
     viteCount: viteFiles.length,
-    missing: viteFiles.filter((file) => !staticSet.has(file)).sort(),
+    missing,
+    lazySkipped,
     staticOnly: staticFiles.filter((file) => !viteSet.has(file)).length,
-    vacuous: staticFiles.length > 0 && viteFiles.length === 0,
-    comparable: staticFiles.length > 0 || viteFiles.length > 0,
-    unproven: changedExecutableTests > 0 && staticFiles.length === 0 && viteFiles.length === 0,
+    vacuous: staticFiles.length > 0 && compared === 0,
+    comparable: staticFiles.length > 0 || compared > 0,
+    unproven: changedExecutableTests > 0 && staticFiles.length === 0 && compared === 0,
   };
 }
 
@@ -246,6 +263,7 @@ export function checkCommitParity(commit: string, { root = process.cwd(), workDi
       viteCount: 0,
       skipped: "data-only",
       missing: [],
+      lazySkipped: 0,
       staticOnly: 0,
       vacuous: false,
       comparable: false,
@@ -254,7 +272,8 @@ export function checkCommitParity(commit: string, { root = process.cwd(), workDi
   }
   const tree = materializeTree(commit, join(root, workDir), root);
   try {
-    const graph = buildPrImportGraph({ cwd: tree, testFiles: collectExecutableTestFiles(tree) });
+    const testFiles = collectExecutableTestFiles(tree);
+    const graph = buildPrImportGraph({ cwd: tree, testFiles });
     const changedExecutableTests = changed.filter((file) => graph.testFileSet.has(file)).length;
     const staticSelection = planPrTestSelection(changed, { graph });
     if (staticSelection.fallback) return incomparableCommit(commit, parent, changed.length, staticSelection.mode, staticSelection.fallback);
@@ -279,11 +298,12 @@ export function checkCommitParity(commit: string, { root = process.cwd(), workDi
     // The nightly tier is a deliberate planner subset, so both sides of the
     // comparison keep only PR-tier files.
     const viteFiles = parseVitestFileList(listed.stdout ?? "").filter((file) => !isNightlyTestFile(file));
+    const lazyGraph = buildPrImportGraph({ cwd: tree, testFiles, includeLazyAdapters: true });
     return {
       commit,
       parent,
       changed: changed.length,
-      ...compareCommitSelections(staticSelection, viteFiles, changedExecutableTests),
+      ...compareCommitSelections(staticSelection, viteFiles, changedExecutableTests, selectImportGraphTests(lazyGraph, changed)),
     };
   } finally {
     rmSync(tree, { recursive: true, force: true });
@@ -330,7 +350,7 @@ export function main(argv: readonly string[] = processArgv.slice(2)): number {
       process.stdout.write(
         `[test-plan-parity] ${result.commit.slice(0, 12)} vs ${result.parent.slice(0, 12)}: ${result.changed} changed, mode ${result.mode}`
           + `${result.skipped ? ` (skipped: ${result.skipped})` : ""}, static ${result.staticCount}, vite ${result.viteCount}, `
-          + `missing ${result.missing.length}, static-only ${result.staticOnly}${result.vacuous ? ", VACUOUS" : ""}`
+          + `missing ${result.missing.length}, lazy-skip ${result.lazySkipped}, static-only ${result.staticOnly}${result.vacuous ? ", VACUOUS" : ""}`
           + `${result.unproven ? ", UNPROVEN" : ""}`
           + `${result.fallback ? `, NOT COMPARABLE (${result.fallback})` : ""}\n`,
       );
@@ -342,7 +362,8 @@ export function main(argv: readonly string[] = processArgv.slice(2)): number {
     for (const failure of failures) process.stderr.write(`[test-plan-parity] FAIL: ${failure}\n`);
     return 1;
   }
-  process.stdout.write(`[test-plan-parity] OK: static selection covers Vitest for ${results.length} commit(s)\n`);
+  const lazySkipped = results.reduce((count, result) => count + result.lazySkipped, 0);
+  process.stdout.write(`[test-plan-parity] OK: static selection covers Vitest for ${results.length} commit(s), ${lazySkipped} intentional lazy-adapter skip(s)\n`);
   return 0;
 }
 
