@@ -1045,6 +1045,28 @@ describe("Safety Score v9 public NR cap suppression", () => {
     expect(rated.bindingCap).toMatchObject({ kind: matCap.kind, limit: 49, binding: true });
   });
 
+  it.each([false, true])("publishes an expired-Exit card as NR without bounded backing attribution (expired=%s)", (expired) => {
+    const id = "expired-exit", path = "backing:reserve:row:concentration:bounded-component:cause:0", gap = `${id}:gap:row`;
+    const reason = { code: "material-reserve-slice-unstructured" as const, path, message: "The reserve slice is unstructured.", responsibility: "unresearched" as const, cause: "U" as const, causeGapIds: [gap] };
+    const si = mkScoreIn({ assetId: id, pillars: {
+      backing: mkPillar(55, { reasons: [reason], boundedComponents: [{ reason, score: 35, effectiveScoringWeight: 0.125 }] }),
+      exit: mkPillar(null, { aggregationDisposition: "unavailable", supportedComponentKeys: [], causeGapIds: ["gap:exit"], limitedEvidenceCauses: ["U"], ...(expired ? { exitCeilingExpired: true } : {}) }),
+      control: mkPillar(60),
+    } });
+    const tr = scoreAsset(si, POL);
+    expect(tr.aggregation).not.toBeNull();
+    // A rated card keeps the attribution; only the missing final score withdraws it.
+    if (!expired) {
+      expect(tr.boundedUncertaintyAttribution.map((item) => item.code)).toEqual([reason.code]);
+      return;
+    }
+    const c = pc(Object.assign(scoredFixture(id, tr, { backing: 55, exit: null, control: 60 }), { trace: tr, scoreInput: si }));
+    expect(c).toMatchObject({ score: null, grade: "NR", ratingStatus: "not-rated" });
+    expect(c.nrReasons.map((r) => r.code)).toContain("missing-runtime-route-evidence");
+    expect(c.scoreTrace.boundedUncertaintyAttribution.items).toEqual([]);
+    expect(ok(c)).toBe(true);
+  });
+
   it("publishes tokenized funds as not-rated with tokenized-fund-not-graded while keeping dependents intact", () => {
     // Include an alphabetically earlier NR reason to prove tokenized-fund-not-graded sorts and reports first (NS-05).
     const fundIn = fx("buidl-blackrock", {
