@@ -617,14 +617,16 @@ interface AdapterPresenceBaseline {
   active: boolean;
   /**
    * Unconfirmed or active zero observations held out of `buckets` by their
-   * original 6h bucket until the adapter populates again. Capped so one long
-   * outage cannot outvote a week of healthy history after recovery.
+   * original 6h bucket until the adapter populates again. Capped at 24 (one
+   * full day) so any sub-50% diurnal/intermittent schedule (e.g. 9h on / 15h
+   * off) records its real zeros while a multi-day outage cannot outvote a week
+   * of healthy history after recovery.
    */
   pendingZeroBuckets?: AdapterPendingZeroBucket[];
   lastAt?: number;
 }
 
-const MAX_PENDING_ADAPTER_ZEROS = 8;
+const MAX_PENDING_ADAPTER_ZEROS = 24;
 
 function parseAdapterPresenceBaseline(value: unknown, nowSec: number): AdapterPresenceBaseline | null {
   const entry = asRecord(value);

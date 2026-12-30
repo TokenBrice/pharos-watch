@@ -1022,7 +1022,8 @@ describe("pricing canaries", () => {
       expect(again.outcome, history.join()).toMatchObject({ status: "degraded", error: expect.stringContaining("pancakeswap-dex resolved 0 across 2 consecutive hourly generations") });
       expect(again.state!.adapters[pancake]!.active).toBe(true);
     }
-    // An intermittent adapter ([3,0,0] or [2,0,0,0]) learns it is flaky once it recovers instead of re-paging 60-80x over 10 days.
+    // An intermittent adapter ([3,0,0], [2,0,0,0], or a diurnal 9h on / 15h off schedule)
+    // learns it is flaky once it recovers instead of re-paging every day.
     for (const pattern of [[3, 0, 0], [2, 0, 0, 0]]) {
       let state: State | null = null;
       let degradedRuns = 0;
@@ -1034,6 +1035,18 @@ describe("pricing canaries", () => {
         if (step.outcome.status === "degraded") degradedRuns++;
       }
       expect(degradedRuns, pattern.join(",")).toBeLessThanOrEqual(2);
+    }
+    {
+      let state: State | null = null;
+      let degradedAfterDay2 = 0;
+      for (let h = 0; h < 240; h++) {
+        const curCount = h % 24 < 9 ? 3 : 0;
+        const prevCount = h === 0 || (h - 1) % 24 < 9 ? 3 : 0;
+        const step = await run(NOW - (240 - h) * 3_600, state, [40, curCount], [40, prevCount]);
+        state = step.state;
+        if (h >= 48 && step.outcome.status === "degraded") degradedAfterDay2++;
+      }
+      expect(degradedAfterDay2, "9h on / 15h off after day 2").toBe(0);
     }
     // Long outage + recovery + relapse must still detect the relapse on its second empty generation
     // (both after a week-long outage + 96h recovery and after an 84h outage + 3h brief recovery).
