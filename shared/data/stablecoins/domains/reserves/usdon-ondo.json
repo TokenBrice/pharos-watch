@@ -18,8 +18,8 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-01",
-    "reviewer": "Sol curation pass 2026-10-01 (CurA35spUSDT)",
+    "reviewedAt": "2026-12-30",
+    "reviewer": "Pharos evidence renewal 2026-12-30 (#945)",
     "confidence": "probable",
     "sources": [
       {
@@ -43,15 +43,15 @@
         "url": "https://docs.ondo.finance/ondo-global-markets/available-assets"
       },
       {
-        "label": "Ondo Stocks daily Ankura reports; reviewed September 28, 2026 report",
+        "label": "Ondo Stocks daily Ankura reports; reviewed December 28, 2026 report",
         "url": "https://www.dropbox.com/scl/fo/jzkrw308mrhsasauqrjqq/AJxJak0F90kcwkADSN3DCD4?rlkey=nik1v5slekrzx5fbi0zan5sk3&st=t5vbvab8&dl=0"
       },
       {
-        "label": "Ondo Stocks monthly Ankura reports; reviewed August 2026 report",
+        "label": "Ondo Stocks monthly Ankura reports; reviewed November 2026 report",
         "url": "https://www.dropbox.com/scl/fo/7rlmba8f49nvbp3xwz1of/ABv0vSjd6cIDAUTIlwm2KwA?rlkey=hokf0tffqvezfmsto25cvpovs&st=7ohgw8sv&dl=0"
       }
     ],
-    "rationale": "Re-opened 2026-10-01: Ondo states that each USDon is backed 1:1 by cash or equivalents in a brokerage account. The issuer-linked September 28, 2026 daily report and August 2026 monthly report name platform cash accounts at Alpaca, BitGo and SVB, list USDon quantities by Ethereum, BNB Chain and Solana, and include aggregate assets and liabilities; Ankura confirms amounts, valuations and calculations as to the listed collateral. These reports contradict the earlier blanket nondisclosure of broker identity and assurance. They do not allocate particular cash accounts or instruments to USDon, separately reconcile its reserve backing, or disclose USDon-specific custody rights. Platform balances cannot be converted into USDon portfolio weights; the 100% insufficient-evidence disposition remains. Source-scope correction verified 2026-10-20: the unallocated cash-or-equivalents row does not have an evidenced immediate liquidation horizon. The immediate horizon is withdrawn without renewing the October 1 review, changing weights, or treating atomic USDon/USDC conversion as reserve realization.",
+    "rationale": "Re-opened 2026-12-30: Ondo states that each USDon is backed 1:1 by cash or equivalents in a brokerage account. The issuer-linked December 28, 2026 daily report (SHA-256 b62abd1502a60f21f3e616f44dbcc6944fd2520971cab305a92c73d1bc4b8a79) and November 2026 monthly report (SHA-256 5ae6d5dad09cefc7ca2e5d193fff68c5ba9eb382073305515fb0c61110622c45) name platform cash accounts at Alpaca, BitGo, SVB and SoFi, list USDon quantities by Ethereum, BNB Chain and Solana (5,054,223.43, 10,008,767.85 and 5,000,174.38 on December 28), and include aggregate assets and liabilities (USD 2,052,001,081.67 and USD 1,962,335,673.05 on December 28, across Ondo Stocks, USDY and USDon); Ankura confirms amounts, valuations and calculations as to the listed collateral. These reports contradict the earlier blanket nondisclosure of broker identity and assurance. They do not allocate particular cash accounts or instruments to USDon, separately reconcile its reserve backing, or disclose USDon-specific custody rights. Platform balances cannot be converted into USDon portfolio weights; the 100% insufficient-evidence disposition remains. Source-scope correction verified 2026-10-20: the unallocated cash-or-equivalents row does not have an evidenced immediate liquidation horizon. The immediate horizon is withdrawn without changing weights or treating atomic USDon/USDC conversion as reserve realization.",
     "compositionBasis": "Ondo USDon cash-or-equivalent brokerage-account disclosure with independent DefiLlama corroboration",
     "scope": "full-composition",
     "knownUnknownExposure": "Ondo's daily and monthly Ankura reports publish platform-wide cash balances, named accounts and USDon quantities within aggregate liabilities. The USDon-specific cash-versus-cash-equivalent allocation, account assignment, liability reconciliation and custody terms remain undisclosed; no platform account share is inferred as a USDon reserve weight.",
@@ -82,27 +82,27 @@
     "segregation": "unknown",
     "bankruptcyRemoteness": "structured",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-10-01",
-    "reviewer": "Sol curation pass 2026-10-01 (CurA35spUSDT)",
+    "reviewedAt": "2026-12-30",
+    "reviewer": "Pharos evidence renewal 2026-12-30 (#945)",
     "confidence": "probable",
     "sources": [
       {
-        "label": "Ondo Stocks trust and transparency (accessed 2026-07-22)",
+        "label": "Ondo Stocks trust and transparency (accessed 2026-12-30)",
         "url": "https://docs.ondo.finance/ondo-stocks/trust-and-transparency"
       },
       {
-        "label": "Ondo Stocks investing and redeeming (accessed 2026-07-22)",
+        "label": "Ondo Stocks investing and redeeming (accessed 2026-12-30)",
         "url": "https://docs.ondo.finance/ondo-stocks/investing-and-redeeming"
       },
       {
-        "label": "Ondo Global Markets disclaimer (accessed 2026-07-22)",
+        "label": "Ondo Global Markets disclaimer (accessed 2026-12-30)",
         "url": "https://docs.ondo.finance/ondo-global-markets/disclaimer"
       },
       {
-        "label": "Ondo Stocks daily Ankura reports; September 28, 2026 account inventory",
+        "label": "Ondo Stocks daily Ankura reports; December 28, 2026 account inventory",
         "url": "https://www.dropbox.com/scl/fo/jzkrw308mrhsasauqrjqq/AJxJak0F90kcwkADSN3DCD4?rlkey=nik1v5slekrzx5fbi0zan5sk3&st=t5vbvab8&dl=0"
       }
     ],
-    "uncertainty": "Ondo documents a dedicated BVI SPV with an independent director and segregation of entity assets, books and accounts from its affiliates. The September 28, 2026 platform report names USD trading and clearing accounts at Alpaca and fiat accounts at BitGo and SVB, lists USDon quantities across three chains and records Ankura's confirmation of aggregate collateral. USDon-specific account assignment, segregated versus omnibus treatment, insurance coverage, rehypothecation terms, and the extension of tokenized-stock security interests to USDon remain unknown. Platform account balances are not treated as USDon provider allocations. The earlier July 22 review recorded an issuer disclaimer of regulator registration or licensing; the current Important Notes page does not repeat that blanket statement, and this review does not establish any new issuer or stablecoin authorization."
+    "uncertainty": "Ondo documents a dedicated BVI SPV with an independent director and segregation of entity assets, books and accounts from its affiliates. The December 28, 2026 platform report names USD trading and clearing accounts at Alpaca and fiat accounts at BitGo, SVB, SoFi and Coinbase, lists USDon quantities across three chains and records Ankura's confirmation of aggregate collateral. USDon-specific account assignment, segregated versus omnibus treatment, insurance coverage, rehypothecation terms, and the extension of tokenized-stock security interests to USDon remain unknown. Platform account balances are not treated as USDon provider allocations. The earlier July 22 review recorded an issuer disclaimer of regulator registration or licensing; the current Important Notes page does not repeat that blanket statement, and this review does not establish any new issuer or stablecoin authorization."
   }
 }

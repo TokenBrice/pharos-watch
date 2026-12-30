@@ -309,6 +309,8 @@ const ADAPTER_METADATA_DECLARATIONS = {
     provenance: {
       status: "staged",
       rationale: "MYRC retains reviewed report replay pending a new examination inside its source-age budget.",
+      parkedSince: "2026-11-04",
+      nextReview: "2027-05-04",
     },
     primaryInputKinds: ["http-json"],
     sourceOriginClass: "independent-assurance",
