@@ -79,12 +79,17 @@ describe("blacklist config watch conditions", () => {
 
   it.each([
     ["recent clean attempt", NOW - 60, {}, false],
+    ["incomplete onboarding backfill", NOW - 60, { consecutive_failures: 15, last_outcome: "incomplete" }, false],
+    ["in-flight onboarding run", NOW - 60, { consecutive_failures: 1, last_outcome: "running" }, false],
     ["attempt at the stale boundary", NOW - BLACKLIST_CONFIG_STALE_AGE_SEC, {}, false],
     ["attempt past the stale boundary", NOW - BLACKLIST_CONFIG_STALE_AGE_SEC - 1, {}, true],
+    ["stale incomplete onboarding backfill", NOW - BLACKLIST_CONFIG_STALE_AGE_SEC - 1, { consecutive_failures: 15, last_outcome: "incomplete" }, true],
     ["future attempt", NOW + 86_400, {}, true],
     ["never attempted", null, {}, true],
     ["cursor not started", NOW - 60, { last_block: 0 }, true],
-    ["failing", NOW - 60, { consecutive_failures: 1 }, true],
+    ["failing unknown outcome", NOW - 60, { consecutive_failures: 1 }, true],
+    ["failing provider error", NOW - 60, { consecutive_failures: 1, last_outcome: "provider_error" }, true],
+    ["partial provider gap", NOW - 60, { consecutive_failures: 1, last_outcome: "partial" }, true],
     ["skipped", NOW - 60, { consecutive_skips: 1 }, true],
   ])("grants a never-succeeded config onboarding grace only while it progresses (%s)", async (_title, attemptedAt, over, active) => {
     const { conditions } = await loadBlacklistConfigWatchConditions(mockD1([matchRows("FROM blacklist_sync_state", [syncStateRow(null, attemptedAt, over)])]), NOW);

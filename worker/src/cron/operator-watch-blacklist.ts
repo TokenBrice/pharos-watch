@@ -17,14 +17,23 @@ export interface BlacklistConfigWatchResult {
   readFailed: boolean;
 }
 
+const ONBOARDING_PROGRESS_OUTCOMES = new Set(["incomplete", "running"]);
+
 /**
  * A new config has no success to age until its first scan reaches the safe
- * head. It is onboarding, not stalled, only while its cursor has started, its
- * latest attempt is recent and nothing has failed or been skipped.
+ * head. It is onboarding, not stalled, while its cursor has started, its
+ * latest attempt is recent, nothing was skipped, and either zero failures were
+ * recorded or the latest outcome is a planned multi-run backfill stop
+ * (`incomplete` / `running`, which `finalizeBlacklistConfigAttempt` counts
+ * toward `consecutive_failures` while `provider_error`/`partial` stay real
+ * failures).
  */
 function isActivelyOnboarding(state: BlacklistConfigState, nowSec: number): boolean {
   if (state.lastSucceededAt != null) return false;
-  if (state.cursorValue <= 0 || state.consecutiveFailures !== 0 || state.consecutiveSkips !== 0) return false;
+  if (state.cursorValue <= 0 || state.consecutiveSkips !== 0) return false;
+  const cleanOrPlannedBackfill = state.consecutiveFailures === 0
+    || (state.lastOutcome != null && ONBOARDING_PROGRESS_OUTCOMES.has(state.lastOutcome));
+  if (!cleanOrPlannedBackfill) return false;
   const attempt = assessFreshnessTimestamp(nowSec, state.lastAttemptedAt);
   return attempt.reason == null && attempt.ageSeconds <= BLACKLIST_CONFIG_STALE_AGE_SEC;
 }

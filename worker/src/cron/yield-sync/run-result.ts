@@ -1,3 +1,4 @@
+import { YIELD_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/yield.generated";
 import type { YieldSafetySnapshotMeta } from "@shared/types/yield";
 import type { SafetyScorePublicationIdentity } from "@shared/types/safety-score-publication";
 import { YIELD_SAFETY_STALE_COHERENT_MAX_AGE_SEC } from "@shared/lib/yield-safety-fallback";
@@ -190,6 +191,7 @@ export function buildYieldSyncMetadata(input: {
     advisoryReasons.push("yield-supplemental:family-unavailable:pendle");
   }
   return JSON.stringify({
+    methodologyVersion: YIELD_METHODOLOGY_VERSION,
     rowsRead: input.rowsRead,
     rowsWritten: input.rowsWritten,
     rowsDropped: input.rowsRejected,
