@@ -750,8 +750,8 @@ describe("fidd-independent-assurance (PwC FIDD examination)", () => {
 });
 
 const REVIEWED_URL =
-  "https://assets.ctfassets.net/jg6lo9a2ukvr/3dewKBV2Jzi4MW4FLVoGO8/1e5bf557578970a9aa7ca5f9a1023046/Gemini_Trust_Company__LLC-_GUSD_RR_-_October_2026_-_Issued.pdf";
-const REVIEWED_DATE = "2026-10-31T05:00:00.000Z";
+  "https://assets.ctfassets.net/jg6lo9a2ukvr/5oPozLW1EEW8f6MS9e9UCj/6906c41dc33271aa7aae910e8088a7eb/GUSD_Reserves_Report__November_2026.pdf";
+const REVIEWED_DATE = "2026-11-30T05:00:00.000Z";
 
 interface FixtureEntry {
   date: string;
@@ -787,7 +787,7 @@ function contentfulIndex(entries: FixtureEntry[]): string {
   });
 }
 
-const reviewedEntry = (url = REVIEWED_URL): FixtureEntry => ({ date: REVIEWED_DATE, assetId: "3dewKBV2Jzi4MW4FLVoGO8", url });
+const reviewedEntry = (url = REVIEWED_URL): FixtureEntry => ({ date: REVIEWED_DATE, assetId: "5oPozLW1EEW8f6MS9e9UCj", url });
 const olderEntry = (date = "2026-09-30T05:00:00Z"): FixtureEntry => ({
   date,
   assetId: "3HYXlAhHtWfLDSCry4eiyI",
@@ -814,14 +814,14 @@ describe("Gemini Contentful attestation index verification", () => {
   });
 
   it("orders offset-formatted reports by instant rather than lexical date", () => {
-    const later = { ...reviewedEntry(), date: "2026-10-31T00:30:00-05:00" };
+    const later = { ...reviewedEntry(), date: "2026-11-30T00:30:00-05:00" };
     expect(verifyEntries(reviewedEntry(), later))
-      .toEqual({ reportDate: "2026-10-31T05:30:00.000Z", reportUrl: later.url });
+      .toEqual({ reportDate: "2026-11-30T05:30:00.000Z", reportUrl: later.url });
     expectBindingFailure(later);
   });
 
   it("accepts an equivalent reviewed instant but rejects equivalent reviewed-entry ties", () => {
-    const equivalent = { ...reviewedEntry(), date: "2026-10-31T01:00:00-04:00" };
+    const equivalent = { ...reviewedEntry(), date: "2026-11-30T01:00:00-04:00" };
     expect(verifyEntries(equivalent)).toBeNull();
     expectBindingFailure(reviewedEntry(), equivalent);
   });
@@ -832,7 +832,7 @@ describe("Gemini Contentful attestation index verification", () => {
     expect(() => verifyGeminiContentfulIndex("{not json", manifest)).toThrow("not valid JSON");
   });
 
-  it("rejects an older September examination when the reviewed October report is missing", () => {
+  it("rejects an older September examination when the reviewed November report is missing", () => {
     expect(() => verifyEntries(olderEntry()))
       .toThrow("reviewed report missing");
   });
@@ -868,7 +868,7 @@ describe("Gemini GUSD independent assurance", () => {
     mockManifest(manifest);
     const entries = [olderEntry(), body === undefined ? reviewedEntry(manifest.reportUrl) : reviewedEntry()];
     if (newer) {
-      entries.push({ date: "2026-11-30T05:00:00Z", assetId: "november", url: "https://assets.ctfassets.net/november.pdf" });
+      entries.push({ date: "2026-12-31T05:00:00Z", assetId: "december", url: "https://assets.ctfassets.net/december.pdf" });
     }
     const report = body ?? PDF;
     const network = installAdapterNetwork({
@@ -884,7 +884,7 @@ describe("Gemini GUSD independent assurance", () => {
   }
 
   it("verifies the reviewed Contentful entry and emits reconciled reserve slices", async () => {
-    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-03T21:00:00Z"));
+    vi.spyOn(Date, "now").mockReturnValue(Date.parse("2027-01-04T21:00:00Z"));
     const { original, manifest, network } = installGemini();
 
     const result = await fetchGemini();
@@ -894,13 +894,13 @@ describe("Gemini GUSD independent assurance", () => {
     ]);
     expect(result.warnings ?? []).toEqual([]);
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(1, 12);
-    expect(result.metadata?.sourceTimestamp).toBe(unixSeconds("2026-10-30T17:00:00-04:00"));
+    expect(result.metadata?.sourceTimestamp).toBe(unixSeconds("2026-11-30T17:00:00-05:00"));
     const sourceAgeDays = (Date.now() / 1000 - result.metadata!.sourceTimestamp!) / 86400;
     expect(sourceAgeDays).toBeGreaterThan(30);
     expect(sourceAgeDays).toBeLessThan(75);
     const reconciled = assurance.reconcileIndependentAssuranceManifest(original);
-    expect(reconciled.computedAssetTotal).toBe("35602333.53");
-    expect(reconciled.liabilityTotal).toBe("35602333.53");
+    expect(reconciled.computedAssetTotal).toBe("33800888");
+    expect(reconciled.liabilityTotal).toBe("33800888");
     expect(result.slices).toEqual([
       expect.objectContaining({ name: expect.stringContaining("cash deposits"), pct: 100, risk: "very-low", assetClass: "bank-deposit" }),
     ]);
@@ -911,9 +911,9 @@ describe("Gemini GUSD independent assurance", () => {
     installGemini({ newer: true });
 
     const result = await fetchGemini();
-    expect(result.metadata?.sourceTimestamp).toBe(unixSeconds("2026-10-30T17:00:00-04:00"));
+    expect(result.metadata?.sourceTimestamp).toBe(unixSeconds("2026-11-30T17:00:00-05:00"));
     expect(result.warnings).toContainEqual(expect.objectContaining({
-      code: "newer-unreviewed-report", effect: "degraded", message: expect.stringContaining("2026-11-30T05:00:00.000Z"),
+      code: "newer-unreviewed-report", effect: "degraded", message: expect.stringContaining("2026-12-31T05:00:00.000Z"),
     }));
   });
 
@@ -1129,8 +1129,8 @@ async function fetchAdapter(index = html) {
 }
 
 describe("rlusd-independent-assurance", () => {
-  const examinedAt = unixSeconds("2026-10-30T21:00:00Z");
-  const newer = "https://cdn.sanity.io/RLUSD_Attestation_Report_November%2726.pdf";
+  const examinedAt = unixSeconds("2026-11-30T22:00:00Z");
+  const newer = "https://cdn.sanity.io/RLUSD_Attestation_Report_December%2726.pdf";
 
   async function archiveAnchors(trim = false) {
     const prepared = await profile.prepareIndexHtml!(html, new AbortController().signal, undefined) as string;
@@ -1168,13 +1168,13 @@ describe("rlusd-independent-assurance", () => {
     await expect(profile.prepareIndexHtml!(link(newer, "November").repeat(5001), new AbortController().signal, undefined))
       .rejects.toThrow("anchor candidates");
     const anchors = await archiveAnchors();
-    expect(anchors).toHaveLength(23);
+    expect(anchors).toHaveLength(24);
     expect(anchors.every(({ href, text }) => profile.isReportCandidate(href, text))).toBe(true);
     expect(anchors.map(({ href, text }) => profile.reportDateFromCandidate(href, text))).toEqual([
       "2024-12-31", "2025-01-31", "2025-02-28", "2025-03-31", "2025-04-30", "2025-05-31",
       "2025-06-30", "2025-07-31", "2025-08-31", "2025-09-30", "2025-10-31", "2025-11-30",
       "2025-12-31", "2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30", "2026-05-31",
-      "2026-06-30", "2026-07-31", "2026-08-31", "2026-09-30", "2026-10-30",
+      "2026-06-30", "2026-07-31", "2026-08-31", "2026-09-30", "2026-10-31", "2026-11-30",
     ]);
   });
 
@@ -1186,10 +1186,10 @@ describe("rlusd-independent-assurance", () => {
       expect(decodeURIComponent(anchor!.href.split("/").pop()!), `${text} filename`).not.toMatch(/\b(?:19|20)\d{2}\b/);
       expect(profile.reportDateFromCandidate!(anchor!.href, anchor!.text)).toBe(expected);
     }
-    // The October filename dates the archive month. The reviewed PDF dates the observation.
-    expect(profile.reportDateFromCandidate!(rlusdReviewed.reportUrl, "")).toBe("2026-10-30");
+    // The November filename dates the archive month. The reviewed PDF dates the observation.
+    expect(profile.reportDateFromCandidate!(rlusdReviewed.reportUrl, "")).toBe("2026-11-30");
     expect(profile.reportDateFromCandidate!(
-      signedReport("Nov"),
+      signedReport("Dec"),
       "",
     )).toBeNull();
   });
@@ -1201,15 +1201,15 @@ describe("rlusd-independent-assurance", () => {
   });
 
   it("keeps the reviewed report and names a newer unreviewed report", async () => {
-    await expect(verify(html + link(newer, "Nov"))).resolves.toMatchObject({
+    await expect(verify(html + link(newer, "Dec"))).resolves.toMatchObject({
       sourceTimestamp: examinedAt,
-      newerUnreviewedReport: { reportDate: "2026-11-30", reportUrl: newer },
+      newerUnreviewedReport: { reportDate: "2026-12-31", reportUrl: newer },
       undatedIndexReportCandidates: [],
     });
   });
 
   it("still surfaces a newer year-less report filed under a later archive heading", async () => {
-    for (const [year, month, reportDate] of [["2026", "Nov", "2026-11-30"], ["2027", "Jan", "2027-01-31"]]) {
+    for (const [year, month, reportDate] of [["2026", "Dec", "2026-12-31"], ["2027", "Jan", "2027-01-31"]]) {
       const reportUrl = signedReport(month);
       const entry = `<div class="mb-4 text-heading2">${year}</div><div class="grid">${link(reportUrl, month)}</div>`;
       await expect(verify(html + entry)).resolves.toMatchObject({ newerUnreviewedReport: { reportDate, reportUrl } });
@@ -1240,7 +1240,7 @@ describe("rlusd-independent-assurance", () => {
       now: examinedAt + 60,
     }).valid).toBe(true);
 
-    const combined = await fetchAdapter(withUndated + link(newer, "Nov"));
+    const combined = await fetchAdapter(withUndated + link(newer, "Dec"));
     expect(combined.warnings).toEqual(expect.arrayContaining([
       expect.objectContaining({ code: "undated-index-report-candidate", effect: "degraded" }),
       expect.objectContaining({ code: "newer-unreviewed-report", effect: "degraded" }),
@@ -1248,26 +1248,26 @@ describe("rlusd-independent-assurance", () => {
   });
 
   it("warns instead of throwing when a month-only artifact has no enclosing archive year", async () => {
-    const monthOnly = signedReport("Nov");
-    await expect(verify(html + link(monthOnly, "Nov"))).resolves.toMatchObject({
-      undatedIndexReportCandidates: [{ reportUrl: monthOnly, label: "Nov" }],
+    const monthOnly = signedReport("Dec");
+    await expect(verify(html + link(monthOnly, "Dec"))).resolves.toMatchObject({
+      undatedIndexReportCandidates: [{ reportUrl: monthOnly, label: "Dec" }],
     });
   });
 
   it("still fails closed on a missing, duplicated, or mis-dated reviewed URL", async () => {
     await expect(verify("<p>No reports</p>")).rejects.toThrow("reviewed report URL is missing or duplicated");
-    for (const filename of ["October%2726", "October_30_2026", "October_30th_2026", "October_30"]) {
+    for (const filename of ["November%2726", "November_29_2026", "November_29th_2026", "November_29"]) {
       const dated = `https://cdn.sanity.io/RLUSD_Attestation_Report_${filename}.pdf`;
-      expect(profile.reportDateFromCandidate!(dated, "Oct 2026")).toBe("2026-10-31");
-      await expect(verify(html + link(dated, "Oct 2026"))).rejects.toThrow("missing or duplicated");
+      expect(profile.reportDateFromCandidate!(dated, "Nov 2026")).toBe("2026-11-30");
+      await expect(verify(html + link(dated, "Nov 2026"))).rejects.toThrow("missing or duplicated");
     }
     expect(profile.reportDateFromCandidate!(
-      "https://cdn.sanity.io/RLUSD_Attestation_Report_October_30th_2026.pdf", "",
-    )).toBe("2026-10-31");
+      "https://cdn.sanity.io/RLUSD_Attestation_Report_November_29th_2026.pdf", "",
+    )).toBe("2026-11-30");
     expect(profile.reportDateFromCandidate!(
-      "https://cdn.sanity.io/RLUSD_Attestation_Report_October_30.pdf", "",
+      "https://cdn.sanity.io/RLUSD_Attestation_Report_November_29.pdf", "",
     )).toBeNull();
-    await expect(verify(html, { ...fixtureManifest, reportDate: "2026-10-29" }))
+    await expect(verify(html, { ...fixtureManifest, reportDate: "2026-11-29" }))
       .rejects.toThrow("does not match the reviewed manifest");
   });
 

@@ -210,6 +210,27 @@ describe("listing class precedence and unresolved mechanism review", () => {
     ]);
   });
 
+  it("holds only ctUSD with its fiat-cash archetype under DEC-20261230-9", () => {
+    const ct = { ...coin, id: "ctusd-citrea", mechanismArchetype: "fiat-cash" as const };
+    const ctGov = (o: Partial<StablecoinMeta>, c: string) => getListingGovernanceIssues([{ ...ct, ...o }], { ...decisions, listingClassById: { [ct.id]: c } });
+    expect(ctGov({}, "review-hold")).toEqual([]);
+    for (const c of ["core-stablecoin", "tokenized-fund", "stablecoin-variant"])
+      expect(ctGov({}, c)).toEqual([`listing-decisions.json class for "ctusd-citrea" is ${c}; expected review-hold (DEC-20261230-9 (#2649))`]);
+    for (const mechanismArchetype of ["tbill", undefined] as const) {
+      const archIssue = `coin "ctusd-citrea" mechanismArchetype is ${String(mechanismArchetype ?? null)}; expected fiat-cash (DEC-20261230-9 (#2649))`;
+      expect(ctGov({ mechanismArchetype }, "review-hold")).toEqual([archIssue]);
+      for (const c of ["core-stablecoin", "tokenized-fund"]) {
+        expect(ctGov({ mechanismArchetype }, c)).toEqual([
+          archIssue,
+          `listing-decisions.json class for "ctusd-citrea" is ${c}; expected review-hold (DEC-20261230-9 (#2649))`,
+        ]);
+      }
+    }
+    expect(gov({ ...coin, mechanismArchetype: "fiat-cash" })).toEqual([invalidHold]);
+    expect(ctGov({ status: "delisted" }, "review-hold")).toEqual(['listing-decisions.json class for "ctusd-citrea" is review-hold; delisted assets must be excluded']);
+    expect(ctGov({ variantOf: "m-m0" }, "review-hold")).toEqual(['listing-decisions.json class for "ctusd-citrea" is review-hold; expected stablecoin-variant (variantOf "m-m0")']);
+  });
+
   it("warns on unlinked active tokenized funds and binds Falcon adapter allowlist to live catalog", () => {
     const fund: StablecoinMeta = { ...coin, id: "fund-a", symbol: "FA" };
     const peerFund: StablecoinMeta = { ...coin, id: "fund-b", symbol: "FB", dependencies: [{ id: "fund-a", weight: 1, type: "collateral" }] };

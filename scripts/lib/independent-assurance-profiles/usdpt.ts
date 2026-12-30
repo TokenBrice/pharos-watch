@@ -1,19 +1,19 @@
 import { MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./shared";
 
 const period = {
-  reportUrl: "https://learn.anchorage.com/10.31.26_USDPT-Stablecoin-Attestation-Report.pdf",
-  reportDate: "2026-10-31",
-  reportAsOf: "2026-10-31T23:59:59Z",
-  reportTimeZone: "Coordinated Universal Time (as printed: October 31, 2026 at 11:59:59 PM UTC)",
+  reportUrl: "https://learn.anchorage.com/11.30.26_USDPT-Stablecoin-Attestation-Report.pdf",
+  reportDate: "2026-11-30",
+  reportAsOf: "2026-11-30T23:59:59Z",
+  reportTimeZone: "Coordinated Universal Time (as printed: November 30, 2026 at 11:59:59 PM UTC)",
   conclusion: "unmodified",
-  reportedAssetTotal: "19330930",
-  computedAssetTotal: "19330930",
-  reportedLiabilityTotal: "19219793",
+  reportedAssetTotal: "22594536",
+  computedAssetTotal: "22594536",
+  reportedLiabilityTotal: "22473301",
 } as const;
 
 const periodChecks = {
-  reportDateTime: /October 31, 2026, at 11:59:59 PM Coordinated Universal Time/,
-  reportSignatureDate: /November 20, 2026/,
+  reportDateTime: /November 30, 2026, at 11:59:59 PM Coordinated Universal Time/,
+  reportSignatureDate: /December 18, 2026/,
 };
 
 export const PROFILE: CompilerProfile = {

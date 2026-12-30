@@ -2178,7 +2178,7 @@
         "safe": {
           "source": "onchain",
           "owners": [
-            "0x02490F751d7d69115d2466239391FAAd0a00B650",
+            "0x9Ae9F1E2eB39604E77fc60B54646AB12b66B7fbB",
             "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
             "0xA10f81bcAa44135fd15F15446B4e7531B753E698",
             "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
@@ -2187,14 +2187,14 @@
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedAt": "2026-12-22",
-          "observedBlock": 41002077
+          "observedAt": "2026-12-30",
+          "observedBlock": 41686840
         },
         "modulesOrGuardsStatus": "none-detected",
         "capDescription": "DEFAULT_ADMIN_ROLE on the Portal and its adapters. It grants roles and upgrades the Portal and adapters with no delay.",
         "canRaiseCap": true,
-        "observedAt": "2026-12-22",
-        "observedBlock": 41002077,
+        "observedAt": "2026-12-30",
+        "observedBlock": 41686840,
         "sources": [
           {
             "label": "M0 Portal V2 control source",
@@ -2205,7 +2205,7 @@
             "url": "https://rpc.plasma.to"
           }
         ],
-        "evidence": "At Plasma block 41002077 on 2026-12-22, hasRole(DEFAULT_ADMIN_ROLE,0x48670b46380fe1645f0e3e821a25162db2589d19) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 3 and five owners, with no enabled modules and a zero guard."
+        "evidence": "At Plasma block 41686840 on 2026-12-30, hasRole(DEFAULT_ADMIN_ROLE,0x48670b46380fe1645f0e3e821a25162db2589d19) was true on Portal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd. The Safe returned threshold 3 and five owners, with no enabled modules and a zero guard. Two RPC operators agreed. Signer 0x9Ae9F1E2eB39604E77fc60B54646AB12b66B7fbB replaced 0x02490F751d7d69115d2466239391FAAd0a00B650 at block 41497211 (2026-12-28T16:02:13Z)."
       },
       {
         "id": "m0-mantra-portal-admin-safe",
@@ -3300,7 +3300,7 @@
         "safe": {
           "source": "onchain",
           "owners": [
-            "0x02490F751d7d69115d2466239391FAAd0a00B650",
+            "0x9Ae9F1E2eB39604E77fc60B54646AB12b66B7fbB",
             "0xa00Baef9aDb918bf57A124EC0CA469b68362Ee3a",
             "0xA10f81bcAa44135fd15F15446B4e7531B753E698",
             "0xcf4D90C0ce49E0DB337B3bd8042916145D5387Be",
@@ -3310,14 +3310,14 @@
           "enabledModules": [],
           "version": "1.4.1",
           "guard": "0x0000000000000000000000000000000000000000",
-          "observedAt": "2026-12-22",
-          "observedBlock": 41002077
+          "observedAt": "2026-12-30",
+          "observedBlock": 41686840
         },
         "modulesOrGuardsStatus": "none-detected",
         "capDescription": "Can replace the local M logic with no delay.",
         "canRaiseCap": true,
-        "observedAt": "2026-12-22",
-        "observedBlock": 41002077,
+        "observedAt": "2026-12-30",
+        "observedBlock": 41686840,
         "sources": [
           {
             "label": "M0 Migratable source",
@@ -3328,7 +3328,7 @@
             "url": "https://rpc.plasma.to"
           }
         ],
-        "evidence": "At Plasma block 41002077 on 2026-12-22, M migrationAdmin() returned the 3-of-5 Portal admin Safe 0x48670b46380fe1645f0e3e821a25162db2589d19. No timelock applies."
+        "evidence": "At Plasma block 41686840 on 2026-12-30, M migrationAdmin() returned the 3-of-5 Portal admin Safe 0x48670b46380fe1645f0e3e821a25162db2589d19. No timelock applies. Two RPC operators agreed. Signer 0x9Ae9F1E2eB39604E77fc60B54646AB12b66B7fbB replaced 0x02490F751d7d69115d2466239391FAAd0a00B650 at block 41497211 (2026-12-28T16:02:13Z)."
       },
       {
         "id": "m0-mantra-spoke-m-upgrade-safe",

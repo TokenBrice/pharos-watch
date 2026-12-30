@@ -2,20 +2,20 @@ import { MODIFIED_OPINION_PATTERN, linePattern, scheduleAmountPattern, type Comp
 
 
 const period = {
-  reportUrl: "https://learn.anchorage.com/10.31.26_USDGO-Stablecoin-Attestation-Report.pdf",
-  reportDate: "2026-10-31",
-  reportAsOf: "2026-10-31T23:59:59Z",
+  reportUrl: "https://learn.anchorage.com/11.30.26_USDGO-Stablecoin-Attestation-Report.pdf",
+  reportDate: "2026-11-30",
+  reportAsOf: "2026-11-30T23:59:59Z",
   reportTimeZone: "UTC",
-  reportIssuedAt: "2026-11-20T23:59:00Z",
+  reportIssuedAt: "2026-12-18T23:59:00Z",
   conclusion: "unmodified",
-  reportedAssetTotal: "1267727572",
-  computedAssetTotal: "1267727572",
-  reportedLiabilityTotal: "1262567933",
+  reportedAssetTotal: "954067049",
+  computedAssetTotal: "954067049",
+  reportedLiabilityTotal: "949516613",
 } as const;
 
 const periodChecks = {
-  reportDate: /October 31, 2026[\s\S]*11:59:59 PM Coordinated Universal Time/i,
-  accountantSignatureDate: /November 20, 2026/,
+  reportDate: /November 30, 2026[\s\S]*11:59:59 PM Coordinated Universal Time/i,
+  accountantSignatureDate: /December 18, 2026/,
 };
 
 export const PROFILE: CompilerProfile = {
@@ -33,6 +33,7 @@ export const PROFILE: CompilerProfile = {
     { code: "stbxx", label: "STBXX money market fund (CUSIP 38151N205)", pattern: /^\s*a\.\s+38151N205\s+N\/A\s+\$?([0-9][0-9,]*(?:\.[0-9]+)?)\s*$/im },
     // eslint-disable-next-line security/detect-unsafe-regex -- anchored per-line pattern over an offline reviewed PDF text dump; bounded digit runs, no nested quantifier ambiguity.
     { code: "jltxx", label: "JLTXX money market fund (CUSIP 46655R119)", pattern: /^\s*b\.\s+46655R119\s+N\/A\s+\$?([0-9][0-9,]*(?:\.[0-9]+)?)\s*$/im },
+    { code: "treasury-bills", label: "U.S. Treasury bills at net asset value", pattern: linePattern("U\\.S\\. Treasury bills, at net asset value") },
   ],
   liabilityRows: [
     {
@@ -56,7 +57,7 @@ export const PROFILE: CompilerProfile = {
   ],
   requiredText: [
     { label: "AICPA attestation standards", pattern: /American Institute of Certi(?:f|ﬁ)ied Public Accountants[\s\S]*AICPA/i },
-    { label: "USDGO October 2026 report date", pattern: periodChecks.reportDate },
+    { label: "USDGO November 2026 report date", pattern: periodChecks.reportDate },
     { label: "USDGO accountant signature date", pattern: periodChecks.accountantSignatureDate },
     { label: "favorable examination conclusion", pattern: /fairly stated, in all[\s\S]{0,120}?material respects/i },
     { label: "USDGO Schedule I", pattern: /Schedule I: Total USDGO Natively Minted Tokens/i },

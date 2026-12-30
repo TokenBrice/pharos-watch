@@ -16,10 +16,6 @@
     {
       "label": "Twitter",
       "url": "https://x.com/APalphalabs"
-    },
-    {
-      "label": "Docs",
-      "url": "https://ap-organization-1.gitbook.io/alpha-partners"
     }
   ],
   "notices": [
@@ -56,8 +52,8 @@
     "semantics": "collateral-mix",
     "breakerScope": "usda-alpha-partner",
     "display": {
-      "url": "https://ap-organization-1.gitbook.io/alpha-partners",
-      "label": "Alpha Partners docs"
+      "url": "https://paragraph.com/@alphapartners/usda-the-stable-anchor-of-decentralized-finance-a-new-engine-connecting-real-and-on-chain-value",
+      "label": "AlphaPartners USDA article"
     },
     "inputs": {
       "primary": {
@@ -76,8 +72,8 @@
     "rationale": "USDA presents an issuer-controlled one-dollar reserve claim; weak disclosures affect evidence quality but not the mechanism family.",
     "sources": [
       {
-        "label": "Alpha Partners docs",
-        "url": "https://ap-organization-1.gitbook.io/alpha-partners"
+        "label": "AlphaPartners USDA article",
+        "url": "https://paragraph.com/@alphapartners/usda-the-stable-anchor-of-decentralized-finance-a-new-engine-connecting-real-and-on-chain-value"
       }
     ]
   }

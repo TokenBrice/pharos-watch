@@ -22,10 +22,10 @@ const sameCoin = (llamaId: string, reason: string): RegistryDriftAcceptance => (
 });
 
 /** The registry was checked at the issuer or on chain and stays as it is. */
-const registryRight = (check: "deployments", expiresAt: string, rows: Readonly<Record<string, string>>): RegistryDriftAcceptance[] =>
-  Object.entries(rows).map(([key, reason]) => ({ check, key, reason, reviewedAt: "2026-12-24", expiresAt }));
-const supplyRight = (rows: Readonly<Record<string, readonly [ratio: number, reason: string]>>): RegistryDriftAcceptance[] =>
-  Object.entries(rows).map(([key, [ratio, reason]]) => ({ check: "supply", key, reason, ratio, reviewedAt: "2026-12-24", expiresAt: "2027-06-24" }));
+const registryRight = (check: "deployments" | "deployment-chains", expiresAt: string, rows: Readonly<Record<string, string>>, reviewedAt = "2026-12-24"): RegistryDriftAcceptance[] =>
+  Object.entries(rows).map(([key, reason]) => ({ check, key, reason, reviewedAt, expiresAt }));
+const supplyRight = (rows: Readonly<Record<string, readonly [ratio: number, reason: string]>>, reviewedAt = "2026-12-24", expiresAt = "2027-06-24"): RegistryDriftAcceptance[] =>
+  Object.entries(rows).map(([key, [ratio, reason]]) => ({ check: "supply", key, reason, ratio, reviewedAt, expiresAt }));
 
 export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
   {
@@ -45,6 +45,10 @@ export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
   sameCoin("437", "Tracked before launch as hkdap-anchorpoint."),
   sameCoin("458", "Tracked before launch as ddsc-aedc."),
   sameCoin("498", "Tracked as usdk-kast, with supply read on chain."),
+  {
+    check: "untracked-supply", key: "defillama-92", reviewedAt: "2026-12-30", expiresAt: "2027-06-30",
+    reason: "Meme Dollar (PINA): the owner ruled \"Decline to list (no market pricing on tracked sources)\" (DEC-20261230-7, #2790).",
+  },
   { ...openListingQuestion("451", "ARGt", ""), reason: "ARGt: CoinGecko and DefiLlama have a price. The owner holds the listing (DEC-20261224-2)." },
   openListingQuestion("391", "USDST", "DefiLlama has a price, CoinGecko has none."),
   openListingQuestion("398", "Valtorum USD", "DefiLlama and CoinGecko have no price."),
@@ -103,7 +107,6 @@ export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
     "myrc-blox": [2.343, "CoinGecko counts 3.3M of the 4.1M MYRC in the wallet that ours leaves out as Blox's own (DEC-20261224-4), and leaves out Ethereum."],
     "oned-gennius": [0.00005188, "Base holds 10.7M, as in Coinbase's proof of reserves. CoinGecko shows 556."],
     "strusd-tori": [1.359, "CoinGecko adds Monad, whose strUSD is locked on Ethereum."],
-    "susdc-spark-v1": [0.2071, "CoinGecko's figure is about the Ethereum vault alone. Ours adds four separate vaults."],
     "susdc-spark": [1.417, "CoinGecko still shows the Ethereum supply of 2026-06-08."],
     "susdt-spark": [1.751, "CoinGecko shows an old Ethereum supply. The chain holds 621M there now."],
     "tbill-openeden": [0.06689, "CoinGecko's figure is the Ethereum supply alone."],
@@ -115,8 +118,19 @@ export const REGISTRY_DRIFT_ACCEPTED: readonly RegistryDriftAcceptance[] = [
     "usg-tangent": [1.692, "Ours leaves out the 3.0M in two Peg Keepers, which no debt backs. CoinGecko leaves out about half of it."],
     "xdai-gnosis": [0.8332, "CoinGecko counts only the wrapped WXDAI. Ours counts the native coin, bridge mints less burns (DEC-20261224-4)."],
     "xmd-metal-dollar": [0.3854, "XPR Network holds 2.17M and Ethereum 317. CoinGecko's 836,600 matches neither."],
-    "yousd-yield-optimizer": [0.2055, "CoinGecko's figure is the Base supply alone. Ours adds Ethereum and Arbitrum."],
   }),
+  // Reviewed again when the supply elsewhere had fallen.
+  ...supplyRight({
+    "susdc-spark-v1": [0.4503, "CoinGecko's figure is about the Ethereum vault alone. Ours adds four separate vaults (DEC-20261228-13)."],
+    "yousd-yield-optimizer": [0.3572, "CoinGecko's figure is the Base supply alone. Ours adds Ethereum and Arbitrum."],
+  }, "2026-12-30", "2027-06-30"),
+  // The published supply already counts these balances (#2788, 2026-12-28).
+  ...registryRight("deployment-chains", "2027-06-30", {
+    "sofid-sofi:tempo": "About 1,010 SoFiUSD on Tempo, already in the published supply (#2788).",
+    "sofid-sofi:polygon": "About 19 SoFiUSD on Polygon, already in the published supply (#2788).",
+    "usde-ethena:movement": "A Movement copy of about 854 USDe, already in the published supply (#2788).",
+    "usdt-tether:algorand": "Tether deprecated USDT on Algorand. About 840,000 still outstanding, already in the published supply (#2788).",
+  }, "2026-12-30"),
   {
     check: "links", key: "https://www.silvertimes.io/terms", reviewedAt: "2026-12-24", expiresAt: "2027-06-24",
     reason: "The site answers every page but the first with 404, yet a browser shows the Terms & Conditions. There is no other address for them.",

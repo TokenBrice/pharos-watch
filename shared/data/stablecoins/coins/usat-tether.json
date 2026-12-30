@@ -82,21 +82,21 @@
     "cadence": "monthly",
     "attestorJurisdiction": "United States",
     "latestReport": {
-      "periodEnd": "2026-10-31",
-      "publishedAt": "2026-11-20",
+      "periodEnd": "2026-11-30",
+      "publishedAt": "2026-12-18",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Pharos W4A assurance renewal 2026-12-07 (October PDF downloaded, SHA-256 pinned to the USAT manifest, text and rendered letterhead/signature reviewed)",
+      "reviewer": "Pharos November assurance renewal 2026-12-30 (#2869; PDF downloaded, SHA-256 pinned to the USAT manifest, text and rendered letterhead/signature reviewed)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Deloitte USA₮ Reserve Report - October 2026 (report date October 31, 2026 11:59:59 PM UTC; signed November 20, 2026; SHA-256 3e41cecb74a43e4586ff71d6bed0d660adb829c17725e6444d170867693da78b)",
-          "url": "https://learn.anchorage.com/10.31.26_USAT-Stablecoin-Attestation-Report.pdf"
+          "label": "Deloitte USA₮ Reserve Report - November 2026 (report date November 30, 2026 11:59:59 PM UTC; signed December 18, 2026; SHA-256 14f1a1d203677b3c2201eff676f1e9f5d059f8d905b848f0ec46f8a4a844c853)",
+          "url": "https://learn.anchorage.com/11.30.26_USAT-Stablecoin-Attestation-Report.pdf"
         },
         {
-          "label": "Anchorage Digital USA₮ reserve attestation archive (newest listed report is October 31, 2026; observed 2026-12-07)",
+          "label": "Anchorage Digital USA₮ reserve attestation archive (newest listed report is November 30, 2026; observed 2026-12-30)",
           "url": "https://www.anchorage.com/platform/usat-reserve-attestations"
         }
       ]

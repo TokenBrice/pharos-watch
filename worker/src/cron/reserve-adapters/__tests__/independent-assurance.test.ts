@@ -208,12 +208,12 @@ function assuranceFenceCases() {
   const auddHost = "https://www.audd.digital";
   return [
     indexCase("agora", "ausd-agora", "AUSD",
-      anchor("https://files.buildwithfern.com/agora.docs.buildwithfern.com/new/docs/assets/2026%20Nov%20-%20Agora%20Dollar%20Reserve%20Report.pdf", "November"),
-      anchor(agoraReviewed, "October")),
+      anchor("https://files.buildwithfern.com/agora.docs.buildwithfern.com/new/docs/assets/2026%20Dec%20-%20Agora%20Dollar%20Reserve%20Report.pdf", "December"),
+      anchor(agoraReviewed, "November")),
     indexCase("anchorage", "usat-tether", "USAT",
-      anchor("https://learn.anchorage.com/11.30.26_USAT-Stablecoin-Attestation-Report.pdf", "Nov")),
+      anchor("https://learn.anchorage.com/12.31.26_USAT-Stablecoin-Attestation-Report.pdf", "Dec")),
     indexCase("anchorage", "usdpt-western-union", "USDPT",
-      anchor("https://learn.anchorage.com/11.30.26_USDPT_Stablecoin_Attestation_Report.pdf", "Nov"), indexFixture("usdpt-independent-assurance.html")),
+      anchor("https://learn.anchorage.com/12.31.26_USDPT_Stablecoin_Attestation_Report.pdf", "Dec"), indexFixture("usdpt-independent-assurance.html")),
     ...[
       ["/wp-content/uploads/2026/12/202611_AUDC-Agreed-upon-procedures-report-Nov26_.pdf",
         "/wp-content/uploads/2027/01/AUDC-Agreed-upon-procedures-report-Dec26_.pdf"],
@@ -231,7 +231,7 @@ function assuranceFenceCases() {
       anchor("https://drive.google.com/file/d/1DecFailsClosedPlaceholderID/view?usp=sharing", "December 2026 attestation")),
     indexCase("fdusd", "fdusd-first-digital", "FDUSD",
       '<div role="listitem" class="transparency-report_item w-dyn-item"><div>Dec 2026</div><a href="https://cdn.prod.website-files.com/675ab99bf1f7ea944d49a55b/cafe_Attestation%20Report%20on%20Reserves%20Account%20Dec.pdf">Download</a></div>'),
-    indexCase("rlusd", "rlusd-ripple", "RLUSD", anchor("https://ripple.com/RLUSD_Reserve_Report_November_2026.pdf", "November")),
+    indexCase("rlusd", "rlusd-ripple", "RLUSD", anchor("https://ripple.com/RLUSD_Reserve_Report_December_2026.pdf", "December")),
     indexCase("sbc", "sbc-brale", "SBC",
       anchor("https://brale.xyz/SBC-Stable-Coin-Reserve-Attestation-Report-10-2026.pdf", "October"),
       anchor(getManifest("SBC").reportUrl, "September")),
@@ -553,16 +553,16 @@ describe("independent-assurance manifest framework", () => {
     await expect(verifyFixtureIndex("XSGD", straitsxProfile("XSGD"), fixture)).rejects.toThrow("PDF byte length");
 
     const withNewReport = indexFixture(fixture) +
-      '<button data-gated-asset="XSGD Attestation Report November 2026" data-gated-url="https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/XSGD_SCS_Reserve_Account_Report_(30_November_2026).pdf"></button>';
+      '<button data-gated-asset="XSGD Attestation Report December 2026" data-gated-url="https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/XSGD_SCS_Reserve_Account_Report_(31_December_2026).pdf"></button>';
     await expect(
       verifyFixtureIndex("XSGD", straitsxProfile("XSGD"), fixture, withNewReport, true),
-    ).resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-11-30" } });
+    ).resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-12-31" } });
   });
 
   it("still fails closed when the USDGO family has two reports for the reviewed latest date", async () => {
     const fixture = "usdgo-transparency.html";
     const ambiguous = indexFixture(fixture) +
-      '<a href="https://learn.anchorage.com/10.31.26_USDGO-Stablecoin-Attestation-Report-revised.pdf">Oct revised</a>';
+      '<a href="https://learn.anchorage.com/11.30.26_USDGO-Stablecoin-Attestation-Report-revised.pdf">Nov revised</a>';
     await expect(
       verifyFixtureIndex("USDGO", USDGO_PROFILE, fixture, ambiguous),
     ).rejects.toThrow("reviewed report URL is missing or duplicated");
@@ -629,8 +629,9 @@ describe("independent-assurance manifest framework", () => {
     for (const product of ["XUSD", "XSGD"] as const) {
       const reviewed = getManifest(product);
       expect(reconcile(reviewed)).toMatchObject({ reportedAssetDifference: "0", reportedLiabilityDifference: "0" });
-      expect(reviewed.liabilities).toContainEqual(expect.objectContaining({ code: "monad", amount: "10" }));
-      expectMissingLiability(reviewed, "monad");
+      // Zero-supply chains stay out of the rows: a non-positive liability publishes degraded.
+      expectUniqueLiabilities(reviewed);
+      expectMissingLiability(reviewed, "sol");
     }
     expectMissingLiability(getManifest("XSGD"), "xlayer");
   });
@@ -830,9 +831,9 @@ const prepareAgora = async (html: string) =>
 const agoraSignedReport = agoraManifest.reportUrl.replace("files.buildwithfern.com", "fdr-prod-docs-files-public.s3.us-east-1.amazonaws.com") + "?X-Amz-Signature=abcd";
 const agoraFixture = "agora-transparency-2026-09-30-august.html.gz";
 const agoraFern = `/_fern-files${new URL(agoraManifest.reportUrl).pathname}`;
-const agoraAnchor = (href: string) => `<a href="${href}">2026 Oct - Agora Dollar Reserve Report</a>`;
-// The live index rotated to the October examination and dropped earlier links
-// in previous captures; the frozen August capture plus the served October anchor reproduces it.
+const agoraAnchor = (href: string) => `<a href="${href}">2026 Nov - Agora Dollar Reserve Report</a>`;
+// The live index rotated to the November examination and dropped earlier links
+// in previous captures; the frozen August capture plus the served November anchor reproduces it.
 const agoraCurrentIndex = () => indexFixture(agoraFixture) + agoraAnchor(agoraFern);
 
 afterEach(() => {
@@ -841,7 +842,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe("Agora reviewed October examination", () => {
+describe("Agora reviewed November examination", () => {
   it("parses Fern dates across report naming conventions", () => {
     expect(agoraProfile.isReportCandidate("/Agora%20Dollar%20Reserve%20Report.pdf", "100% backed")).toBe(true);
     const date = agoraProfile.reportDateFromCandidate!;
@@ -864,10 +865,10 @@ describe("Agora reviewed October examination", () => {
 
   it("accepts a single already-stable reviewed link", async () => {
     const prepared = await prepareAgora(agoraAnchor(agoraManifest.reportUrl));
-    expect(collectPdfAnchors(prepared)).toEqual([{ href: agoraManifest.reportUrl, text: "2026 Oct - Agora Dollar Reserve Report" }]);
+    expect(collectPdfAnchors(prepared)).toEqual([{ href: agoraManifest.reportUrl, text: "2026 Nov - Agora Dollar Reserve Report" }]);
   });
 
-  it("fails closed on the frozen July index because the October reviewed link is missing", async () => {
+  it("fails closed on the frozen July index because the November reviewed link is missing", async () => {
     await expect(prepareAgora(indexFixture("agora-transparency-2026-09-30.html.gz")))
       .rejects.toThrow("reviewed report link missing or ambiguous");
   });
@@ -875,7 +876,7 @@ describe("Agora reviewed October examination", () => {
   it("binds the official Fern index to the reviewed stable artifact", async () => {
     const prepared = await prepareAgora(agoraCurrentIndex());
     expect(collectPdfAnchors(prepared).filter(a => a.href === agoraManifest.reportUrl)).toEqual([
-      { href: agoraManifest.reportUrl, text: "2026 Oct - Agora Dollar Reserve Report" },
+      { href: agoraManifest.reportUrl, text: "2026 Nov - Agora Dollar Reserve Report" },
     ]);
     expect(await prepareAgora(agoraAnchor(agoraSignedReport))).toContain(`href="${agoraManifest.reportUrl}"`);
   });
@@ -883,25 +884,25 @@ describe("Agora reviewed October examination", () => {
   it.each([
     "", agoraAnchor(agoraFern) + agoraAnchor(agoraManifest.reportUrl),
     agoraAnchor(agoraManifest.reportUrl.replace("files.buildwithfern.com", "example.com")),
-    agoraAnchor(agoraFern.replace("d631edda", "00000000")),
+    agoraAnchor(agoraFern.replace("fa620270", "00000000")),
   ])("fails closed on missing, duplicated or drifted reviewed identity", async html => {
     await expect(prepareAgora(html)).rejects.toThrow("reviewed report link missing or ambiguous");
   });
 
   it("reports a newer report as unreviewed and fails closed on undated candidates", async () => {
-    const newer = "https://files.buildwithfern.com/2026%20Nov%20Agora%20Dollar%20Reserve%20Report.pdf";
+    const newer = "https://files.buildwithfern.com/2026%20Dec%20Agora%20Dollar%20Reserve%20Report.pdf";
     await expect(verifyFixtureIndex("AUSD", agoraProfile, agoraFixture, agoraCurrentIndex() + agoraAnchor(newer), true))
-      .resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-11-30", reportUrl: newer } });
+      .resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-12-31", reportUrl: newer } });
     await expect(verifyFixtureIndex("AUSD", agoraProfile, agoraFixture, agoraCurrentIndex() + '<a href="/Agora%20Dollar%20Reserve%20Report.pdf">Report</a>')).rejects.toThrow("ambiguous report date");
   });
 
   it("preserves measured categories and excludes created supply without asset netting", () => {
     expect(reconcile(agoraManifest, agoraProfile.reconciliation)).toMatchObject({
-      computedAssetTotal: "149579516", liabilityTotal: "148916181", reportedAssetDifference: "1",
+      computedAssetTotal: "152653061", liabilityTotal: "152031453", reportedAssetDifference: "1",
     });
-    expect(agoraManifest.adjustments).toEqual([expect.objectContaining({ kind: "excluded-circulation", amount: "27187864" })]);
+    expect(agoraManifest.adjustments).toEqual([expect.objectContaining({ kind: "excluded-circulation", amount: "16966432" })]);
     expect(agoraManifest.adjustments![0]).not.toHaveProperty("alreadyNettedIntoAssets");
-    expect(() => reconcile({ ...agoraManifest, reportedAssetTotal: "149579518" }, agoraProfile.reconciliation)).toThrow("reported asset total");
+    expect(() => reconcile({ ...agoraManifest, reportedAssetTotal: "152653063" }, agoraProfile.reconciliation)).toThrow("reported asset total");
   });
 
   it("requires netted asset adjustments to declare their accounting treatment", () => {
@@ -922,7 +923,7 @@ function expectUniqueLiabilities(manifest: Manifest) {
 }
 
 describe("anchorage-independent-assurance (Deloitte Anchorage examinations)", () => {
-  it("reconciles October reserves with both chain redeemable liabilities", () => {
+  it("reconciles November reserves with every chain's redeemable liabilities", () => {
     const manifest = getManifest("USAT");
     expect(manifest.assuranceTier).toBe("independent-assurance");
     expect(manifest.conclusion).toBe("unmodified");
@@ -939,6 +940,9 @@ describe("anchorage-independent-assurance (Deloitte Anchorage examinations)", ()
     // Independent bigint sum: assets total the manifest's computed total without
     // trusting the reconciler's own decimal sum.
     expect(minorUnitsSum(manifest.assets.map((row) => row.amount))).toBe(minorUnitsSum([manifest.computedAssetTotal]));
+    expect(manifest.liabilities.map(({ code, amount }) => [code, amount])).toEqual([
+      ["ethereum", "171916464"], ["celo", "227935"], ["avalanche", "2500009"],
+    ]);
     expectUniqueLiabilities(manifest);
   });
 
@@ -948,15 +952,15 @@ describe("anchorage-independent-assurance (Deloitte Anchorage examinations)", ()
       '<div class="accordion-dates-grid">' +
       '<a href="https://learn.anchorage.com/05.31.26_USDPT_Stablecoin_Attestation_Report_signed.pdf">May</a>' +
       '<a href="https://learn.anchorage.com/06.30.26_USDPT-Stablecoin-Attestation-Report.pdf">Jun</a>' +
-      `<a href="${reviewed.reportUrl}">Oct</a>` +
+      `<a href="${reviewed.reportUrl}">Nov</a>` +
       "</div>";
     const verifyUsdpt = (index: string, allowNewer?: boolean) => verifyFixtureIndex(
       "USDPT", USDPT_INDEPENDENT_ASSURANCE_PROFILE, "anchorage-independent-assurance.html", index, allowNewer,
     );
     await expect(verifyUsdpt(html)).rejects.toThrow("PDF byte length");
-    const newerUrl = "https://learn.anchorage.com/11.30.26_USDPT-Stablecoin-Attestation-Report.pdf";
-    await expect(verifyUsdpt(html.replace("</div>", `<a href="${newerUrl}">Nov</a></div>`), true))
-      .resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-11-30", reportUrl: newerUrl } });
+    const newerUrl = "https://learn.anchorage.com/12.31.26_USDPT-Stablecoin-Attestation-Report.pdf";
+    await expect(verifyUsdpt(html.replace("</div>", `<a href="${newerUrl}">Dec</a></div>`), true))
+      .resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-12-31", reportUrl: newerUrl } });
   });
 
 });

@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-adverse",
     "confidence": "verified",
-    "summary": "cNGN's issuer mints the token directly on the nine networks Pharos tracks for this coin. On the eight tracked EVM networks a two-signature Safe approves each mint and its exact amount, with no maximum. On six of them one separate wallet can replace the token code at once. On Polygon and Monad the Safe can. On Solana one key can replace the mint program. The issuer also lists Bantu, Stellar and ADI. Together they held about 0.03% of all cNGN on 2026-12-24, and who can mint there is not scored. Monthly examinations compare reserves with circulating cNGN, but their signatures are undated and they exclude some frozen and test tokens, so no full reconciliation is recorded.",
+    "summary": "cNGN's issuer mints the token directly on the nine networks Pharos tracks for this coin. On the eight tracked EVM networks a two-signature Safe approves each mint and its exact amount, with no maximum. One separate wallet can replace the token code on all eight at once. On Solana one key can replace the mint program. The issuer also lists Bantu, Stellar and ADI. Together they held about 0.03% of all cNGN on 2026-12-24, and who can mint there is not scored. Monthly examinations compare reserves with circulating cNGN, but their signatures are undated and they exclude some frozen and test tokens, so no full reconciliation is recorded.",
     "controls": [
       {
         "label": "cNGN Ethereum owner Safe",
@@ -12,7 +12,7 @@
         "authorityType": "safe",
         "directMintAbility": "can-authorize",
         "chain": "ethereum",
-        "address": "0x57da45ee907f9d58d781c6ed5abf730eb6673d80",
+        "address": "0x8db66955bb6325441fd7c0f9286fdcd95e5594e6",
         "deploymentRefs": [
           "ethereum:0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab"
         ],
@@ -22,23 +22,23 @@
         "modulesOrGuardsStatus": "none-detected",
         "capDescription": "The Safe sets who may mint and the exact amount on the AdminOperations contract. The code has no maximum amount.",
         "failureDomainKeys": [
-          "safe:ethereum:0x57da45ee907f9d58d781c6ed5abf730eb6673d80"
+          "safe:ethereum:0x8db66955bb6325441fd7c0f9286fdcd95e5594e6"
         ],
         "safe": {
           "threshold": 2,
           "owners": [
-            "0x7493c024aa7cc32cd87d265c7158dfa9e30ffc2f",
-            "0x98cf8488fe12879ad6a99ddbbb7a2c8c122f178a"
+            "0x50413e5cb96a2f2c10159f3ffe5ea72419a738bb",
+            "0x31d57e48859a8573d4aa754130b1729783b0ba6a"
           ],
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "version": "1.3.0",
-          "observedAt": "2026-12-24",
-          "observedBlock": 26700096,
+          "observedAt": "2026-12-30",
+          "observedBlock": 26745550,
           "source": "onchain"
         },
-        "observedAt": "2026-12-24",
-        "observedBlock": 26700095,
+        "observedAt": "2026-12-30",
+        "observedBlock": 26745550,
         "sources": [
           {
             "label": "cNGN Ethereum implementation, verified source",
@@ -49,7 +49,7 @@
             "url": "https://etherscan.io/address/0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab"
           }
         ],
-        "evidence": "At Ethereum block 26700095 (0x88dfbd363463158e297f59dca05531509bcfa48c3fdc1dff20a5586f8c0740ae, 2026-12-24T12:00:11Z, two RPC operators), owner() of the cNGN token and of AdminOperations 0x1cbd1a27237fefe017ecd49a50df5777eaaeaa45 returned this Safe. It needs both of its two signers and has no modules or guard. mint() requires AdminOperations to approve the caller for that exact amount, and only the Safe can set it. No maximum amount or waiting period applies."
+        "evidence": "At Ethereum block 26745550 (0x43ea70a9085b22e5a5e035bf9bb2547b069715305d6f89edbb3d63ff23bcf1ec, 2026-12-30T20:38:59Z, two RPC operators), owner() of the cNGN token and of AdminOperations 0x1cbd1a27237fefe017ecd49a50df5777eaaeaa45 returned this Safe. It needs both of its two signers and has no modules or guard. mint() requires AdminOperations to approve the caller for that exact amount, and only the Safe can set it. No maximum amount or waiting period applies. The Safe received the token at block 26728567 (11:37:47Z) and AdminOperations at block 26728569 (11:38:11Z) on 2026-12-28, replacing Safe 0x57da45ee907f9d58d781c6ed5abf730eb6673d80. Its signers are the pair recorded for the other EVM networks, and who holds the two keys is not known."
       },
       {
         "label": "cNGN Base owner Safe",
@@ -57,7 +57,7 @@
         "authorityType": "safe",
         "directMintAbility": "can-authorize",
         "chain": "base",
-        "address": "0xc3ebca72b6e3c06833ba81c824de685eb2eff21e",
+        "address": "0xf7024d55d47b1810f8a0beb0f50e9da82cd385f3",
         "deploymentRefs": [
           "base:0x46c85152bfe9f96829aa94755d9f915f9b10ef5f"
         ],
@@ -67,23 +67,23 @@
         "modulesOrGuardsStatus": "none-detected",
         "capDescription": "The Safe sets who may mint and the exact amount on the AdminOperations contract. The code has no maximum amount.",
         "failureDomainKeys": [
-          "safe:base:0xc3ebca72b6e3c06833ba81c824de685eb2eff21e"
+          "safe:base:0xf7024d55d47b1810f8a0beb0f50e9da82cd385f3"
         ],
         "safe": {
           "threshold": 2,
           "owners": [
-            "0x7493c024aa7cc32cd87d265c7158dfa9e30ffc2f",
-            "0x98cf8488fe12879ad6a99ddbbb7a2c8c122f178a"
+            "0x50413e5cb96a2f2c10159f3ffe5ea72419a738bb",
+            "0x31d57e48859a8573d4aa754130b1729783b0ba6a"
           ],
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "version": "1.3.0",
-          "observedAt": "2026-12-24",
-          "observedBlock": 74616404,
+          "observedAt": "2026-12-30",
+          "observedBlock": 77365065,
           "source": "onchain"
         },
-        "observedAt": "2026-12-24",
-        "observedBlock": 74616374,
+        "observedAt": "2026-12-30",
+        "observedBlock": 77365065,
         "sources": [
           {
             "label": "cNGN Base implementation, verified source",
@@ -94,7 +94,7 @@
             "url": "https://basescan.org/address/0x46c85152bfe9f96829aa94755d9f915f9b10ef5f"
           }
         ],
-        "evidence": "At Base block 74616374 (0xdede2630fe288340cc9ccf8804d15676d2b80eabdb1c122b959a6fb5cce51b1d, 2026-12-24T12:00:50Z, two RPC operators), owner() of the cNGN token and of AdminOperations 0x2a7483194a651b398582c9a935f793ec2dee2fa7 returned this Safe. It needs both of its two signers and has no modules or guard. mint() requires AdminOperations to approve the caller for that exact amount, and only the Safe can set it. No maximum amount or waiting period applies."
+        "evidence": "At Base block 77365065 (0x813e728c937b0a210858d6ef235d5d9b6086b2e3cca5fbb586ab91272d2f4b3d, 2026-12-30T20:43:08Z, two RPC operators), owner() of the cNGN token and of AdminOperations 0x2a7483194a651b398582c9a935f793ec2dee2fa7 returned this Safe. It needs both of its two signers and has no modules or guard. mint() requires AdminOperations to approve the caller for that exact amount, and only the Safe can set it. No maximum amount or waiting period applies. The Safe received the token at block 76325977 (10:59:31Z) and AdminOperations at block 76325994 (10:59:34Z) on 2026-12-28, replacing Safe 0xc3ebca72b6e3c06833ba81c824de685eb2eff21e. Its signers are the pair recorded for the other EVM networks, and who holds the two keys is not known."
       },
       {
         "label": "cNGN BNB Chain owner Safe",
@@ -102,7 +102,7 @@
         "authorityType": "safe",
         "directMintAbility": "can-authorize",
         "chain": "bsc",
-        "address": "0x555ad4b8aacdb16afd2ed4d334f51614222a9f0b",
+        "address": "0xaa52492b0b6d388e059a2467005ae33b3817dd58",
         "deploymentRefs": [
           "bsc:0xa8aea66b361a8d53e8865c62d142167af28af058"
         ],
@@ -112,23 +112,23 @@
         "modulesOrGuardsStatus": "none-detected",
         "capDescription": "The Safe sets who may mint and the exact amount on the AdminOperations contract. The code has no maximum amount.",
         "failureDomainKeys": [
-          "safe:bsc:0x555ad4b8aacdb16afd2ed4d334f51614222a9f0b"
+          "safe:bsc:0xaa52492b0b6d388e059a2467005ae33b3817dd58"
         ],
         "safe": {
           "threshold": 2,
           "owners": [
-            "0x7493c024aa7cc32cd87d265c7158dfa9e30ffc2f",
-            "0x98cf8488fe12879ad6a99ddbbb7a2c8c122f178a"
+            "0x50413e5cb96a2f2c10159f3ffe5ea72419a738bb",
+            "0x31d57e48859a8573d4aa754130b1729783b0ba6a"
           ],
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "version": "1.3.0",
-          "observedAt": "2026-12-24",
-          "observedBlock": 141212993,
+          "observedAt": "2026-12-30",
+          "observedBlock": 142433679,
           "source": "onchain"
         },
-        "observedAt": "2026-12-24",
-        "observedBlock": 141212980,
+        "observedAt": "2026-12-30",
+        "observedBlock": 142433679,
         "sources": [
           {
             "label": "cNGN BNB Chain implementation, verified source",
@@ -139,7 +139,7 @@
             "url": "https://bscscan.com/address/0xa8aea66b361a8d53e8865c62d142167af28af058"
           }
         ],
-        "evidence": "At BNB Chain block 141212980 (0x632e521a37fd968974937ab9bce8e4341a2bf9215dd05a32bbb0f7bee934faca, 2026-12-24T12:00:49Z, two RPC operators), owner() of the cNGN token and of AdminOperations 0x079bf085c7fca523d04445cc0f276d93fb587223 returned this Safe. It needs both of its two signers and has no modules or guard. mint() requires AdminOperations to approve the caller for that exact amount, and only the Safe can set it. No maximum amount or waiting period applies."
+        "evidence": "At BNB Chain block 142433679 (0x30c6888687079c2301f0c1c01ccd7684ce0448e798f89d53ec39035e0dd58a24, 2026-12-30T20:43:03Z, two RPC operators), owner() of the cNGN token and of AdminOperations 0x079bf085c7fca523d04445cc0f276d93fb587223 returned this Safe. It needs both of its two signers and has no modules or guard. mint() requires AdminOperations to approve the caller for that exact amount, and only the Safe can set it. No maximum amount or waiting period applies. The Safe received the token at block 141974433 (11:16:45Z) and AdminOperations at block 141974441 (11:16:49Z) on 2026-12-28, replacing Safe 0x555ad4b8aacdb16afd2ed4d334f51614222a9f0b. Its signers are the pair recorded for the other EVM networks, and who holds the two keys is not known."
       },
       {
         "label": "cNGN Polygon owner Safe",
@@ -168,12 +168,12 @@
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "version": "1.3.0",
-          "observedAt": "2026-12-28",
-          "observedBlock": 99817197,
+          "observedAt": "2026-12-30",
+          "observedBlock": 99971884,
           "source": "onchain"
         },
-        "observedAt": "2026-12-28",
-        "observedBlock": 99817197,
+        "observedAt": "2026-12-30",
+        "observedBlock": 99971884,
         "sources": [
           {
             "label": "cNGN Polygon implementation, verified source",
@@ -182,13 +182,9 @@
           {
             "label": "cNGN Polygon token",
             "url": "https://polygonscan.com/address/0x52828daa48c1a9a06f37500882b42daf0be04c3b"
-          },
-          {
-            "label": "cNGN Polygon ProxyAdmin",
-            "url": "https://polygonscan.com/address/0xd461a6d3cbca4372eb3f82e66a4587cfee700852"
           }
         ],
-        "evidence": "At Polygon block 99817197 (0x66d30f8838e1afd7a9c634e8771d46e4269e7fdd49a7d87ed4ea341d8132ec65, 2026-12-28T04:15:28Z, three RPC operators), owner() of the cNGN token, of AdminOperations 0x50a1b2d9583cc12daaed29c91c2e767e4316fefd and of the token's ProxyAdmin 0xd461a6d3cbca4372eb3f82e66a4587cfee700852 returned this Safe. It needs both of its two signers and has no modules or guard. mint() requires AdminOperations to approve the caller for that exact amount, and only the Safe can set it. The Safe can also replace the token code. No maximum amount or waiting period applies. The Safe received all three on 2026-12-26: upgrade rights at block 99727888 (15:02:44Z), the token at block 99728088 (15:07:44Z) and AdminOperations at block 99728090 (15:07:47Z). The token and AdminOperations code did not change. Neither signer is in the pair recorded for the other networks' Safes, and who holds the two keys is not known."
+        "evidence": "At Polygon block 99971884 (0x5a5d78fc53300967ef41e9ae883067191631e4b7311cb71d5297ae6daef2d31c, 2026-12-30T20:42:42Z, two RPC operators), owner() of the cNGN token and of AdminOperations 0x50a1b2d9583cc12daaed29c91c2e767e4316fefd returned this Safe. It needs both of its two signers and has no modules or guard. mint() requires AdminOperations to approve the caller for that exact amount, and only the Safe can set it. No maximum amount or waiting period applies. The Safe received the token at block 99728088 (15:07:44Z) and AdminOperations at block 99728090 (15:07:47Z) on 2026-12-26. It also received upgrade rights at block 99727888 (15:02:44Z) that day, but those returned to the single upgrade wallet on 2026-12-28 at block 99840152 (13:49:21Z), so the Safe can no longer replace the token code. Its signers are the pair recorded for the other EVM networks, and who holds the two keys is not known."
       },
       {
         "label": "cNGN Celo owner Safe",
@@ -196,7 +192,7 @@
         "authorityType": "safe",
         "directMintAbility": "can-authorize",
         "chain": "celo",
-        "address": "0xe8c11f6168aa035620f7f14efba0c86d3b11c047",
+        "address": "0x1d23cdb263cff4243dc6e4d6520ad8385e8bc122",
         "deploymentRefs": [
           "celo:0xf6829d7393dae24509eb1e52ee8e572e2e271a4f"
         ],
@@ -206,23 +202,23 @@
         "modulesOrGuardsStatus": "none-detected",
         "capDescription": "The Safe sets who may mint and the exact amount on the AdminOperations contract. The code has no maximum amount.",
         "failureDomainKeys": [
-          "safe:celo:0xe8c11f6168aa035620f7f14efba0c86d3b11c047"
+          "safe:celo:0x1d23cdb263cff4243dc6e4d6520ad8385e8bc122"
         ],
         "safe": {
           "threshold": 2,
           "owners": [
-            "0x7493c024aa7cc32cd87d265c7158dfa9e30ffc2f",
-            "0x98cf8488fe12879ad6a99ddbbb7a2c8c122f178a"
+            "0x50413e5cb96a2f2c10159f3ffe5ea72419a738bb",
+            "0x31d57e48859a8573d4aa754130b1729783b0ba6a"
           ],
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "version": "1.3.0",
-          "observedAt": "2026-12-24",
-          "observedBlock": 86212892,
+          "observedAt": "2026-12-30",
+          "observedBlock": 86762612,
           "source": "onchain"
         },
-        "observedAt": "2026-12-24",
-        "observedBlock": 86212887,
+        "observedAt": "2026-12-30",
+        "observedBlock": 86762612,
         "sources": [
           {
             "label": "cNGN Celo implementation, verified source",
@@ -233,7 +229,7 @@
             "url": "https://celoscan.io/address/0xf6829d7393dae24509eb1e52ee8e572e2e271a4f"
           }
         ],
-        "evidence": "At Celo block 86212887 (0xf7ae35dee6923e6904cf7426be9f90feabb50a0f949819871dbb6a4cccf1b210, 2026-12-24T12:00:45Z, two RPC operators), owner() of the cNGN token and of AdminOperations 0x41f870ddc2a827f7b2c2bce2c479c2e34fa27575 returned this Safe. It needs both of its two signers and has no modules or guard. mint() requires AdminOperations to approve the caller for that exact amount, and only the Safe can set it. No maximum amount or waiting period applies."
+        "evidence": "At Celo block 86762612 (0xfde96a97f02fb02da35888823b8e1a6e10eb5f771a7b7ca04af45d880c54100b, 2026-12-30T20:42:50Z, two RPC operators), owner() of the cNGN token and of AdminOperations 0x41f870ddc2a827f7b2c2bce2c479c2e34fa27575 returned this Safe. It needs both of its two signers and has no modules or guard. mint() requires AdminOperations to approve the caller for that exact amount, and only the Safe can set it. No maximum amount or waiting period applies. The Safe received the token at block 86555531 (11:11:29Z) and AdminOperations at block 86555535 (11:11:33Z) on 2026-12-28, replacing Safe 0xe8c11f6168aa035620f7f14efba0c86d3b11c047. Its signers are the pair recorded for the other EVM networks, and who holds the two keys is not known."
       },
       {
         "label": "cNGN Asset Chain owner Safe",
@@ -241,7 +237,7 @@
         "authorityType": "safe",
         "directMintAbility": "can-authorize",
         "chain": "assetchain",
-        "address": "0xe0c474bc3442024bb161ce819d19f2254a14661d",
+        "address": "0x71caf5ccf76136191d44d37cd2060c3ce17ef446",
         "deploymentRefs": [
           "assetchain:0x7923c0f6fa3d1ba6eafcaedaad93e737fd22fc4f"
         ],
@@ -251,23 +247,24 @@
         "modulesOrGuardsStatus": "none-detected",
         "capDescription": "The Safe sets who may mint and the exact amount on the AdminOperations contract. The code has no maximum amount.",
         "failureDomainKeys": [
-          "safe:assetchain:0xe0c474bc3442024bb161ce819d19f2254a14661d"
+          "safe:assetchain:0x71caf5ccf76136191d44d37cd2060c3ce17ef446"
         ],
         "safe": {
           "threshold": 2,
           "owners": [
-            "0x7493c024aa7cc32cd87d265c7158dfa9e30ffc2f",
-            "0x98cf8488fe12879ad6a99ddbbb7a2c8c122f178a"
+            "0x50413e5cb96a2f2c10159f3ffe5ea72419a738bb",
+            "0x31d57e48859a8573d4aa754130b1729783b0ba6a"
           ],
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "version": "1.4.1",
-          "observedAt": "2026-12-24",
-          "observedBlock": 2240584,
-          "source": "onchain"
+          "observedAt": "2026-12-30",
+          "observedBlock": 2266576,
+          "source": "onchain",
+          "masterCopy": "0x1fccd193f3874aaa85411183679f440631135400"
         },
-        "observedAt": "2026-12-24",
-        "observedBlock": 2240584,
+        "observedAt": "2026-12-30",
+        "observedBlock": 2266576,
         "sources": [
           {
             "label": "cNGN Asset Chain explorer",
@@ -278,7 +275,7 @@
             "url": "https://scan.assetchain.org/address/0x7923c0f6fa3d1ba6eafcaedaad93e737fd22fc4f"
           }
         ],
-        "evidence": "At Asset Chain block 2240584 (0x0000160a000015fd91cc43a73073035292be364758acbe7bd855580bb7fd07d6, 2026-12-24T11:59:27Z, one RPC operator (no second public one was found)), owner() of the cNGN token and of AdminOperations 0xc930784d6e14e2fc2a1f49be1068dc40f24762d3 returned this Safe. It needs both of its two signers and has no modules or guard. mint() requires AdminOperations to approve the caller for that exact amount, and only the Safe can set it. No maximum amount or waiting period applies."
+        "evidence": "At Asset Chain block 2266576 (0x000016310000002f7af916d8c8c284206e8c7e82e9d93f49b21ffc3714584c29, 2026-12-30T20:35:32Z, one RPC operator (no second public one was found)), owner() of the cNGN token and of AdminOperations 0xc930784d6e14e2fc2a1f49be1068dc40f24762d3 returned this Safe. It needs both of its two signers and has no modules or guard. mint() requires AdminOperations to approve the caller for that exact amount, and only the Safe can set it. No maximum amount or waiting period applies. It reports Safe 1.4.1, but its code 0x1fccd193f3874aaa85411183679f440631135400 is not one of the published Safe 1.4.1 deployments, so these answers rest on the wallet's own code. The Safe received the token at block 2257035 (12:14:38Z) and AdminOperations at block 2257037 (12:15:08Z) on 2026-12-28, replacing Safe 0xe0c474bc3442024bb161ce819d19f2254a14661d. Its signers are the pair recorded for the other EVM networks, and who holds the two keys is not known."
       },
       {
         "label": "cNGN Monad owner Safe",
@@ -308,12 +305,12 @@
           "guard": "0x0000000000000000000000000000000000000000",
           "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
           "version": "1.4.1",
-          "observedAt": "2026-12-28",
-          "observedBlock": 134633590,
+          "observedAt": "2026-12-30",
+          "observedBlock": 135402607,
           "source": "onchain"
         },
-        "observedAt": "2026-12-28",
-        "observedBlock": 134633590,
+        "observedAt": "2026-12-30",
+        "observedBlock": 135402607,
         "sources": [
           {
             "label": "cNGN Celo implementation, verified source (same code)",
@@ -328,15 +325,11 @@
             "url": "https://explorer.monad.xyz/address/0xf6eb3adff72f6822592de207c6a39ca6ddcfa4b5"
           },
           {
-            "label": "cNGN Monad ProxyAdmin",
-            "url": "https://explorer.monad.xyz/address/0xa0ba73ce8543acfb7801e197d903785671e9b017"
-          },
-          {
             "label": "Safe 1.4.1 published deployments",
             "url": "https://github.com/safe-global/safe-deployments/blob/main/src/assets/v1.4.1/safe_l2.json"
           }
         ],
-        "evidence": "At Monad block 134633590 (0x5c6853e876022cf477c50e2c5976fc3e3096ee39a9aeda20f9810636dc58aa1f, 2026-12-28T04:16:41Z, three RPC operators), owner() of the cNGN token, of AdminOperations 0xc3be6a8fbe30c60e8b11570afcbca57e040d6b5c and of the token's ProxyAdmin 0xa0ba73ce8543acfb7801e197d903785671e9b017 returned this Safe. The token and AdminOperations run the same code as on Celo, where the source is verified: mint() requires AdminOperations to approve the caller for that exact amount, and only the owner can set it. The Safe can also replace the token code. No maximum amount or waiting period applies. The Safe needs both of its two signers and has no modules or guard. Its code 0x29fcb43b46531bca003ddc8fcb67ffe91900c762 is the published Safe 1.4.1 deployment. The Safe received all three on 2026-12-26: upgrade rights at block 134143485 (11:11:55Z), the token at block 134153425 (12:01:53Z) and AdminOperations at block 134153437 (12:01:57Z). The token and AdminOperations code did not change. Neither signer is in the pair recorded for the other networks' Safes, and who holds the two keys is not known."
+        "evidence": "At Monad block 135402607 (0x38c829e95ae95a42aa16d9c9149621e791858969702ab6cc0410636d353642a6, 2026-12-30T20:43:06Z, two RPC operators), owner() of the cNGN token and of AdminOperations 0xc3be6a8fbe30c60e8b11570afcbca57e040d6b5c returned this Safe. The token and AdminOperations run the same code as on Celo, where the source is verified: mint() requires AdminOperations to approve the caller for that exact amount, and only the owner can set it. No maximum amount or waiting period applies. It needs both of its two signers and has no modules or guard. Its code 0x29fcb43b46531bca003ddc8fcb67ffe91900c762 is the published Safe 1.4.1 deployment. The Safe received the token at block 134153425 (12:01:53Z) and AdminOperations at block 134153437 (12:01:57Z) on 2026-12-26. It also received upgrade rights at block 134143485 (11:11:55Z) that day, but those returned to the single upgrade wallet on 2026-12-28 at block 134747843 (13:51:04Z), so the Safe can no longer replace the token code. Its signers are the pair recorded for the other EVM networks, and who holds the two keys is not known."
       },
       {
         "label": "cNGN Arc owner Safe",
@@ -344,7 +337,7 @@
         "authorityType": "safe",
         "directMintAbility": "can-authorize",
         "chain": "arc",
-        "address": "0xcd31c1e8d1a931d8edf8f9f44cc070c1b4a57695",
+        "address": "0x63016198eed64fbb6c1f8d39f265bcbc9b899e5e",
         "deploymentRefs": [
           "arc:0x5d1c90779f9de46b65cf368caa1f36b39e5f2614"
         ],
@@ -354,24 +347,24 @@
         "modulesOrGuardsStatus": "none-detected",
         "capDescription": "The Safe sets who may mint and the exact amount on the AdminOperations contract. The code has no maximum amount.",
         "failureDomainKeys": [
-          "safe:arc:0xcd31c1e8d1a931d8edf8f9f44cc070c1b4a57695"
+          "safe:arc:0x63016198eed64fbb6c1f8d39f265bcbc9b899e5e"
         ],
         "safe": {
           "threshold": 2,
           "owners": [
-            "0x7493c024aa7cc32cd87d265c7158dfa9e30ffc2f",
-            "0x98cf8488fe12879ad6a99ddbbb7a2c8c122f178a"
+            "0x50413e5cb96a2f2c10159f3ffe5ea72419a738bb",
+            "0x31d57e48859a8573d4aa754130b1729783b0ba6a"
           ],
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
-          "masterCopy": "0xf0dda7bb0c5a68ee7f3ecea06df4e5f5268dfaec",
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
           "version": "1.4.1",
-          "observedAt": "2026-12-24",
-          "observedBlock": 38093566,
+          "observedAt": "2026-12-30",
+          "observedBlock": 39140408,
           "source": "onchain"
         },
-        "observedAt": "2026-12-24",
-        "observedBlock": 38093566,
+        "observedAt": "2026-12-30",
+        "observedBlock": 39140408,
         "sources": [
           {
             "label": "cNGN Celo implementation, verified source (same code)",
@@ -383,13 +376,17 @@
           },
           {
             "label": "cNGN Arc owner Safe",
-            "url": "https://arc.etherscan.io/address/0xcd31c1e8d1a931d8edf8f9f44cc070c1b4a57695"
+            "url": "https://arc.etherscan.io/address/0x63016198eed64fbb6c1f8d39f265bcbc9b899e5e"
+          },
+          {
+            "label": "Safe 1.4.1 published deployments",
+            "url": "https://github.com/safe-global/safe-deployments/blob/main/src/assets/v1.4.1/safe_l2.json"
           }
         ],
-        "evidence": "At Arc block 38093566 (0xa497b26c3873abd5335a18baaaf338189f98ad5de1b8948d73fc0c9df20b9b43, 2026-12-24T19:19:20Z, two RPC operators), owner() of the cNGN token and of AdminOperations 0xe6d03e5cf42402a97a225f92b51c30d23c5a0d25 returned this wallet. Both contracts run the same code as on Celo, where the source is verified: mint() requires AdminOperations to approve the caller for that exact amount, and only the owner can set it. No maximum amount or waiting period applies. The wallet reports Safe 1.4.1, needs both of the two signers used on the other networks, and shows no modules or guard. Its code 0xf0dda7bb0c5a68ee7f3ecea06df4e5f5268dfaec is not one of the published Safe 1.4.1 deployments and has no verified source, so these answers rest on the wallet's own code."
+        "evidence": "At Arc block 39140408 (0x02e71c4f917e6c12f3ba1f407115b647cd620e2ccb7863132fa23d2aa090db5f, 2026-12-30T20:43:02Z, two RPC operators), owner() of the cNGN token and of AdminOperations 0xe6d03e5cf42402a97a225f92b51c30d23c5a0d25 returned this Safe. Both contracts run the same code as on Celo, where the source is verified: mint() requires AdminOperations to approve the caller for that exact amount, and only the owner can set it. No maximum amount or waiting period applies. It needs both of its two signers and has no modules or guard. Its code 0x29fcb43b46531bca003ddc8fcb67ffe91900c762 is the published Safe 1.4.1 deployment. The Safe received the token at block 38735582 (12:29:29Z) and AdminOperations at block 38735589 (12:29:32Z) on 2026-12-28, replacing Safe 0xcd31c1e8d1a931d8edf8f9f44cc070c1b4a57695. Its signers are the pair recorded for the other EVM networks, and who holds the two keys is not known."
       },
       {
-        "label": "cNGN proxy upgrade key (six EVM networks)",
+        "label": "cNGN proxy upgrade key (eight EVM networks)",
         "role": "proxy-admin",
         "authorityType": "eoa",
         "directMintAbility": "upgrade-only",
@@ -399,8 +396,10 @@
           "ethereum:0x17cdb2a01e7a34cbb3dd4b83260b05d0274c8dab",
           "base:0x46c85152bfe9f96829aa94755d9f915f9b10ef5f",
           "bsc:0xa8aea66b361a8d53e8865c62d142167af28af058",
+          "polygon:0x52828daa48c1a9a06f37500882b42daf0be04c3b",
           "celo:0xf6829d7393dae24509eb1e52ee8e572e2e271a4f",
           "assetchain:0x7923c0f6fa3d1ba6eafcaedaad93e737fd22fc4f",
+          "monad:0x567bb1ca4748cd316f25fa502e77362a632771ee",
           "arc:0x5d1c90779f9de46b65cf368caa1f36b39e5f2614"
         ],
         "canRaiseCap": true,
@@ -409,8 +408,8 @@
         "failureDomainKeys": [
           "eoa:ethereum:0xdd3446ce5aa397fd957460ba03e4538caeeff22e"
         ],
-        "observedAt": "2026-12-24",
-        "observedBlock": 26700095,
+        "observedAt": "2026-12-30",
+        "observedBlock": 26745550,
         "sources": [
           {
             "label": "cNGN Ethereum ProxyAdmin",
@@ -425,6 +424,10 @@
             "url": "https://bscscan.com/address/0xd461a6d3cbca4372eb3f82e66a4587cfee700852"
           },
           {
+            "label": "cNGN Polygon ProxyAdmin",
+            "url": "https://polygonscan.com/address/0xd461a6d3cbca4372eb3f82e66a4587cfee700852"
+          },
+          {
             "label": "cNGN Celo ProxyAdmin",
             "url": "https://celoscan.io/address/0x0e1027c17a7256ac316515355c95b94d7a82e334"
           },
@@ -433,118 +436,15 @@
             "url": "https://scan.assetchain.org/address/0xd461a6d3cbca4372eb3f82e66a4587cfee700852"
           },
           {
-            "label": "cNGN Arc ProxyAdmin",
-            "url": "https://arc.etherscan.io/address/0xaa705a26f9a12ba3a81484c16416ca4c1e6e2b3b"
-          }
-        ],
-        "evidence": "On these six networks, the token proxy's admin slot names a ProxyAdmin contract whose owner() is this wallet. It has no code on any of them, so it is a single key. It can replace the token code at once, including the mint rules, without the two-signature Safe. Read at Ethereum block 26700095, Base block 74616374, BNB Chain block 141212980, Celo block 86212887, Asset Chain block 2240584, Arc block 38093566. Asset Chain was read from one RPC operator, the others from two. Pharos checked all eight proxy implementations and upgrade owners again on December 28 at Ethereum block 26727305, Base 76261235, BNB Chain 141943681, Polygon 99824724, Celo 86541861, Asset Chain 2256205, Monad 134670802 and Arc 38698898. Two operators agreed on each chain except Asset Chain, where one answered."
-      },
-      {
-        "label": "cNGN Polygon proxy upgrade Safe",
-        "role": "proxy-admin",
-        "authorityType": "safe",
-        "directMintAbility": "upgrade-only",
-        "chain": "polygon",
-        "address": "0x77cb0b6404604bd0cd775a00d2f8429efdb6429f",
-        "deploymentRefs": [
-          "polygon:0x52828daa48c1a9a06f37500882b42daf0be04c3b"
-        ],
-        "threshold": 2,
-        "signerCount": 2,
-        "canRaiseCap": true,
-        "modulesOrGuardsStatus": "none-detected",
-        "failureDomainKeys": [
-          "safe:polygon:0x77cb0b6404604bd0cd775a00d2f8429efdb6429f"
-        ],
-        "safe": {
-          "threshold": 2,
-          "owners": [
-            "0x50413e5cb96a2f2c10159f3ffe5ea72419a738bb",
-            "0x31d57e48859a8573d4aa754130b1729783b0ba6a"
-          ],
-          "enabledModules": [],
-          "guard": "0x0000000000000000000000000000000000000000",
-          "version": "1.3.0",
-          "observedAt": "2026-12-28",
-          "observedBlock": 99817197,
-          "source": "onchain"
-        },
-        "observedAt": "2026-12-28",
-        "observedBlock": 99817197,
-        "sources": [
-          {
-            "label": "cNGN Polygon implementation, verified source",
-            "url": "https://sourcify.dev/server/v2/contract/137/0x47189a325fb47fe2ab7d70b9691eaea73640d4f6?fields=sources"
-          },
-          {
-            "label": "cNGN Polygon token",
-            "url": "https://polygonscan.com/address/0x52828daa48c1a9a06f37500882b42daf0be04c3b"
-          },
-          {
-            "label": "cNGN Polygon ProxyAdmin",
-            "url": "https://polygonscan.com/address/0xd461a6d3cbca4372eb3f82e66a4587cfee700852"
-          }
-        ],
-        "evidence": "This is the Polygon owner Safe. owner() of the token's ProxyAdmin returned it at the block recorded on that control, so its two signers together can replace the token code at once.",
-        "timelockDelaySec": 0
-      },
-      {
-        "label": "cNGN Monad proxy upgrade Safe",
-        "role": "proxy-admin",
-        "authorityType": "safe",
-        "directMintAbility": "upgrade-only",
-        "chain": "monad",
-        "address": "0xf6eb3adff72f6822592de207c6a39ca6ddcfa4b5",
-        "deploymentRefs": [
-          "monad:0x567bb1ca4748cd316f25fa502e77362a632771ee"
-        ],
-        "threshold": 2,
-        "signerCount": 2,
-        "canRaiseCap": true,
-        "modulesOrGuardsStatus": "none-detected",
-        "failureDomainKeys": [
-          "safe:monad:0xf6eb3adff72f6822592de207c6a39ca6ddcfa4b5"
-        ],
-        "safe": {
-          "threshold": 2,
-          "owners": [
-            "0x50413e5cb96a2f2c10159f3ffe5ea72419a738bb",
-            "0x31d57e48859a8573d4aa754130b1729783b0ba6a"
-          ],
-          "enabledModules": [],
-          "guard": "0x0000000000000000000000000000000000000000",
-          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
-          "version": "1.4.1",
-          "observedAt": "2026-12-28",
-          "observedBlock": 134633590,
-          "source": "onchain"
-        },
-        "observedAt": "2026-12-28",
-        "observedBlock": 134633590,
-        "sources": [
-          {
-            "label": "cNGN Celo implementation, verified source (same code)",
-            "url": "https://sourcify.dev/server/v2/contract/42220/0xee2455e4973d6a58ab9991bbdbb7abe0633ecb01?fields=sources"
-          },
-          {
-            "label": "cNGN Monad token",
-            "url": "https://explorer.monad.xyz/address/0x567bb1ca4748cd316f25fa502e77362a632771ee"
-          },
-          {
-            "label": "cNGN Monad owner Safe",
-            "url": "https://explorer.monad.xyz/address/0xf6eb3adff72f6822592de207c6a39ca6ddcfa4b5"
-          },
-          {
             "label": "cNGN Monad ProxyAdmin",
             "url": "https://explorer.monad.xyz/address/0xa0ba73ce8543acfb7801e197d903785671e9b017"
           },
           {
-            "label": "Safe 1.4.1 published deployments",
-            "url": "https://github.com/safe-global/safe-deployments/blob/main/src/assets/v1.4.1/safe_l2.json"
+            "label": "cNGN Arc ProxyAdmin",
+            "url": "https://arc.etherscan.io/address/0xaa705a26f9a12ba3a81484c16416ca4c1e6e2b3b"
           }
         ],
-        "evidence": "This is the Monad owner Safe. owner() of the token's ProxyAdmin returned it at the block recorded on that control, so its two signers together can replace the token code at once.",
-        "timelockDelaySec": 0
+        "evidence": "On all eight tracked EVM networks, the token proxy's admin slot names a ProxyAdmin contract whose owner() is this wallet. It has no code on any of them, so it is a single key. It can replace the token code at once, including the mint rules, without the two-signature Safe. Read on December 30 at Ethereum block 26745550, Base block 77365065, BNB Chain block 142433679, Polygon block 99971884, Celo block 86762612, Asset Chain block 2266576, Monad block 135402607 and Arc block 39140408. Asset Chain was read from one RPC operator, the others from two. The eight implementations are unchanged since the December 28 comparison. On Polygon and Monad, the owner Safe held the upgrade rights from 2026-12-26. They returned to this wallet on 2026-12-28 at Polygon block 99840152 (13:49:21Z) and Monad block 134747843 (13:51:04Z)."
       },
       {
         "label": "cNGN Solana mint program",
@@ -561,8 +461,8 @@
           "program:solana:9GrUiE6YkLTTt7koEQfeyqNgEpoSyvkBmPjfrZd3AS28",
           "eoa:solana:88ifu36RXwpEUtz4qRWhm4eVz2jGtR7W1iuBuotum5DN"
         ],
-        "observedAt": "2026-12-24",
-        "observedBlock": 485390953,
+        "observedAt": "2026-12-30",
+        "observedBlock": 487931352,
         "sources": [
           {
             "label": "cNGN Solana mint",
@@ -577,7 +477,7 @@
             "url": "https://solana-rpc.publicnode.com"
           }
         ],
-        "evidence": "At finalized Solana slot 485390953 (JATbUKpp4q2kxSQP8DqBSmNehXzYUQrXeRMcfLHyoEp, 2026-12-24T12:02:07Z), the mint authority was GWM5GkUtdL2vNYbJLKG8wgydQUWtWn24KSsDBB2CdfAM, an account owned by this program. That account names one wallet, 88ifu36RXwpEUtz4qRWhm4eVz2jGtR7W1iuBuotum5DN, as its operator. The program source is not published, so the limits it applies are not known. The freeze authority is a 2-of-2 multisig and cannot mint."
+        "evidence": "At finalized Solana slot 487931352 (EedoYeBxgDuVscQzRS9cvDMSFPtBUuGAyVt3GxTL9HMU, 2026-12-30T20:42:38Z, two RPC operators), the mint authority was GWM5GkUtdL2vNYbJLKG8wgydQUWtWn24KSsDBB2CdfAM, an account owned by this program. That account names one wallet, 88ifu36RXwpEUtz4qRWhm4eVz2jGtR7W1iuBuotum5DN, as its operator. The program source is not published, so the limits it applies are not known. The freeze authority and permanent delegate are C4i7wUaeV1itBCxth1dx74XY45U47MJmfudHWsHKg5cB, a 2-of-2 multisig that cannot mint. Its signers are 2mVFU9ChBnn72QUZbMP9aQj4BtXc2puQiWgWmguRsrD1 and FQPVZhXK8A2jEuPEu2dBex5rhqBRmPC5i7LZ6Lse2Pq3. Both powers moved there at slot 487182158 (2026-12-28T23:39:19Z) from 5FtrPVACw11cGGEMGGiUbXRiaVS7SEd9Q9wpBAajWmfL, another 2-of-2 multisig."
       },
       {
         "label": "cNGN Solana program upgrade key",
@@ -594,8 +494,8 @@
         "failureDomainKeys": [
           "eoa:solana:8Ng3h97WUFx1QoQFadVTUTC2YKDdr4h1xGNETqsqvYZx"
         ],
-        "observedAt": "2026-12-24",
-        "observedBlock": 485390953,
+        "observedAt": "2026-12-30",
+        "observedBlock": 487931352,
         "sources": [
           {
             "label": "cNGN Solana mint",
@@ -610,14 +510,14 @@
             "url": "https://solana-rpc.publicnode.com"
           }
         ],
-        "evidence": "At finalized Solana slot 485390953 (JATbUKpp4q2kxSQP8DqBSmNehXzYUQrXeRMcfLHyoEp, 2026-12-24T12:02:07Z), this account was the upgrade authority of the mint program, last deployed at slot 404630249. It is vault 0 of Squads account 6fTRVpUHDXppt6i2XinP5Eot6dLYafHKWjGEPPRe1XZg, which needs one signature and has no waiting period. Slot 484778298 showed a single member, HNZbuZcDFdbHdojbjMda3g8TKthKcmjWenRpoZcZcRTP. One key can therefore replace the mint program."
+        "evidence": "At finalized Solana slot 487931352 (EedoYeBxgDuVscQzRS9cvDMSFPtBUuGAyVt3GxTL9HMU, 2026-12-30T20:42:38Z, two RPC operators), this account was the upgrade authority of the mint program, last deployed at slot 404630249. It is vault 0 of Squads account 6fTRVpUHDXppt6i2XinP5Eot6dLYafHKWjGEPPRe1XZg, which needs one signature, has no waiting period and has a single member, HNZbuZcDFdbHdojbjMda3g8TKthKcmjWenRpoZcZcRTP. One key can therefore replace the mint program."
       }
     ],
     "economicCapSemantics": "unbounded",
     "reconciliation": "unknown",
     "supervision": "unknown",
     "review": {
-      "evidence": "cNGN's networks guide says the token is issued on multiple networks. On 2026-12-24 the first six EVM tokens and the Solana mint had a combined supply of about 3.90 billion cNGN. The issuer's contract address page also lists Stellar, Arc, Monad and ADI. They held 1,129,102.03 cNGN on Stellar (ledger 66165422, 2026-12-24T13:22:16Z), 3,041.46 on Arc (block 38050749, 13:22:21Z), 10 on Monad (block 133597674, 13:22:22Z) and 1 on ADI (block 2326878, 13:21:23Z), read from two operators each. That is about 0.03% of the combined supply. Stellar supply can change quickly: the issuer sent out 25,000,000 cNGN there at 10:58:59Z that day and received it back at 11:12:34Z. Arc and Monad were reviewed later that day: they used the same token code, signers and upgrade key as the other EVM networks. On 2026-12-26 the token, its mint approvals and its upgrade rights moved to one new two-signature Safe on Polygon and another on Monad (read 2026-12-28). Who can mint on Stellar and ADI was not reviewed. Bantu, which older material calls the native ledger, had 144,420 cNGN plus 1,166.7 claimable at ledger 36071074 (17bfbb19c700c58cdde0f87c1c7896b3d4989cd78866b2b41f5c1b213d4a92de, 2026-12-24T12:01:47Z, one explorer). The supply elsewhere therefore cannot be a copy of locked Bantu tokens, and the earlier finding that cNGN has no local issuance is withdrawn. Bantu issuance stays outside the scored controls because Bantu is not a tracked network. Its issuer account GD6G2NT7CQHPIYHA52KZHWB6ONNWTSGZOOLTRLRASENM2VWSF6CHYFRX can mint with its master key alone. Correction researched 2026-10-20: the issuer's archive links August and September 2026 ISAE 3000 examinations. September Table 1 compares NGN4,209,411,443.67 reserve assets with NGN3,953,275,819.97 circulating cNGN; Table 3 names Bantu plus seven destination chains but omits catalogued Lisk, and note 10 excludes freeze/test tokens without establishing their owedness. Practitioner and management signatures on pages 5 and 7 are undated; no public-release date is established. A recurring all-liability reconciliation has not been admitted, but its absence has not been positively proved: reconciliation is unknown, not none. No cNGN or Bantu entry appears in the DefiLlama hacks list (1,441 records) or on the Rekt leaderboard, read 2026-12-24.",
+      "evidence": "cNGN's networks guide says the token is issued on multiple networks. On 2026-12-24 the first six EVM tokens and the Solana mint had a combined supply of about 3.90 billion cNGN. The issuer's contract address page also lists Stellar, Arc, Monad and ADI. They held 1,129,102.03 cNGN on Stellar (ledger 66165422, 2026-12-24T13:22:16Z), 3,041.46 on Arc (block 38050749, 13:22:21Z), 10 on Monad (block 133597674, 13:22:22Z) and 1 on ADI (block 2326878, 13:21:23Z), read from two operators each. That is about 0.03% of the combined supply. Stellar supply can change quickly: the issuer sent out 25,000,000 cNGN there at 10:58:59Z that day and received it back at 11:12:34Z. Arc and Monad were reviewed later that day: they used the same token code, signers and upgrade key as the other EVM networks. On 2026-12-26 the token, its mint approvals and its upgrade rights moved to one new two-signature Safe on Polygon and another on Monad (read 2026-12-28). On 2026-12-28 the other six EVM networks moved the token and its mint approvals to new two-signature Safes with the same two signers. The same day, upgrade rights on Polygon and Monad returned to the single wallet that holds them on the other six, and Solana's freeze and permanent-delegate powers moved to a new 2-of-2 multisig (read 2026-12-30). Who can mint on Stellar and ADI was not reviewed. Bantu, which older material calls the native ledger, had 144,420 cNGN plus 1,166.7 claimable at ledger 36071074 (17bfbb19c700c58cdde0f87c1c7896b3d4989cd78866b2b41f5c1b213d4a92de, 2026-12-24T12:01:47Z, one explorer). The supply elsewhere therefore cannot be a copy of locked Bantu tokens, and the earlier finding that cNGN has no local issuance is withdrawn. Bantu issuance stays outside the scored controls because Bantu is not a tracked network. Its issuer account GD6G2NT7CQHPIYHA52KZHWB6ONNWTSGZOOLTRLRASENM2VWSF6CHYFRX can mint with its master key alone. Correction researched 2026-10-20: the issuer's archive links August and September 2026 ISAE 3000 examinations. September Table 1 compares NGN4,209,411,443.67 reserve assets with NGN3,953,275,819.97 circulating cNGN; Table 3 names Bantu plus seven destination chains but omits catalogued Lisk, and note 10 excludes freeze/test tokens without establishing their owedness. Practitioner and management signatures on pages 5 and 7 are undated; no public-release date is established. A recurring all-liability reconciliation has not been admitted, but its absence has not been positively proved: reconciliation is unknown, not none. No cNGN or Bantu entry appears in the DefiLlama hacks list (1,441 records) or on the Rekt leaderboard, read 2026-12-24.",
       "reviewer": "Pharos lane review 2026-12-24 (Claude Opus 5.6)",
       "reviewedAt": "2026-12-24",
       "sources": [
@@ -684,17 +584,17 @@
         "0xdd3446ce5aa397fd957460ba03e4538caeeff22e",
         "0xdd3446ce5aa397fd957460ba03e4538caeeff22e",
         "0xdd3446ce5aa397fd957460ba03e4538caeeff22e",
-        "0x77cb0b6404604bd0cd775a00d2f8429efdb6429f",
         "0xdd3446ce5aa397fd957460ba03e4538caeeff22e",
         "0xdd3446ce5aa397fd957460ba03e4538caeeff22e",
-        "0xf6eb3adff72f6822592de207c6a39ca6ddcfa4b5",
+        "0xdd3446ce5aa397fd957460ba03e4538caeeff22e",
+        "0xdd3446ce5aa397fd957460ba03e4538caeeff22e",
         "0xdd3446ce5aa397fd957460ba03e4538caeeff22e"
       ],
       "canChangeMintLogic": true,
       "delaySec": 0,
-      "controlRef": "cNGN proxy upgrade key (six EVM networks)",
-      "observedAt": "2026-12-28",
-      "observedBlock": 26727305,
+      "controlRef": "cNGN proxy upgrade key (eight EVM networks)",
+      "observedAt": "2026-12-30",
+      "observedBlock": 26745550,
       "sources": [
         {
           "label": "cNGN Ethereum ProxyAdmin",
@@ -717,11 +617,11 @@
           "url": "https://arc.etherscan.io/address/0xaa705a26f9a12ba3a81484c16416ca4c1e6e2b3b"
         },
         {
-          "label": "cNGN Polygon ProxyAdmin owner, block 99824724",
+          "label": "cNGN Polygon ProxyAdmin",
           "url": "https://polygonscan.com/address/0xd461a6d3cbca4372eb3f82e66a4587cfee700852"
         }
       ]
     },
-    "headline": "Two signers approve each cNGN mint on the eight tracked EVM networks, but on six one wallet can replace the token code without a delay."
+    "headline": "Two signers approve each cNGN mint on the eight tracked EVM networks, but one separate wallet can replace the token code there without a delay."
   }
 }

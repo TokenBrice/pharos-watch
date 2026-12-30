@@ -85,7 +85,7 @@
         "address": "0x2c158bc456e027b2affccadf1bdbd9f5fc4c5c8c"
       },
       {
-        "label": "Ondo Safe 3-of-6 (Ethereum MINTER_ROLE[1])",
+        "label": "Ondo Safe 3-of-7 (Ethereum MINTER_ROLE[1])",
         "role": "direct-minter",
         "authorityType": "safe",
         "directMintAbility": "direct",
@@ -95,10 +95,11 @@
         "chain": "ethereum",
         "canRaiseCap": true,
         "threshold": 3,
-        "signerCount": 6,
+        "signerCount": 7,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "owners": [
+            "0x9bf25bc599595cb4d0f5d556efc1f4395280a210",
             "0xe2cbb2fd440133946cd5171f675e1075570c5cae",
             "0x5cd1e413ec933114c52f00545261ce00fd1b037c",
             "0x81961c315e38badc02c014a13dd1d4b3dab81d15",
@@ -108,16 +109,17 @@
           ],
           "threshold": 3,
           "enabledModules": [],
-          "guard": null,
+          "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
-          "version": "GnosisSafe L2",
-          "observedBlock": 26095794,
-          "observedAt": "2026-10-01",
-          "source": "onchain"
+          "version": "1.4.1",
+          "observedBlock": 26745550,
+          "observedAt": "2026-12-30",
+          "source": "onchain",
+          "masterCopy": "0x41675c099f32341bf84bfc5382af534df5c7461a"
         },
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095794,
-        "evidence": "At Ethereum block 25295047 (2026-06-11), getRoleMember(MINTER_ROLE, 1) = 0x7607c08928bdbab77f88872b49667dcb877524db. getOwners() returned 6 owners; threshold()=3; getModulesPaginated returned 0 modules. At block 26095794 on 2026-10-01, the Safe still returned six owners and threshold 3, with owner index 3 now 0xdb8441d6adb9f69af1c339a685e1e26c3c3816db, no enabled modules and a zero guard slot. The fallback-handler slot returned 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99.",
+        "observedAt": "2026-12-30",
+        "observedBlock": 26745550,
+        "evidence": "At Ethereum block 25295047 (2026-06-11), getRoleMember(MINTER_ROLE, 1) = 0x7607c08928bdbab77f88872b49667dcb877524db. getOwners() returned 6 owners; threshold()=3; getModulesPaginated returned 0 modules. At block 26095794 on 2026-10-01, the Safe still returned six owners and threshold 3, with owner index 3 now 0xdb8441d6adb9f69af1c339a685e1e26c3c3816db, no enabled modules and a zero guard slot. The fallback-handler slot returned 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. At block 26745550 on 2026-12-30, two RPC operators returned threshold 3 and seven owners, no enabled modules and a zero guard, and MINTER_ROLE still named this Safe. The seventh owner, 0x9bf25bc599595cb4d0f5d556efc1f4395280a210, was added at block 26744432 (16:52:47Z) that day.",
         "sources": [
           {
             "label": "USDon Ondo Safe on Etherscan",
@@ -184,7 +186,7 @@
         "evidence": "At BNB block 116343980, MINTER_ROLE() on USDon returned 0x9f2df0fed2c77648de5860a4cc508cd0818c85b8b8a1ab4ceeef8d981c8956a6 and getRoleMember(MINTER_ROLE, 0) returned GMTokenManager 0x91f8aff3738825e8eb16fc6f6b1a7a4647bdb299. The role count was 2 and getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE (bytes32 zero)."
       },
       {
-        "label": "Ondo Safe 3-of-6 (BNB MINTER_ROLE[1])",
+        "label": "Ondo Safe 3-of-7 (BNB MINTER_ROLE[1])",
         "role": "direct-minter",
         "authorityType": "safe",
         "directMintAbility": "direct",
@@ -196,9 +198,10 @@
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "none-detected",
         "threshold": 3,
-        "signerCount": 6,
+        "signerCount": 7,
         "safe": {
           "owners": [
+            "0x9bf25bc599595cb4d0f5d556efc1f4395280a210",
             "0xe2cbb2fd440133946cd5171f675e1075570c5cae",
             "0x5cd1e413ec933114c52f00545261ce00fd1b037c",
             "0x81961c315e38badc02c014a13dd1d4b3dab81d15",
@@ -211,12 +214,13 @@
           "guard": "0x0000000000000000000000000000000000000000",
           "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
-          "observedBlock": 125057285,
-          "observedAt": "2026-10-01",
-          "source": "onchain"
+          "observedBlock": 142433679,
+          "observedAt": "2026-12-30",
+          "source": "onchain",
+          "version": "1.4.1"
         },
-        "observedAt": "2026-10-01",
-        "observedBlock": 125057285,
+        "observedAt": "2026-12-30",
+        "observedBlock": 142433679,
         "sources": [
           {
             "label": "BNB USDon MINTER_ROLE Safe",
@@ -227,7 +231,7 @@
             "url": "https://bsc-dataseed.binance.org"
           }
         ],
-        "evidence": "At BNB block 116343980, getRoleMember(MINTER_ROLE, 1) returned Safe 0x4d25d4790b4ec8b40605da55509479047a3d4728. The Safe returned threshold 3, six owners, an empty getModulesPaginated() result, and zero GuardManager storage; its SafeL2 singleton was 0x29fcb43b46531bca003ddc8fcb67ffe91900c762. Reverified at block 125057285 on 2026-10-01: threshold 3, six owners including the complete 0xdb8441d6adb9f69af1c339a685e1e26c3c3816db address, no enabled modules, zero guard, unchanged singleton and fallback handler 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99."
+        "evidence": "At BNB block 116343980, getRoleMember(MINTER_ROLE, 1) returned Safe 0x4d25d4790b4ec8b40605da55509479047a3d4728. The Safe returned threshold 3, six owners, an empty getModulesPaginated() result, and zero GuardManager storage; its SafeL2 singleton was 0x29fcb43b46531bca003ddc8fcb67ffe91900c762. Reverified at block 125057285 on 2026-10-01: threshold 3, six owners including the complete 0xdb8441d6adb9f69af1c339a685e1e26c3c3816db address, no enabled modules, zero guard, unchanged singleton and fallback handler 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99. At block 142433679 on 2026-12-30, two RPC operators returned threshold 3 and seven owners, no enabled modules and a zero guard, and MINTER_ROLE still named this Safe. The seventh owner, 0x9bf25bc599595cb4d0f5d556efc1f4395280a210, was added at block 142425175 (19:39:15Z) that day."
       },
       {
         "label": "BNB USDon TimelockController DEFAULT_ADMIN",
@@ -354,7 +358,7 @@
     "supervision": "attestation-only",
     "economicCapSemantics": "unbounded",
     "review": {
-      "evidence": "USDon has three independently reviewed native issuance surfaces, not one global mint control and not a bridge-only mint path. Ethereum block 25295047 recorded GMTokenManager 0x2c158bc456e027b2affccadf1bdbd9f5fc4c5c8c, a 3-of-6 Safe 0x7607c08928bdbab77f88872b49667dcb877524db, and TimelockController 0x3715b2154d2ff4c5b027c7a1f734b53f27bc34f1 controlling MINTER_ROLE, DEFAULT_ADMIN, and the ProxyAdmin upgrade path with a 7200-second delay. At BNB block 116343980, the separate USDon proxy implementation was 0x7655539c985743c3d29aff4c8ae2730f9360f7a6, ProxyAdmin 0x005793c2c4c966a0d261d60ffcba4269fa72bdc2 was owned by TimelockController 0x8860bbfc7a83e4788a981f4e9f30878331413b26, MINTER_ROLE holders were GMTokenManager 0x91f8aff3738825e8eb16fc6f6b1a7a4647bdb299 and Safe 0x4d25d4790b4ec8b40605da55509479047a3d4728, and the BNB Safe was 3-of-6 with no modules or guard. At Solana slots 439720646/439720621, Token-2022 USDon supply was nonzero with mint authority 9foMHsSDq7nMg4WPusSz9eY7tyxyukqborA8GyU5cUxD, freeze authority 51QVCuHfL1FeNjd8BDeffCKhCcAYoULnVB3yjNhShiuK, paused=false, and the Ondo program upgrade authority was 9ECeczLtFZDYE3NX6G7uNw5BUGjoJAu1kFyEihA5hMaM. Ondo's source requires USDon mint roles and caps each admin mint call at 10,000,000 tokens, while role grants are GuardianUSDon- or upgrade-authority-governed. Regulation S restricts U.S.-person minting; no permissionless mint path is evidenced. USDon is issued by Ondo Global Markets (BVI) Limited. Economic-posture fields reviewed 2026-08-16: direct minters have no firm whole-supply economic cap, and the owner/admin escape paths remain outside any user collateral gate. Wave 2 external research reviewed 2026-08-15: Ondo documents daily collateral reports reviewed by Ankura, monthly reconciliation, and annual audits; recurring dated Ankura reports enumerate USDon outstanding across Ethereum, BNB Chain, and Solana within total platform liabilities and reconcile those liabilities to reviewed brokerage assets.",
+      "evidence": "USDon has three independently reviewed native issuance surfaces, not one global mint control and not a bridge-only mint path. Ethereum block 25295047 recorded GMTokenManager 0x2c158bc456e027b2affccadf1bdbd9f5fc4c5c8c, a 3-of-6 Safe 0x7607c08928bdbab77f88872b49667dcb877524db, and TimelockController 0x3715b2154d2ff4c5b027c7a1f734b53f27bc34f1 controlling MINTER_ROLE, DEFAULT_ADMIN, and the ProxyAdmin upgrade path with a 7200-second delay. At BNB block 116343980, the separate USDon proxy implementation was 0x7655539c985743c3d29aff4c8ae2730f9360f7a6, ProxyAdmin 0x005793c2c4c966a0d261d60ffcba4269fa72bdc2 was owned by TimelockController 0x8860bbfc7a83e4788a981f4e9f30878331413b26, MINTER_ROLE holders were GMTokenManager 0x91f8aff3738825e8eb16fc6f6b1a7a4647bdb299 and Safe 0x4d25d4790b4ec8b40605da55509479047a3d4728, and the BNB Safe was 3-of-6 with no modules or guard. On 2026-12-30 Ondo added a seventh owner to both minter Safes, which became 3-of-7. At Solana slots 439720646/439720621, Token-2022 USDon supply was nonzero with mint authority 9foMHsSDq7nMg4WPusSz9eY7tyxyukqborA8GyU5cUxD, freeze authority 51QVCuHfL1FeNjd8BDeffCKhCcAYoULnVB3yjNhShiuK, paused=false, and the Ondo program upgrade authority was 9ECeczLtFZDYE3NX6G7uNw5BUGjoJAu1kFyEihA5hMaM. Ondo's source requires USDon mint roles and caps each admin mint call at 10,000,000 tokens, while role grants are GuardianUSDon- or upgrade-authority-governed. Regulation S restricts U.S.-person minting; no permissionless mint path is evidenced. USDon is issued by Ondo Global Markets (BVI) Limited. Economic-posture fields reviewed 2026-08-16: direct minters have no firm whole-supply economic cap, and the owner/admin escape paths remain outside any user collateral gate. Wave 2 external research reviewed 2026-08-15: Ondo documents daily collateral reports reviewed by Ankura, monthly reconciliation, and annual audits; recurring dated Ankura reports enumerate USDon outstanding across Ethereum, BNB Chain, and Solana within total platform liabilities and reconcile those liabilities to reviewed brokerage assets.",
       "reviewer": "Claude Phase 0c continuation; Claude SOL-V mint-tier mop-up; Kimi P2 control cohort dc-3 (lead usds-sky) (2026-07-20); Sol economic-posture batch 2026-08-15; Sol Wave 2 external research 2026-08-15",
       "reviewedAt": "2026-08-16",
       "sources": [

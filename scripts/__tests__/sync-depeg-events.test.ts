@@ -207,6 +207,13 @@ describe("sync-depeg-events", () => {
       .toEqual(["usdc-2026-05-15-up", "usdc-2026-05-15-down"]);
   });
 
+  it("names the reviewed hyUSD onset by its repaired UTC day, unless an earlier capture already published it", () => {
+    const hyusd = (startedAt: number) => event({ id: 91068, stablecoinId: "hyusd-hylo", symbol: "HYUSD", startedAt });
+    const repaired = hyusd(1797033600);
+    expect(assignSlugs([repaired])[0].slug).toBe("hyusd-2026-12-12");
+    expect(assignSlugs([repaired], assignSlugs([hyusd(1798503474)]))[0].slug).toBe("hyusd-2026-12-29");
+  });
+
   it("reserves all existing collision slugs and assigns newcomers independently of input order", () => {
     const prior = assignSlugs([event({ id: 1 }), event({ id: 2, direction: "above" })]);
     const expanded = [...prior, event({ id: 3 }), event({ id: 4, stablecoinId: "another-usdc", direction: "above" })];

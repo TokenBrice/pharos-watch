@@ -13,6 +13,7 @@ import { admittedDepegRecoveryAt } from "./depeg-admission";
 import { readPendingObservationReceipt, type DepegObservationReceipt } from "./depeg-pending";
 import { isNativeOriginPending, isPairedDepegPeak, readDepegAdmittedCoverage, readDepegPeakQuote, readDepegProvenanceJson, type DepegRow, rowToDepegEvent } from "./depeg-helpers";
 import { buildInClause } from "./d1-primitives";
+import { incidentFirstStartedAtSql } from "./depeg-onset-override";
 import { parseJson } from "./json-parse";
 
 /**
@@ -379,7 +380,7 @@ function activeIncidentProjectionSql(stablecoinFilter: string, pageEventIdsSql?:
     FROM (
       SELECT
         ${effectiveCurrentEvent} AS current_event_id,
-        incidents.first_started_at,
+        ${incidentFirstStartedAtSql("incidents")} AS first_started_at,
         CASE WHEN ${hasKnownAuditVerdictSql("first_provenance")}
           THEN first_event.peak_deviation_bps END AS first_peak_deviation_bps,
         first_event.start_price AS first_start_price,
@@ -424,7 +425,7 @@ function activeIncidentProjectionSql(stablecoinFilter: string, pageEventIdsSql?:
  */
 export function effectiveStartedAtSql(eventsAlias: string): string {
   return `COALESCE((
-        SELECT canonical.first_started_at
+        SELECT ${incidentFirstStartedAtSql("canonical")}
           FROM depeg_resolver_incidents owner
           JOIN depeg_resolver_incidents canonical
             ON canonical.incident_key = CASE

@@ -3,13 +3,13 @@
   "product": "GUSD",
   "profile": "gusd-v1",
   "officialIndexUrl": "https://cdn.contentful.com/spaces/jg6lo9a2ukvr/entries?access_token=AIRFWcFNIs83Nw7SKtdz1wLW9j94yxYlS5ef5qHGo8A&content_type=gusdAttestation&order=-fields.reportDate&limit=1000&include=1",
-  "reportUrl": "https://assets.ctfassets.net/jg6lo9a2ukvr/3dewKBV2Jzi4MW4FLVoGO8/1e5bf557578970a9aa7ca5f9a1023046/Gemini_Trust_Company__LLC-_GUSD_RR_-_October_2026_-_Issued.pdf",
-  "reportSha256": "c1e8bb7bd28279fbbb29e031981a6d050d10f3844e184b9b5b1b197e85562a13",
-  "reportByteLength": 214333,
-  "reportDate": "2026-10-30",
-  "reportAsOf": "2026-10-30T17:00:00-04:00",
-  "reportTimeZone": "Eastern Daylight Time (UTC-4)",
-  "reportIssuedAt": "2026-11-25T23:59:00-08:00",
+  "reportUrl": "https://assets.ctfassets.net/jg6lo9a2ukvr/5oPozLW1EEW8f6MS9e9UCj/6906c41dc33271aa7aae910e8088a7eb/GUSD_Reserves_Report__November_2026.pdf",
+  "reportSha256": "4b7e929c08844d588b7e18214e2336c7beb364757fc2028f310f0ebc52a8321b",
+  "reportByteLength": 198182,
+  "reportDate": "2026-11-30",
+  "reportAsOf": "2026-11-30T17:00:00-05:00",
+  "reportTimeZone": "Eastern Standard Time (UTC-5)",
+  "reportIssuedAt": "2026-12-18T23:59:00-08:00",
   "attestor": "BPM LLP",
   "engagement": "Independent accountants' examination under AICPA attestation standards",
   "conclusion": "unmodified",
@@ -18,32 +18,32 @@
     {
       "code": "cash-deposits",
       "label": "Cash deposits held at U.S. regulated financial institutions, net of timing and settlement differences",
-      "amount": "35602333.53"
+      "amount": "33800888.00"
     }
   ],
   "liabilities": [
     {
       "code": "ethereum",
       "label": "GUSD issued and in circulation",
-      "amount": "35602333.53"
+      "amount": "33800888.00"
     }
   ],
   "adjustments": [
     {
       "code": "net-cash-receivable",
       "label": "Net cash receivable (payable) due to timing and settlement differences",
-      "amount": "-970337.59",
+      "amount": "-1435382.24",
       "alreadyNettedIntoAssets": true,
       "treatment": "Deducted from gross cash deposits to arrive at the reported Total Reserve"
     }
   ],
-  "reportedAssetTotal": "35602333.53",
-  "computedAssetTotal": "35602333.53",
-  "reportedLiabilityTotal": "35602333.53",
+  "reportedAssetTotal": "33800888.00",
+  "computedAssetTotal": "33800888.00",
+  "reportedLiabilityTotal": "33800888.00",
   "extraction": {
     "tool": "Poppler pdftotext -layout",
     "parserVersion": "26.11.0",
-    "normalizedTextSha256": "ce6227f82d6d2dce3fa3b91f16ae1f84180ea37ff5f18def6d95fad7538bd0e8",
+    "normalizedTextSha256": "d093ed33650de177529b256995f63b4f08fa7ed44d3439a7d2dadebfc8064435",
     "pageCount": 4
   },
   "assuranceTier": "independent-assurance"

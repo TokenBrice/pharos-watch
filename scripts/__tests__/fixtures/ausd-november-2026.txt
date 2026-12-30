@@ -1,0 +1,398 @@
+GRANT THORNTON LLP          REPORT OF INDEPENDENT CERTIFIED PUBLIC ACCOUNTANTS
+757 Third Ave., 9th Floor
+New York, NY 10017
+
+D   +1 212 599 0100
+
+
+
+
+                            Board of Directors and Management
+                            Agora Bermuda Limited
+
+                            We have examined management of Agora Bermuda Limited’s (“Agora”) assertion that
+                            the Fair Value of Assets Held in AUSD Reserve is equal to or greater than AUSD in
+                            circulation in accordance with the criteria defined in the accompanying Agora Dollar
+                            Reserve Report as of November 24, and November 30, 2026, at 11:59 PM
+                            Coordinated Universal Time (the “Report Dates”). Agora’s management is responsible
+                            for its assertion. Our responsibility is to express an opinion on management’s
+                            assertion based on our examination.
+
+                            Our examination was conducted in accordance with attestation standards established
+                            by the American Institute of Certified Public Accountants. Those standards require
+                            that we plan and perform the examination to obtain reasonable assurance about
+                            whether management’s assertion is fairly stated, in all material respects. An
+                            examination involves performing procedures to obtain evidence about management’s
+                            assertion. The nature, timing, and extent of the procedures selected depend on our
+                            judgment, including an assessment of the risks of material misstatement of
+                            management’s assertion, whether due to fraud or error. We believe that the evidence
+                            we have obtained is sufficient and appropriate to provide a reasonable basis for our
+                            opinion.
+
+                            We are required to be independent and to meet our other ethical responsibilities in
+                            accordance with relevant ethical requirements relating to the engagement.
+
+                            In our opinion, management’s assertion that the Fair Value of Assets Held in AUSD
+                            Reserve is equal to or greater than AUSD in Circulation as of the Report Dates, in
+                            accordance with the criteria defined in the accompanying Agora Dollar Reserve
+                            Report is fairly stated, in all material respects.
+
+
+
+
+                            New York, New York
+                            December 24, 2026
+
+
+
+
+GT.COM                      Grant Thornton LLP is a U.S. member firm of Grant Thornton International Ltd (GTIL). GTIL and each of its member firms are
+                            separate legal entities and are not a worldwide partnership.
+                                                                             AGORA DOLLAR RESERVE REPORT
+
+
+Management Assertion
+
+Agora Bermuda Limited (the “Company”) is responsible for the completeness, accuracy, and validity of the
+Agora Dollar Reserve Report (“the Report”) as of November 24, 2026 and November 30, 2026 at 11:59pm
+Coordinated Universal Time (the “Report Dates”).
+
+Agora Dollar (“AUSD”) is issued and redeemed by the Company. The Company manages the reserve assets
+supporting AUSD through a combination of direct holdings and investments, including investments held
+through the Agora Reserve Fund LP, which is owned by the Company through its participation as a Limited
+Partner.
+
+Management of the Company asserts that, as of each Report Date, the Fair Value of Reserve Assets was
+greater than or equal to the amount of AUSD in Circulation, in accordance with the criteria described
+below.
+
+Management’s Report
+
+    Report Date                                              November 24, 2026           November 30, 2026
+
+    AUSD in Circulation, as defined in criteria below            147,437,039                152,031,453
+
+    Fair Value of Reserve Assets, as defined in the
+                                                                 147,934,724                152,653,062
+    criteria below
+
+Criteria
+    1. AUSD In Circulation is deﬁned as the total number of AUSD tokens outstanding on AUSD Approved
+         Blockchains 1 as of the Report Dates less the following amounts that are deﬁned as AUSD out of
+         Circulation:
+         • AUSD Created: AUSD that has been minted but not yet distributed to third-party holders as of
+             the Report Dates. AUSD Created that is solely custodied by the Company is not considered in
+             circulation and is not backed by Reserve Assets until it is purchased and transferred into
+             circulation. The Company maintains designated wallets for this purpose on the Avalanche,
+             Binance Smart Chain, Ethereum, Injective, Katana, Monad, Polygon, Solana, and Sui
+             networks 2.
+
+
+
+
+1
+  AUSD Approved Blockchains as of the Report Dates consisted of Arbitrum, Avalanche, Base, Binance Smart Chain,
+Core, Ethereum, Immutable, Katana, Mantle, Monad, Polygon, and Solana.
+2
+  Eﬀective April 3, 2026, Agora discontinued new AUSD issuance and rewards on the Injective network, and
+eﬀective June 3, 2026, on the SUI network. Redemption support for existing AUSD on Injective ended on
+September 28, 2026, and redemption support on SUI remained available through November 30, 2026. AUSD
+remaining on the Injective and SUI networks continues to be included in AUSD in circulation as of the Report Dates.
+Eﬀective September 2026, Agora also discontinued support for AUSD on the Fraxtal, Gnosis, and Plume networks,
+which were removed from the AUSD Approved Blockchains. No AUSD remained in circulation on these networks
+prior to deprecation.
+                                                                             AGORA DOLLAR RESERVE REPORT
+
+
+           •   Access Denied Tokens: AUSD associated with addresses that have been restricted in
+               accordance with the Company’s compliance policies and the Bermuda Monetary Authority
+               and are not considered in circulation.
+
+       2. The Fair Value of Reserve Assets is deﬁned as the total fair value, as of the Report Dates, of U.S.
+          dollar-denominated assets. Reserve assets consist of the following:
+          • The Company’s Limited Partner interest in the Agora Reserve Fund LP (the “Agora Reserve
+              Fund”), representing the Company’s proportionate ownership of the underlying assets of the
+              fund; and
+          • Cash balances held directly by the Company in segregated accounts maintained at regulated
+              ﬁnancial institutions.
+          • Stablecoin balances are held in wallets controlled by Agora Bermuda Limited or in segregated
+              accounts with a regulated virtual asset service provider.
+
+           The Agora Reserve Fund is a private investment fund established as a Limited Partnership in the
+           State of Delaware.
+
+           Agora Bermuda Limited is established as a segregated accounts company, and reserve assets
+           supporting AUSD are maintained in accounts segregated from the Company’s proprietary assets
+           and from assets associated with other activities of the Company.
+
+
+The Company’s Total Fair Value of Reserve Assets is comprised of the following:
+
+Agora Reserve Fund Assets as of November 24, 2026 3:
+
+U.S. Treasury Securities
+
+
+                    CUSIP                              Maturity Date                     Fair Value ($)
+                 912797SU23                             2026-11-27                            4,084,742
+
+                 912797VZ72                             2026-12-01                            3,420,011
+
+                 912797VA22                             2026-12-03                            3,853,547
+
+                 912797WE35                             2026-12-08                            3,021,351
+
+                 912797VG91                             2026-12-10                            3,021,619
+
+                 912797TC16                             2026-12-24                            2,514,615
+
+                 912797VJ31                             2026-12-31                            3,493,036
+
+3
+    Agora Reserve Fund Assets include the Company’s 99% interest in the Agora Reserve Fund.
+                                                                      AGORA DOLLAR RESERVE REPORT
+
+
+             912797WN34                             2027-01-05                  3,011,568
+
+              912797VS30                            2027-01-07                  4,073,685
+
+             912797WP81                             2027-01-12                  3,970,996
+
+             912797TM97                             2027-01-21                  3,619,683
+
+             912797WR48                             2027-01-26                  4,256,950
+
+             912797WS21                             2027-02-02                  4,411,281
+
+              912797VV68                            2027-02-04                  4,306,987
+
+             912797WB95                             2027-02-11                    51,493
+
+ Total U.S. Treasury Securities                                                 51,111,565
+
+ U.S. Treasury Repurchase Agreements                                            79,933,045
+
+ Cash held in the Agora Reserve Fund at regulated financial institutions          1,780
+
+ Cash due to/(owed by) the Agora Reserve Fund due to timing and
+                                                                                    -
+ settlement differences, net
+
+ Total Agora Reserve Fund Assets                                               131,046,390
+
+
+
+Other AUSD Reserve Assets as of November 24, 2026
+
+ Cash held at regulated financial institutions                                  11,878,150
+
+ Cash held with regulated virtual asset service provider                            -
+
+ Stablecoins held in segregated wallets                                         5,010,184
+
+ Stablecoins held with regulated virtual asset service provider                     -
+
+ Cash due to/(owed by) Agora Bermuda Limited due to timing and
+                                                                                    -
+ settlement differences, net
+
+ Total Other AUSD Reserve Assets                                                16,888,334
+                                                                             AGORA DOLLAR RESERVE REPORT
+
+
+
+    Total AUSD Reserve Assets as of November 24, 2026                                     147,934,724
+
+
+
+Agora Reserve Fund Assets as of November 30, 2026 4:
+
+U.S. Treasury Securities
+
+
+                    CUSIP                             Maturity Date                      Fair Value ($)
+                912797VZ72                              2026-12-01                            3,422,134
+
+                912797VA22                              2026-12-03                            3,855,964
+
+                912797WE35                              2026-12-08                            3,023,250
+
+                912797VG91                              2026-12-10                            3,023,558
+
+                912797TC16                              2026-12-24                            2,516,327
+
+                 912797VJ31                             2026-12-31                            3,495,374
+
+                912797WN34                              2027-01-05                            3,013,602
+
+                912797VS30                              2027-01-07                            4,076,460
+
+                912797WP81                              2027-01-12                            3,973,704
+
+                912797TM97                              2027-01-21                            3,622,132
+
+                912797WR48                              2027-01-26                            4,259,801
+
+                912797WS21                              2027-02-02                            4,414,237
+
+                912797VV68                              2027-02-04                            4,309,892
+
+                912797WB95                              2027-02-11                             51,529
+
+                912797TV96                              2027-02-18                            2,998,133
+
+                912797WC78                              2027-02-25                            3,115,134
+
+Total U.S. Treasury Securities                                                                53,171,229
+U.S. Treasury Repurchase Agreements                                                           77,960,697
+
+
+4
+    Agora Reserve Fund Assets include the Company’s 99% interest in the Agora Reserve Fund.
+                                                                      AGORA DOLLAR RESERVE REPORT
+
+
+Cash held in the Agora Reserve Fund at regulated financial institutions            857
+Cash due to/(owed by) the Agora Reserve Fund due to timing and
+                                                                                    -
+settlement differences, net
+Total Agora Reserve Fund Assets                                                131,132,784
+Other AUSD Reserve Assets as of November 30, 2026
+
+ Cash held at regulated financial institutions                                  14,815,992
+ Cash held with regulated virtual asset service provider                            -
+ Stablecoins held in segregated wallets                                         6,704,286
+ Stablecoins held with regulated virtual asset service provider                     -
+ Cash due to/(owed by) Agora Bermuda Limited due to timing and
+                                                                                    -
+ settlement differences, net
+ Total Other AUSD Reserve Assets                                                21,520,279
+
+ Total AUSD Reserve Assets as of November 30, 2026                             152,653,062
+                                                                       AGORA DOLLAR RESERVE REPORT
+
+
+AUSD Supply by Network
+
+The Total Supply of AUSD and amount of AUSD in Circulation and AUSD out of Circulation as of each Report
+Date are as follows:
+
+                         Total Supply of AUSD        AUSD in Circulation      AUSD out of Circulation
+       Network
+                          November 24, 2026          November 24, 2026         November 24, 2026
+      Arbitrum                  100,608                      608                      100,000
+
+      Avalanche                2,292,063                   792,063                   1,500,000
+
+         Base                    3,427                      3,427                         -
+
+ Binance Smart Chain               30                         30                          -
+
+         Core                     875                        875                          -
+
+      Ethereum                65,463,504*                58,229,981*                 7,233,522
+
+      Immutable                8,880,769                  8,880,769                       -
+
+       Injective                 55,763                     55,763                        -
+
+        Katana                  446,537                    232,571                    213,965
+
+       Mantle                  5,148,632                  5,148,632                       -
+
+       Monad                  77,333,078                 72,482,292                  4,850,786
+
+       Polygon                 3,261,581                  1,068,113                  2,193,468
+
+        Solana                  935,918                    435,918                    500,000
+
+         Sui                   1,875,101                   105,996                   1,769,105
+
+         Total               165,903,968*               147,543,122*                18,360,846
+
+
+*Adjustment made for frozen 106,082.67 AUSD on Ethereum.
+                                                                  AGORA DOLLAR RESERVE REPORT
+
+
+                       Total Supply of AUSD      AUSD in Circulation    AUSD out of Circulation
+      Network
+                        November 30, 2026        November 30, 2026       November 30, 2026
+      Arbitrum               100,608                       608                 100,000
+
+     Avalanche              2,284,059                 784,059                 1,500,000
+
+        Base                  3,427                    3,427                       -
+
+ Binance Smart Chain            30                         30                      -
+
+        Core                   875                         875                     -
+
+      Ethereum             66,907,775*              61,083,652*               5,824,123
+
+     Immutable              8,880,769                8,880,769                     -
+
+      Injective               55,763                   55,763                      -
+
+       Katana                445,790                  231,825                  213,965
+
+       Mantle               5,148,632                5,148,632                     -
+
+       Monad                79,097,558               74,231,475               4,866,084
+
+      Polygon               3,261,581                1,068,425                2,193,155
+
+       Solana                935,918                  435,918                  500,000
+
+         Sui                1,875,101                 105,996                 1,769,105
+
+        Total              168,997,886*             152,031,454*              16,966,432
+
+
+*Adjustment made for frozen 106,082.67 AUSD on Ethereum.
+                                                                           AGORA DOLLAR RESERVE REPORT
+
+
+Notes
+
+    1. This Management Report on Agora Dollar and Reserve Assets refers to the Company’s holdings as
+       of each Report Date and includes the Total Fair Value of the Company’s reserve assets as reported
+       above. The Fair Value of the Reserve Assets reﬂects the value of the underlying securities and does
+       not include liabilities of the Agora Reserve Fund, such as accrued management fees 5.
+
+    2. Stablecoin balances included in the Fair Value of Reserve Assets consist of U.S. dollar–
+       denominated stablecoins, including USD Coin (USDC) and PayPal USD (PYUSD), held in wallets
+       controlled by Agora Bermuda or in segregated accounts with a regulated virtual asset service
+       provider. Such balances are valued at their U.S. dollar equivalent as of the Report Dates. These
+       stablecoin balances may be converted into U.S. dollars prior to being used to satisfy AUSD
+       redemption obligations, as applicable.
+
+    3. Fund and bank balances have been adjusted for timing and settlement diﬀerences, which
+       include deposits and withdrawals occurring after the bank statement cut-oﬀ time (but before the
+       Report Dates), securities purchased/sold on the last day of the reporting period and settled after
+       the Report Dates, interest receivable or payable, and unrealized gains/losses.
+
+    4. U.S Treasury Repurchase Agreements within the Agora Reserve Fund involve the overnight
+       lending of cash to global ﬁnancial institutions which is overcollateralized by U.S. Treasury
+       securities.
+
+
+
+
+Christina Sparano, Director of Finance
+Agora Bermuda Limited
+
+
+
+
+5
+  The Issuer operates through a segregated account of Agora Bermuda Limited in accordance with Bermuda
+Segregated Accounts Companies Act 2000, as amended (the “SAC Act”). While the reserve assets are held for the
+beneﬁt of AUSD holders within the segregated account, the Company, acting through its general account, provides
+operational, administrative, and regulatory services to the Issuer pursuant to a services agreement. Under this
+arrangement, the general account is responsible for contracting with and paying third-party service providers,
+including investment managers, and administrators on behalf of the Issuer. Such expenses are borne through the
+general account of the Company rather than directly by the segregated account, and the reserve assets remain
+segregated and are not used to settle such obligations.
+

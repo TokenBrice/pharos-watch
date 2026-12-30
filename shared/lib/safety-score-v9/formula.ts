@@ -968,7 +968,7 @@ export function scoreV9Input(
       : []),
   ]);
   const boundedUncertaintyAttribution = canonicalBoundedUncertaintyAttribution([
-    ...(aggregationRaw === null ? [] : unresolvedFacts.flatMap((fact) => {
+    ...(finalScore === null ? [] : unresolvedFacts.flatMap((fact) => {
       const attribution = boundedUncertaintyForFact(
         fact,
         input.pillars,
