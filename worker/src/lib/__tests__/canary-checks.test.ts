@@ -7,7 +7,7 @@ import * as activeSafetyScoreSource from "../safety-score-active-source";
 import { loadCanaryStatus, normalizeWorkerCanaryMode, runAndPersistCanaryChecks, runCanaryChecks } from "../canary-checks";
 import { buildDewsStablecoinIdsDigest, writeDewsPublishedGeneration } from "../dews-publication-pointer";
 import { checkTapeClassLiveness } from "../canary-checks-tape";
-import { evaluateRollingDrop, PRICING_CANARY_CHECKS, PRICING_PROVIDER_KNOWN_OUTAGES, type RollingBaseline } from "../canary-checks-pricing";
+import { evaluateAdapterPresence, evaluateRollingDrop, PRICING_CANARY_CHECKS, PRICING_PROVIDER_KNOWN_OUTAGES, type AdapterPresenceBaseline, type RollingBaseline } from "../canary-checks-pricing";
 import { HISTORY_CANARY_CHECKS } from "../canary-checks-history";
 import { DEPEG_NO_PARITY_QUOTE_REVIEWS } from "../canary-checks-depeg";
 import { STABLECOIN_PRICE_GAP_REVIEWS, evaluateStablecoinActivePriceCoverage } from "../stablecoin-publication-coverage";
@@ -1022,52 +1022,96 @@ describe("pricing canaries", () => {
       expect(again.outcome, history.join()).toMatchObject({ status: "degraded", error: expect.stringContaining("pancakeswap-dex resolved 0 across 2 consecutive hourly generations") });
       expect(again.state!.adapters[pancake]!.active).toBe(true);
     }
-    // An intermittent adapter ([3,0,0], [2,0,0,0], or a diurnal 9h on / 15h off schedule)
-    // learns it is flaky once it recovers instead of re-paging every day.
+    // An intermittent adapter ([3,0,0], [2,0,0,0], diurnal 9h/15h, or multi-day 24h/48h)
+    // learns it is flaky once its unclipped zeros are recorded instead of re-paging every cycle.
+    const replayPresence = (sequence: readonly number[], offsetHour = 0) => {
+      let stored: AdapterPresenceBaseline | undefined;
+      const activeHours: number[] = [];
+      for (let h = 0; h < sequence.length; h++) {
+        const at = NOW + offsetHour * 3_600 - (sequence.length - h) * 3_600;
+        const curCount = sequence[h]!;
+        const prevCount = h > 0 ? sequence[h - 1]! : sequence[0]!;
+        const evaluated = evaluateAdapterPresence({
+          stored,
+          currentAt: at - 600,
+          curCount,
+          priorAt: at - 4_200,
+          prevCount,
+          nowSec: at,
+        });
+        stored = JSON.parse(JSON.stringify(evaluated.next)) as AdapterPresenceBaseline;
+        if (evaluated.active) activeHours.push(h);
+      }
+      return activeHours;
+    };
     for (const pattern of [[3, 0, 0], [2, 0, 0, 0]]) {
-      let state: State | null = null;
-      let degradedRuns = 0;
-      for (let h = 0; h < 240; h++) {
-        const curCount = pattern[h % pattern.length]!;
-        const prevCount = pattern[(h - 1 + pattern.length) % pattern.length]!;
-        const step = await run(NOW - (240 - h) * 3_600, state, [40, curCount], [40, prevCount]);
-        state = step.state;
-        if (step.outcome.status === "degraded") degradedRuns++;
+      const seq = Array.from({ length: 240 }, (_, h) => pattern[h % pattern.length]!);
+      for (let offset = 0; offset < 6; offset++) {
+        expect(replayPresence(seq, offset).length, `${pattern.join(",")} offset=${offset}h`).toBeLessThanOrEqual(2);
       }
-      expect(degradedRuns, pattern.join(",")).toBeLessThanOrEqual(2);
     }
-    {
-      let state: State | null = null;
-      let degradedAfterDay2 = 0;
-      for (let h = 0; h < 240; h++) {
-        const curCount = h % 24 < 9 ? 3 : 0;
-        const prevCount = h === 0 || (h - 1) % 24 < 9 ? 3 : 0;
-        const step = await run(NOW - (240 - h) * 3_600, state, [40, curCount], [40, prevCount]);
-        state = step.state;
-        if (h >= 48 && step.outcome.status === "degraded") degradedAfterDay2++;
+    for (const [label, onHours, periodHours, totalHours, quietFromHour] of [
+      ["9h on / 15h off", 9, 24, 240, 48],
+      ["12h on / 36h off", 12, 48, 480, 48],
+      ["24h on / 48h off (60d)", 24, 72, 1_440, 144],
+    ] as const) {
+      const seq = Array.from({ length: totalHours }, (_, h) => (h % periodHours < onHours ? 3 : 0));
+      for (let offset = 0; offset < 6; offset++) {
+        expect(replayPresence(seq, offset).filter((h) => h >= quietFromHour), `${label} offset=${offset}h`).toEqual([]);
       }
-      expect(degradedAfterDay2, "9h on / 15h off after day 2").toBe(0);
     }
-    // Long outage + recovery + relapse must still detect the relapse on its second empty generation
-    // (both after a week-long outage + 96h recovery and after an 84h outage + 3h brief recovery).
-    for (const [label, outageHours, recoveryHours] of [["7d outage + 96h recovery", 168, 96], ["84h outage + 3h recovery", 84, 3]] as const) {
+    // Isolated long outage + recovery + relapse must detect the relapse at every 6h bucket alignment
+    // (including 84h, 142h, 143h, 144h outages with 3h recovery, and 168h outage with 96h recovery).
+    for (const [label, outageHours, recoveryHours] of [
+      ["7d outage + 96h recovery", 168, 96],
+      ["84h outage + 3h recovery", 84, 3],
+      ["142h outage + 3h recovery", 142, 3],
+      ["143h outage + 3h recovery", 143, 3],
+      ["144h outage + 3h recovery", 144, 3],
+    ] as const) {
       const sequence = [
         ...Array<number>(168).fill(3),
         ...Array<number>(outageHours).fill(0),
         ...Array<number>(recoveryHours).fill(3),
         ...Array<number>(48).fill(0),
       ];
-      let state: State | null = null;
       const relapseStart = 168 + outageHours + recoveryHours;
-      let secondRelapseStatus: string | undefined;
-      for (let h = 0; h < sequence.length; h++) {
-        const curCount = sequence[h]!;
-        const prevCount = h > 0 ? sequence[h - 1]! : 3;
-        const step = await run(NOW - (sequence.length - h) * 3_600, state, [40, curCount], [40, prevCount]);
-        state = step.state;
-        if (h === relapseStart + 1) secondRelapseStatus = step.outcome.status;
+      for (let offsetHour = 0; offsetHour < 6; offsetHour++) {
+        const relapseDegraded = replayPresence(sequence, offsetHour).filter((h) => h >= relapseStart + 1);
+        expect(relapseDegraded.length, `${label} offset=${offsetHour}h`).toBe(47);
       }
-      expect(secondRelapseStatus, label).toBe("degraded");
+    }
+    // End-to-end canary check persistence for intermittent cycle + relapseWatchAt cache round-trip & malformed rejection.
+    {
+      let state: State | null = null;
+      let degradedRuns = 0;
+      for (let h = 0; h < 24; h++) {
+        const curCount = h % 3 === 0 ? 3 : 0;
+        const prevCount = h === 0 || (h - 1) % 3 === 0 ? 3 : 0;
+        const step = await run(NOW - (24 - h) * 3_600, state, [40, curCount], [40, prevCount]);
+        state = step.state;
+        if (step.outcome.status === "degraded") degradedRuns++;
+      }
+      expect(degradedRuns).toBeGreaterThan(0);
+      expect(degradedRuns).toBeLessThanOrEqual(2);
+      const watchState = {
+        total: rolling([40]),
+        adapters: {
+          [pancake]: {
+            buckets: [{ at: NOW - 7_200, seen: 100, populated: 10, outages: 1 }],
+            active: false,
+            relapseWatchAt: NOW - 3_600,
+            lastAt: NOW - 7_200,
+          },
+        },
+      };
+      const relapse = await run(NOW, watchState as unknown as State, [40, 0], [40, 0]);
+      expect(relapse.outcome).toMatchObject({ status: "degraded", error: expect.stringContaining("pancakeswap-dex resolved 0") });
+      const badFutureWatch = await run(NOW, {
+        total: rolling([40]),
+        adapters: { [pancake]: { buckets: [{ at: NOW - 7_200, seen: 10, populated: 10 }], active: true, relapseWatchAt: NOW + 60 } },
+      } as unknown as State, [40, 0], [40, 0]);
+      expect(badFutureWatch.outcome).toMatchObject({ status: "error", executionFailureReason: "pricing-watermark-malformed" });
     }
   });
 

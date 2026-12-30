@@ -605,6 +605,8 @@ interface AdapterPresenceBucket {
   at: number;
   seen: number;
   populated: number;
+  /** Completed confirmed outages that recovered inside this 6h bucket. */
+  outages?: number;
 }
 
 interface AdapterPendingZeroBucket {
@@ -612,21 +614,26 @@ interface AdapterPendingZeroBucket {
   zeros: number;
 }
 
-interface AdapterPresenceBaseline {
+export interface AdapterPresenceBaseline {
   buckets: AdapterPresenceBucket[];
   active: boolean;
   /**
    * Unconfirmed or active zero observations held out of `buckets` by their
-   * original 6h bucket until the adapter populates again. Capped at 24 (one
-   * full day) so any sub-50% diurnal/intermittent schedule (e.g. 9h on / 15h
-   * off) records its real zeros while a multi-day outage cannot outvote a week
-   * of healthy history after recovery.
+   * original 6h bucket (bounded to the 7-day / 28-bucket window) until the
+   * adapter populates again, so presence ratios remain exact on recovery.
    */
   pendingZeroBuckets?: AdapterPendingZeroBucket[];
+  /**
+   * Timestamp of recovery from a single isolated outage after established
+   * healthy history (>= 48 populated hours, 0 prior outages in 7d). Keeps
+   * the adapter expected through one immediate relapse without letting
+   * repeated periodic outages re-arm it.
+   */
+  relapseWatchAt?: number;
   lastAt?: number;
 }
 
-const MAX_PENDING_ADAPTER_ZEROS = 24;
+const RELAPSE_WATCH_MIN_POPULATED_OBS = 48;
 
 function parseAdapterPresenceBaseline(value: unknown, nowSec: number): AdapterPresenceBaseline | null {
   const entry = asRecord(value);
@@ -638,12 +645,18 @@ function parseAdapterPresenceBaseline(value: unknown, nowSec: number): AdapterPr
       const at = integerOrNull(bucket?.at);
       const seen = integerOrNull(bucket?.seen);
       const populated = integerOrNull(bucket?.populated);
+      const outages = bucket?.outages === undefined ? undefined : integerOrNull(bucket.outages);
       if (
-        at == null || seen == null || populated == null ||
+        at == null || seen == null || populated == null || outages === null ||
         seen < 1 || populated > seen ||
         at <= (buckets.at(-1)?.at ?? -1)
       ) return null;
-      buckets.push({ at, seen, populated });
+      buckets.push({
+        at,
+        seen,
+        populated,
+        ...(outages != null && outages > 0 ? { outages } : {}),
+      });
     }
     let pendingZeroBuckets: AdapterPendingZeroBucket[] | undefined;
     if (entry.pendingZeroBuckets !== undefined) {
@@ -657,13 +670,16 @@ function parseAdapterPresenceBaseline(value: unknown, nowSec: number): AdapterPr
         pendingZeroBuckets.push({ at, zeros });
       }
     }
+    const relapseWatchAt = entry.relapseWatchAt === undefined ? undefined : integerOrNull(entry.relapseWatchAt);
     const lastAt = entry.lastAt === undefined ? undefined : integerOrNull(entry.lastAt);
-    if (lastAt === null) return null;
+    if (relapseWatchAt === null || lastAt === null) return null;
     if (entry.active && buckets.length > 0 && buckets[0]!.at > nowSec) return null;
+    if (entry.active && relapseWatchAt != null && relapseWatchAt > nowSec) return null;
     return {
       buckets,
       active: entry.active,
       ...(pendingZeroBuckets && pendingZeroBuckets.length > 0 ? { pendingZeroBuckets } : {}),
+      ...(relapseWatchAt != null ? { relapseWatchAt } : {}),
       ...(lastAt != null ? { lastAt } : {}),
     };
   }
@@ -715,21 +731,9 @@ function recordPendingZeroBucket(
   } else {
     byBucket.set(key, { at, zeros: 1 });
   }
-  const sorted = [...byBucket.values()]
+  return [...byBucket.values()]
     .sort((left, right) => left.at - right.at)
     .slice(-ROLLING_BASELINE_MAX_BUCKETS);
-  let excess = sorted.reduce((sum, bucket) => sum + bucket.zeros, 0) - MAX_PENDING_ADAPTER_ZEROS;
-  while (excess > 0 && sorted.length > 0) {
-    const oldest = sorted[0]!;
-    if (oldest.zeros <= excess) {
-      excess -= oldest.zeros;
-      sorted.shift();
-    } else {
-      oldest.zeros -= excess;
-      excess = 0;
-    }
-  }
-  return sorted;
 }
 
 function recordAdapterBucket(
@@ -739,6 +743,7 @@ function recordAdapterBucket(
   populatedDelta: number,
   nowSec: number,
   pendingZeroBuckets: readonly AdapterPendingZeroBucket[] = [],
+  outageDelta = 0,
 ): AdapterPresenceBucket[] {
   const kept = buckets.filter((bucket) => bucket.at <= nowSec && nowSec - bucket.at <= BASELINE_MAX_AGE_SEC);
   const byBucket = new Map<number, AdapterPresenceBucket>();
@@ -749,6 +754,7 @@ function recordAdapterBucket(
       existing.at = Math.max(existing.at, bucket.at);
       existing.seen += bucket.seen;
       existing.populated += bucket.populated;
+      if (bucket.outages) existing.outages = (existing.outages ?? 0) + bucket.outages;
     } else {
       byBucket.set(key, { ...bucket });
     }
@@ -770,15 +776,21 @@ function recordAdapterBucket(
     existing.at = Math.max(existing.at, at);
     existing.seen += seenDelta;
     existing.populated += populatedDelta;
+    if (outageDelta > 0) existing.outages = (existing.outages ?? 0) + outageDelta;
   } else {
-    byBucket.set(bucketKey, { at, seen: seenDelta, populated: populatedDelta });
+    byBucket.set(bucketKey, {
+      at,
+      seen: seenDelta,
+      populated: populatedDelta,
+      ...(outageDelta > 0 ? { outages: outageDelta } : {}),
+    });
   }
   return [...byBucket.values()]
     .sort((left, right) => left.at - right.at)
     .slice(-ROLLING_BASELINE_MAX_BUCKETS);
 }
 
-function evaluateAdapterPresence(input: {
+export function evaluateAdapterPresence(input: {
   stored: AdapterPresenceBaseline | undefined;
   currentAt: number | null;
   curCount: number;
@@ -793,9 +805,15 @@ function evaluateAdapterPresence(input: {
     : [{ at: priorAt, seen: 1, populated: prevCount > 0 ? 1 : 0 }];
   const totalSeen = buckets.reduce((sum, bucket) => sum + bucket.seen, 0);
   const totalPopulated = buckets.reduce((sum, bucket) => sum + bucket.populated, 0);
+  const priorRelapseWatchAt = stored?.relapseWatchAt != null
+    && stored.relapseWatchAt <= nowSec
+    && (stored.active || nowSec - stored.relapseWatchAt <= BASELINE_MAX_AGE_SEC)
+    ? stored.relapseWatchAt
+    : undefined;
   // Expected when strictly more than half of observed generations in the 7-day
-  // window were populated (so <=50% intermittent adapters stop re-paging once recorded).
-  const adapterExpected = totalPopulated * 2 > totalSeen;
+  // window were populated, or during a 1-shot relapse watch after an isolated outage.
+  const majorityPopulated = totalPopulated * 2 > totalSeen;
+  const adapterExpected = majorityPopulated || priorRelapseWatchAt != null;
   const active = adapterExpected && curCount === 0 && (stored?.active === true || prevCount === 0);
   const lastRecordedAt = stored?.lastAt ?? buckets.at(-1)?.at ?? -1;
   const isNewGeneration = currentAt != null && currentAt <= nowSec && currentAt > lastRecordedAt;
@@ -809,6 +827,7 @@ function evaluateAdapterPresence(input: {
         buckets,
         active,
         ...(priorPendingZeroBuckets.length > 0 ? { pendingZeroBuckets: priorPendingZeroBuckets } : {}),
+        ...(priorRelapseWatchAt != null ? { relapseWatchAt: priorRelapseWatchAt } : {}),
         ...(stored?.lastAt != null ? { lastAt: stored.lastAt } : {}),
       },
     };
@@ -823,14 +842,43 @@ function evaluateAdapterPresence(input: {
         buckets,
         active,
         pendingZeroBuckets: recordPendingZeroBucket(priorPendingZeroBuckets, currentAt, nowSec),
+        ...(priorRelapseWatchAt != null ? { relapseWatchAt: priorRelapseWatchAt } : {}),
         lastAt: currentAt,
       },
     };
   }
 
   if (curCount > 0) {
-    const nextBuckets = recordAdapterBucket(buckets, currentAt, 1, 1, nowSec, priorPendingZeroBuckets);
-    return { active: false, next: { buckets: nextBuckets, active: false, lastAt: currentAt } };
+    const recoveredFromConfirmedOutage = stored?.active === true;
+    const recentPriorOutages = buckets
+      .filter((bucket) => nowSec - bucket.at <= BASELINE_MAX_AGE_SEC)
+      .reduce((sum, bucket) => sum + (bucket.outages ?? 0), 0);
+    const nextRelapseWatchAt = recoveredFromConfirmedOutage
+      ? (priorRelapseWatchAt == null
+          && recentPriorOutages === 0
+          && majorityPopulated
+          && totalPopulated >= RELAPSE_WATCH_MIN_POPULATED_OBS
+          ? currentAt
+          : undefined)
+      : priorRelapseWatchAt;
+    const nextBuckets = recordAdapterBucket(
+      buckets,
+      currentAt,
+      1,
+      1,
+      nowSec,
+      priorPendingZeroBuckets,
+      recoveredFromConfirmedOutage ? 1 : 0,
+    );
+    return {
+      active: false,
+      next: {
+        buckets: nextBuckets,
+        active: false,
+        ...(nextRelapseWatchAt != null ? { relapseWatchAt: nextRelapseWatchAt } : {}),
+        lastAt: currentAt,
+      },
+    };
   }
 
   const nextBuckets = recordAdapterBucket(buckets, currentAt, 1, 0, nowSec, priorPendingZeroBuckets);
