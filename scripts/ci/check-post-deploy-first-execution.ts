@@ -429,9 +429,20 @@ function evaluateJob(
   // the slot right after it (within 1.5 cadences, to absorb start jitter) qualifies, so a second missing row fails.
   const publicationRunUnrecorded = (generation: number): boolean => {
     const cadence = CRON_INTERVALS[job];
-    const lastWrite = attempts.findLast((run) => evaluate(run, true).reason === "publication-generation-unconfirmed");
-    return window.active && lastWrite !== undefined && generation > activationAtSec &&
-      input.nowSec - generation < cadence && generation - lastWrite.startedAt < 1.5 * cadence &&
+    const lastWrite = attempts.findLast((run) => {
+      const recordedGen = run.metadata.syncStartSec;
+      const runEndSec = Math.ceil(run.startedAt + run.durationMs / 1_000);
+      return attributed(run) &&
+        isTimestamp(recordedGen) &&
+        recordedGen >= activationAtSec &&
+        recordedGen >= run.startedAt &&
+        recordedGen <= runEndSec &&
+        recordedGen < generation &&
+        evaluate(run, true).reason === "publication-generation-unconfirmed";
+    });
+    const lastWriteGen = lastWrite?.metadata.syncStartSec;
+    return window.active && lastWrite !== undefined && isTimestamp(lastWriteGen) && generation > activationAtSec &&
+      input.nowSec - generation < cadence && generation - lastWriteGen < 1.5 * cadence &&
       !unreadFrom(recovering ? lastWrite.startedAt : activationAtSec) &&
       // Any recorded run that reaches the generation contradicts a run that is still unrecorded.
       runs.every((run) => run.startedAt < generation && run.startedAt * 1_000 + run.durationMs <= generation * 1_000 &&

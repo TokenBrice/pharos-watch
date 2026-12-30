@@ -186,8 +186,8 @@ export function compareSupply(coins: readonly RegistryCoin[], published: readonl
     if (contradictory) contradictions.push(`${coin.id} circulating ${amount(circulating)} above total ${amount(total)}, ${
       substituted ? "compared with the total" : "total not used because our supply covers something else"}`);
     const differs = (value: number) => native === 0 || Math.abs(value / native - 1) > SUPPLY_BAND;
-    // A total that matches while the replaced figure does not is no proof that an earlier finding is resolved.
-    if (!substituted || differs(other) || !differs(circulating)) judged.add(coin.id);
+    // A substituted total never proves an earlier circulating-supply discrepancy is resolved while circulating still disagrees.
+    if (!substituted || !differs(circulating)) judged.add(coin.id);
     if (differs(other)) {
       findings.push({ key: coin.id, ...(native > 0 ? { ratio: other / native } : {}), text: `published ${amount(native)} tokens from chain, CoinGecko ${amount(other)}${
         substituted ? ` total (circulating ${amount(circulating)} exceeds it)` : ""}` });
@@ -326,8 +326,8 @@ export async function runSection(
       const bound = row.ratio === undefined ? "" : ` at ${row.ratio} times ours`;
       return hidden(finding) ? [] : [{ ...finding, text: `${finding.text}; accepted until ${row.expiresAt}${bound}: ${inert(row.reason)}` }];
     });
-    const current = new Set(found.map(({ key }) => inert(key)));
-    const retained = kept(unread).filter(({ key }) => !current.has(key));
+    const emitted = new Set(findings.map(({ key }) => key));
+    const retained = kept(unread).filter(({ key }) => !emitted.has(key));
     return {
       check, compared, note, findings: [...findings, ...retained], accepted: found.length - findings.length,
       ...(!compared ? { unavailable: "no-complete-comparison" } : mostlyUnread ? { unavailable: "too-much-unread" } : {}),

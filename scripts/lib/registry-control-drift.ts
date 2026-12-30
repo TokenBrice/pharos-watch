@@ -286,7 +286,7 @@ export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs
     // An empty "0x" is an answer to a call. Every queried storage slot, including an empty one, must encode an address.
     if (method === "eth_getStorageAt" && !/^0x0{24}[0-9a-f]{40}$/i.test(value)) return undefined;
     // Normalize the entire word so both 0x and 0X have the same empty-call and zero-role semantics.
-    return method === "eth_call" && value.length % 2 !== 0 ? undefined : value.toLowerCase();
+    return (method === "eth_call" || method === "eth_getCode") && value.length % 2 !== 0 ? undefined : value.toLowerCase();
   });
   const asWord = (word: string | null) => word && /^0x[0-9a-f]{64}$/i.test(word) ? word : null;
   const asAddress = (word: string | null, allowZero = false) => word && /^0x0{24}[0-9a-f]{40}$/i.test(word) ? canonicalEvmAddress(`0x${word.slice(-40)}`, { allowZero }) : null;
@@ -350,9 +350,17 @@ export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs
       const held = id && (id !== zeroHash || role === "DEFAULT_ADMIN_ROLE") && asWord(await ask(address, `0x91d14854${id.slice(2)}${holder.padStart(64, "0")}`));
       (state.roles ??= {})[fact] = held && BigInt(held) <= 1n ? BigInt(held) === 1n : null;
     }
-    // An address without code also answers every call with "0x". That is a missing contract, not a missing getter.
-    const code = [...absent].some((fact) => fact !== "admin-owner") ? await rpc(url, "eth_getCode", [address, "latest"]).catch(() => null) : null;
-    if (!code || code === "0x") for (const fact of absent) if (fact !== "admin-owner") absent.delete(fact);
+    // An address without valid contract bytecode answers every call with "0x". That is a missing/non-contract, not a missing getter.
+    const isContractBytecode = (value: string | null): boolean => value !== null && /^0x(?:[0-9a-f]{2})+$/.test(value);
+    const needsSubjectCode = [...absent].some((fact) => fact !== "admin-owner" || !state.admin);
+    const subjectCode = needsSubjectCode ? await rpc(url, "eth_getCode", [address, "latest"]).catch(() => null) : null;
+    if (needsSubjectCode && !isContractBytecode(subjectCode)) {
+      for (const fact of [...absent]) if (fact !== "admin-owner" || !state.admin) absent.delete(fact);
+    }
+    if (absent.has("admin-owner") && state.admin) {
+      const adminCode = await rpc(url, "eth_getCode", [state.admin, "latest"]).catch(() => null);
+      if (!isContractBytecode(adminCode)) absent.delete("admin-owner");
+    }
     if (absent.size) state.absent = absent;
     return state;
   };
@@ -366,7 +374,7 @@ const claimOf = (findingKey: string) => findingKey.split("#")[0]!;
 const solanaValue = (authority: string | null | undefined) => authority === undefined ? "no mint" : authority;
 /** What the operator showed. Two values may both be in the record, so verdicts alone cannot confirm each other. */
 const observed = (fact: ControlFact, { safe, implementation, admin, adminOwner, owner, minDelay, roles, mintAuthority, freezeAuthority }: ContractState) => JSON.stringify(isRoleFact(fact) ? roles?.[fact] ?? null : {
-  safe: safe && [safe.threshold, ...safe.owners.toSorted()], implementation, admin: [admin, adminOwner], "admin-owner": adminOwner, owner,
+  safe: safe && [safe.threshold, ...safe.owners.toSorted()], implementation, admin: [admin, adminOwner], "admin-owner": [admin ?? null, adminOwner ?? null], owner,
   "min-delay": minDelay, "mint-authority": solanaValue(mintAuthority), "freeze-authority": solanaValue(freezeAuthority),
 }[fact] ?? null);
 

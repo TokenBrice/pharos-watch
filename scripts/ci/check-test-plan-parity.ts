@@ -299,11 +299,13 @@ export function checkCommitParity(commit: string, { root = process.cwd(), workDi
     // comparison keep only PR-tier files.
     const viteFiles = parseVitestFileList(listed.stdout ?? "").filter((file) => !isNightlyTestFile(file));
     const lazyGraph = buildPrImportGraph({ cwd: tree, testFiles, includeLazyAdapters: true });
+    const ordinaryGraphFiles = new Set(selectImportGraphTests(graph, changed));
+    const lazyOnlyFiles = selectImportGraphTests(lazyGraph, changed).filter((file) => !ordinaryGraphFiles.has(file));
     return {
       commit,
       parent,
       changed: changed.length,
-      ...compareCommitSelections(staticSelection, viteFiles, changedExecutableTests, selectImportGraphTests(lazyGraph, changed)),
+      ...compareCommitSelections(staticSelection, viteFiles, changedExecutableTests, lazyOnlyFiles),
     };
   } finally {
     rmSync(tree, { recursive: true, force: true });

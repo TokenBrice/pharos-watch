@@ -659,6 +659,12 @@ describe("post-deploy first-execution monitor", () => {
       const skipped = Array.from({ length: 8 }, (_, i) => recorded(startedAt + (i + 1) * cadence, {}, { cacheWriteMode: "skipped-newer" }));
       const after = startedAt + 9 * cadence;
       expect(verdict(after + 1, after, [coins, ...skipped])).toEqual(failed);
+      // Clockless or temporally inconsistent published rows never advance the anchor.
+      const clockless = Array.from({ length: 5 }, (_, i) => recorded(startedAt + (i + 1) * cadence, {}, { syncStartSec: undefined }));
+      const sixth = startedAt + 6 * cadence;
+      expect(verdict(sixth + 1, sixth, [coins, ...clockless])).toEqual(failed);
+      const staleClock = Array.from({ length: 5 }, (_, i) => recorded(startedAt + (i + 1) * cadence, {}, { syncStartSec: startedAt - 60 }));
+      expect(verdict(sixth + 1, sixth, [coins, ...staleClock])).toEqual(failed);
       // A replacement version cannot borrow its predecessor's recorded write.
       const next = workerVersion.replace("bbbb", "0002"), activation = startedAt + 600;
       const rollout = { deployments: { ...deployments, "stablecoin-api": [deploy(next, activation), deploy(workerVersion)] } };
