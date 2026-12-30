@@ -667,20 +667,25 @@ export function getListingGovernanceIssues(
       continue;
     }
 
-    if (holdListingClass) {
+    const operatorHold = Object.hasOwn(OPERATOR_REVIEW_HOLDS, coin.id) ? OPERATOR_REVIEW_HOLDS[coin.id] : undefined;
+    if (operatorHold) {
+      if (coin.mechanismArchetype !== operatorHold.expectedArchetype) {
+        issues.push(
+          `coin "${coin.id}" mechanismArchetype is ${String(coin.mechanismArchetype ?? null)}; expected ${operatorHold.expectedArchetype} (${operatorHold.ruling})`,
+        );
+      }
       if (listingClass !== "review-hold") {
         issues.push(
-          `listing-decisions.json class for "${coin.id}" is ${listingClass}; expected review-hold (unresolved mechanism review)`,
+          `listing-decisions.json class for "${coin.id}" is ${listingClass}; expected review-hold (${operatorHold.ruling})`,
         );
       }
       continue;
     }
 
-    const operatorHold = Object.hasOwn(OPERATOR_REVIEW_HOLDS, coin.id) ? OPERATOR_REVIEW_HOLDS[coin.id] : undefined;
-    if (operatorHold && coin.mechanismArchetype === operatorHold.expectedArchetype) {
+    if (holdListingClass) {
       if (listingClass !== "review-hold") {
         issues.push(
-          `listing-decisions.json class for "${coin.id}" is ${listingClass}; expected review-hold (${operatorHold.ruling})`,
+          `listing-decisions.json class for "${coin.id}" is ${listingClass}; expected review-hold (unresolved mechanism review)`,
         );
       }
       continue;

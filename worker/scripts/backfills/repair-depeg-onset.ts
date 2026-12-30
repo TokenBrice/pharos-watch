@@ -1,3 +1,4 @@
+import { reviewedDepegDisputeSql } from "@shared/data/depegs/reviewed-depeg-disposition-sql";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/windows.generated";
 import { formatPrice } from "@shared/lib/format";
 import { DEPEG_CLAIM_RETRACTED_REASON } from "@shared/types/tape-event-constants";
@@ -21,6 +22,7 @@ const PEAK_BPS = Math.abs(R.peakBps);
 const TAPE_ROWS = `source_table = 'depeg_events' AND suppressed_at IS NULL
   AND (source_row_id = '${R.eventId}' OR source_row_id GLOB '${R.eventId}:*')`;
 const SEEN_PATH = `'$."${R.eventId}"'`;
+const SNAPSHOT_EVENT_ID_PATH = `'$."${R.stablecoinId}".eventId'`;
 const SNAPSHOT_PATH = `'$."${R.stablecoinId}".deviationBps'`;
 
 /** Named so the preview can say which reviewed fact no longer holds. Every one must hold for a write. */
@@ -29,6 +31,7 @@ const PRECONDITIONS = {
     AND symbol = '${R.symbol}' AND peg_type = 'peggedUSD' AND direction = '${R.direction}' AND source = 'live' AND ended_at IS NULL
     AND started_at = ${R.detectedStartedAt} AND start_price = ${R.detectedStartPrice} AND peg_reference = 1
     AND peak_deviation_bps BETWEEN ${R.peakBps} AND ${R.detectedPeakBps})`,
+  eventNotDisputed: `EXISTS (SELECT 1 FROM depeg_events e WHERE e.id = ${R.eventId} AND NOT ${reviewedDepegDisputeSql("e")})`,
   // Either receipt would keep the old onset authoritative for scoring after the row moves.
   noCompetingOnsetReceipt: `EXISTS (SELECT 1 FROM depeg_events WHERE id = ${R.eventId} AND admitted_coverage_json IS NULL
     AND instr(COALESCE(peer_basis_json, ''), 'peer-relative') = 0)`,
@@ -45,6 +48,14 @@ const PRECONDITIONS = {
   forecastNotCorrected: `NOT EXISTS (SELECT 1 FROM depeg_resolver_prediction_errata WHERE public_prediction_id = ${R.publicPredictionId})`,
   noUnusedGrant: `NOT EXISTS (SELECT 1 FROM depeg_resolver_event_repair_authorizations a WHERE a.event_id = ${R.eventId}
     AND NOT EXISTS (SELECT 1 FROM depeg_resolver_event_repair_authorization_uses u WHERE u.authorization_id = a.id))`,
+  openedTapePresent: `((SELECT COUNT(*) FROM tape_events WHERE ${TAPE_ROWS} AND transition = 'opened') = 1)`,
+  peakWorsenedBaselineValid: `EXISTS (SELECT 1 FROM cache WHERE key = '${PEAK_WORSENED_CACHE_KEY}' AND json_valid(value)
+    AND json_type(value, ${SEEN_PATH}) IN ('integer', 'real')
+    AND CAST(json_extract(value, ${SEEN_PATH}) AS REAL) >= 0)`,
+  telegramBaselineValid: `EXISTS (SELECT 1 FROM cache WHERE key = '${TELEGRAM_DEPEG_SNAPSHOT_KEY}' AND json_valid(value)
+    AND json_extract(value, ${SNAPSHOT_EVENT_ID_PATH}) = ${R.eventId}
+    AND json_type(value, ${SNAPSHOT_PATH}) IN ('integer', 'real')
+    AND CAST(json_extract(value, ${SNAPSHOT_PATH}) AS REAL) >= 0)`,
 } as const;
 
 /** Mutated values only; the Time Travel bookmark covers the rest of the database. */
@@ -69,11 +80,24 @@ const REPAIRED_SQL = `EXISTS (SELECT 1 FROM depeg_events e
     JOIN depeg_resolver_prediction_errata er ON er.public_prediction_id = p.id
    WHERE e.id = ${R.eventId} AND e.ended_at IS NULL AND e.started_at = ${R.startedAt} AND i.current_started_at = e.started_at
      AND e.start_price = ${R.startPrice} AND e.peak_price = ${R.startPrice} AND e.peak_deviation_bps = ${R.peakBps}
+     AND NOT ${reviewedDepegDisputeSql("e")}
      AND er.reason = 'event_identity_error' AND er.row_hash_before = p.row_hash)
   AND (SELECT COUNT(*) FROM depeg_resolver_prediction_errata WHERE public_prediction_id = ${R.publicPredictionId}) = 1
   AND (SELECT group_concat(operation) FROM (SELECT u.operation FROM depeg_resolver_event_repair_authorizations a
     JOIN depeg_resolver_event_repair_authorization_uses u ON u.authorization_id = a.id
-    WHERE a.event_id = ${R.eventId} AND a.created_at = ? ORDER BY u.operation)) = 'identity_update,incident_current_update'`;
+    WHERE a.event_id = ${R.eventId} AND a.created_at = ? ORDER BY u.operation)) = 'identity_update,incident_current_update'
+  AND (SELECT COUNT(*) FROM tape_events WHERE ${TAPE_ROWS} AND transition = 'opened'
+    AND ts = ${R.startedAt * 1000} AND json_extract(payload_json, '$.startedAt') = ${R.startedAt}
+    AND json_extract(payload_json, '$.absDeviationBps') = ${PEAK_BPS}
+    AND json_extract(payload_json, '$.signedDeviationBps') = ${R.peakBps}) = 1
+  AND (SELECT COUNT(*) FROM tape_events WHERE ${TAPE_ROWS} AND transition = 'updated') = 0
+  AND EXISTS (SELECT 1 FROM cache WHERE key = '${PEAK_WORSENED_CACHE_KEY}' AND json_valid(value)
+    AND json_type(value, ${SEEN_PATH}) IN ('integer', 'real')
+    AND CAST(json_extract(value, ${SEEN_PATH}) AS REAL) >= ${PEAK_BPS})
+  AND EXISTS (SELECT 1 FROM cache WHERE key = '${TELEGRAM_DEPEG_SNAPSHOT_KEY}' AND json_valid(value)
+    AND json_extract(value, ${SNAPSHOT_EVENT_ID_PATH}) = ${R.eventId}
+    AND json_type(value, ${SNAPSHOT_PATH}) IN ('integer', 'real')
+    AND CAST(json_extract(value, ${SNAPSHOT_PATH}) AS REAL) >= ${PEAK_BPS})`;
 
 function buildStatements(db: D1Database, input: { now: number; reviewedBy: string; bookmark: string }): D1PreparedStatement[] {
   const { now, reviewedBy, bookmark } = input;
@@ -129,12 +153,17 @@ function buildStatements(db: D1Database, input: { now: number; reviewedBy: strin
         R.startedAt, PEAK_BPS, R.peakBps),
     db.prepare(`UPDATE tape_events SET suppressed_at = ?, suppression_reason = ? WHERE ${TAPE_ROWS} AND transition = 'updated'`)
       .bind(now, DEPEG_CLAIM_RETRACTED_REASON),
-    // Both baselines must already hold the historical peak, or the next run announces it as a new one.
-    // updated_at stays: Telegram pairs the snapshot clock with its pending-recovery entry.
-    db.prepare(`UPDATE cache SET value = json_set(value, ${SEEN_PATH}, ?)
-      WHERE key = ? AND json_valid(value) AND json_type(value, ${SEEN_PATH}) IS NOT NULL`).bind(PEAK_BPS, PEAK_WORSENED_CACHE_KEY),
-    db.prepare(`UPDATE cache SET value = json_set(value, ${SNAPSHOT_PATH}, ?)
-      WHERE key = ? AND json_valid(value) AND json_type(value, ${SNAPSHOT_PATH}) IS NOT NULL`).bind(PEAK_BPS, TELEGRAM_DEPEG_SNAPSHOT_KEY),
+    // Both baselines must already hold at least the historical peak without lowering any higher watermark,
+    // or the next run announces it as new. updated_at stays: Telegram pairs the snapshot clock with pending-recovery.
+    db.prepare(`UPDATE cache SET value = CASE WHEN CAST(json_extract(value, ${SEEN_PATH}) AS REAL) < ?
+      THEN json_set(value, ${SEEN_PATH}, ?) ELSE value END
+      WHERE key = ? AND json_valid(value) AND json_type(value, ${SEEN_PATH}) IN ('integer', 'real')`)
+      .bind(PEAK_BPS, PEAK_BPS, PEAK_WORSENED_CACHE_KEY),
+    db.prepare(`UPDATE cache SET value = CASE WHEN CAST(json_extract(value, ${SNAPSHOT_PATH}) AS REAL) < ?
+      THEN json_set(value, ${SNAPSHOT_PATH}, ?) ELSE value END
+      WHERE key = ? AND json_valid(value) AND json_extract(value, ${SNAPSHOT_EVENT_ID_PATH}) = ?
+        AND json_type(value, ${SNAPSHOT_PATH}) IN ('integer', 'real')`)
+      .bind(PEAK_BPS, PEAK_BPS, TELEGRAM_DEPEG_SNAPSHOT_KEY, R.eventId),
     guard("after", REPAIRED_SQL, [now], PRE_IMAGE_SQL),
   ];
 }

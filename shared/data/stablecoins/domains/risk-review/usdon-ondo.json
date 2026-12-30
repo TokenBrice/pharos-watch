@@ -81,7 +81,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "native USDon on Ethereum: TransparentUpgradeableProxy with the reviewed MINTER_ROLE set (GMTokenManager 0x2c158bc456e027b2affccadf1bdbd9f5fc4c5c8c, Ondo 3/6 Safe 0x7607c08928bdbab77f88872b49667dcb877524db; verified on-chain 2026-07-20).",
+        "reviewNote": "native USDon on Ethereum: TransparentUpgradeableProxy with the reviewed MINTER_ROLE set (GMTokenManager 0x2c158bc456e027b2affccadf1bdbd9f5fc4c5c8c, Ondo 3/7 Safe 0x7607c08928bdbab77f88872b49667dcb877524db; updated to 3-of-7 on-chain 2026-12-30).",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-07-20",
         "sources": [

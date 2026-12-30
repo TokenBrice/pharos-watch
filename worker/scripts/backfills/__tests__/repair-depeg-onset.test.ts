@@ -172,9 +172,15 @@ describe("repair-depeg-onset", () => {
 
   it.each([
     ["the event recovers", `UPDATE depeg_events SET ended_at = ${NOW}`, "eventMatchesReview"],
+    ["a public provenance marks the event disputed", `INSERT INTO depeg_event_provenance (event_id, source_kind, public_json)
+      VALUES (${R.eventId}, 'live', '{"auditVerdict":"disputed"}')`, "eventNotDisputed"],
     ["admitted coverage appears", `UPDATE depeg_events SET admitted_coverage_json = '[]'`, "noCompetingOnsetReceipt"],
     ["an earlier event overlaps", `INSERT INTO depeg_events (stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, ended_at, start_price, peg_reference)
       VALUES ('hyusd-hylo', 'HYUSD', 'peggedUSD', 'below', -300, 1797100000, 1797200000, 0.97, 1)`, "noOverlappingEvent"],
+    ["the opened tape row is missing", `DELETE FROM tape_events`, "openedTapePresent"],
+    ["the peak-worsened baseline is missing", `DELETE FROM cache WHERE key = '${PEAK_WORSENED_CACHE_KEY}'`, "peakWorsenedBaselineValid"],
+    ["the Telegram baseline belongs to a different event", `UPDATE cache SET value = '{"${R.stablecoinId}":{"eventId":1234,"deviationBps":821}}'
+      WHERE key = '${SNAPSHOT_KEYS.depeg}'`, "telegramBaselineValid"],
   ])("writes nothing when %s, before or during the import", async (_label, drift, check) => {
     const { run, dump, sqlite, beforeImport } = await seed();
     let drifted: unknown;
@@ -185,5 +191,14 @@ describe("repair-depeg-onset", () => {
     expect(await run(["repair-depeg-onset", "--query", "dry-run=true"])).toMatchObject({ ready: false, failed: [check] });
     await expect(run(LIVE)).rejects.toThrow("409");
     expect(dump()).toEqual(drifted);
+  });
+
+  it("never lowers higher existing tape or Telegram peak watermarks", async () => {
+    const { run, get, sqlite } = await seed();
+    sqlite.prepare(`UPDATE cache SET value = json_set(value, '$."${R.eventId}"', 4000) WHERE key = ?`).run(PEAK_WORSENED_CACHE_KEY);
+    sqlite.prepare(`UPDATE cache SET value = json_set(value, '$."${R.stablecoinId}".deviationBps', 4000) WHERE key = ?`).run(SNAPSHOT_KEYS.depeg);
+    expect(await run(LIVE)).toMatchObject({ applied: true });
+    expect(JSON.parse(String(get(`SELECT value FROM cache WHERE key = '${PEAK_WORSENED_CACHE_KEY}'`).value))).toEqual({ [R.eventId]: 4000 });
+    expect(JSON.parse(String(get(`SELECT value FROM cache WHERE key = '${SNAPSHOT_KEYS.depeg}'`).value))[R.stablecoinId].deviationBps).toBe(4000);
   });
 });
