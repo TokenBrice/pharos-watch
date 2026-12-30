@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC } from "@shared/lib/chains/public-observation-cutoff";
 import { getDexDiscoveryProviders } from "@shared/lib/dex-deployment-coverage";
 import { mockRegistry } from "../../../test-helpers/cron";
 import type { DiscoveryRunCheckpoint } from "../types";
@@ -127,6 +128,7 @@ import { crawlCoin } from "../crawl-sources";
 import { loadPriceValidationReferences } from "../../../lib/price-validation";
 import {
   buildFailedCrawlDeploymentOutcomes,
+  buildStaticInaccessibleDeploymentOutcomes,
   upsertDexDeploymentOutcomes,
 } from "../deployment-outcomes";
 import {
@@ -885,6 +887,32 @@ describe("dex discovery deployment-window rotation", () => {
     expect(new Set(runWindows.flat())).toEqual(
       new Set(discoveryFixture.footprint.map(discoveryTargetCursorKey)),
     );
+  });
+
+  it("resumes mixed-chain windows without Scroll and skips Scroll-only assets at cutoff", async () => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC * 1000);
+    const scroll = discoveryFixture.footprint.find(({ chain }) => chain === "scroll")!;
+    const retiredCoin = { id: "scroll-only", symbol: "SO", contracts: [scroll] };
+    discoveryFixture.stablecoins.push(retiredCoin);
+    discoveryFixture.trackedMetaById.set(retiredCoin.id, retiredCoin);
+    discoveryFixture.cursorStore.set(discoveryFixture.megaCoin.id, discoveryTargetCursorKey(scroll));
+    const actual = await vi.importActual<typeof import("../deployment-outcomes")>("../deployment-outcomes");
+    vi.mocked(buildStaticInaccessibleDeploymentOutcomes).mockImplementation(actual.buildStaticInaccessibleDeploymentOutcomes);
+    try {
+      const visited = new Set<string>();
+      for (let run = 0; run <= Math.ceil(totalFootprintCostMs() / 25_000); run++) {
+        await syncDexDiscovery(rotationDb, null);
+        for (const key of lastCrawlWindow()) visited.add(key);
+      }
+      expect(visited).toEqual(new Set(discoveryFixture.footprint.filter(({ chain }) => chain !== "scroll").map(discoveryTargetCursorKey)));
+      expect(vi.mocked(crawlCoin).mock.calls.every(([, id, targets]) => id !== retiredCoin.id && targets.every(({ chain }) => chain !== "scroll"))).toBe(true);
+      expect(vi.mocked(recordDiscoveryAttemptFence).mock.calls.every(([, id, targets]) => id !== retiredCoin.id && targets.every(({ chain }) => chain !== "scroll"))).toBe(true);
+      const staticRows = vi.mocked(upsertDexDeploymentOutcomes).mock.calls[0]?.[1];
+      expect(staticRows).toEqual(expect.arrayContaining([expect.objectContaining({ stablecoinId: retiredCoin.id, chain: "scroll", outcome: "provider_inaccessible" }), expect.objectContaining({ stablecoinId: discoveryFixture.megaCoin.id, chain: "scroll", outcome: "provider_inaccessible" })]));
+    } finally {
+      clock.mockRestore();
+      vi.mocked(buildStaticInaccessibleDeploymentOutcomes).mockImplementation(() => []);
+    }
   });
 
   function currentDeployments(current: ContractDeployment[]) {

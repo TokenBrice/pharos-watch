@@ -26,6 +26,7 @@ vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => mockWorkerRunti
 
 import { handleChains } from "../chains";
 import { ChainsResponseSchema } from "@shared/types/chains";
+import { SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC } from "@shared/lib/chains/public-observation-cutoff";
 import { createEdgeCacheContext, readEdgeCache } from "../../handlers/http/edge-cache";
 import { conditionalGetResponse, finalizeProducerClockResponse, scopeResponseEtag } from "../../lib/api-response";
 
@@ -220,23 +221,86 @@ describe("handleChains", () => {
   });
 
   it("counts absent core IDs without assigning supply to a chain or counting zero or non-core assets", async () => {
-    mockActiveV9();
-    const cache = stablecoinsCache([
-      asset("usdt-tether", { Ethereum: { current: 100 } }),
-      asset("dai-makerdao", { Ethereum: { current: 0 } }),
-      eurcAsset(0), asset("buidl-blackrock", { Base: { current: 500 } }), asset("eusd-own", { Ethereum: { current: 7 } }),
-    ]);
-    const entry = Date.parse("2026-12-02T00:00:00Z") / 1000, eusdExit = Date.parse("2026-12-25T00:00:00Z") / 1000;
-    for (const updatedAt of [entry - 1, entry, eusdExit]) {
-      cache.first.updated_at = updatedAt;
-      const body = await readChains(cache), totalUsd = updatedAt < eusdExit ? 107 : 100;
-      const missingAssetIds = updatedAt < entry ? ["usdc-circle"] : ["alusdb-alchemix", "usdc-circle"];
-      expect(body).toMatchObject({
-        updatedAt, globalTotalUsd: totalUsd,
-        chains: [{ id: "ethereum", totalUsd, unavailableSupplyObservationCount: 0 }],
-        supplyCoverage: { aggregateUnavailableAssetCount: missingAssetIds.length, missingAssetIds,
-          chainUnavailableObservationCount: 0, chainIdsWithUnavailableObservations: [] },
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-12-26T00:00:00Z"));
+    try {
+      mockActiveV9();
+      const cache = stablecoinsCache([
+        asset("usdt-tether", { Ethereum: { current: 100 } }),
+        asset("dai-makerdao", { Ethereum: { current: 0 } }),
+        eurcAsset(0), asset("buidl-blackrock", { Base: { current: 500 } }), asset("eusd-own", { Ethereum: { current: 7 } }),
+      ]);
+      const entry = Date.parse("2026-12-02T00:00:00Z") / 1000, eusdExit = Date.parse("2026-12-25T00:00:00Z") / 1000;
+      for (const updatedAt of [entry - 1, entry, eusdExit]) {
+        cache.first.updated_at = updatedAt;
+        const body = await readChains(cache), totalUsd = updatedAt < eusdExit ? 107 : 100;
+        const missingAssetIds = updatedAt < entry ? ["usdc-circle"] : ["alusdb-alchemix", "usdc-circle"];
+        expect(body).toMatchObject({
+          updatedAt, globalTotalUsd: totalUsd,
+          chains: [{ id: "ethereum", totalUsd, unavailableSupplyObservationCount: 0 }],
+          supplyCoverage: { aggregateUnavailableAssetCount: missingAssetIds.length, missingAssetIds,
+            chainUnavailableObservationCount: 0, chainIdsWithUnavailableObservations: [] },
+        });
+      }
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("withholds Scroll only at the announced cutoff, without changing the aggregate or pairing stale supply into deltas", async () => {
+    expect(SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC).toBe(Date.parse("2027-01-06T07:00:00Z") / 1000);
+    const clock = vi.spyOn(Date, "now").mockReturnValue((SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC - 1) * 1000);
+    try {
+      mockActiveV9();
+      const cache = stablecoinsCache([
+        asset("usdc-circle", { Ethereum: { current: 100 }, Scroll: { current: 20 } }, {
+          chainCirculating: {
+            Ethereum: { current: 100, circulatingPrevDay: 95 },
+            Scroll: { current: 12, circulatingPrevDay: 10 },
+            "scroll-mainnet": { chainId: "scroll", current: 8, circulatingPrevDay: 7 },
+          },
+        }),
+      ]);
+      const url = new URL("https://site-api.pharos.watch/api/chains?chain=scroll");
+      const before = await handleChains(mockD1([cache]), url);
+      expect(before.headers.get("Cache-Control")).toBe("public, s-maxage=1, max-age=1, stale-while-revalidate=0");
+      expect(await parseChains(before)).toMatchObject({
+        globalTotalUsd: 120,
+        chainAttributedTotalUsd: 120,
+        chainDetail: { chainId: "scroll", totalUsd: 20 },
       });
+      clock.mockReturnValue(SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC * 1000);
+      // A fresh cache generation can still carry an unchanged public provider row.
+      cache.first.updated_at = SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC;
+      const after = await parseChains(await handleChains(mockD1([cache]), url));
+      expect(after.chains.map((chain) => [chain.id, chain.totalUsd])).toEqual([["ethereum", 100]]);
+      expect(after.globalTotalUsd).toBe(120);
+      expect(after.chainAttributedTotalUsd).toBe(100);
+      expect(after.unattributedTotalUsd).toBe(20);
+      expect(after.chains[0]?.change24hPct).toBeCloseTo(5 / 95);
+      expect(after.chainDetail).toBeUndefined();
+      expect(after.supplyCoverage).toMatchObject({
+        chainUnavailableObservationCount: 1,
+        chainIdsWithUnavailableObservations: ["scroll"],
+      });
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("reports post-cutoff Scroll as unavailable when the provider omits the entire partition", async () => {
+    const clock = vi.spyOn(Date, "now").mockReturnValue(SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC * 1000);
+    try {
+      mockActiveV9();
+      const response = await handleChains(usdcDb(), new URL("https://site-api.pharos.watch/api/chains?chain=scroll"));
+      const body = await parseChains(response);
+      expect(body.chains.map((chain) => [chain.id, chain.totalUsd])).toEqual([["ethereum", 100]]);
+      expect(body.chainDetail).toBeUndefined();
+      expect(body.supplyCoverage).toMatchObject({
+        chainUnavailableObservationCount: 0,
+        chainIdsWithUnavailableObservations: ["scroll"],
+      });
+    } finally {
+      clock.mockRestore();
     }
   });
 

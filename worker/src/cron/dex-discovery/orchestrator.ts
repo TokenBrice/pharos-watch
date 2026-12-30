@@ -6,7 +6,8 @@ import { boundedWindowWait } from "../../lib/d1-overload-retry";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { isCensusProviderSetSupersededByRegistry } from "@shared/lib/dex-deployment-coverage";
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
+import { isScrollPublicObservationUnavailable } from "@shared/lib/chains/public-observation-cutoff";
+import { canonicalExitRouteAssetKey, canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { DEX_LIQUIDITY_PUBLISHED_ROW_FILTER } from "../../lib/dex-liquidity";
@@ -625,7 +626,16 @@ export async function syncDexDiscovery(
     for (const coin of WORKER_ACTIVE_STABLECOINS) {
       activeIds.add(coin.id);
       const coverage = liquidityCoverage.get(coin.id);
-      const targets = [...(coin.contracts ?? []), ...(coin.tradedContracts ?? [])];
+      const registeredTargets = [...(coin.contracts ?? []), ...(coin.tradedContracts ?? [])];
+      const targets = isScrollPublicObservationUnavailable(nowSec)
+        ? registeredTargets.filter(({ chain }) => canonicalExitRouteChain(chain) !== "scroll")
+        : registeredTargets;
+      // The static inaccessible census above owns closed deployments. Do not
+      // spend target-window budget or record empty-provider misses on them.
+      if (registeredTargets.length > 0 && targets.length === 0) {
+        tierBreakdown.skipped += 1;
+        continue;
+      }
       const censusVerifiedEmpty = hasVerifiedEmptyCensus(targets, censusById.get(coin.id));
       if (
         censusVerifiedEmpty &&

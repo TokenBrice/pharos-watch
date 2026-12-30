@@ -1,5 +1,6 @@
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
-import { canonicalExitRouteAssetKey } from "@shared/types/exit-route-identity";
+import { isScrollPublicObservationUnavailable } from "@shared/lib/chains/public-observation-cutoff";
+import { canonicalExitRouteAssetKey, canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import type { PriceValidationReferences } from "../../lib/price-validation";
 import { crawlCoinGeckoPoolsStage } from "./crawl-coingecko-pools";
@@ -76,7 +77,7 @@ function selectDexScreenerFallbackTargets(
 export async function crawlCoin(
   db: D1Database,
   stablecoinId: string,
-  coinTargets: ContractDeployment[],
+  requestedTargets: ContractDeployment[],
   cgApiKey: string | null,
   knownPoolIds: Set<string>,
   signal?: AbortSignal,
@@ -99,6 +100,15 @@ export async function crawlCoin(
   const pools: StagedPool[] = [];
   const providerChecks: DexDeploymentProviderCheck[] = [];
   const nowSec = Math.floor(Date.now() / 1000);
+  const coinTargets = isScrollPublicObservationUnavailable(nowSec)
+    ? requestedTargets.filter(({ chain }) => canonicalExitRouteChain(chain) !== "scroll")
+    : requestedTargets;
+  if (coinTargets.length === 0 && requestedTargets.length > 0) {
+    return await finalizeOwnRun({
+      pools, unresolvedChains: [], checkedDeploymentKeys: [],
+      deploymentOutcomes: classifyDexDeploymentOutcomes({ stablecoinId, deployments: requestedTargets, pools, providerChecks, nowSec }),
+    });
+  }
   const stablecoinMeta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
   const context = createCrawlStageContext({
     stablecoinId,
@@ -175,7 +185,7 @@ export async function crawlCoin(
     unresolvedChains,
     deploymentOutcomes: classifyDexDeploymentOutcomes({
       stablecoinId,
-      deployments: coinTargets,
+      deployments: requestedTargets,
       pools,
       providerChecks,
       nowSec,

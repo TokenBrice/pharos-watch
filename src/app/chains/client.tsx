@@ -65,7 +65,8 @@ export function ChainsFaq({ items }: { items: readonly [FaqItem, FaqItem] }) {
     && data.updatedAt * 1000 <= dataUpdatedAt && data.chains.every(({ totalUsd }) => Number.isFinite(totalUsd) && totalUsd > 0)) {
     const leaders = [...data.chains].sort((a, b) => b.totalUsd - a.totalUsd).slice(0, 3);
     const names = formatProseList(leaders.map(({ name, totalUsd }) => `${name} (${formatCompactUsdOrSubDollar(totalUsd)})`));
-    const partial = coverage.aggregateUnavailableAssetCount > 0 || coverage.chainUnavailableObservationCount > 0;
+    const partial = coverage.aggregateUnavailableAssetCount > 0 || coverage.chainUnavailableObservationCount > 0
+      || coverage.chainIdsWithUnavailableObservations.length > 0;
     answer = `The largest observed stablecoin supplies as of ${formatIsoDate(data.updatedAt)} were on ${names}.`
       + (partial ? " Coverage was partial. Totals exclude missing observations." : "");
   }
@@ -187,11 +188,12 @@ function ChainsHero({ data, meta, dataUpdatedAt, retained }: { data: ChainsRespo
   const coverage = data.supplyCoverage;
   const excludedAssets = coverage?.aggregateUnavailableAssetCount ?? 0;
   const excludedObservations = coverage?.chainUnavailableObservationCount ?? 0;
-  const partial = excludedAssets > 0 || excludedObservations > 0;
+  const unavailableChainIds = coverage?.chainIdsWithUnavailableObservations ?? [];
+  const partial = excludedAssets > 0 || excludedObservations > 0 || unavailableChainIds.length > 0;
   const change7dPct = data.globalChange7dPct;
   const stamp = `as of ${retained ? formatEventTimestamp(data.updatedAt, true) : utcStamp(data.updatedAt)}`;
 
-  const partialChainNames = (coverage?.chainIdsWithUnavailableObservations ?? []).map(
+  const partialChainNames = unavailableChainIds.map(
     (id) => data.chains.find((chain) => chain.id === id)?.name ?? CHAIN_META[id]?.name ?? id,
   );
   const coverageChip = partial ? (
@@ -199,7 +201,7 @@ function ChainsHero({ data, meta, dataUpdatedAt, retained }: { data: ChainsRespo
       label="Partial coverage"
       reasonCodes={[
         ...(excludedAssets > 0 ? ["aggregate-unavailable-assets"] : []),
-        ...(excludedObservations > 0 ? ["chain-unavailable-observations"] : []),
+        ...(excludedObservations > 0 || unavailableChainIds.length > 0 ? ["chain-unavailable-observations"] : []),
       ]}
     >
       {excludedAssets > 0 ? (
@@ -216,6 +218,11 @@ function ChainsHero({ data, meta, dataUpdatedAt, retained }: { data: ChainsRespo
             ? ` (${partialChainNames.slice(0, PARTIAL_CHAIN_NAME_LIMIT).join(", ")}${partialChainNames.length > PARTIAL_CHAIN_NAME_LIMIT ? ` and ${partialChainNames.length - PARTIAL_CHAIN_NAME_LIMIT} more` : ""})`
             : ""}
           .
+        </p>
+      ) : null}
+      {excludedObservations === 0 && partialChainNames.length > 0 ? (
+        <p>Current chain supply unavailable: {partialChainNames.slice(0, PARTIAL_CHAIN_NAME_LIMIT).join(", ")}
+          {partialChainNames.length > PARTIAL_CHAIN_NAME_LIMIT ? ` and ${partialChainNames.length - PARTIAL_CHAIN_NAME_LIMIT} more` : ""}.
         </p>
       ) : null}
       <p className="text-muted-foreground">Shares divide by observed global supply. Snapshot {stamp}.</p>
