@@ -1062,8 +1062,9 @@ function mapCanaryStatusRow(row: WorkerCanaryRunRow): CanaryStatus["checks"][str
   };
 }
 
-function emptyCanaryStatus(now: number): CanaryStatus {
+function emptyCanaryStatus(now: number, mode: WorkerCanaryMode): CanaryStatus {
   return {
+    mode,
     checkedAt: now,
     status: "unknown",
     latestRunAt: null,
@@ -1089,7 +1090,7 @@ export async function loadCanaryStatus(
   now = nowSec(),
   mode: WorkerCanaryMode = "off",
 ): Promise<CanaryStatus> {
-  if (mode === "off" || mode === "shadow") return emptyCanaryStatus(now);
+  if (mode === "off" || mode === "shadow") return emptyCanaryStatus(now, mode);
   const activeCheckIds = ACTIVE_CANARY_CHECK_IDS.map(() => "(?)").join(", ");
   const rows = await runWithOverloadRetry(() =>
     db
@@ -1145,6 +1146,7 @@ export async function loadCanaryStatus(
     status = "healthy";
   }
   return {
+    mode,
     checkedAt: now,
     status,
     latestRunAt,
