@@ -38,6 +38,8 @@ interface Conversion {
 interface Inputs {
   db: D1Database;
   syncStartSec: number;
+  /** Absolute runner deadline, before reserving time for publication. */
+  runDeadlineMs?: number;
   assetsById: ReadonlyMap<string, PeggedAsset>;
   primary: ReadonlyMap<string, PrimaryPriceResult & { preConsensusAmmQuotes?: readonly PreConsensusAmmQuote[] }>;
   vetoedQuoteAssetIds?: ReadonlySet<QuoteAssetId>;
@@ -203,7 +205,7 @@ interface ExecutionSummary {
   rejections?: Record<string, number>;
 }
 
-type ProbeInput = Pick<Inputs, "db" | "syncStartSec" | "chainRpcs" | "signal">;
+type ProbeInput = Pick<Inputs, "db" | "syncStartSec" | "runDeadlineMs" | "chainRpcs" | "signal">;
 
 async function collectExecutionChecks(
   input: ProbeInput, eligible: ReadonlyMap<string, ProbeCandidate>, marks: ReadonlyMap<QuoteAssetId, Conversion[]>,
@@ -212,7 +214,8 @@ async function collectExecutionChecks(
   throwIfAborted(input.signal);
   if (!eligible.size) return { status: "not-needed" };
   if (!input.chainRpcs?.size) return { status: "no-rpc" };
-  const cronDeadlineMs = input.syncStartSec * 1000 + CRON_TIMEOUT_MS["sync-stablecoins"] - PUBLICATION_RESERVE_MS;
+  const cronDeadlineMs =
+    (input.runDeadlineMs ?? input.syncStartSec * 1000 + CRON_TIMEOUT_MS["sync-stablecoins"]) - PUBLICATION_RESERVE_MS;
   const startedAt = Date.now();
   const inventoryDeadlineMs = Math.min(startedAt + INVENTORY_BUDGET_MS, cronDeadlineMs);
   if (inventoryDeadlineMs <= startedAt) return { status: "deadline" };

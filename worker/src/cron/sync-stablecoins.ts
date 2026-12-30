@@ -302,6 +302,7 @@ async function runStablecoinsSync(
     previousAssetsById,
     previousMissingGenerationsById,
     syncStartSec,
+    runDeadlineMs: options.deadlineMs,
     fxFallbackRates,
     validationReferences,
     signal,

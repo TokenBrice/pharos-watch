@@ -327,8 +327,8 @@ describe("DEX refresh continuity", () => {
     wave.bitstampObservedAtBySymbol.set("USDC", now);
     const syncStartSec = now - (CRON_TIMEOUT_MS["sync-stablecoins"] - 60_000 - remainingMs) / 1000;
     const parent = new AbortController();
-    const run = (database = db) => checks.runPreConsensusAmmProbes({
-      db: database, chainRpcs: buildChainRpcs(), syncStartSec, signal: parent.signal,
+    const run = (database = db, runDeadlineMs?: number) => checks.runPreConsensusAmmProbes({
+      db: database, chainRpcs: buildChainRpcs(), syncStartSec, signal: parent.signal, runDeadlineMs,
     }, [asset], wave);
     return { run, probe, parent };
   }
@@ -365,6 +365,28 @@ describe("DEX refresh continuity", () => {
     // When the binding finally resolves, the cancelled loader must not start the next read.
     await vi.advanceTimersByTimeAsync(1);
     expect(stalled.getHistory()).toHaveLength(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("clips AMM inventory to the shortened slot's publication reserve", async () => {
+    const { run, probe } = await setupAmmBudget(30_000);
+    const runDeadlineMs = Date.now() + 63_500;
+    const stalled = mockD1([{ match: "FROM surface_publication_generations", rows: [], delayMs: 4_000 }]);
+    const pending = run(stalled, runDeadlineMs);
+    await vi.runAllTimersAsync();
+    expect((await pending).summary).toMatchObject({ status: "deadline", inventoryMs: 3_500 });
+    expect(probe).not.toHaveBeenCalled();
+    expect(stalled.getHistory()).toHaveLength(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("gives RPCs only the time left before the shortened slot's publication reserve", async () => {
+    const { run, probe } = await setupAmmBudget(30_000);
+    const runDeadlineMs = Date.now() + 68_500;
+    const pending = run(db, runDeadlineMs);
+    vi.advanceTimersByTime(4_000);
+    expect((await pending).summary).toMatchObject({ status: "ok", inventoryMs: 4_000, quoted: 1 });
+    expect(probe).toHaveBeenCalledWith(expect.objectContaining({ deadlineMs: runDeadlineMs - 60_000 }));
     expect(vi.getTimerCount()).toBe(0);
   });
 

@@ -29,6 +29,8 @@ export async function fetchPrimaryPrices(
   dlListPrices?: Map<string, DlListQuote>,
   validationContexts?: ValidationContextResolver,
   options?: {
+    syncStartSec?: number;
+    runDeadlineMs?: number;
     previousAssetsById?: Map<string, PeggedAsset>;
     previousMissingGenerationsById?: ReadonlyMap<string, number>;
     binanceSession?: BinanceFetchSession;
@@ -77,6 +79,8 @@ export async function fetchPrimaryPrices(
 
   const { quoteMaps, providerDiagnostics } = await collectPrimaryProviderQuotes({
     plan,
+    syncStartSec: options?.syncStartSec,
+    runDeadlineMs: options?.runDeadlineMs,
     db,
     signal,
     coingeckoApiKey,

@@ -6,7 +6,9 @@ import { CURVE_POOL_CONFIGS } from "@shared/lib/curve-pool-configs";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import * as authoritative from "../../../lib/authoritative-price-sources";
 import * as circuit from "../../../lib/circuit-breaker";
+import { CRON_TIMEOUT_MS } from "../../../lib/cron-timeouts";
 import { fetchCoingeckoSimplePrices, type CoingeckoSimplePriceEntry } from "../../../lib/coingecko-simple-price";
 import { fetchBitstampPrices, fetchCoinbasePrices, fetchKrakenPrices } from "../../../lib/cex-tickers";
 import { fetchCurveOnchainPrices, fetchCurveOracleEma } from "../../../lib/curve-onchain";
@@ -22,6 +24,7 @@ import { fetchEvmCallHexAtBlock } from "../../../lib/evm-rpc";
 import { shouldAttemptFetch } from "../../../lib/circuit-breaker";
 import { buildPrimaryPricePlan as buildPlan, collectPrimaryProviderQuotes as collectQuotes } from "../enrich-prices-primary-provider-collection";
 import { fetchPrimaryPrices } from "../enrich-prices-primary";
+import { runStablecoinsPricingStage } from "../stages";
 import type { PeggedAsset } from "../enrich-prices-shared";
 import * as hive from "../../../lib/hive-market-price";
 
@@ -576,6 +579,35 @@ describe("critical publication provider collection", () => {
       .toContainEqual(expect.objectContaining({ endpoint: "okx:environment-ttl", status: 451 }));
     expect(fetchGlobalCexTickers).not.toHaveBeenCalled();
   });
+
+  it.each(["configured", "shortened"])(
+    "keeps the last minute of the %s run for publication across both AMM passes after 120s of intake",
+    async (slot) => {
+      const syncStartSec = 1_800_000_000;
+      const planSec = syncStartSec + 120;
+      const clock = freezeNow(planSec);
+      const runDeadlineMs = slot === "shortened" ? syncStartSec * 1000 + 210_000 : undefined;
+      const reserveStartMs = (runDeadlineMs ?? syncStartSec * 1000 + CRON_TIMEOUT_MS["sync-stablecoins"]) - 60_000;
+      const asset = { ...TEST_ASSET, id: "usd0-usual", symbol: "USD0", geckoId: "usual-usd" };
+      const db = mockD1([matchCacheLookup(), { match: "FROM depeg_events", rows: [] }]);
+      allowSources(CS.CG_PRICES);
+      spyOnOutcomes().mockResolvedValue(null);
+      vi.spyOn(authoritative, "fetchAuthoritativeLivePriceOverrides").mockResolvedValue(new Map());
+      vi.mocked(fetchCoingeckoSimplePrices).mockImplementationOnce(async () => {
+        clock.mockReturnValue(reserveStartMs);
+        return { kind: "ok", value: new Map([[asset.geckoId, upstreamQuote(0.999, reserveStartMs / 1000)]]) };
+      });
+      const result = await runStablecoinsPricingStage({
+        db, assets: [asset], previousAssetsById: new Map(), replayPriceCache: new Map(),
+        chainRpcs, syncStartSec, runDeadlineMs,
+      });
+      expect(vi.mocked(fetchCoingeckoSimplePrices).mock.calls[0][3]).toBe(planSec);
+      expect(result).toMatchObject({
+        providerDiagnostics: expect.arrayContaining([expect.objectContaining({ source: "protocol-dex", errorClass: "deadline" })]),
+        metadata: { singleSourceChecks: { eligibleAssets: 1, execution: { status: "deadline" } } },
+      });
+    },
+  );
 
   it("separates AMM route exclusions from unsupported quote assets and RPC failures", async () => {
     const db = mockD1([]), plan = await buildPlan([TEST_ASSET], db), poolKey = "ethereum:0x" + "1".repeat(40);

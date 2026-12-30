@@ -417,17 +417,27 @@ async function fetchCohortPartBatchWithMetrics(
   if (parts.length === 0) return { rows: [], sqlDurationMs: null };
   const sql = kind === "target" ? SELECT_TARGET_COHORT_PARTS_SQL : SELECT_QUOTE_COHORT_PARTS_SQL;
   const tuplesJson = JSON.stringify(parts.map((part) => [part.generationId, part.stablecoinId, part.part]));
+  let retried = false;
   const result = await runWithOverloadRetry(
     () => db.prepare(sql).bind(tuplesJson).all<MeasuredCohortRow>(),
     3,
     signal,
-    retryOptions,
+    {
+      ...retryOptions,
+      onRetryWait(delayMs, info) {
+        retried = true;
+        retryOptions?.onRetryWait?.(delayMs, info);
+      },
+    },
   );
   const rows = (result.results ?? []).slice();
   rows.sort(compareCohortRowOrder);
-  const duration = result.meta?.duration;
-  const sqlDurationMs = typeof duration === "number" && Number.isFinite(duration) && duration >= 0 ? duration : null;
-  return { rows, sqlDurationMs };
+  // Only the final attempt reports SQL time. After a refusal, pace by the whole batch instead.
+  if (retried) return { rows, sqlDurationMs: null };
+  const duration = [result.meta?.timings?.sql_duration_ms, result.meta?.duration].find(
+    (ms) => typeof ms === "number" && Number.isFinite(ms) && ms >= 0,
+  );
+  return { rows, sqlDurationMs: duration ?? null };
 }
 
 export async function fetchTargetCohortPartBatch(
