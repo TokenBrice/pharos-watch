@@ -639,7 +639,8 @@ describe("pricing operator conditions", () => {
     expect(ids).not.toContain("reference-admission-outage:CZK");
     for (const k of ["kraken-prices", "fx-frankfurter", "chainlink-feeds"]) expect(conds.find((c) => c.id === `tier1-pricing-circuit-open:${k}`)?.active).toBe(true);
     expect(pricingOperatorRuleIds(conds)).toContain("tier1-pricing-circuit-open");
-    expect(pricingOperatorRuleIds(await buildPricingOperatorConditions(pricingDb(), { caches: {}, nowSec: Date.UTC(2027, 0, 7, 12) / 1000 }))).toContain("pricing-review-expiry");
+    const firstGapExpiry = Math.min(...STABLECOIN_PRICE_GAP_REVIEWS.map((r) => r.expiresAt));
+    expect(pricingOperatorRuleIds(await buildPricingOperatorConditions(pricingDb(), { caches: {}, nowSec: firstGapExpiry + 3600 }))).toContain("pricing-review-expiry");
   });
 });
 
