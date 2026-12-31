@@ -1145,17 +1145,22 @@ describe("Quill USDQ Scroll cutoff resilience", () => {
     };
   }
 
-  it("fails closed when the observed Scroll block head is stale or future-skewed", async () => {
+  it("fails closed when the observed Scroll block head is stale or future-skewed, and accepts exact clock limits", async () => {
     await expect(runUsdq(usdqNetwork({ blockTimestamp: NOW - 601 }))).rejects.toBeInstanceOf(RedemptionReadUnavailableError);
     await expect(runUsdq(usdqNetwork({ blockTimestamp: NOW + 601 }))).rejects.toBeInstanceOf(RedemptionReadUnavailableError);
+    for (const blockTimestamp of [NOW - 600, NOW + 600]) {
+      const { result } = await runUsdq(usdqNetwork({ blockTimestamp }));
+      expect(result.metadata?.valuationComplete).toBe(true);
+      expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 3_000, routeStatus: "degraded" });
+    }
   });
 
-  it("falls back to TroveManager branch prices when DefiLlama omits Scroll quotes and ActivePool fetchPrice reverts", async () => {
+  it("stays degraded and avoids publishing TroveManager lastGoodPrice as complete when DefiLlama omits Scroll quotes", async () => {
     const { result } = await runUsdq(usdqNetwork({ llamaEmpty: true }));
-    expect(result.metadata?.valuationComplete).toBe(true);
-    expect(result.slices.map((slice) => slice.name)).not.toContain("Unclassified or unavailable reserve residual");
-    expect(result.slices.map((slice) => slice.name).sort()).toEqual(["SCR", "WETH", "weETH (Ether.fi)", "wstETH (Lido)"].sort());
-    expect(result.warnings?.some((warning) => warning.code === "branch-protocol-price-fallback" && warning.effect === "info")).toBe(true);
-    expect(result.warnings?.some((warning) => warning.code === "defillama-quote-missing")).toBe(false);
+    expect(result.metadata?.valuationComplete).toBe(false);
+    expect(result.slices).toEqual([{ name: "Unclassified or unavailable reserve residual", pct: 100, risk: "high" }]);
+    expect(result.warnings?.some((warning) => warning.code === "defillama-quote-missing" && warning.effect === "degraded")).toBe(true);
+    expect(result.warnings?.some((warning) => warning.code === "branch-protocol-price-fallback")).toBe(false);
+    expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 3_000, routeStatus: "degraded" });
   });
 });

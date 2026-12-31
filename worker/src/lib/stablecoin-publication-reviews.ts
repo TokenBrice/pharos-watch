@@ -56,13 +56,13 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     owner: "ops",
     alertOnly: true,
     reason:
-      "Re-reviewed 2026-12-31 16:34 UTC (DEC-20261228-8): CoinGecko quote ($0.006136, last updated 2026-12-29 23:27:25 UTC, $2.55 24h vol) remains stale with stale tickers and no DL quote; normal discovery continues until expiry.",
+      "DEC-20261228-8 (2026-12-28): CoinGecko quote stale (>15m) on negligible volume; normal discovery continues until expiry.",
     sources: [
       "https://api.coingecko.com/api/v3/simple/price?ids=dephaser-jpy&vs_currencies=usd&include_last_updated_at=true&include_24hr_vol=true",
       "https://pharos.watch/stablecoin/jpyt-dephaser/",
     ],
-    reviewedAt: Date.UTC(2026, 11, 31, 16, 34) / 1000,
-    expiresAt: Date.UTC(2027, 0, 14, 16, 34) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 28, 0, 4) / 1000,
+    expiresAt: Date.UTC(2027, 0, 4) / 1000,
   },
   {
     stablecoinId: "dllr-sovryn",
@@ -102,7 +102,7 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     stablecoinId: "fusd-finchain",
     owner: "ops",
     reason:
-      "Re-reviewed 2026-12-31 16:34 UTC: no CoinGecko listing, DL price null, and 0 exact-contract DEX pairs despite 4,745,380.73 Ethereum supply at finalized block 26751393 (FinChain API returned HTTP 500 on EXSAT 522); recheck by expiry.",
+      "Re-reviewed 2026-12-31 16:34 UTC: independent market reads confirm the gap (CoinGecko search 0 matches, DefiLlama stablecoin/390 and coins.llama.fi null/empty, DexScreener 0 exact-contract pairs on Ethereum/Avalanche) while finalized Ethereum block 26751393 confirms 4,745,380.73 live supply (ancillary FinChain supply API returned HTTP 500 on EXSAT 522); recheck by expiry.",
     sources: [
       "https://stablecoins.llama.fi/stablecoin/390",
       "https://coins.llama.fi/prices/current/ethereum:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c,avalanche:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c,sonic:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c,monad:0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",

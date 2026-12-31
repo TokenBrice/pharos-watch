@@ -13,6 +13,7 @@ import { median } from "@shared/lib/stats";
 import {
   DRIFT_WATCHLIST,
   REVIEWED_CHAIN_TVL_DISPOSITIONS,
+  type ReviewedChainTvlDisposition,
   computeDexLiquidityDriftSummary,
   readPreviousDexLiquidityDriftCandidates,
   readPreviousDexLiquiditySummary,
@@ -455,6 +456,7 @@ export async function analyzeDexLiquidityPostScoring(params: {
   weakCoverageCoinsBeforeFallback: number;
   dlProtocolsAvailable: boolean;
   criticalSourceFailures: string[];
+  chainTvlDispositions?: readonly ReviewedChainTvlDisposition[];
 }): Promise<DexLiquidityPostScoreAnalysis> {
   const currentCoverage = params.scoreResults.size;
   const activeIdsJson = JSON.stringify([...WORKER_ACTIVE_IDS]);
@@ -1058,10 +1060,11 @@ export async function analyzeDexLiquidityPostScoring(params: {
     }
   }
 
+  const configuredChainTvlDispositions = params.chainTvlDispositions ?? REVIEWED_CHAIN_TVL_DISPOSITIONS;
   const summarizeDrift = (
     previousCandidates: DexLiquidityDriftCandidate[],
     currentChainTvl: Record<string, number>,
-    chainTvlDispositions = REVIEWED_CHAIN_TVL_DISPOSITIONS,
+    chainTvlDispositions = configuredChainTvlDispositions,
   ) => computeDexLiquidityDriftSummary({
     chainTvlDispositions,
     previousSummary: previousDriftBaseline.summary,
@@ -1099,7 +1102,7 @@ export async function analyzeDexLiquidityPostScoring(params: {
         ? { ...candidate, consecutiveRuns: candidate.consecutiveRuns - 1 } : candidate),
       { ...params.globalAgg.chainTvl, ...Object.fromEntries(heldRecoveries.map(({ flag, observedValue }) =>
         [flag.slice(CHAIN_TVL_DROP_FLAG_PREFIX.length), observedValue])) },
-      REVIEWED_CHAIN_TVL_DISPOSITIONS.filter((review) => !heldRecoveries.some(({ flag }) => flag === review.flag)),
+      configuredChainTvlDispositions.filter((review) => !heldRecoveries.some(({ flag }) => flag === review.flag)),
     );
   }
   // A settled run becomes the newest baseline; any other hands on the one it was compared with.

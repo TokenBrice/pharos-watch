@@ -150,20 +150,7 @@ export interface ReviewedChainTvlDisposition {
   reason: string;
 }
 
-export const REVIEWED_CHAIN_TVL_DISPOSITIONS: readonly ReviewedChainTvlDisposition[] = [
-  {
-    flag: "chain-tvl-drop:berachain", baselineValue: 8745198.492812937, observedValue: 6360022.613018675,
-    acceptsLevel: true, retiredStablecoinId: null, reviewedAt: "2026-12-31T16:35:00Z", expiresAt: "2027-01-14T16:35:00Z",
-    evidenceUrls: [
-      "https://github.com/TokenBrice/pharos-watch/issues/2829",
-      "https://api.pharos.watch/api/dex-liquidity",
-      "https://api.geckoterminal.com/api/v2/networks/berachain/pools/0xe97caa346252c23b5c4c7771b5af75dc997ca65b",
-      "https://berascan.com/tx/0x6119187d8ac95bee0760aa978dbb44ebf55b2339a9749add67c49e8944c4c243",
-      "https://api.llama.fi/v2/historicalChainTvl/Berachain",
-    ],
-    reason: "Reviewed 2026-12-31 (#2829, pending Operator sign-off): Kodiak V3 COMPUTE.r/USDe 0.3% (0xe97caa...a65b, $2.31M) last swapped 2026-12-30 10:00:20 UTC (block 30805052); once 24h elapsed before the Dec 31 12:06:56 UTC discovery refresh, the $1M zero-trade rule correctly excluded it (99.85% of the initial drop). On-chain balances at blocks 30850358, 30852158, and 30859880 are unchanged across all 45 registered Berachain pools; this is an expected scoring exclusion, not a withdrawal or fetcher failure.",
-  },
-];
+export const REVIEWED_CHAIN_TVL_DISPOSITIONS: readonly ReviewedChainTvlDisposition[] = [];
 
 const MAJOR_TVL_CLIFF_FLAG_PREFIX = "major-tvl-cliff:";
 
