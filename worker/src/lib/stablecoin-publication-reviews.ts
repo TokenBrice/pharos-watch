@@ -56,13 +56,19 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     owner: "ops",
     alertOnly: true,
     reason:
-      "DEC-20261228-8 (2026-12-28): CoinGecko quote stale (>15m) on negligible volume; normal discovery continues until expiry.",
+      "Re-reviewed 2026-12-31 17:20 UTC (Operator-approved 2026-12-31 extending DEC-20261228-8): CoinGecko quote ($0.006136, last updated 2026-12-29 23:27:25 UTC, $2.55 24h vol) remains stale with stale Uniswap V3 tickers, no DefiLlama quote, 0 DexScreener pairs, and sub-floor zero-volume GeckoTerminal pools ($26.3K Optimism, $6.9K Base); normal discovery continues until expiry.",
     sources: [
       "https://api.coingecko.com/api/v3/simple/price?ids=dephaser-jpy&vs_currencies=usd&include_last_updated_at=true&include_24hr_vol=true",
+      "https://api.coingecko.com/api/v3/coins/dephaser-jpy/tickers",
+      "https://coins.llama.fi/prices/current/coingecko:dephaser-jpy,optimism:0xc47da4cb96ce65a96844a01bfae509f9d5454534,base:0xc47da4cb96ce65a96844a01bfae509f9d5454534",
+      "https://api.dexscreener.com/token-pairs/v1/optimism/0xc47da4cb96ce65a96844a01bfae509f9d5454534",
+      "https://api.dexscreener.com/token-pairs/v1/base/0xc47da4cb96ce65a96844a01bfae509f9d5454534",
+      "https://api.geckoterminal.com/api/v2/networks/optimism/tokens/0xc47da4cb96ce65a96844a01bfae509f9d5454534/pools",
+      "https://api.geckoterminal.com/api/v2/networks/base/tokens/0xc47da4cb96ce65a96844a01bfae509f9d5454534/pools",
       "https://pharos.watch/stablecoin/jpyt-dephaser/",
     ],
-    reviewedAt: Date.UTC(2026, 11, 28, 0, 4) / 1000,
-    expiresAt: Date.UTC(2027, 0, 4) / 1000,
+    reviewedAt: Date.UTC(2026, 11, 31, 17, 20) / 1000,
+    expiresAt: Date.UTC(2027, 0, 14, 17, 20) / 1000,
   },
   {
     stablecoinId: "dllr-sovryn",

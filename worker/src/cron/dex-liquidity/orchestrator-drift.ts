@@ -150,7 +150,28 @@ export interface ReviewedChainTvlDisposition {
   reason: string;
 }
 
-export const REVIEWED_CHAIN_TVL_DISPOSITIONS: readonly ReviewedChainTvlDisposition[] = [];
+export const REVIEWED_CHAIN_TVL_DISPOSITIONS: readonly ReviewedChainTvlDisposition[] = [
+  {
+    flag: "chain-tvl-drop:berachain",
+    baselineValue: 8745198.492812937,
+    observedValue: 7022996.429395837,
+    acceptsLevel: true,
+    retiredStablecoinId: null,
+    reviewedAt: "2026-12-31T17:25:00Z",
+    expiresAt: "2027-01-14T17:25:00Z",
+    evidenceUrls: [
+      "https://github.com/TokenBrice/pharos-watch/issues/2829",
+      "https://api.pharos.watch/api/dex-liquidity",
+      "https://api.geckoterminal.com/api/v2/networks/berachain/pools/0xe97caa346252c23b5c4c7771b5af75dc997ca65b",
+      "https://api.geckoterminal.com/api/v2/networks/berachain/pools/0x0af0aee92cd4f6b65fe22b2ca6a2c8862f3c6b9f",
+      "https://berascan.com/tx/0x6119187d8ac95bee0760aa978dbb44ebf55b2339a9749add67c49e8944c4c243",
+      "https://api.llama.fi/v2/historicalChainTvl/Berachain",
+      "https://api.llama.fi/protocol/bex",
+    ],
+    reason:
+      "Operator-approved 2026-12-31 (#2829): Kodiak V3 COMPUTE.r/USDe 0.3% (0xe97caa...a65b, $2.31M retained in dex_pool_registry / $2.25M live GeckoTerminal reserve, $0 24h vol) last swapped 2026-12-30 10:00:20 UTC (block 30805052) and was excluded by the $1M zero-trade rule after 24h (~97.5% of the initial $8.75M to $6.37M drop); at 2026-12-31 17:16 UTC (run 785396), BEX NECT-BOLD-HONEY-STABLE (0x0af0...b9f, $884.8K raw, refreshed Dec 27 12:06:55 UTC) decayed to $666.2K below DefiLlama's BEX protocol TVL cap (~$666.2K) and exited headroom quarantine, lifting Berachain to $7.02M while DefiLlama chain TVL stays flat ($19.17M). Expected scoring/quarantine mechanics, not a withdrawal or fetcher failure.",
+  },
+];
 
 const MAJOR_TVL_CLIFF_FLAG_PREFIX = "major-tvl-cliff:";
 
