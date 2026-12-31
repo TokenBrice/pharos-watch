@@ -1094,3 +1094,68 @@ describe("USDaf on-chain rebinding", () => {
     await expect(runUsdaf(network({ missingDebt: true, shutdown: true }))).rejects.not.toBeInstanceOf(RedemptionReadUnavailableError);
   });
 });
+
+describe("Quill USDQ Scroll cutoff resilience", () => {
+  const usdq = resolveAdapterCoin("liquity-v2-branches", "usdq-quill");
+  const usdqParams = parseLiveReserveAdapterParams("liquity-v2-branches", usdq.config.params);
+  const usdqMechanism = usdqParams.mechanismMetrics!;
+  const usdqLlamaUrl = llamaUrl(usdqParams.branches.map((branch) => branch.token));
+  const runUsdq = adapterFixture("liquity-v2-branches", "usdq-quill", NOW);
+
+  function usdqNetwork(options: { blockTimestamp?: number; llamaEmpty?: boolean } = {}): AdapterNetworkSpec {
+    const rpc: Record<string, AdapterRpcValue> = {
+      [`${usdqParams.redemptionRateProbe!.contract}:${REDEMPTION_RATE_SELECTOR}`]: 5n * 10n ** 15n,
+      [`${usdqMechanism.supplyTokenAddress}:totalSupply()`]: 4_000n * WAD,
+    };
+    const quotes: Record<string, { price: number; timestamp: number; confidence: number }> = {};
+    const pricesByName: Record<string, bigint> = {
+      WETH: 1_600n * WAD,
+      "wstETH (Lido)": 2_000n * WAD,
+      "weETH (Ether.fi)": 1_800n * WAD,
+      SCR: 15n * 10n ** 15n,
+    };
+    for (const branch of usdqParams.branches) {
+      rpc[`${branch.token.address}:balanceOf(address)`] = 1n * WAD;
+      rpc[`${branch.holder}:${DEBT_SELECTOR}`] = 500n * WAD;
+      rpc[`${branch.holder}:${SHUTDOWN_SELECTOR}`] = branch.name === "SCR";
+      rpc[`${branch.holder}:${BRANCH_PRICE_SELECTOR}`] = null; // ActivePool reverts on Quill/Scroll
+      if (branch.defaultPoolAddress) {
+        rpc[`${branch.defaultPoolAddress}:${DEBT_SELECTOR}`] = 500n * WAD;
+      }
+      rpc[`${branch.token.address}:asset()`] = null;
+      if (!options.llamaEmpty) {
+        quotes[`scroll:${branch.token.address.toLowerCase()}`] = {
+          price: Number(pricesByName[branch.name]! / 10n ** 15n) / 1_000,
+          timestamp: NOW,
+          confidence: 1,
+        };
+      }
+    }
+    for (const binding of usdqMechanism.branches) {
+      rpc[`${binding.troveManagerAddress}:${MECHANISM_PRICE_SELECTOR}`] = encodeMechanismPrice(
+        pricesByName[binding.name]!,
+        binding.name !== "SCR",
+      );
+      rpc[`${binding.stabilityPoolAddress}:${STABILITY_POOL_DEPOSITS_SELECTOR}`] = 1_000n * WAD;
+    }
+    return {
+      block: { number: 37_454_024, timestamp: options.blockTimestamp ?? NOW },
+      rpc,
+      json: { [usdqLlamaUrl]: { coins: quotes } },
+    };
+  }
+
+  it("fails closed when the observed Scroll block head is stale or future-skewed", async () => {
+    await expect(runUsdq(usdqNetwork({ blockTimestamp: NOW - 601 }))).rejects.toBeInstanceOf(RedemptionReadUnavailableError);
+    await expect(runUsdq(usdqNetwork({ blockTimestamp: NOW + 601 }))).rejects.toBeInstanceOf(RedemptionReadUnavailableError);
+  });
+
+  it("falls back to TroveManager branch prices when DefiLlama omits Scroll quotes and ActivePool fetchPrice reverts", async () => {
+    const { result } = await runUsdq(usdqNetwork({ llamaEmpty: true }));
+    expect(result.metadata?.valuationComplete).toBe(true);
+    expect(result.slices.map((slice) => slice.name)).not.toContain("Unclassified or unavailable reserve residual");
+    expect(result.slices.map((slice) => slice.name).sort()).toEqual(["SCR", "WETH", "weETH (Ether.fi)", "wstETH (Lido)"].sort());
+    expect(result.warnings?.some((warning) => warning.code === "branch-protocol-price-fallback" && warning.effect === "info")).toBe(true);
+    expect(result.warnings?.some((warning) => warning.code === "defillama-quote-missing")).toBe(false);
+  });
+});

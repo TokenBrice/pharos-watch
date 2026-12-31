@@ -1,5 +1,6 @@
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
+import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC, OBSERVED_BLOCK_LAG_SEC } from "@shared/lib/live-reserve-freshness";
 import { decodeAbiParameters } from "viem/utils";
 import type { LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import type {
@@ -77,6 +78,7 @@ interface LiquityV2MechanismMetricResult {
   >;
   warnings: LiveReserveWarning[];
   branchRedeemability: ReadonlyMap<string, boolean> | null;
+  branchPricesUsd?: ReadonlyMap<string, number>;
   redemptionHoldBlocked?: boolean;
 }
 
@@ -357,6 +359,7 @@ async function fetchBranchProtocolPriceMap(
   warnings: LiveReserveWarning[],
   signal: AbortSignal,
   ctx?: AdapterContext,
+  mechanismPricesUsd?: ReadonlyMap<string, number>,
 ): Promise<Map<string, number>> {
   const missingPricedBranches = balances.filter(
     ({ branch, balanceRaw }) => balanceRaw != null
@@ -378,10 +381,16 @@ async function fetchBranchProtocolPriceMap(
     const priceRaw = rawByLabel
       ? decodeLiquityUint(rawByLabel.get(`branch:protocol-price:${index}`))
       : await onchain.uint256(branch.holder, BRANCH_PRICE_SELECTOR);
-    if (priceRaw == null || priceRaw <= 0n) return;
-    const priceUsd = decimalNumberFromBigInt(priceRaw, 18);
-    if (Number.isFinite(priceUsd) && priceUsd > 0) {
-      protocolPriceMap.set(branch.name, priceUsd);
+    if (priceRaw != null && priceRaw > 0n) {
+      const priceUsd = decimalNumberFromBigInt(priceRaw, 18);
+      if (Number.isFinite(priceUsd) && priceUsd > 0) {
+        protocolPriceMap.set(branch.name, priceUsd);
+        return;
+      }
+    }
+    const mechanismPrice = mechanismPricesUsd?.get(branch.name);
+    if (mechanismPrice != null && Number.isFinite(mechanismPrice) && mechanismPrice > 0) {
+      protocolPriceMap.set(branch.name, mechanismPrice);
     }
   });
 
@@ -643,6 +652,9 @@ async function fetchLiquityV2MechanismMetrics(
       },
       warnings,
       branchRedeemability,
+      branchPricesUsd: new Map(
+        [...branchPrices].map(([name, state]) => [name, decimalNumberFromBigInt(state.priceRaw, 18)]),
+      ),
     };
   } catch (error) {
     rethrowIfAborted(error, signal);
@@ -808,6 +820,16 @@ export const fetchLiquityV2BranchReserves: AdapterFn = async (_coin, config, sig
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const params = readParams(config);
   const plan = await pinnedBlockPlan({ chain: input.chain, signal, ctx, ...params });
+  const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
+  const blockTimestamp = plan.observedBlock.timestamp;
+  if (!Number.isSafeInteger(blockTimestamp)
+    || blockTimestamp <= 0
+    || blockTimestamp > nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC
+    || nowSec - blockTimestamp > OBSERVED_BLOCK_LAG_SEC) {
+    throw new RedemptionReadUnavailableError(
+      `${ADAPTER_KEY} observed ${input.chain} block ${plan.observedBlock.number} has stale or invalid timestamp ${blockTimestamp} (now=${nowSec})`,
+    );
+  }
   ctx = plan.ctx;
   const debtSelector = params.debtSelector ?? DEFAULT_DEBT_SELECTOR;
   const shutdownSelector = params.shutdownSelector ?? DEFAULT_SHUTDOWN_SELECTOR;
@@ -865,6 +887,7 @@ export const fetchLiquityV2BranchReserves: AdapterFn = async (_coin, config, sig
     priceMapWarnings,
     signal,
     ctx,
+    mechanismMetrics?.branchPricesUsd,
   );
   for (const [name, price] of protocolPriceMap) {
     if (!priceMap.has(name)) {

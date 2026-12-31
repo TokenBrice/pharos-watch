@@ -577,17 +577,18 @@ describe("analyzeDexLiquidityPostScoring", () => {
   });
 
   it("does not retire a held chain drop on its replayed value", async () => {
-    const { flag, baselineValue, observedValue, reviewedAt } = REVIEWED_CHAIN_TVL_DISPOSITIONS.find((entry) => entry.flag === "chain-tvl-drop:cronos")!;
+    const { flag, baselineValue, observedValue, reviewedAt } = REVIEWED_CHAIN_TVL_DISPOSITIONS[0]!;
+    const chain = flag.slice("chain-tvl-drop:".length);
     const prior = { flag, baselineValue, observedValue, consecutiveRuns: 3 };
     const now = vi.spyOn(Date, "now").mockReturnValue(Date.parse(reviewedAt) + 3_600_000);
-    const run = async (cronos: number, incomplete: boolean) => {
-      const { sourceCoverage } = await analyze({ db: cliffAnalysisDb(1, [prior]), globalAgg: { ...BASE_GLOBAL_AGG, chainTvl: { cronos } }, criticalSourceFailures: incomplete ? ["defillama-protocols"] : [] });
+    const run = async (tvl: number, incomplete: boolean) => {
+      const { sourceCoverage } = await analyze({ db: cliffAnalysisDb(1, [prior]), globalAgg: { ...BASE_GLOBAL_AGG, chainTvl: { [chain]: tvl } }, criticalSourceFailures: incomplete ? ["defillama-protocols"] : [] });
       return { held: sourceCoverage.chainTvlRecoveryHeldFlags, flags: sourceCoverage.cohortDriftFlags, candidates: sourceCoverage.qualityDriftCandidates,
         accepted: sourceCoverage.qualityDriftAccepted?.map((entry) => entry.flag), rebaselined: sourceCoverage.qualityDriftRebaselined.map((entry) => entry.acceptedValue) };
     };
     try {
-      // Only the replayed $1.09M is inside the reviewed 2% window; the live $2.19M is not.
-      expect(await run(2_190_000, true)).toEqual({ held: [flag], flags: [flag], candidates: [prior], accepted: [], rebaselined: [] });
+      // Only the replayed observedValue is inside the reviewed 2% window; the live baselineValue is not.
+      expect(await run(baselineValue, true)).toEqual({ held: [flag], flags: [flag], candidates: [prior], accepted: [], rebaselined: [] });
       expect(await run(observedValue, false)).toEqual({ held: [], flags: [], candidates: [], accepted: [flag], rebaselined: [observedValue] });
     } finally {
       now.mockRestore();
