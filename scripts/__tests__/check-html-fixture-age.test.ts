@@ -152,6 +152,34 @@ describe("on-disk reserve fixture captures", () => {
       .toEqual(Array(3).fill(["stale", 91]));
   });
 
+  it("archives a stamped JSON capture by name while still requiring and validating its stamp", () => {
+    const write = (name: string, capturedAt: string) =>
+      writeFileSync(join(dir, name), gzipSync(JSON.stringify({ _capture: `<!-- captured-at: ${capturedAt} -->` })));
+    const frozen = "reservoir-2026-09-30.json.gz";
+    const verdicts = (metadataOnly = false) =>
+      evaluateHtmlFixtureAges({ captures: readCaptures(), now: NOW, targets: [], metadataOnly })
+        .findings.map(({ fixture, verdict, capturedAt }) => [fixture, verdict, capturedAt]);
+
+    write(frozen, "2025-01-01T00:00:00Z");
+    write("unlisted.json.gz", "2025-01-01T00:00:00Z");
+    expect(verdicts()).toEqual([
+      [frozen, "archived", "2025-01-01T00:00:00Z"],
+      ["unlisted.json.gz", "stale", "2025-01-01T00:00:00Z"],
+    ]);
+
+    write(frozen, "2026-04-01T12:00:01Z");
+    expect(verdicts()[0]).toEqual([frozen, "future", "2026-04-01T12:00:01Z"]);
+    write(frozen, "2025-01-01");
+    expect(verdicts()[0]).toEqual([frozen, "unparsable-captured-at", "2025-01-01"]);
+
+    // Removing _capture or breaking its delimiter must fail both age and metadata-only checks.
+    for (const payload of [JSON.stringify({}), JSON.stringify({ _capture: "<!-- captured-at: 2025-01-01T00:00:00Z" })]) {
+      writeFileSync(join(dir, frozen), gzipSync(payload));
+      expect(verdicts(false)[0]).toEqual([frozen, "missing-captured-at", null]);
+      expect(verdicts(true)[0]).toEqual([frozen, "missing-captured-at", null]);
+    }
+  });
+
   it.each(["html", "json", "txt"])("rejects duplicate plain and compressed %s captures", (extension) => {
     const fixture = `duplicate.${extension}`;
     writeFileSync(join(dir, fixture), stamp);
