@@ -14,10 +14,12 @@
  * The weekly gate owns calendar age and future-clock checks. PRs select
  * `--metadata-only` for commit-stable stamp and refresh-inventory validation.
  *
- * HTML fixtures carrying an `<!-- archived: reason -->` header, and JSON or txt
- * fixtures listed in `NON_HTML_FIXTURE_EXEMPTIONS`, are deliberately frozen
- * regression inputs and are exempt from the staleness bound, but any capture
- * stamp they carry still has to be parsable and non-future.
+ * HTML fixtures carrying an `<!-- archived: reason -->` header, legacy unstamped
+ * JSON or txt fixtures listed in `NON_HTML_FIXTURE_EXEMPTIONS`, and stamped
+ * frozen JSON or txt captures listed in `NON_HTML_STAMPED_ARCHIVES` are
+ * deliberately frozen regression inputs and are exempt from the staleness
+ * bound. Any capture stamp they carry still has to be parsable and non-future,
+ * and `NON_HTML_STAMPED_ARCHIVES` entries still fail if their stamp is removed.
  */
 
 import { readdirSync } from "node:fs";
@@ -47,14 +49,14 @@ const CANONICAL_CAPTURE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 const CAPTURED_AT_HEADER_RE = /<!--\s*captured-at:\s*([^>]*?)\s*-->/;
 
 /**
- * JSON and txt fixtures are parsed by `JSON.parse`/`readFileSync` directly in
- * the adapter tests, so they cannot carry the HTML-comment headers the refresh
- * tooling writes into `.html` captures. Two kinds of fixture are exempted here,
- * each with the reason it cannot age: legacy captures whose date was never
- * recorded as a machine stamp (re-stamping would fabricate one), and frozen
- * regression inputs that do carry a real stamp in a JSON string, which stays in
- * place and stays validated. A new `.json`/`.txt` fixture without a stamp and
- * without an entry here fails the gate, forcing its provenance to be recorded.
+ * Legacy JSON and txt fixtures are parsed by `JSON.parse`/`readFileSync`
+ * directly in the adapter tests, so they cannot carry the HTML-comment
+ * `captured-at` header the refresh tooling writes into `.html` captures, and
+ * their capture date was never recorded as a machine stamp. Re-stamping now
+ * would fabricate a date, so each legacy fixture is exempted here with the
+ * reason it cannot age. A new `.json`/`.txt` fixture without a stamp and
+ * without an entry here fails the gate, forcing its provenance to be recorded
+ * explicitly.
  */
 const NON_HTML_FIXTURE_EXEMPTIONS: Readonly<Record<string, string>> = {
   "myrc-index-2026-10-07.json":
@@ -126,6 +128,17 @@ const NON_HTML_FIXTURE_EXEMPTIONS: Readonly<Record<string, string>> = {
     "Immutable Ethereum block 26699898 (2026-12-24T11:20:23Z) RPC capture accessed 2026-12-24T11:24:32.208Z; freezes the ONyc offer identities and executable-quote words for behavioral replay, not refreshable current capacity.",
   "corpus-wire-captures.json":
     "Immutable corpus replay bundle: 42 live wire captures recorded 2026-12-25T19:08:00Z across multi-chain RPCs/APIs (with pinned block/bytecode state), 7 committed historical adapter fixtures, and historical trimmed payloads migrated from adapter tests; no automated refresh target in refresh-reserve-html-fixtures.ts (recapture manually against live endpoints when updating pinned adapter schemas).",
+  "corpus-synthetic-payloads.json":
+    "Synthetic happy-path payloads (totals 100/400) migrated from reserve-adapter tests (ethena, sky, falcon, jupusd, usdtb, whitelabel, reservoir); not live upstream captures and cannot age.",
+};
+
+/**
+ * Frozen JSON and txt regression captures that carry a real `<!-- captured-at -->`
+ * stamp inside their JSON metadata. Unlike legacy unstamped exemptions above,
+ * these entries require a detectable, canonical, non-future capture stamp and
+ * fail with `missing-captured-at` if the stamp is removed or malformed.
+ */
+const NON_HTML_STAMPED_ARCHIVES: Readonly<Record<string, string>> = {
   "accountable-tori-2026-09-30.json":
     "Frozen trimmed https://cache.accountable.capital/dashboard/tori capture; accountable.test.ts pins its USDC and USDT shares, unverified Base dust leaf and nested on-chain split, which the moving live book does not preserve.",
   "avant-metrics-2026-09-30.json":
@@ -146,16 +159,15 @@ const NON_HTML_FIXTURE_EXEMPTIONS: Readonly<Record<string, string>> = {
     "Frozen Reservoir reserves capture; reservoir.test.ts replays its Morpho Sentora PRIME vault as a PYUSD claim, a position absent from the live book when checked 2026-12-31.",
   "sky-makercore-capture-derived.json":
     "Capture-derived reconstruction rather than a raw payload (see its reconstructionNote); sky-makercore.test.ts pins the paired group debts, measured USDC balance and 39.4% share, so no live response can replace it.",
-  "corpus-synthetic-payloads.json":
-    "Synthetic happy-path payloads (totals 100/400) migrated from reserve-adapter tests (ethena, sky, falcon, jupusd, usdtb, whitelabel, reservoir); not live upstream captures and cannot age.",
 };
 
 /**
  * Reads capture metadata for plain and gzip JSON and text fixtures, mapping
  * each onto the same `HtmlFixtureCapture` contract the age gate already checks.
- * An exempted fixture reads as archived and keeps any stamp it carries. Any
- * other stamped fixture is gated normally, and an unstamped one reads as a
- * missing header and fails the gate.
+ * Legacy unstamped fixtures in `NON_HTML_FIXTURE_EXEMPTIONS` read as archived
+ * only when unstamped; frozen stamped captures in `NON_HTML_STAMPED_ARCHIVES`
+ * read as archived only while their stamp remains present and valid. Any other
+ * stamped fixture is gated normally, and an unlisted unstamped one fails.
  */
 export function readNonHtmlFixtureCaptures(dir: string): HtmlFixtureCapture[] {
   return readdirSync(dir)
@@ -165,11 +177,15 @@ export function readNonHtmlFixtureCaptures(dir: string): HtmlFixtureCapture[] {
       const path = join(dir, fixture);
       const header = readFixtureHeader(path, "chars");
       const capturedAt = header.match(CAPTURED_AT_HEADER_RE)?.[1] ?? null;
+      const logicalName = logicalFixtureName(fixture);
+      const archivedReason = capturedAt === null
+        ? (NON_HTML_FIXTURE_EXEMPTIONS[logicalName] ?? null)
+        : (NON_HTML_STAMPED_ARCHIVES[logicalName] ?? null);
       return {
         fixture,
         path,
         capturedAt,
-        archivedReason: NON_HTML_FIXTURE_EXEMPTIONS[logicalFixtureName(fixture)] ?? null,
+        archivedReason,
         trimmedReason: null,
         refreshed: false,
       };
@@ -366,7 +382,7 @@ export function runHtmlFixtureAgeCheck({
     hint:
       "Recapture with `npm run refresh:html-fixtures` and commit the diff, or " +
       "freeze the capture with an `<!-- archived: why it is frozen -->` header (HTML) " +
-      "or a NON_HTML_FIXTURE_EXEMPTIONS entry (JSON and txt).",
+      "or a NON_HTML_STAMPED_ARCHIVES / NON_HTML_FIXTURE_EXEMPTIONS entry (JSON and txt).",
     scannedCount: report.checkedCount,
     stdout,
     stderr,
