@@ -121,7 +121,7 @@ Worker evidence: `npm run ops:watch-worker-cron -- --json` or `npm run ops:night
 
 ## Dependency Refresh Cadence
 
-Monthly (first full week): bounded patch/minor lockfile tranche separating root and Worker cohorts. Weekly: [`weekly-validation.yml`](../.github/workflows/weekly-validation.yml) full-lockfile audit (`scripts/ci/dependency-audit-exceptions.json`); high/critical advisories block. Quarterly: major spikes (`eslint@10`, `typescript@6`, `vitest@5` deferred for 2027-01-15 review; `satori>=0.34` gated on `og-worker-runtime.test.ts`; keep `fflate@0.8.4` and `ws@8.23.1` overrides aligned). Verify with `npm run audit:deps` and `npm run check:dependency-audit`.
+Monthly (first full week): bounded patch/minor lockfile tranche separating root and Worker cohorts. Weekly: [`weekly-validation.yml`](../.github/workflows/weekly-validation.yml) full-lockfile audit (`scripts/ci/dependency-audit-exceptions.json`); high/critical advisories block. Quarterly: major spikes (`eslint@10`, `typescript@6`, `vitest@5` deferred for 2027-01-15 review; `satori>=0.34` gated on `og-worker-runtime.test.ts`; keep `fflate@0.8.4` and `ws@8.23.4` overrides aligned). Verify with `npm run audit:deps` and `npm run check:dependency-audit`.
 
 ## Concurrency and Rollback Scope
 

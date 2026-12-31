@@ -433,7 +433,7 @@ describe("dependency-audit exceptions", () => {
     });
   });
 
-  // Single hoisted copies: ws >= 8.23.1 (viem + Miniflare), fflate >= 0.7.5 (GHSA-px8p-9vwx-vf98),
+  // Single hoisted copies: ws >= 8.23.4 (viem + Miniflare), fflate >= 0.7.5 (GHSA-px8p-9vwx-vf98),
   // satori's exact harfbuzzjs (worker/src/lib/og-harfbuzz.ts), and aligned root/worker viem.
   it("locks single hoisted copies of patched ws, fflate, viem, and satori's harfbuzzjs", () => {
     const packages = lockPackages();
@@ -441,7 +441,7 @@ describe("dependency-audit exceptions", () => {
     expect([single("ws"), single("fflate"), single("harfbuzzjs"), single("viem")]).toEqual([
       ["node_modules/ws"], ["node_modules/fflate"], ["node_modules/harfbuzzjs"], ["node_modules/viem"],
     ]);
-    expect(semverAtLeast(packages["node_modules/ws"]?.version, [8, 23, 1])).toBe(true);
+    expect(semverAtLeast(packages["node_modules/ws"]?.version, [8, 23, 4])).toBe(true);
     expect(packages["node_modules/ws"]?.dev).not.toBe(true);
     expect(semverAtLeast(packages["node_modules/fflate"]?.version, [0, 7, 5])).toBe(true);
     expect(packages["node_modules/harfbuzzjs"]?.version).toBe(packages["node_modules/satori"]?.dependencies?.harfbuzzjs);
