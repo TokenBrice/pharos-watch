@@ -135,20 +135,22 @@ export const REVIEWED_CHAIN_SUPPLY_COLLAPSES: readonly ReviewedChainSupplyCollap
     excludeOmittedUntil: Date.parse("2027-01-07T11:49:30Z") / 1000,
     evidenceUrl: "https://explorer.tempo.xyz/token/0xb5ff12bd8010baef823d1bfa2ce6bdc0109cbb24",
   },
-  // 2026-12-24 11:49 UTC: DefiLlama detail 168 still omits Tempo (Ethereum and Base only).
-  // At the same Tempo block 55,412,179, totalSupply() is 1,000,000 fxUSD (6 decimals).
-  // Tempo OFT adapter 0xd87bbc92431f2908fbba780ce902f309a171335c returns token() 0x20c0...b72c,
-  // peers(30101) 0x06013f99661b59e5a5bfd62afeed6fe7c10bdde9, endpoint().eid() 30410, and holds 999,996 fxUSD.
-  // At Ethereum block 26,700,019 (11:44:59 UTC, 0x16e9e5c617aff321b613470e6a51044965bbb984feeaea71eac73b78416cbdab),
-  // the Ethereum OFT adapter 0x06013F99...dDE9 (endpoint EID 30101)
-  // returns token() 0x085780639cc2cacd35e474e71f4d000e2405d8f6, reciprocal peers(30410) 0xd87b...335c,
-  // and locks 8 fxUSD. Only 4 fxUSD are outside the Tempo adapter and Ethereum's 8 remain unreconciled.
+  // 2026-12-31 16:26-16:29 UTC: DefiLlama detail 168 and list still omit Tempo (Ethereum and Base only;
+  // $9,774,848.89 total). At finalized Tempo block 56,572,078 (16:26:48 UTC,
+  // 0x12519ab41a3e979558287d0c786f9e21b8fb57f4aa5e4c1d972233f6defff5e9, three RPC operators agree),
+  // totalSupply() is 1,000,000 fxUSD (6 decimals). Tempo OFT adapter 0xd87bbc92431f2908fbba780ce902f309a171335c
+  // returns token() 0x20c0...b72c, peers(30101) 0x06013f99661b59e5a5bfd62afeed6fe7c10bdde9, endpoint().eid() 30410,
+  // and holds 999,996 fxUSD. At finalized Ethereum block 26,751,361 (16:09:47 UTC,
+  // 0x0a82f8aae2c5920439a1a3ef470cca9cd0024818b9d14676860c27e695ad0f37, three RPC operators agree),
+  // the Ethereum OFT adapter 0x06013F99...dDE9 (endpoint EID 30101) returns token()
+  // 0x085780639cc2cacd35e474e71f4d000e2405d8f6, reciprocal peers(30410) 0xd87b...335c, and locks 8 fxUSD.
+  // Only 4 fxUSD are outside the Tempo adapter and Ethereum's 8 remain unreconciled.
   // Retain the omitted-chain exclusion. Renewal requires token(), reciprocal peers, totalSupply() and both adapter balance reads.
   {
     assetId: "fxusd-f-x-protocol", chainId: "tempo",
     policy: "exclude-omitted",
-    reviewedAt: Date.parse("2026-12-24T11:49:30Z") / 1000,
-    excludeOmittedUntil: Date.parse("2027-01-07T11:49:30Z") / 1000,
+    reviewedAt: Date.parse("2026-12-31T16:30:00Z") / 1000,
+    excludeOmittedUntil: Date.parse("2027-01-14T16:30:00Z") / 1000,
     evidenceUrl: "https://explorer.tempo.xyz/token/0x20c000000000000000000000850e533bd762b72c",
   },
   // 2026-11-19: BSC transaction 0x79a04103…d5e0 (block 134368693, status 1) burned 69,858,138.73 satUSD:
