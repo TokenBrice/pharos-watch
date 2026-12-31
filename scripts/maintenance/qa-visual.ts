@@ -274,6 +274,21 @@ async function capturePage(browser: Browser, origin: string, outDir: string, cap
       if (!(error instanceof Error) || error.name !== "TimeoutError") throw error;
       issues.push({ kind: "chart", message: "A visible chart figure did not render an SVG" });
     }
+    // Reveal offscreen `content-visibility: auto` subtrees before the full-page
+    // audit and screenshot so Chromium paints skipped sections instead of empty
+    // intrinsic-size boxes (preserving on-screen `layout style paint` containment
+    // and leaving `content-visibility: hidden` untouched).
+    await page.evaluate(() => {
+      for (const element of document.querySelectorAll<HTMLElement>("*")) {
+        const computed = getComputedStyle(element);
+        if (computed.contentVisibility === "auto") {
+          element.style.contentVisibility = "visible";
+          if (computed.contain === "none") {
+            element.style.contain = "layout style paint";
+          }
+        }
+      }
+    });
     issues.push(...await page.evaluate(scanPage, { mobile: width < 768, selector: CONTRAST_SCAN_SELECTOR }));
     await page.screenshot({ path: join(outDir, file), fullPage: true, animations: "disabled", caret: "hide" });
     return { ...capture, issues, captured: true };

@@ -1,4 +1,7 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { deriveDataHealth } from "../data-health";
 import { FRONTEND_API_QUERY_DESCRIPTORS } from "../api-query-descriptors";
 import { projectStablecoinLiveSummary as projectSummary } from "@shared/lib/stablecoin-live-summary";
 import { internV9PublicWitnessTexts } from "@shared/lib/safety-score-v9/public-witness-texts";
@@ -10,6 +13,11 @@ import {
   StabilityIndexLightResponseSchema,
   STABILITY_INDEX_QUERY_DESCRIPTOR,
 } from "../api-query-domains/stability-light";
+import {
+  HOMEPAGE_SNAPSHOT_QUERY_DESCRIPTOR,
+  HomepageSnapshotLightSchema,
+} from "../api-query-domains/homepage-snapshot";
+import { HomepageSnapshotSchema } from "@shared/types/homepage";
 import { makeReportCardsV9Response } from "@/test/fixtures/safety-score-v9";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { getPollingWindow } from "../api-query-polling";
@@ -466,5 +474,243 @@ describe("homepage projection query identities", () => {
     expect(market.producerIntervalMs).toBe(CRON_INTERVALS["sync-stablecoins"] * 1000);
     expect(history.producerIntervalMs).toBe(CRON_INTERVALS["sync-stablecoin-charts"] * 1000);
     expect(getPollingWindow(history.producerIntervalMs)).toEqual({ staleTime: history.producerIntervalMs, refetchInterval: history.producerIntervalMs * 2 });
+  });
+
+  it("validates homepage snapshots without importing Zod while matching HomepageSnapshotSchema", () => {
+    const freshMeta = {
+      assessedAt: 1_790_000_000,
+      freshBudgetSec: 900,
+      degradedBudgetSec: 3600,
+      source: "cache",
+      reason: null,
+      warning: null,
+      updatedAt: 1_790_000_000,
+      ageSeconds: 12,
+      status: "fresh" as const,
+    };
+    const unavailableMeta = {
+      assessedAt: 1_790_000_000,
+      freshBudgetSec: 900,
+      degradedBudgetSec: 3600,
+      source: "cache",
+      reason: "cache-empty",
+      warning: null,
+      updatedAt: null,
+      ageSeconds: null,
+      status: "unknown" as const,
+    };
+    const fullSnapshot = {
+      market: {
+        data: {
+          asOfISO: "2026-12-31T12:00:00Z",
+          totalUsd: 250_000_000_000,
+          nonUsdUsd: 12_000_000_000,
+          nonUsdShare: 0.048,
+          supplyUnavailableCount: 0,
+          supplyObservedCount: 345,
+          supplyExpectedCount: 345,
+          supplyMissingCount: 0,
+          supplyPartialCount: 2,
+          cohort: { ts: 1_790_000_000, usdt: 140e9, usdc: 60e9, sky: 10e9, others: 28e9, nonUsd: 12e9, total: 250e9 },
+        },
+        meta: freshMeta,
+      },
+      psi: { data: { score: 88, band: "STEADY" as const, computedAt: 1_790_000_000 }, meta: freshMeta },
+      incidents: {
+        data: { activeDepegCount: 2, recentActiveDepegCount: 1, longRunningActiveDepegCount: 1 },
+        meta: freshMeta,
+      },
+      pulse: {
+        observedAtSec: 1_790_000_000,
+        nextExpiryAtMs: null,
+        activeDepegs: {
+          activeCount: 2,
+          hasLongRunning: true,
+          recentCount: 1,
+          hasOpenIncidents: true,
+          lead: {
+            symbol: "USDX",
+            pegCurrency: "USD",
+            bps: -120,
+            referenceNote: null,
+            evidence: "outside" as const,
+            isLongRunning: false,
+          },
+        },
+        pegHealth: {
+          coinsAtPeg: 343,
+          totalTracked: 345,
+          medianDeviationBps: 3,
+          buckets: { healthy: 340, mild: 3, moderate: 1, severe: 1 },
+        },
+        mintBurn: {
+          data: {
+            band: "NEUTRAL",
+            netFlow24hUsd: 10_000_000,
+            netFlow24hSubtotal: { valueUsd: 10_000_000, included: 100, total: 120, coverageUnknown: false },
+            has24hActivity: true,
+          },
+          meta: freshMeta,
+        },
+        supplyMoves: { evaluated: true, upCount: 5, downCount: 2, peak: { symbol: "USDC", pctChange: 1.5 } },
+        freezable: { freezableShare: 0.72, coverage: "complete" as const, freezeCount24h: 3, blacklistMeta: freshMeta },
+      },
+    };
+
+    expect(HOMEPAGE_SNAPSHOT_QUERY_DESCRIPTOR.schema).toBe(HomepageSnapshotLightSchema);
+    expect(HomepageSnapshotLightSchema.safeParse(fullSnapshot)).toEqual({ success: true, data: fullSnapshot });
+    expect(HomepageSnapshotSchema.safeParse(fullSnapshot).success).toBe(true);
+
+    // Strip undeclared keys identically to Zod, including `meta.dependencies` and `market.data.history`.
+    const pollutedPayload = {
+      ...fullSnapshot,
+      extraTopLevel: true,
+      market: {
+        data: { ...fullSnapshot.market.data, history: { rows: [] }, extraMarket: 1 },
+        meta: { ...freshMeta, dependencies: { bad: null }, extraMeta: true },
+      },
+      psi: {
+        data: { ...fullSnapshot.psi.data, extraPsi: "strip" },
+        meta: { ...freshMeta, dependencies: { x: null } },
+      },
+      incidents: {
+        data: { ...fullSnapshot.incidents.data, extraIncidents: 2 },
+        meta: { ...freshMeta, extraIncidentsMeta: 3 },
+      },
+      pulse: {
+        ...fullSnapshot.pulse,
+        extraPulse: true,
+        activeDepegs: {
+          ...fullSnapshot.pulse.activeDepegs,
+          extraAd: true,
+          lead: { ...fullSnapshot.pulse.activeDepegs.lead, extraLead: true },
+        },
+        pegHealth: {
+          ...fullSnapshot.pulse.pegHealth,
+          buckets: { ...fullSnapshot.pulse.pegHealth.buckets, extraBucket: 9 },
+        },
+        mintBurn: {
+          data: {
+            ...fullSnapshot.pulse.mintBurn.data,
+            netFlow24hSubtotal: { ...fullSnapshot.pulse.mintBurn.data.netFlow24hSubtotal, extraSub: true },
+          },
+          meta: { ...freshMeta, dependencies: { mb: null } },
+        },
+        supplyMoves: {
+          ...fullSnapshot.pulse.supplyMoves,
+          peak: { ...fullSnapshot.pulse.supplyMoves.peak, extraPeak: true },
+        },
+        freezable: {
+          ...fullSnapshot.pulse.freezable,
+          extraFreezable: true,
+          blacklistMeta: { ...freshMeta, dependencies: { bl: null } },
+        },
+      },
+    };
+    const lightStripped = HomepageSnapshotLightSchema.safeParse(pollutedPayload);
+    const zodStripped = HomepageSnapshotSchema.safeParse(pollutedPayload);
+    expect(lightStripped.success).toBe(true);
+    expect(zodStripped.success).toBe(true);
+    if (!lightStripped.success || !zodStripped.success) return;
+    expect(lightStripped.data).toEqual(zodStripped.data);
+    expect(deriveDataHealth({
+      label: "PSI",
+      dataUpdatedAt: 1_790_000_000_000,
+      staleTime: 900_000,
+      hasData: true,
+      meta: lightStripped.data.psi.meta,
+    }, 1_790_000_000_000).state).toBe("fresh");
+
+    const unavailablePayload = {
+      market: { data: null, meta: unavailableMeta },
+      psi: { data: null, meta: unavailableMeta },
+      incidents: { data: null, meta: unavailableMeta },
+    };
+    expect(HomepageSnapshotLightSchema.safeParse(unavailablePayload)).toEqual(
+      HomepageSnapshotSchema.safeParse(unavailablePayload),
+    );
+
+    // Exercise every allowed enum member against both schemas.
+    for (const status of ["fresh", "degraded", "stale"] as const) {
+      const meta = { ...freshMeta, status, reason: status === "fresh" ? null : "lagging" };
+      const candidate = { ...fullSnapshot, market: { ...fullSnapshot.market, meta } };
+      expect(HomepageSnapshotLightSchema.safeParse(candidate).success).toBe(true);
+      expect(HomepageSnapshotSchema.safeParse(candidate).success).toBe(true);
+    }
+    for (const band of ["BEDROCK", "STEADY", "TREMOR", "FRACTURE", "CRISIS", "MELTDOWN"] as const) {
+      const candidate = { ...fullSnapshot, psi: { ...fullSnapshot.psi, data: { ...fullSnapshot.psi.data, band } } };
+      expect(HomepageSnapshotLightSchema.safeParse(candidate).success).toBe(true);
+      expect(HomepageSnapshotSchema.safeParse(candidate).success).toBe(true);
+    }
+    for (const evidence of ["outside", "inside", "unconfirmed"] as const) {
+      const candidate = {
+        ...fullSnapshot,
+        pulse: {
+          ...fullSnapshot.pulse,
+          activeDepegs: { ...fullSnapshot.pulse.activeDepegs, lead: { ...fullSnapshot.pulse.activeDepegs.lead, evidence } },
+        },
+      };
+      expect(HomepageSnapshotLightSchema.safeParse(candidate).success).toBe(true);
+      expect(HomepageSnapshotSchema.safeParse(candidate).success).toBe(true);
+    }
+    for (const coverage of ["complete", "partial", "unavailable"] as const) {
+      const candidate = {
+        ...fullSnapshot,
+        pulse: { ...fullSnapshot.pulse, freezable: { ...fullSnapshot.pulse.freezable, coverage } },
+      };
+      expect(HomepageSnapshotLightSchema.safeParse(candidate).success).toBe(true);
+      expect(HomepageSnapshotSchema.safeParse(candidate).success).toBe(true);
+    }
+
+    // Safe-integer boundary parity with Zod 4 `.int()`.
+    const safeBoundary = {
+      ...fullSnapshot,
+      incidents: { ...fullSnapshot.incidents, data: { activeDepegCount: Number.MAX_SAFE_INTEGER } },
+      pulse: {
+        ...fullSnapshot.pulse,
+        nextExpiryAtMs: Number.MAX_SAFE_INTEGER,
+        mintBurn: {
+          ...fullSnapshot.pulse.mintBurn,
+          data: {
+            ...fullSnapshot.pulse.mintBurn.data,
+            netFlow24hSubtotal: { valueUsd: 0, included: Number.MAX_SAFE_INTEGER, total: Number.MAX_SAFE_INTEGER },
+          },
+        },
+      },
+    };
+    expect(HomepageSnapshotLightSchema.safeParse(safeBoundary).success).toBe(true);
+    expect(HomepageSnapshotSchema.safeParse(safeBoundary).success).toBe(true);
+
+    const unsafeInt = Number.MAX_SAFE_INTEGER + 1;
+    const invalidCases = [
+      { ...fullSnapshot, market: { data: null, meta: freshMeta } },
+      { ...fullSnapshot, market: { ...fullSnapshot.market, data: { ...fullSnapshot.market.data, totalUsd: -1 } } },
+      { ...fullSnapshot, market: { ...fullSnapshot.market, data: { ...fullSnapshot.market.data, supplyObservedCount: unsafeInt } } },
+      { ...fullSnapshot, market: { ...fullSnapshot.market, data: { ...fullSnapshot.market.data, cohort: { ...fullSnapshot.market.data.cohort, ts: Number.NaN } } } },
+      { ...fullSnapshot, psi: { data: { score: 88, band: "UNKNOWN_BAND", computedAt: 1_790_000_000 }, meta: freshMeta } },
+      { ...fullSnapshot, psi: { data: { score: Number.POSITIVE_INFINITY, band: "STEADY", computedAt: 1_790_000_000 }, meta: freshMeta } },
+      { ...fullSnapshot, incidents: { data: { activeDepegCount: -1 }, meta: freshMeta } },
+      { ...fullSnapshot, incidents: { data: { activeDepegCount: unsafeInt }, meta: freshMeta } },
+      { ...fullSnapshot, market: { ...fullSnapshot.market, meta: { ...freshMeta, status: "stale", reason: null } } },
+      { ...fullSnapshot, market: { ...fullSnapshot.market, meta: { ...unavailableMeta, reason: "" } } },
+      { ...fullSnapshot, pulse: { ...fullSnapshot.pulse, nextExpiryAtMs: unsafeInt } },
+      { ...fullSnapshot, pulse: { ...fullSnapshot.pulse, activeDepegs: { ...fullSnapshot.pulse.activeDepegs, lead: { ...fullSnapshot.pulse.activeDepegs.lead, evidence: "bogus" } } } },
+      { ...fullSnapshot, pulse: { ...fullSnapshot.pulse, pegHealth: { ...fullSnapshot.pulse.pegHealth, buckets: { healthy: 1, mild: 1, moderate: 1, severe: -1 } } } },
+      { ...fullSnapshot, pulse: { ...fullSnapshot.pulse, mintBurn: { data: null, meta: freshMeta } } },
+      { ...fullSnapshot, pulse: { ...fullSnapshot.pulse, mintBurn: { ...fullSnapshot.pulse.mintBurn, data: { ...fullSnapshot.pulse.mintBurn.data, netFlow24hSubtotal: { valueUsd: 0, included: 0, total: 0 } } } } },
+      { ...fullSnapshot, pulse: { ...fullSnapshot.pulse, mintBurn: { ...fullSnapshot.pulse.mintBurn, data: { ...fullSnapshot.pulse.mintBurn.data, netFlow24hSubtotal: { valueUsd: 0, included: 0, total: unsafeInt } } } } },
+      { ...fullSnapshot, pulse: { ...fullSnapshot.pulse, supplyMoves: { ...fullSnapshot.pulse.supplyMoves, peak: { symbol: "USDC", pctChange: Number.NaN } } } },
+      { ...fullSnapshot, pulse: { ...fullSnapshot.pulse, freezable: { ...fullSnapshot.pulse.freezable, coverage: "invalid" } } },
+      { ...fullSnapshot, pulse: { ...fullSnapshot.pulse, freezable: { ...fullSnapshot.pulse.freezable, freezeCount24h: null } } },
+    ];
+    for (const candidate of invalidCases) {
+      expect(HomepageSnapshotLightSchema.safeParse(candidate).success).toBe(false);
+      expect(HomepageSnapshotSchema.safeParse(candidate).success).toBe(false);
+    }
+
+    // Keep the global-shell query descriptor free of runtime Zod imports.
+    const source = readFileSync(resolve(process.cwd(), "src/lib/api-query-domains/homepage-snapshot.ts"), "utf8");
+    expect(source).not.toMatch(/\bfrom\s+["']zod["']/);
+    expect(source).not.toMatch(/\bimport\s*\(\s*["']@shared\/types\/homepage["']\s*\)/);
   });
 });
