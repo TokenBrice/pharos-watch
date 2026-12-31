@@ -18,12 +18,12 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-12-06",
-    "reviewer": "GLM W2B reserve renewal 2026-12-06 (W2B-RESV-EXP-1)",
+    "reviewedAt": "2026-12-31",
+    "reviewer": "Holiday reserve renewal 2026-12-31",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Solstice attestation API (read 2026-12-06; latest timeline point dated 2026-11-27)",
+        "label": "Solstice attestation API (read 2026-12-31; latest timeline point dated 2026-12-28)",
         "url": "https://attestation-api.solstice.finance/dashboard"
       },
       {
@@ -43,9 +43,9 @@
         "url": "https://solstice.finance/usx"
       }
     ],
-    "rationale": "The 2026-12-06 re-read of the Solstice attestation API (HTTP 200) reports 46 timeline points whose newest entry is dated 2026-11-27: reserves $203,735,872.66 against outstanding USX $201,223,108.04 (collateralization 1.012487, overcollateralized and delta-neutral flags true, verifiability 100); the prior 2026-10-29 point the last review used had already been superseded by 2026-11-06, 11-13, 11-20 and 11-27 points (weekly November cadence), and no newer point exists as of this read. The API still publishes no category or instrument weights and no separate publication date, so latestReport records periodEnd 2026-11-27 and omits publishedAt per editing rules. The base proofOfReserves.latestReport observation advances to 2026-11-27 in lockstep with compositionAsOf. The unresolved 100% basket and all adverse uncertainty remain unchanged.",
-    "compositionBasis": "Solstice collateral disclosure and the 2026-11-27 aggregate reserve-versus-supply attestation read from the Solstice attestation API on 2026-12-06; no category weights published",
-    "compositionAsOf": "2026-11-27",
+    "rationale": "The 2026-12-31 re-read of the Solstice attestation API (HTTP 200 at 16:26:09Z, 142,311 bytes, SHA-256 33436adad19a391bad11f009225d281b7c8953fb80531a942082bda72ac3bfe6) reports 49 timeline points whose newest entry is dated 2026-12-28 (12:55:07Z): reserves $187,779,314.13 against outstanding USX 185,249,892.88 (collateralization 1.013654, overcollateralized and delta-neutral flags true, verifiability 100); the prior 2026-11-27 point has been superseded by 2026-12-07, 2026-12-14, and 2026-12-28 entries, with headline totals matching 2026-12-28 exactly. The API still publishes no category or instrument weights (defi_split is omitted) and no separate publication date, so latestReport records periodEnd 2026-12-28 and omits publishedAt per editing rules. The base proofOfReserves.latestReport observation advances to 2026-12-28 in lockstep with compositionAsOf. The unresolved 100% basket and all adverse uncertainty remain unchanged.",
+    "compositionBasis": "Solstice collateral disclosure and the 2026-12-28 aggregate reserve-versus-supply attestation read from the Solstice attestation API on 2026-12-31; no category weights published",
+    "compositionAsOf": "2026-12-28",
     "scope": "full-composition",
     "knownUnknownExposure": "The current split among audited cash, tokenized Treasuries, and delta-neutral hedged positions is not published; underlying instruments, custodian shares, execution venues, and hedge counterparties are also undisclosed.",
     "knownUnknownExposurePct": 100,

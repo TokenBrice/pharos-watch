@@ -18,11 +18,11 @@
     "provider": "Accountable",
     "attestorTier": "niche",
     "latestReport": {
-      "periodEnd": "2026-11-27",
+      "periodEnd": "2026-12-28",
       "assuranceMethod": "onchain-proof",
       "scope": "assets-only",
       "liabilityReconciliation": "none",
-      "reviewer": "Wave 2B reserve renewal 2026-12-06 (W2B-RESV-EXP-1 lockstep): Solstice attestation API newest timeline point 2026-11-27 ($203.74M reserves vs $201.22M USX); publishedAt omitted because API discloses no separate publication date",
+      "reviewer": "Holiday reserve renewal 2026-12-31 (lockstep): Solstice attestation API newest timeline point 2026-12-28 ($187.78M reserves vs 185.25M USX); publishedAt omitted because API discloses no separate publication date",
       "confidence": "verified",
       "sources": [
         {

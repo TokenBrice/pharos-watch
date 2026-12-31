@@ -70,8 +70,8 @@
       "kind": "paused",
       "deadline": "2026-12-31",
       "title": "Solayer is closing sUSD: self-serve withdrawals ending",
-      "message": "December 31, 2026 is the last day for self-serve sUSD withdrawals. Solayer says later requests will be processed manually and take longer. Deposits have closed and yield has stopped. Withdrawals pay a fixed rate of about 0.97 USDC for each sUSD shown in a wallet. On December 28 the program vault held 621,874 USDC, about 99.9% of what holders are owed.",
-      "asOf": "2026-12-28",
+      "message": "December 31, 2026 is the last day for self-serve sUSD withdrawals. Solayer says later requests will be processed manually and take longer. Deposits have closed and yield has stopped. Withdrawals pay a fixed rate of about 0.97 USDC for each sUSD shown in a wallet. On December 31 the program vault held 435,470 USDC, about 99.9% of what holders are owed.",
+      "asOf": "2026-12-31",
       "sources": [
         {
           "label": "Solayer: sunset schedule",

@@ -127,8 +127,8 @@
     {
       "type": "danger",
       "title": "Earn Pool paused and direct redemption unavailable",
-      "message": "Hylo's Earn Pool lost 9.86M hyUSD to an exploit on December 11, 2026 and was still paused on December 28. On December 24 Hylo said a recovery plan for eHYUSD holders was being finalized. Other pools have reopened, but none could redeem hyUSD: each was above the 150% collateral ratio at which redemption stops, and the USDC pool was empty. hyUSD traded near $0.99 on exchanges.",
-      "asOf": "2026-12-28",
+      "message": "Hylo's Earn Pool lost 9.86M hyUSD to an exploit on December 11, 2026 and remained paused on December 31. On December 24 Hylo said a recovery plan for eHYUSD holders was being finalized. Other pools are open, but direct hyUSD redemption remains blocked: all five volatile collateral pools exceed the 150% collateral-ratio cutoff, and the USDC pool is effectively empty. hyUSD fell to about $0.92 on December 29 and 30 and traded near $0.95 on exchanges on December 31.",
+      "asOf": "2026-12-31",
       "sources": [
         {
           "label": "Hylo: financial impact",
