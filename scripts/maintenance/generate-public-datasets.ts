@@ -417,9 +417,9 @@ interface PublicDatasetLiveInputs {
   depegCapture: DepegLedgerCapture;
 }
 
-function validateDepegHistorySourceShard(snapshotDate: string): void {
+function validateDepegHistorySourceShard(snapshotDate: string, dataDir = DEPEG_EVENT_DATA_DIR): void {
   const snapshotYear = snapshotDate.slice(0, 4);
-  if (!/^\d{4}$/.test(snapshotYear) || !existsSync(join(DEPEG_EVENT_DATA_DIR, `${snapshotYear}.json`))) {
+  if (!/^\d{4}$/.test(snapshotYear) || !existsSync(join(dataDir, `${snapshotYear}.json`))) {
     throw new Error(
       `Depeg event source has no ${snapshotYear || "requested-year"} shard for snapshot ${snapshotDate}; `
       + "refusing a potentially stale public dataset.",

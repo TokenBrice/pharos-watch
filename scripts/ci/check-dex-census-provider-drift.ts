@@ -90,11 +90,12 @@ export interface DexCensusProviderDriftReport {
  * changes only what fails here. Readers still classify the row themselves.
  */
 const REVIEWED_PROVIDER_ADDITIONS = [
-  { chain: "ton", provider: "geckoterminal", addedAt: "2026-12-29T11:37:14Z", allowedUntil: "2027-01-11T00:00:00Z" },
-  { chain: "fraxtal", provider: "coingecko", addedAt: "2026-12-29T11:37:14Z", allowedUntil: "2027-01-11T00:00:00Z" },
-  { chain: "fraxtal", provider: "geckoterminal", addedAt: "2026-12-29T11:37:14Z", allowedUntil: "2027-01-11T00:00:00Z" },
-  { chain: "monad", provider: "curve", addedAt: "2026-11-28T10:35:07Z", allowedUntil: "2027-01-11T00:00:00Z" },
-  { chain: "plasma", provider: "curve", addedAt: "2026-12-21T23:01:18Z", allowedUntil: "2027-01-11T00:00:00Z" },
+  // Live D1 check on 2026-12-31 found 15 tracked rows still awaiting rotation across all four chains (#2945).
+  { chain: "ton", provider: "geckoterminal", addedAt: "2026-12-29T11:37:14Z", allowedUntil: "2027-01-25T00:00:00Z" },
+  { chain: "fraxtal", provider: "coingecko", addedAt: "2026-12-29T11:37:14Z", allowedUntil: "2027-01-25T00:00:00Z" },
+  { chain: "fraxtal", provider: "geckoterminal", addedAt: "2026-12-29T11:37:14Z", allowedUntil: "2027-01-25T00:00:00Z" },
+  { chain: "monad", provider: "curve", addedAt: "2026-11-28T10:35:07Z", allowedUntil: "2027-01-25T00:00:00Z" },
+  { chain: "plasma", provider: "curve", addedAt: "2026-12-21T23:01:18Z", allowedUntil: "2027-01-25T00:00:00Z" },
 ] as const;
 
 function awaitsRotation({ chain, address, observedAt }: DexCensusProviderRow, persisted: readonly string[], nowMs: number): boolean {

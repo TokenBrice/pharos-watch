@@ -833,6 +833,8 @@ describe("dex discovery deployment-window rotation", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    // The full rotation footprint still includes Scroll until the cutoff.
+    vi.useFakeTimers({ toFake: ["Date"], now: (SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC - 1) * 1000 });
     // The mega-coin footprint is the only active asset, so its window is sized alone.
     discoveryFixture.stablecoins.splice(0, discoveryFixture.stablecoins.length, discoveryFixture.megaCoin);
     discoveryFixture.trackedMetaById.clear();
@@ -855,6 +857,7 @@ describe("dex discovery deployment-window rotation", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     discoveryFixture.stablecoins.splice(0, discoveryFixture.stablecoins.length, ...defaultStablecoins);
     discoveryFixture.trackedMetaById.clear();
     for (const [id, meta] of defaultTrackedMeta) discoveryFixture.trackedMetaById.set(id, meta);
@@ -890,7 +893,7 @@ describe("dex discovery deployment-window rotation", () => {
   });
 
   it("resumes mixed-chain windows without Scroll and skips Scroll-only assets at cutoff", async () => {
-    const clock = vi.spyOn(Date, "now").mockReturnValue(SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC * 1000);
+    vi.setSystemTime(SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC * 1000);
     const scroll = discoveryFixture.footprint.find(({ chain }) => chain === "scroll")!;
     const retiredCoin = { id: "scroll-only", symbol: "SO", contracts: [scroll] };
     discoveryFixture.stablecoins.push(retiredCoin);
@@ -910,7 +913,6 @@ describe("dex discovery deployment-window rotation", () => {
       const staticRows = vi.mocked(upsertDexDeploymentOutcomes).mock.calls[0]?.[1];
       expect(staticRows).toEqual(expect.arrayContaining([expect.objectContaining({ stablecoinId: retiredCoin.id, chain: "scroll", outcome: "provider_inaccessible" }), expect.objectContaining({ stablecoinId: discoveryFixture.megaCoin.id, chain: "scroll", outcome: "provider_inaccessible" })]));
     } finally {
-      clock.mockRestore();
       vi.mocked(buildStaticInaccessibleDeploymentOutcomes).mockImplementation(() => []);
     }
   });

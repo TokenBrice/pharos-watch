@@ -370,11 +370,15 @@ const runCoverageCli = (coins: readonly StablecoinMeta[], argv: readonly string[
 
 describe("oracleRisk coverage", () => {
   const AS_OF = { asOf: new Date("2026-08-01T00:00:00Z") };
-  const analyze = (oracleRisk: OracleRisk, opts?: { asOf: Date }) => analyzeOracleRiskCoverage([makeCoin({ oracleRisk })], opts);
+  const analyze = (oracleRisk: OracleRisk, opts = AS_OF) => analyzeOracleRiskCoverage([makeCoin({ oracleRisk })], opts);
   const pathApp = (disposition: "not-applicable" | "branches-required", rationale: string, url: string) =>
     ({ disposition, reviewedAt: "2026-07-13", reviewer: "test", confidence: "verified" as const, rationale, sources: [{ label: "Src", url }] });
 
+  afterEach(() => { vi.useRealTimers(); });
+
   it("enforces missing/incomplete profiles, retired options, allocation paths, and liquidation delay rules", () => {
+    // The CLI reads the system date instead of accepting an asOf option.
+    vi.useFakeTimers({ toFake: ["Date"], now: AS_OF.asOf });
     const k = (kind: string, detail?: unknown) => expect.objectContaining(detail ? { kind, detail } : { kind });
     const enf = runCoverageCli([makeCoin()]);
     expect([enf.status, enf.stderr, enf.stdout.includes("oracleRisk coverage:"), enf.stdout.includes("test-cdp (TCDP): missing-profile")]).toEqual([1, "", true, true]);

@@ -812,6 +812,21 @@ describe("generate-public-datasets", () => {
     );
   });
 
+  it("accepts an empty requested-year shard but not a missing one", async () => {
+    const dataDir = await mkdtemp(path.join(os.tmpdir(), "depeg-source-shard-"));
+    try {
+      await writeFile(path.join(dataDir, "2027.json"), "[]\n");
+      for (const date of ["2027-01-01", "2027-01-02"]) {
+        expect(() => validateDepegHistorySourceShard(date, dataDir)).not.toThrow();
+      }
+      for (const date of ["2026-12-31", "2030-05-16"]) {
+        expect(() => validateDepegHistorySourceShard(date, dataDir)).toThrow(`no ${date.slice(0, 4)} shard`);
+      }
+    } finally {
+      await rm(dataDir, { recursive: true, force: true });
+    }
+  });
+
   it("enforces independent 90-day UTC window boundaries", () => {
     const times = ["2026-02-15T23:59:59Z", "2026-02-16T00:00:00Z", "2026-02-16T00:00:01Z",
       "2026-05-16T23:59:58Z", "2026-05-16T23:59:59Z", "2026-05-17T00:00:00Z"];
