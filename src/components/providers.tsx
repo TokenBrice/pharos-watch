@@ -258,8 +258,14 @@ function ShellProviders({ children }: { children: React.ReactNode }) {
  */
 export function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => new QueryClient({ defaultOptions: PHAROS_QUERY_DEFAULT_OPTIONS }));
+  // Avoid `disableTransitionOnChange`: next-themes runs its transition-suppressing
+  // style injection and forced `getComputedStyle(document.body)` on initial mount,
+  // triggering two full-document restyles on every route even though the inline
+  // theme script already applied the class before paint. `applyThemeWithTransition`
+  // suppresses CSS transitions on explicit theme toggles; external OS-scheme and
+  // cross-tab storage updates use the scoped transitions in `globals.css`.
   return (
-    <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
+    <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
       <QueryClientProvider client={queryClient}>
         <SourceNavigationProvider>
           <ShellProviders>{children}</ShellProviders>

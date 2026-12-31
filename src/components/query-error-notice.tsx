@@ -68,6 +68,7 @@ export function QueryErrorNotice({ error, hasData = false, onRetry }: QueryError
             ) : null}
             <Link
               href="/status/"
+              prefetch={false}
               className="pharos-focus-ring rounded-sm text-xs underline underline-offset-2 opacity-85 hover:opacity-100"
             >
               Full breakdown on the status page

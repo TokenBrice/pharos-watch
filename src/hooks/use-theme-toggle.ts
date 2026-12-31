@@ -12,22 +12,51 @@ interface ThemeToggleOptions {
 
 const getMountedServerSnapshot = () => false;
 
+function suppressThemeTransitions(): () => void {
+  const style = document.createElement("style");
+  style.appendChild(
+    document.createTextNode(
+      "*,*::before,*::after{-webkit-transition:none!important;-moz-transition:none!important;-o-transition:none!important;-ms-transition:none!important;transition:none!important}",
+    ),
+  );
+  document.head.appendChild(style);
+  return () => {
+    style.remove();
+  };
+}
+
 /**
  * Runs a next-themes `setTheme` call inside a view transition so the whole
  * viewport cross-fades (globals.css `::view-transition-*(root)`) and charts
  * swap together with the chrome. flushSync commits the theme class change
- * inside the snapshot callback. Instant swap without the API or under
- * reduced motion.
+ * inside the snapshot callback while CSS transitions are suppressed only for
+ * the snapshot capture (never on initial page load). Instant swap without the
+ * API or under reduced motion.
  */
 export function applyThemeWithTransition(apply: () => void) {
   if (
     typeof document.startViewTransition !== "function"
     || window.matchMedia("(prefers-reduced-motion: reduce)").matches
   ) {
-    apply();
+    const restore = suppressThemeTransitions();
+    try {
+      flushSync(apply);
+      // Flush computed styles with transition suppression active so the swap is
+      // instant (docs/design-language.md) before removing the override style.
+      void window.getComputedStyle(document.body).color;
+    } finally {
+      restore();
+    }
     return;
   }
-  document.startViewTransition(() => flushSync(apply));
+  const restore = suppressThemeTransitions();
+  try {
+    const transition = document.startViewTransition(() => flushSync(apply));
+    void Promise.resolve(transition?.ready).catch(() => undefined).finally(restore);
+  } catch (error) {
+    restore();
+    throw error;
+  }
 }
 
 export function useThemeToggle({ toast }: ThemeToggleOptions = {}) {

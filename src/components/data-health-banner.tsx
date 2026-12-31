@@ -57,7 +57,7 @@ export function DataHealthBanner({
       <p className="mt-1">{messages.join(" ")}</p>
       <p className="mt-1.5 text-xs opacity-85">
         {lastSuccessfulText ? `${lastSuccessfulText}. ` : null}
-        <Link href="/status/" className="underline underline-offset-2">Full breakdown on the status page</Link>
+        <Link href="/status/" prefetch={false} className="underline underline-offset-2">Full breakdown on the status page</Link>
       </p>
     </div>
   );

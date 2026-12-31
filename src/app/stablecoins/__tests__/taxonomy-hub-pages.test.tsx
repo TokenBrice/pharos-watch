@@ -61,6 +61,8 @@ describe("stablecoin taxonomy hub pages", () => {
     for (const page of PRE_LAUNCH_PEG_TAXONOMY_PAGES) expect(html).toContain(`>${page.title}</span>`);
     expect(html.split(">upcoming</span>")).toHaveLength(PRE_LAUNCH_PEG_TAXONOMY_PAGES.length + 1);
     expect(html).toContain('href="/stablecoins/freeze-free/"');
+    expect(html).toContain("[content-visibility:auto]");
+    expect(html).toContain("contain-intrinsic-block-size:auto ");
     expect(html).toContain(">Tether</span> <span class=\"shrink-0 text-xs text-muted-foreground\">(USDT)</span>");
     expect(html).not.toContain(">Tether</span><span");
   });

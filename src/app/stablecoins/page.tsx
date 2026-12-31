@@ -22,6 +22,14 @@ import {
 import { PEG_TAXONOMY_PAGES, PRE_LAUNCH_PEG_TAXONOMY_PAGES } from "@/lib/peg-taxonomy";
 
 const TOTAL = HEADLINE_STABLECOIN_COUNT;
+// Card content-box chrome (33px header with divider + 16px list padding; outer
+// 2px border is outside `contain-intrinsic-block-size`) plus 32px per coin row.
+const GROUP_CARD_CHROME_PX = 49;
+const GROUP_CARD_ROW_PX = 32;
+
+function estimateGroupCardHeightPx(coinCount: number): number {
+  return GROUP_CARD_CHROME_PX + coinCount * GROUP_CARD_ROW_PX;
+}
 
 interface TaxonomyLinkPage {
   href: string;
@@ -208,9 +216,12 @@ export default function StablecoinsHubPage() {
           </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {ACTIVE_PROFILE_GROUPS.map((group) => (
+              // content-visibility defers off-screen card style/layout work without
+              // hiding links from the static HTML or shifting rendered scroll height.
               <div
                 key={group.label}
-                className="rounded-lg border border-border/60 bg-muted/20"
+                className="rounded-lg border border-border/60 bg-muted/20 [content-visibility:auto]"
+                style={{ containIntrinsicBlockSize: `auto ${estimateGroupCardHeightPx(group.coins.length)}px` }}
               >
                 <div className="flex items-center justify-between border-b border-border/40 px-4 py-2 text-xs font-semibold text-foreground">
                   <span>{group.label}</span>
