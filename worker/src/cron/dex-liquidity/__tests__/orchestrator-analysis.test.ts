@@ -5,7 +5,7 @@ import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { makeCompleteVolumeAvailability, onCurrentTvlBasis } from "../../__tests__/dex-liquidity-persistence.test-support";
 import { matchFirst, matchRows, mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { analyzeDexLiquidityPostScoring } from "../orchestrator-analysis";
-import { DRIFT_WATCHLIST, REVIEWED_CHAIN_TVL_DISPOSITIONS, type DexLiquidityDriftCandidate } from "../orchestrator-drift";
+import { DRIFT_WATCHLIST, type DexLiquidityDriftCandidate, type ReviewedChainTvlDisposition } from "../orchestrator-drift";
 import { buildDexLiquidityPublicationGenerationId } from "../persistence";
 import type { FullScoreResult, GlobalAgg, SourcePoolGraph } from "../types";
 import { mergeStagedPools } from "../staging-merge";
@@ -577,11 +577,27 @@ describe("analyzeDexLiquidityPostScoring", () => {
   });
 
   it("does not retire a held chain drop on its replayed value", async () => {
-    const { flag, baselineValue, observedValue, reviewedAt } = REVIEWED_CHAIN_TVL_DISPOSITIONS.find((entry) => entry.flag === "chain-tvl-drop:cronos")!;
+    const disposition: ReviewedChainTvlDisposition = {
+      flag: "chain-tvl-drop:cronos",
+      baselineValue: 2_173_422.757557335,
+      observedValue: 1_090_231.7950573345,
+      acceptsLevel: true,
+      retiredStablecoinId: null,
+      reviewedAt: "2026-12-28T19:35:24Z",
+      expiresAt: "2027-01-11T19:35:24Z",
+      evidenceUrls: ["https://api.pharos.watch/api/dex-liquidity"],
+      reason: "Test-owned disposition fixture independent of live registry entries.",
+    };
+    const { flag, baselineValue, observedValue, reviewedAt } = disposition;
     const prior = { flag, baselineValue, observedValue, consecutiveRuns: 3 };
     const now = vi.spyOn(Date, "now").mockReturnValue(Date.parse(reviewedAt) + 3_600_000);
     const run = async (cronos: number, incomplete: boolean) => {
-      const { sourceCoverage } = await analyze({ db: cliffAnalysisDb(1, [prior]), globalAgg: { ...BASE_GLOBAL_AGG, chainTvl: { cronos } }, criticalSourceFailures: incomplete ? ["defillama-protocols"] : [] });
+      const { sourceCoverage } = await analyze({
+        db: cliffAnalysisDb(1, [prior]),
+        globalAgg: { ...BASE_GLOBAL_AGG, chainTvl: { cronos } },
+        criticalSourceFailures: incomplete ? ["defillama-protocols"] : [],
+        chainTvlDispositions: [disposition],
+      });
       return { held: sourceCoverage.chainTvlRecoveryHeldFlags, flags: sourceCoverage.cohortDriftFlags, candidates: sourceCoverage.qualityDriftCandidates,
         accepted: sourceCoverage.qualityDriftAccepted?.map((entry) => entry.flag), rebaselined: sourceCoverage.qualityDriftRebaselined.map((entry) => entry.acceptedValue) };
     };

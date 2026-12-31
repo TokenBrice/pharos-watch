@@ -1,5 +1,6 @@
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { pinnedBlockPlan } from "../../lib/reserve-observation/evm-observation-plan";
+import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC, OBSERVED_BLOCK_LAG_SEC } from "@shared/lib/live-reserve-freshness";
 import { decodeAbiParameters } from "viem/utils";
 import type { LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import type {
@@ -808,6 +809,21 @@ export const fetchLiquityV2BranchReserves: AdapterFn = async (_coin, config, sig
   const input = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const params = readParams(config);
   const plan = await pinnedBlockPlan({ chain: input.chain, signal, ctx, ...params });
+  // Scroll's public-network transition (#2953) can leave RPC endpoints serving a
+  // frozen head; refuse stale or future-skewed Scroll blocks so halted state is
+  // never published as current.
+  if (input.chain === "scroll") {
+    const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
+    const blockTimestamp = plan.observedBlock.timestamp;
+    if (!Number.isSafeInteger(blockTimestamp)
+      || blockTimestamp <= 0
+      || blockTimestamp > nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC
+      || nowSec - blockTimestamp > OBSERVED_BLOCK_LAG_SEC) {
+      throw new RedemptionReadUnavailableError(
+        `${ADAPTER_KEY} observed ${input.chain} block ${plan.observedBlock.number} has stale or invalid timestamp ${blockTimestamp} (now=${nowSec})`,
+      );
+    }
+  }
   ctx = plan.ctx;
   const debtSelector = params.debtSelector ?? DEFAULT_DEBT_SELECTOR;
   const shutdownSelector = params.shutdownSelector ?? DEFAULT_SHUTDOWN_SELECTOR;

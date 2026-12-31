@@ -156,7 +156,8 @@ export async function matchReserveFeedReview(
   }
   if (review.errorClass != null) {
     // Only the single primary failure may inherit a class; mixed fallback causes remain unreviewed.
-    const http = /^primary:(http-json|http-html|onchain-evm): HTTP ([45]\d{2}) for (https:\/\/\S+)$/.exec(failure.lastError ?? "");
+    // Wrapped HTTP errors may repeat the exact same status and URL in `; cause: HTTP <code> for <url>`.
+    const http = /^primary:(http-json|http-html|onchain-evm): HTTP ([45]\d{2}) for (https:\/\/[^\s;]+)(?:; cause: HTTP \2 for \3)?$/.exec(failure.lastError ?? "");
     if (!config || !http || http[1] !== config.inputs.primary.kind || `http-${http[2]}` !== review.errorClass) return null;
     const endpoint = "url" in config.inputs.primary ? config.inputs.primary.url : config.params?.historicalSourceUrl;
     if (typeof endpoint !== "string") return null;
