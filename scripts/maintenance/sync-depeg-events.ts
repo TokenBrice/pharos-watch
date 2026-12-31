@@ -232,18 +232,34 @@ function buildDepegEventIndex(entries: readonly DepegEventEntry[], ledger: reado
   }));
 }
 
-function writeDepegEventLedger(
+/**
+ * Group the ledger into UTC-year shards. The current year and every required
+ * year get a shard even without events: an empty shard records that the year was
+ * observed, which dataset generation needs before the year's first depeg.
+ */
+function buildDepegEventShards(
   entries: readonly DepegEventEntry[],
-  pages: readonly DepegEventEntry[],
-  paths: DepegEventOutputPaths,
-): { shardCount: number } {
-  const shards = new Map<string, DepegEventEntry[]>();
+  requiredYears: readonly number[],
+): Map<string, DepegEventEntry[]> {
+  const shards = new Map<string, DepegEventEntry[]>(
+    [...requiredYears, new Date().getUTCFullYear()].map((year) => [String(year), []]),
+  );
   for (const entry of entries) {
     const year = String(new Date(entry.startedAt * 1000).getUTCFullYear());
     const shard = shards.get(year);
     if (shard) shard.push(entry);
     else shards.set(year, [entry]);
   }
+  return shards;
+}
+
+export function writeDepegEventLedger(
+  entries: readonly DepegEventEntry[],
+  pages: readonly DepegEventEntry[],
+  paths: DepegEventOutputPaths,
+  requiredYears: readonly number[] = [],
+): { shardCount: number } {
+  const shards = buildDepegEventShards(entries, requiredYears);
 
   mkdirSync(paths.dataDir, { recursive: true });
   const expectedShardNames = new Set<string>();
@@ -520,12 +536,14 @@ export async function runDepegSync(argv = process.argv.slice(2)) {
       );
       return { entries: computedEntries, pageEntries: archivePreservedEntries, apiTotal: expectedTotal ?? null, ledgerProof };
     })();
-    const shardCount = new Set(
-      entries.map((entry) => String(new Date(entry.startedAt * 1000).getUTCFullYear())),
-    ).size;
-    if (!options.dryRun) {
+    // A capture that crosses New Year covers both its start year and its write year.
+    const requiredYears = [new Date(observationStartedAtISO).getUTCFullYear()];
+    let shardCount: number;
+    if (options.dryRun) {
+      shardCount = buildDepegEventShards(entries, requiredYears).size;
+    } else {
       publicationStarted = true;
-      writeDepegEventLedger(entries, pageEntries, outputPaths);
+      ({ shardCount } = writeDepegEventLedger(entries, pageEntries, outputPaths, requiredYears));
       const capture: DepegLedgerCapture = {
         schemaVersion: 1,
         shardSource: "fetched-ledger",

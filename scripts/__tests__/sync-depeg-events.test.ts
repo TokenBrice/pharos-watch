@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DepegEventStoredSnapshotSchema, type DepegEvent, type DepegEventEntry } from "@shared/types/peg";
 import {
@@ -8,17 +8,20 @@ import {
   findMissingStaticDepegArchiveSlugs,
   preserveStaticDepegArchiveEntries,
   runDepegSync,
+  writeDepegEventLedger,
 } from "../maintenance/sync-depeg-events";
+import { testExports as publicDatasets } from "../maintenance/generate-public-datasets";
 import { createTempRepoTracker } from "./helpers/test-state";
 import { SnapshotIntegrityError } from "../lib/sync-from-api";
 import { readDepegEventPageEntries, readDepegEventSnapshot } from "../../src/lib/depeg-event-snapshot";
 import { buildDepegEventTitle } from "../../src/lib/depeg-event-display";
-import { projectDepegHistory } from "../lib/public-dataset-projections";
-import { readDepegLedgerCapture, serializeDepegJsonArray } from "../lib/depeg-ledger-capture";
+import { projectDepegHistory, validateDepegHistoryCoverage } from "../lib/public-dataset-projections";
+import { depegLedgerCaptureId, readDepegLedgerCapture, serializeDepegJsonArray } from "../lib/depeg-ledger-capture";
 
 const { cleanup, makeRoot } = createTempRepoTracker("depeg-event-shards-test");
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
@@ -513,5 +516,72 @@ describe("sync-depeg-events", () => {
     expect(readFileSync(indexPath, "utf8")).toBe(serializeDepegJsonArray(JSON.parse(readFileSync(indexPath, "utf8"))));
     expect(readFileSync(currentShardPath, "utf8").trim().split("\n")).toHaveLength(4);
     expect(serializeDepegJsonArray([])).toBe("[]\n");
+  });
+
+  const shardNames = (dir: string) => readdirSync(dir).filter((name) => /^\d{4}\.json$/.test(name)).sort();
+
+  it("keeps an empty current-year shard through the New Year rollover until the first event", async () => {
+    const log = mute("log");
+    const { dataDir, args } = depegSyncFixture();
+    const priorYear = [event({ id: 1 }), event({ id: 2, startedAt: Date.UTC(2026, 11, 31, 23) / 1000 })];
+    let apiEvents = priorYear;
+    serve(() => ({ events: apiEvents, total: apiEvents.length }));
+    vi.setSystemTime(new Date("2026-12-31T08:50:00Z"));
+    await runDepegSync(args);
+    expect(shardNames(dataDir)).toEqual(["2026.json"]);
+    const { captureId: priorCaptureId } = readDepegLedgerCapture(dataDir);
+
+    for (const now of ["2027-01-01T08:50:00Z", "2027-01-02T01:00:00Z"]) {
+      vi.setSystemTime(new Date(now));
+      writeFileSync(join(dataDir, "2020.json"), "[]\n");
+      await runDepegSync([...args, "--dry-run"]);
+      expect(log).toHaveBeenLastCalledWith(expect.stringMatching(/^.*Dry run: would write 2 .* and 2 yearly shards$/));
+      expect(shardNames(dataDir)).toContain("2020.json");
+      await runDepegSync(args);
+      expect(log).toHaveBeenLastCalledWith(expect.stringMatching(/Wrote 2 .* and 2 yearly shards$/));
+
+      expect(shardNames(dataDir)).toEqual(["2026.json", "2027.json"]);
+      expect(readFileSync(join(dataDir, "2027.json"), "utf8")).toBe("[]\n");
+      const capture = readDepegLedgerCapture(dataDir);
+      expect(capture).toMatchObject({ eventCount: 2, apiTotal: 2, captureId: depegLedgerCaptureId(dataDir) });
+      expect(capture.captureId).not.toBe(priorCaptureId);
+      const snapshot = readDepegEventSnapshot({ missing: "throw" }, dataDir);
+      expect(snapshot.map(({ id }) => id)).toEqual([2, 1]);
+      for (const date of ["2027-01-01", "2027-01-02"]) {
+        expect(() => publicDatasets.validateDepegHistorySourceShard(date, dataDir)).not.toThrow();
+        expect(() => validateDepegHistoryCoverage(snapshot, date)).not.toThrow();
+        expect(projectDepegHistory(snapshot, date).map(({ id }) => id)).toEqual([2]);
+      }
+      expect(() => publicDatasets.validateDepegHistorySourceShard("2030-05-16", dataDir)).toThrow("no 2030 shard");
+    }
+
+    rmSync(join(dataDir, "2027.json"));
+    expect(() => readDepegLedgerCapture(dataDir)).toThrow("shards do not match their capture identity");
+    apiEvents = [...priorYear, event({ id: 3, startedAt: Date.UTC(2027, 0, 2) / 1000 })];
+    await runDepegSync(args);
+    expect(readShard(join(dataDir, "2027.json")).map(({ id }) => id)).toEqual([3]);
+  });
+
+  it("covers both UTC years when a sync starts before New Year and writes after it", async () => {
+    const { dataDir, args } = depegSyncFixture();
+    vi.setSystemTime(new Date("2026-12-31T23:59:59Z"));
+    vi.stubGlobal("fetch", vi.fn(async () => {
+      vi.setSystemTime(new Date("2027-01-01T00:00:01Z"));
+      return Response.json({ events: [event({ startedAt: Date.UTC(2025, 4, 15) / 1000 })], total: 1 });
+    }));
+    await runDepegSync(args);
+    expect(shardNames(dataDir)).toEqual(["2025.json", "2026.json", "2027.json"]);
+    expect(readFileSync(join(dataDir, "2026.json"), "utf8")).toBe("[]\n");
+    expect(readFileSync(join(dataDir, "2027.json"), "utf8")).toBe("[]\n");
+  });
+
+  it("writes explicitly required years alongside the current year and prunes the rest", () => {
+    const { dataDir, indexPath } = depegSyncFixture();
+    vi.setSystemTime(new Date("2027-01-02T01:00:00Z"));
+    for (const year of [2020, 2025]) writeFileSync(join(dataDir, `${year}.json`), "[]\n");
+    const entries = [entry("usdc-2026-05-15", {})];
+    expect(writeDepegEventLedger(entries, [], { dataDir, indexFile: indexPath }, [2025, 2026])).toEqual({ shardCount: 3 });
+    expect(shardNames(dataDir)).toEqual(["2025.json", "2026.json", "2027.json"]);
+    expect(readShard(join(dataDir, "2026.json"))).toHaveLength(1);
   });
 });
