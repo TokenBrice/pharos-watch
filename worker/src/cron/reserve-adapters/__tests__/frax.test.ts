@@ -251,7 +251,7 @@ describe("adaptFraxBalanceSheet", () => {
   );
 
   it("retains saved positive dust and the source USDS ratio without display rounding", () => {
-    const payload = readGzipJsonFixture<FraxBalanceSheetResponse>(new NodeURL("./fixtures/frax-precision-2026-09-29.json.gz", import.meta.url));
+    const payload = readGzipJsonFixture<FraxBalanceSheetResponse>(new NodeURL("./fixtures/frax-precision.json.gz", import.meta.url));
     const result = adaptFraxBalanceSheet(payload);
     for (const symbol of ["USDS", "USDC", "FPI", "AUSD"]) {
       const usd = payload.assets!.filter((asset) => asset.tokenSymbol === symbol && asset.category?.startsWith("asset:"))

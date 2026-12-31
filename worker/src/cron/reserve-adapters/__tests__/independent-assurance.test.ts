@@ -204,8 +204,18 @@ function assuranceFenceCases() {
   const december = fiddViewer("nextreport", "december");
   const fiddIndex = `<h5 class="coh-accordion-title"><a href="#y2026">2026</a></h5><div id="y2026">${anchor(november, "November")}</div>`;
   const fiddNewerIndex = fiddIndex.replace("</div>", anchor(december, "December") + "</div>");
-  const auddIndex = indexFixture("audd-independent-assurance.html.gz");
   const auddHost = "https://www.audd.digital";
+  // The issuer retired this WordPress index for /documents/assurance/; one link
+  // per legacy filename shape keeps the date parser's older forms covered.
+  const auddLegacyIndex = [
+    `${auddHost}/wp-content/uploads/2026/10/AUDC-Agreed-upon-procedures-report-Sep26_.pdf`,
+    "https://cdn.audd.digital/dam/reports/AUDC+Agreed+upon+procedures+report+Jul26_.pdf",
+    `${auddHost}/wp-content/uploads/2025/10/AUDC-Agreed-upon-procedures-report-Sept25.pdf`,
+    `${auddHost}/wp-content/uploads/2025/09/AUDC-Agreed-upon-procedures-report-Aug-25.pdf`,
+    `${auddHost}/wp-content/uploads/2024/10/AUDC-Agreed-upon-procedures-report-Sept-2024.pdf`,
+    `${auddHost}/wp-content/uploads/2024/10/AUDC-Agreed-upon-procedures-report-AUG24.pdf`,
+  ].map((href) => anchor(href, "Report")).join("");
+  const auddLegacyReport = `${auddHost}/wp-content/uploads/2026/12/202611_AUDC-Agreed-upon-procedures-report-Nov26_.pdf`;
   return [
     indexCase("agora", "ausd-agora", "AUSD",
       anchor("https://files.buildwithfern.com/agora.docs.buildwithfern.com/new/docs/assets/2026%20Dec%20-%20Agora%20Dollar%20Reserve%20Report.pdf", "December"),
@@ -214,19 +224,14 @@ function assuranceFenceCases() {
       anchor("https://learn.anchorage.com/12.31.26_USAT-Stablecoin-Attestation-Report.pdf", "Dec")),
     indexCase("anchorage", "usdpt-western-union", "USDPT",
       anchor("https://learn.anchorage.com/12.31.26_USDPT_Stablecoin_Attestation_Report.pdf", "Dec"), indexFixture("usdpt-independent-assurance.html")),
-    ...[
-      ["/wp-content/uploads/2026/12/202611_AUDC-Agreed-upon-procedures-report-Nov26_.pdf",
-        "/wp-content/uploads/2027/01/AUDC-Agreed-upon-procedures-report-Dec26_.pdf"],
-      ["/documents/assurance/2026-11-agreed-upon-procedures.pdf", "/documents/assurance/2026-12-agreed-upon-procedures.pdf"],
-    ].map(([nov, dec]) => {
-      const reportUrl = auddHost + nov;
-      const featured = nov.startsWith("/documents/") ? anchor(nov, "Agreed-upon procedures") : "";
-      const html = auddIndex + featured + anchor(reportUrl, "November 2026");
-      return {
-        ...indexCase("audd", "audd-novatti", "AUDD", anchor(auddHost + dec, "December 2026"), html),
-        reportUrl: featured ? undefined : reportUrl,
-      };
-    }),
+    {
+      ...indexCase("audd", "audd-novatti", "AUDD",
+        anchor(`${auddHost}/wp-content/uploads/2027/01/AUDC-Agreed-upon-procedures-report-Dec26_.pdf`, "December 2026"),
+        auddLegacyIndex + anchor(auddLegacyReport, "November 2026")),
+      reportUrl: auddLegacyReport,
+    },
+    indexCase("audd", "audd-novatti", "AUDD",
+      anchor("/documents/assurance/2026-12-agreed-upon-procedures.pdf", "December 2026"), indexFixture("audd-independent-assurance.html.gz")),
     indexCase("cadd", "cadd-cad-digital", "CADD",
       anchor("https://drive.google.com/file/d/1DecFailsClosedPlaceholderID/view?usp=sharing", "December 2026 attestation")),
     indexCase("fdusd", "fdusd-first-digital", "FDUSD",

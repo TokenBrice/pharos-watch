@@ -456,9 +456,10 @@ describe("api key helpers", () => {
     });
 
     it("skips the usage read while the rate-limit dependency circuit is open", async () => {
+      vi.useFakeTimers({ toFake: ["Date"], now: nowSec * 1000 });
       const db = mockD1(usageTable(10_000_000));
       try {
-        for (let i = 0; i < 3; i++) recordApiKeyRateLimitDependencyFailure(nowSec * 1000 + i);
+        for (let i = 0; i < 3; i++) recordApiKeyRateLimitDependencyFailure();
         expect(await checkApiKeyMonthlyRequestQuota(db, quotaKey, nowSec)).toBeNull();
         expect(db.getHistory()).toEqual([]);
       } finally {

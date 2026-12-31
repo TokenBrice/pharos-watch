@@ -312,14 +312,22 @@ describe("computeDexLiquidityDriftSummary cohort drops", () => {
   it("accepts every registered chain review once, within its cap", () => {
     const flags = REVIEWED_CHAIN_TVL_DISPOSITIONS.map((review) => review.flag);
     expect(new Set(flags).size).toBe(flags.length);
-    for (const { flag, baselineValue, observedValue, reviewedAt, expiresAt, evidenceUrls } of REVIEWED_CHAIN_TVL_DISPOSITIONS) {
+    expect(flags).toContain("chain-tvl-drop:berachain");
+    for (const { flag, baselineValue, observedValue, retiredStablecoinId, reviewedAt, expiresAt, evidenceUrls } of REVIEWED_CHAIN_TVL_DISPOSITIONS) {
       const [start, end] = [reviewedAt, expiresAt].map((date) => Date.parse(date) / 1000);
       expect(end - start).toBeGreaterThan(0);
       expect(end - start).toBeLessThanOrEqual(14 * 86400);
       expect(evidenceUrls.every((url) => url.startsWith("https://"))).toBe(true);
-      const run = (nowSec: number) => drift({ nowSec, previousCandidates: [{ flag, baselineValue, observedValue, consecutiveRuns: 9 }],
-        currentChainTvl: { [flag.slice("chain-tvl-drop:".length)]: observedValue } });
+      const chain = flag.slice("chain-tvl-drop:".length);
+      const run = (nowSec: number, currentTvl = observedValue) => drift({
+        nowSec,
+        previousCandidates: [{ flag, baselineValue, observedValue, consecutiveRuns: 9 }],
+        currentChainTvl: { [chain]: currentTvl },
+      });
       expect(run(start)).toMatchObject({ cohortDriftFlags: [], qualityDriftCandidates: [], qualityDriftRebaselined: [{ flag, acceptedValue: observedValue }] });
+      expect(run(start, observedValue * 0.981)).toMatchObject({ cohortDriftFlags: [], qualityDriftCandidates: [] });
+      if (retiredStablecoinId == null) expect(run(start, observedValue * 0.979).cohortDriftFlags).toEqual([flag]);
+      expect(run(start, observedValue * 1.021).cohortDriftFlags).toEqual([flag]);
       expect(run(end).cohortDriftFlags).toEqual([flag]);
     }
   });
