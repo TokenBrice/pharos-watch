@@ -424,6 +424,30 @@ function evaluateJob(
   // confirmation may treat them as absent.
   const unreadFrom = (start: number) => gap !== null && gap.to >= start && gap.from < window.until;
   const truncated: ExecutionVerdict = { outcome: "unavailable", reason: "cron-runs-truncated" };
+  // sync-stablecoins publishes minutes before its run ends and writes its cron_runs row. That one publication may wait a
+  // cadence for its row. The wait is anchored to the last recorded write, which advancing generations cannot move: only
+  // the slot right after it (within 1.5 cadences, to absorb start jitter) qualifies, so a second missing row fails.
+  const publicationRunUnrecorded = (generation: number): boolean => {
+    const cadence = CRON_INTERVALS[job];
+    const lastWrite = attempts.findLast((run) => {
+      const recordedGen = run.metadata.syncStartSec;
+      const runEndSec = Math.ceil(run.startedAt + run.durationMs / 1_000);
+      return attributed(run) &&
+        isTimestamp(recordedGen) &&
+        recordedGen >= activationAtSec &&
+        recordedGen >= run.startedAt &&
+        recordedGen <= runEndSec &&
+        recordedGen < generation &&
+        evaluate(run, true).reason === "publication-generation-unconfirmed";
+    });
+    const lastWriteGen = lastWrite?.metadata.syncStartSec;
+    return window.active && lastWrite !== undefined && isTimestamp(lastWriteGen) && generation > activationAtSec &&
+      input.nowSec - generation < cadence && generation - lastWriteGen < 1.5 * cadence &&
+      !unreadFrom(recovering ? lastWrite.startedAt : activationAtSec) &&
+      // Any recorded run that reaches the generation contradicts a run that is still unrecorded.
+      runs.every((run) => run.startedAt < generation && run.startedAt * 1_000 + run.durationMs <= generation * 1_000 &&
+        !(isTimestamp(run.metadata.syncStartSec) && run.metadata.syncStartSec >= generation));
+  };
   // Recent activations retain failures in their read serving window. An old active
   // activation is revisited for an open issue, using its latest execution, or until
   // one of its executions qualifies; a qualifying one is not re-graded.
@@ -504,6 +528,8 @@ function evaluateJob(
         return unreadFrom(first.startedAt)
           ? truncated
           : { outcome: "skip", reason: "superseded-publication-advanced" };
+      } else if (publicationRunUnrecorded(generation)) {
+        return { outcome: "pending", reason: "publication-run-unrecorded" };
       }
     }
   }

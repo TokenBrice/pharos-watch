@@ -16,6 +16,8 @@ Chain Health Score is the 0-100 composite used by `GET /api/chains`, `/chains/`,
 
 The expected roster follows the supply generation, including dated entries and exits. `supplyCoverage.missingAssetIds` lists absent core members. They count as exclusions and carry no invented chain balances. Cached results expire at the earliest applicable supply, quote, reference, trading session or Safety evidence boundary.
 
+Scroll current-supply admission ends at the announced public-observation cutoff of January 6, 2027 at 07:00 UTC. Stale-but-successful provider responses cannot produce a current Scroll Chain Health score or chain-local change; the chain is explicitly unavailable even if a source omits it. Cached responses cannot cross the cutoff. This is a dated observation-availability gate, not a change to factor weights or the stored supply/history.
+
 The Chain Environment factor reads a static L2BEAT chain-risk snapshot before using the legacy Pharos resilience tier. The snapshot is sourced from `https://l2beat.com/api/scaling/summary` and is not fetched live at request time.
 
 The response reports the V9 dependency as degraded, stale, or unavailable as appropriate and switches to `no-store`; it never carries stale or held ratings into Chain Health.

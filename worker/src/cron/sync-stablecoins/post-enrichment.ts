@@ -94,6 +94,7 @@ export interface PostEnrichmentInput {
   chainRpcs?: Map<string, ChainRpcConfig>;
   db: D1Database;
   syncStartSec: number;
+  runDeadlineMs?: number;
   signal?: AbortSignal;
   fxFallbackRates?: Record<string, number>;
   validationReferences?: PriceValidationReferences;
@@ -579,7 +580,8 @@ export async function runPostEnrichmentPricePipeline(
     vetoedQuoteAssetIds: input.vetoedQuoteAssetIds,
     preConsensusAmmQuotesByCoinId: input.preConsensusAmmQuotesByCoinId,
     chainlinkMarketQuotesByCoinId: input.chainlinkMarketQuotesByCoinId,
-    syncStartSec: input.syncStartSec, contexts: validationContexts, references: validationReferences,
+    syncStartSec: input.syncStartSec, runDeadlineMs: input.runDeadlineMs,
+    contexts: validationContexts, references: validationReferences,
   }) : undefined;
   const finalNow = Math.floor(Date.now() / 1000);
   for (const asset of assets) {

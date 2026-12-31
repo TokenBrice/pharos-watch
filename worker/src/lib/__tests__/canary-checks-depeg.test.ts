@@ -220,7 +220,7 @@ describe("depeg canary checks", () => {
   });
 
   it("limits the authored sUSD review to seven days", () => {
-    expect(susdReview.reviewedAt).toBe(Date.UTC(2026, 11, 24, 10, 43) / 1000);
+    expect(susdReview.reviewedAt).toBe(Date.UTC(2026, 11, 30, 18, 55) / 1000);
     expect(susdReview.expiresAt - susdReview.reviewedAt).toBeLessThanOrEqual(7 * 86_400);
   });
 
@@ -449,11 +449,11 @@ describe("depeg canary checks", () => {
   });
 
   it("validates the blind review registry and rejects duplicates", () => {
-    const at = Date.UTC(2026, 11, 28, 19, 32) / 1000;
+    const at = Date.UTC(2026, 11, 30, 17, 25) / 1000;
     for (const entry of DEPEG_BLIND_EVENT_REVIEWS) {
       expect([DepegBlindEventReviewSchema.safeParse(entry).success, entry.expiresAt - entry.reviewedAt]).toEqual([true, 14 * 86400]);
     }
-    expect([...resolveDepegBlindEventReviews(at).keys()]).toEqual([91042, 90793, 90804, 91037, 90807, 90773, 90738, 91062, 91061]);
+    expect([...resolveDepegBlindEventReviews(at).keys()]).toEqual([91042, 90793, 90804, 91037, 90807, 90773, 90738, 91062, 91061, 91067, 91068, 91069]);
     // A later-cohort review is future at this clock and outlives the cohort.
     const later = { ...review, eventId: 1, reviewedAt: at + 7 * 86400, expiresAt: at + 21 * 86400 };
     expect(resolveDepegBlindEventReviews(at, [later]).size).toBe(0);

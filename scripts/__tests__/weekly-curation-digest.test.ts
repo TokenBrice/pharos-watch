@@ -5,6 +5,7 @@ import { summarizeIssueHygiene } from "../maintenance/report-ci-weekly";
 import { describe, expect, it } from "vitest";
 import { CHAIN_MATURITY_REVIEWS_V1 } from "@shared/data/safety-score-v9/chain-maturity-reviews-v1";
 import { LIVE_RESERVE_ADAPTER_METADATA } from "@shared/lib/live-reserve-adapter-metadata";
+import { REDEMPTION_BACKSTOP_CONFIGS } from "@shared/lib/redemption-backstop-configs";
 import { VENUE_RISK_SCORE_MAX_AGE_DAYS, YIELD_RISK_CONFIG } from "@shared/lib/yield-source-risk-registry";
 import { loadDigestModule, renderDigest } from "./weekly-curation-digest.test-support";
 
@@ -277,5 +278,83 @@ describe("weekly curation coverage", () => {
     } finally {
       rmSync(nonGitDir, { recursive: true, force: true });
     }
+  });
+
+  type Entry = { id: string; expiresAt: string | number; note?: string };
+  type Registry = { registry: string; entries: Entry[] };
+  type Reviews = {
+    scoreReviewEntries: (reviews: object[], isInactive: (id?: string) => boolean) => Entry[];
+    buildRedemptionReviewRegistries: (configs: object, isInactive: (id?: string) => boolean) => Registry[];
+    buildDatedReviewRegistries: (horizonMs: number, nowMs?: number, coins?: object[]) => Registry[];
+  };
+  const loadReviews = async () => (await loadDigestModule()) as unknown as Reviews;
+  const FAR = Date.parse("2099-01-01T00:00:00Z");
+
+  it("drops reviews of inactive coins by either id and keeps model-wide, unknown and active ones", async () => {
+    const { scoreReviewEntries, buildDatedReviewRegistries } = await loadReviews();
+    const expiresAt = "2027-01-01";
+    const inactive = (id?: string) => id === "frozen-coin" || id === "delisted-coin";
+    expect(scoreReviewEntries([
+      { modelId: "erc4626", identity: { assetId: "frozen-coin" }, expiresAt },
+      { assetId: "delisted-coin", deployments: [{ expiresAt }] },
+      { assetId: "live-coin", identity: { assetId: "frozen-coin" }, expiresAt },
+      { modelId: "erc4626", identity: { assetId: "live-coin" }, expiresAt },
+      { modelId: "model-wide", identity: { deployment: "ethereum:0x1" }, expiresAt },
+      { modelId: "model-only", expiresAt },
+      { assetId: "unknown-coin", deployments: [{ expiresAt }] },
+    ], inactive).map(({ id }) => id)).toEqual(["live-coin:erc4626", "model-wide", "model-only", "unknown-coin.deployments.0"]);
+
+    // The same coin leaves and returns with its status in the real registries.
+    const ids = (label: string, coins?: object[]) => buildDatedReviewRegistries(FAR, FAR, coins)
+      .find(({ registry }) => registry.startsWith(label))!.entries.map(({ id }) => id);
+    const sbold = "sbold-k3-capital:erc4626-instant";
+    expect(ids("Exit execution model reviews")).toContain(sbold);
+    expect(ids("Exit execution model reviews", [])).toContain(sbold);
+    for (const status of ["frozen", "delisted", "quarantined", "pre-launch"]) {
+      expect(ids("Exit execution model reviews", [coin("sbold-k3-capital", { status })])).not.toContain(sbold);
+    }
+    const reviewed = (status: string) => coin("x", { status, mintAuthority: { review: { expiresAt } }, listingStatusReview: { reviewBy: expiresAt } });
+    expect([ids("Mint authority", [reviewed("active")]), ids("Mint authority", [reviewed("delisted")])]).toEqual([["x.review"], []]);
+    expect(ids("Listing status", [reviewed("quarantined")])).toEqual(["x"]);
+  });
+
+  it("lists route and term reviews apart, through the last second V9 admits", async () => {
+    const { buildRedemptionReviewRegistries } = await loadReviews();
+    const { analyzeDatedReviewExpiries, renderDatedReviewExpiries } = await loadDigestModule();
+    const registries = buildRedemptionReviewRegistries({
+      both: { reviewedAt: "2026-03-23", v9RouteReviewTerms: { reviewedAt: "2026-03-25" } },
+      "route-only": { reviewedAt: "2026-03-23", v9RouteReviewTerms: {} },
+      undated: {}, gone: { reviewedAt: "2026-03-23", v9RouteReviewTerms: { reviewedAt: "2026-03-23" } },
+    }, (id) => id === "gone");
+    expect(registries.map(({ registry, entries }) => [registry.split(" (")[0], entries.map(({ id }) => id)]))
+      .toEqual([["Redemption route reviews", ["both", "route-only"]], ["Redemption route terms", ["both"]]]);
+    // clock - reviewedAt <= 365 days is still admitted.
+    const lastAdmitted = Date.parse("2026-03-23T00:00:00Z") + 365 * DAY_MS;
+    const at = (nowMs: number) => analyzeDatedReviewExpiries(registries, nowMs).groups.map(({ items }) => items.map(({ id, expired }) => [id, expired]));
+    expect(at(lastAdmitted)).toEqual([[["both", false], ["route-only", false]], [["both", false]]]);
+    expect(at(lastAdmitted + 1_000)).toEqual([[["both", true], ["route-only", true]], [["both", false]]]);
+    // The lookahead includes its own last second too.
+    expect(at(lastAdmitted + 1_000 - 14 * DAY_MS)).toEqual([[["both", false], ["route-only", false]]]);
+    expect(at(lastAdmitted - 14 * DAY_MS)).toEqual([]);
+    expect(renderDatedReviewExpiries(analyzeDatedReviewExpiries(registries, lastAdmitted))).toContain("- both — 2027-03-23 (in 1d)\n- route-only — 2027-03-23");
+  });
+
+  it("covers every dated active redemption config and keeps the bUSD0 maturity instruction", async () => {
+    const { buildDatedReviewRegistries } = await loadReviews();
+    const { collectDatedReviewExpiries, renderDatedReviewExpiries } = await loadDigestModule();
+    const configs = Object.entries(REDEMPTION_BACKSTOP_CONFIGS);
+    const [routes, terms] = ["Redemption route reviews", "Redemption route terms"].map((label) =>
+      buildDatedReviewRegistries(FAR, FAR, []).find(({ registry }) => registry.startsWith(label))!.entries);
+    expect(routes!.map(({ id }) => id)).toEqual(configs.filter(([, config]) => config.reviewedAt).map(([id]) => id));
+    expect(terms!.map(({ id }) => id)).toEqual(configs.filter(([, config]) => config.v9RouteReviewTerms?.reviewedAt).map(([id]) => id));
+
+    const { reviewedAt, settlementDelaySec } = REDEMPTION_BACKSTOP_CONFIGS["busd0-usual"]!.v9RouteReviewTerms!;
+    const report = renderDatedReviewExpiries(collectDatedReviewExpiries(Date.parse(`${reviewedAt}T00:00:00Z`) + 360 * DAY_MS));
+    const line = report.split("### Redemption route terms")[1]!.split("\n").find((row) => row.startsWith("- busd0-usual"))!;
+    expect(line).toContain("recalculate settlementDelaySec as the time left from the new review to maturity");
+    // The stated maturity is the one that the reviewed delay counts down to.
+    const maturity = Number(/getEndTime\(\) (\d+)/.exec(line)![1]);
+    expect(maturity - Date.parse(`${reviewedAt}T00:00:00Z`) / 1_000).toBe(settlementDelaySec);
+    expect(new Date(maturity * 1_000).toISOString()).toContain("2028-06-11T11:30");
   });
 });

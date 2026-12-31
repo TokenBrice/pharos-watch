@@ -1756,16 +1756,16 @@
         "signerCount": 5,
         "safe": {
           "owners": [
-            "0x02490f751d7d69115d2466239391faad0a00b650",
+            "0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb",
             "0xa00baef9adb918bf57a124ec0ca469b68362ee3a",
             "0xa10f81bcaa44135fd15f15446b4e7531b753e698",
             "0xcf4d90c0ce49e0db337b3bd8042916145d5387be",
             "0x9ced0724b8b93c2c7ce6c6c314d21cbf88d93687"
           ],
           "threshold": 3,
-          "observedBlock": 33986960,
+          "observedBlock": 41686840,
           "source": "onchain",
-          "observedAt": "2026-10-02"
+          "observedAt": "2026-12-30"
         },
         "modulesOrGuardsStatus": "unknown",
         "capDescription": "DEFAULT_ADMIN administers Portal and default Hyperlane-adapter roles and authorizes UUPS replacement logic for the local M bridge representation. This is not native Ethereum M issuance. No immutable cap protection or Safe-extension non-interference is claimed.",
@@ -1787,7 +1787,7 @@
             "url": "https://api-plasma-mainnet.n.dwellir.com"
           }
         ],
-        "evidence": "At block 33986960, hasRole(DEFAULT_ADMIN_ROLE,0x48670b46380fe1645f0e3e821a25162db2589d19) was true on Portal and default adapter; getOwners and getThreshold returned the recorded 5-owner/3-signature state at the same pin. Guard/fallback/module non-interference and exhaustive role membership are not certified."
+        "evidence": "At block 33986960, hasRole(DEFAULT_ADMIN_ROLE,0x48670b46380fe1645f0e3e821a25162db2589d19) was true on Portal and default adapter; getOwners and getThreshold returned the recorded 5-owner/3-signature state at the same pin. Guard/fallback/module non-interference and exhaustive role membership are not certified. Rechecked at block 41686840 on 2026-12-30 with two RPC operators: both roles and the 3-of-5 threshold held, and signer 0x9ae9f1e2eb39604e77fc60b54646ab12b66b7fbb had replaced 0x02490f751d7d69115d2466239391faad0a00b650 at block 41497211 (2026-12-28T16:02:13Z)."
       },
       {
         "id": "wm-plasma-portal-v2-operator-pauser",

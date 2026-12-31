@@ -68,9 +68,8 @@ describe("live reserve catalog integrity", () => {
   // are enforced per source by `npm run check:stablecoin-data`
   // (scripts/ci/check-stablecoin-data.ts). The nightly sweep below re-reads every coin source.
   it("withholds the wrong-identity bnUSD producer and every v2-derived legacy fallback claim", () => {
-    const config = getCoinSources().get("bnusd-balanced")?.liveReservesConfig;
-    expect(config?.suspended).toBeDefined();
-    // Frozen on 2026-10-29: the archive row keeps the suspended binding but never runs.
+    // Frozen on 2026-10-29; the wrong-identity Sonic reader and its binding were retired under OD-7a.
+    expect(getCoinSources().get("bnusd-balanced")?.liveReservesConfig).toBeUndefined();
     expect(ACTIVE_STABLECOINS.some(({ id }) => id === "bnusd-balanced")).toBe(false);
     const coin = TRACKED_META_BY_ID.get("bnusd-balanced");
     expect(coin?.status).toBe("frozen");
@@ -82,7 +81,7 @@ describe("live reserve catalog integrity", () => {
     expect(coin?.reserveReview?.compositionAsOf).toBeUndefined();
     expect(coin?.reserves).toMatchObject([{ pct: 100, assetClass: "other", liquidityHorizon: "unknown" }]);
     expect(coin?.reserves).toHaveLength(1);
-    expect(coin?.reserves?.some((row) => row.sourceKey?.startsWith(`${config?.adapter}:`) || row.coinId || row.depType)).toBe(false);
+    expect(coin?.reserves?.some((row) => row.sourceKey?.startsWith("sodax-sonic:") || row.coinId || row.depType)).toBe(false);
     expect(coin?.custodyProfile).toBeUndefined();
   });
 

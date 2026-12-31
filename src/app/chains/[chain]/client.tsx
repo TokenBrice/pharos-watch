@@ -218,7 +218,7 @@ export function ChainProfileClient({ chainId }: { chainId: string }) {
         {chainNotices}
         <div className="space-y-3" role="status">
           <p className="text-sm text-muted-foreground">
-            Supply data is unavailable for this chain in the available snapshot; all current observations were excluded.
+            No current supply observation is available for this chain in this snapshot.
           </p>
           {trackedCoins.length > 0 ? <TrackedCoinStates chainId={chainId} coins={trackedCoins} coinStates={coinStates} /> : null}
         </div>

@@ -309,6 +309,8 @@ const ADAPTER_METADATA_DECLARATIONS = {
     provenance: {
       status: "staged",
       rationale: "MYRC retains reviewed report replay pending a new examination inside its source-age budget.",
+      parkedSince: "2026-11-04",
+      nextReview: "2027-05-04",
     },
     primaryInputKinds: ["http-json"],
     sourceOriginClass: "independent-assurance",
@@ -547,14 +549,6 @@ const ADAPTER_METADATA_DECLARATIONS = {
     // cycle; see LAGGED_MONTHLY_EXAMINATION_SOURCE_MAX_AGE_SEC.
     validation: LAGGED_MONTHLY_EXAMINATION_VALIDATION,
   }),
-  "sodax-sonic": declareMetadata(ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
-    evidenceClass: "weak-live-probe",
-    validation: LATEST_STATE_WITH_UNKNOWN_CAP_VALIDATION,
-    provenance: {
-      status: "staged",
-      rationale: "The Sonic borrower census describes new bnUSD, not the tracked legacy ICON bnUSD(old) liability. The legacy binding is suspended pending an identity-bound source review; any new-token activation also requires complete Stability Fund and issuance/bridge scope.",
-    },
-  }),
   gho: declareMetadata(ONCHAIN_DYNAMIC_MIX_CURRENT_FEE_V1, {
     configValidation: configPolicy(["protocol-reserve"], [3]),
   }),
@@ -680,18 +674,6 @@ const ADAPTER_METADATA_DECLARATIONS = {
       ...VERIFIED_ONLY_VALIDATION,
       maxSourceAgeSec: DISCLOSURE_SOURCE_MAX_AGE_SEC,
       maxUnknownExposurePct: MATERIAL_UNKNOWN_EXPOSURE_PCT,
-    },
-  }),
-  "megausd-custody": declareMetadata(HTTP_DASHBOARD_COLLATERAL_V1, {
-    sourceOriginClass: "issuer-attested",
-    validation: DASHBOARD_VALIDATION,
-    // catalog binding moved to the block-pinned roster on 2026-10-29: Worker
-    // egress is geo-gated to /restricted, so the JSON can no longer carry a
-    // published snapshot. The transport stays registered as the discovery
-    // comparator inside megausd-custody-onchain.
-    provenance: {
-      status: "staged",
-      rationale: "Issuer transparency JSON is geo-gated from Worker egress; it is retained only as MegaUSD roster discovery inside megausd-custody-onchain and no catalog coin binds this adapter.",
     },
   }),
   // MegaUSD's two reviewed slice keys stay unchanged; only the transport moves

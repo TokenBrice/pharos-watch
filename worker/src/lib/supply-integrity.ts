@@ -62,9 +62,26 @@ const DECEMBER_28_REBASELINE_AT = Date.UTC(2026, 11, 28, 0, 17) / 1000;
 const JANUARY_11_EXPIRY_AT = Date.UTC(2027, 0, 11, 0, 17) / 1000;
 const DECEMBER_28_BAND_REVIEW_AT = Date.UTC(2026, 11, 28, 19, 34) / 1000;
 const JANUARY_11_BAND_EXPIRY_AT = Date.UTC(2027, 0, 11, 19, 34) / 1000;
+const DECEMBER_30_REVIEW_AT = Date.UTC(2026, 11, 30, 17, 25) / 1000;
+const JANUARY_13_EXPIRY_AT = Date.UTC(2027, 0, 13, 17, 25) / 1000;
 const ethereumSupplyBlock = "https://etherscan.io/block/26713839";
+const ethereumDec30SupplyBlock = "https://etherscan.io/block/26744505";
 
 export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueRebaseline[] = [
+  {
+    reviewedAt: DECEMBER_30_REVIEW_AT,
+    expiresAt: JANUARY_13_EXPIRY_AT,
+    stablecoinId: "yousd-yield-optimizer",
+    baselineUsd: 5_928_715.49,
+    evidenceUrls: [
+      "https://basescan.org/block/77298398",
+      ethereumDec30SupplyBlock,
+      "https://arbiscan.io/block/538112911",
+      "https://pharos.watch/stablecoin/yousd-yield-optimizer/",
+      "https://github.com/TokenBrice/pharos-watch/pull/2949",
+    ],
+    reason: "DEC-20261230-1 (2026-12-30 17:25 UTC, #2949). Verified real ~63% multi-chain ERC-4626 vault redemption from $15.97M to $5.93M: Base finalized block 77298398 (0x9adcd8be6dc1b27e5e3dfe8bfe125bddf1359e745f07243fa872be8f9056160d) holds 1,968,390.402929 shares / 2,120,206.449535 USDC, Ethereum finalized block 26744505 (0xd0db7fbb351bdb7cdb0c23426dd68e8e1363e581517bd629102f9a2908cd9499) holds 3,374,440.800162 shares / 3,634,697.921315 USDC, and Arbitrum block 538112911 (0xc0cd0b557f91014b9b187f738d352937f00c8b7a65b19bc97ec3a5f9c07bec3b, two RPCs) holds 161,362.348714 shares / 173,807.742583 USDC (total $5,928,712.11; convertToAssets 1.077126-1.077127 USDC). Pharos publishes $5,928,715.49.",
+  },
   {
     reviewedAt: DECEMBER_28_BAND_REVIEW_AT,
     expiresAt: JANUARY_11_BAND_EXPIRY_AT,

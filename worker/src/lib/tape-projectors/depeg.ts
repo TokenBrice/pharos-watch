@@ -33,7 +33,7 @@ import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/window
 import { DEPEG_RECOVERY_CLOSE_REASONS } from "@shared/lib/depeg-closure";
 import { reviewedDepegDisputeSql } from "@shared/data/depegs/reviewed-depeg-disposition-sql";
 
-const PEAK_WORSENED_CACHE_KEY = "tape-projector:peak-worsened-seen";
+export const PEAK_WORSENED_CACHE_KEY = "tape-projector:peak-worsened-seen";
 const AUDIT_ELIGIBLE_DEPEG_SQL = `NOT ${reviewedDepegDisputeSql("depeg_events")}`;
 const OPENING_NOT_SUPPRESSED_SQL = `NOT EXISTS (
     SELECT 1 FROM tape_events WHERE source_table = 'depeg_events'

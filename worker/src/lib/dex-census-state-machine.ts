@@ -1,9 +1,11 @@
+import { isScrollPublicObservationUnavailable } from "@shared/lib/chains/public-observation-cutoff";
 import {
   decodeDexCensusAttemptResult,
   DEX_DISCOVERY_BOUNDED_CRAWL_REASON,
   DEX_DISCOVERY_FAILED_CRAWL_REASON,
   DEX_DISCOVERY_NON_EXHAUSTIVE_CENSUS_REASON,
   DEX_DISCOVERY_PROVIDER_OUTAGE_REASON,
+  DEX_DISCOVERY_SCROLL_PUBLIC_CUTOFF_REASON,
   DEX_DISCOVERY_UNSUPPORTED_SCOPE_REASON,
   isDexCensusAttemptComplete,
   type DexCensusAttemptResult,
@@ -189,6 +191,11 @@ export function classifyStoredDexCensusState(
   }
   if (row.providerCount === 0) {
     return { attemptResult, evidenceState, disposition: "unsupported-scope" };
+  }
+  // A cutoff census is policy evidence, not a provider attempt. Its explicit
+  // inaccessible outcome must remain usable without inventing a crawl fence.
+  if (row.reason === DEX_DISCOVERY_SCROLL_PUBLIC_CUTOFF_REASON && isScrollPublicObservationUnavailable(row.observedAt)) {
+    return { attemptResult, evidenceState, disposition: "provider-outage" };
   }
   if (!hasValidAttemptFence(row)) {
     return { attemptResult, evidenceState: "invalid", disposition: "invalid" };

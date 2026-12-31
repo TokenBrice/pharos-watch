@@ -2,24 +2,26 @@ import { linePattern, MODIFIED_OPINION_PATTERN, type CompilerProfile } from "./s
 
 const period = {
   XSGD: {
-    reportUrl: "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6b0d2069d02f528fd6cc2caf_XSGD%20SCS%20Reserve%20Account%20Report%20(31%20October%202026).pdf",
-    reportDate: "2026-10-31",
-    reportAsOf: "2026-10-31T23:59:00+08:00",
+    reportUrl: "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6b336632776418ddf9b21d00_XSGD_SCS_Reserve_Account_Report_(30_November_2026).pdf",
+    reportDate: "2026-11-30",
+    reportAsOf: "2026-11-30T23:59:00+08:00",
     reportTimeZone: "Singapore Time (GMT+8)",
     conclusion: "unqualified",
   },
   XUSD: {
-    reportUrl: "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6b0d212df054333d8976760a_XUSD%20SCS%20Reserve%20Account%20Report%20(31%20Oct%202026).pdf",
-    reportDate: "2026-10-31",
-    reportAsOf: "2026-10-31T23:59:00+08:00",
+    reportUrl: "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6b3366a4fab3f0a39654d4c8_XUSD_SCS_Reserve_Account_Report_(30_Nov_2026).pdf",
+    reportDate: "2026-11-30",
+    reportAsOf: "2026-11-30T23:59:00+08:00",
     reportTimeZone: "Singapore Time (GMT+8)",
     conclusion: "unqualified",
   },
 } as const;
-const examinedInstant = /31 October 2026 at 11\.59 PM Singapore Time/i;
+const examinedInstant = /30 November 2026 at 11\.59 PM Singapore Time/i;
 
-const XSGD_CHAINS = ["ERC20", "ZRC2", "POS", "HTS", "AVAX", "ARB", "XRP", "LAT", "BASE", "SOL", "XLAYER", "MONAD"] as const;
-const XUSD_CHAINS = ["ERC20", "BEP20", "POS", "SOL", "MONAD"] as const;
+// Both November reports print zero Monad circulation, asserted in requiredText.
+// A positive Monad supply fails extraction until it returns as a liability row.
+const XSGD_CHAINS = ["ERC20", "ZRC2", "POS", "HTS", "AVAX", "ARB", "XRP", "LAT", "BASE", "SOL", "XLAYER"] as const;
+const XUSD_CHAINS = ["ERC20", "BEP20", "POS", "SOL"] as const;
 
 export function straitsxProfile(
   product: "XSGD" | "XUSD",
@@ -56,6 +58,7 @@ export function straitsxProfile(
       { label: "SSAE 3000", pattern: /SSAE\)?\s*3000/i },
       { label: "reasonable assurance", pattern: /reasonable assurance/i },
       { label: `${product} report date`, pattern: examinedInstant },
+      { label: `${product} zero Monad circulation`, pattern: new RegExp(`^\\s*${product} \\(MONAD\\)\\d*\\s+0\\s*$`, "m") },
       { label: "favorable StraitsX conclusion", pattern: /in our opinion[\s\S]*fairly stated/i },
     ],
     rejectedText: [

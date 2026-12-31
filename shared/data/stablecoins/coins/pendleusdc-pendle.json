@@ -20,7 +20,7 @@
     "disposition": "resolved",
     "reviewedAt": "2026-10-15",
     "reviewer": "Rev_PendleusdcPendle, batch64 primary-source review",
-    "rationale": "The exact Ethereum vault 0x55c1b6e461a6334b567baf0feb5d728715446f05 issues ERC-4626 shares representing USDC-denominated Morpho lender positions. Shares absorb lending losses and accrue interest; ordinary redemption depends on idle USDC and selected adapter-market liquidity, which differs from the fiat-cash parent. At Ethereum block 26197390 (hash 0x7b440503cf5ab984190e71b6363dc024da6e6944ed5cf22073f6eca2a26092de; timestamp 2026-10-15T10:43:11Z), totalSupply=54428789336656703110422943 atomic shares and accrueInterestView assets=55037908277824 atomic USDC, pending performance shares=1632717121445232583 and management shares=0. Idle USDC=0; the complete one-adapter, three-market inventory sums exactly to totalAssets. Share decimals=18, asset decimals=6 and convertToAssets(1e18)=1011191. This establishes protocol-position claim identity and accounting, not a fixed-dollar obligation, full-liquidity guarantee or financial attestation.",
+    "rationale": "The exact Ethereum vault 0x55c1b6e461a6334b567baf0feb5d728715446f05 issues ERC-4626 shares representing USDC-denominated Morpho lender positions. Shares absorb lending losses and accrue interest; ordinary redemption depends on idle USDC and selected adapter-market liquidity, which differs from the fiat-cash parent. At Ethereum block 26745244 (hash 0x8d8d4a820d5f847a4eee74c2ac84ab0e00ae4543017d843a2520f0b2dd49eb3a; timestamp 2026-12-30T19:37:11Z), totalSupply=9114586925032145311523644 atomic shares and accrueInterestView assets=9326391758396 atomic USDC, pending performance shares=11546682090185073880 and management shares=0. Idle USDC=0; the complete inventory of two active markets, PT-reUSD-20MAY2027 (99.82%) and PT-sUSDE-25FEB2027 (0.18%), sums exactly to totalAssets. A third enabled market, PT-sUSDS-27MAY2027, holds zero. Share decimals=18, asset decimals=6 and convertToAssets(1e18)=1023236. This establishes protocol-position claim identity and accounting, not a fixed-dollar obligation, full-liquidity guarantee or financial attestation.",
     "sources": [
       {
         "label": "Pendle Ecosystem USDC exact vault identity and accounting",
@@ -41,6 +41,10 @@
       {
         "label": "Ethereum block 26197390, 2026-10-15T10:43:11Z; exact share identity, accounting and complete lending inventory",
         "url": "https://eth-mainnet.g.alchemy.com/v2/"
+      },
+      {
+        "label": "Ethereum block 26745244, 2026-12-30T19:37:11Z, read with two RPC operators",
+        "url": "https://etherscan.io/block/26745244"
       },
       {
         "label": "Exact VaultV2 partial source with matching deployed bytecode",

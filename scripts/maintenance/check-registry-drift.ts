@@ -6,6 +6,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { normalizeDeploymentAddress, resolveDeploymentChainId } from "@shared/lib/deployment-resolver";
 import { canonicalSorobanTokenId } from "@shared/lib/dex-soroban-identity";
 import { buildMaintenanceApiRequest } from "../lib/maintenance-api";
+import { isKinesisWrapperSupplyId, leavesOutReviewedStock, REVIEWED_ONCHAIN_SUPPLY_PLANS } from "@shared/lib/onchain-supply-probe";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { isRecord } from "@shared/lib/type-guards";
 import { isCoinSupplyTvlSource } from "@shared/lib/yield-opportunity-risk";
@@ -123,7 +124,17 @@ export function compareDeployments(coins: readonly RegistryCoin[], list: unknown
   };
 }
 
-export function readPublishedCoins(data: unknown): PublishedCoin[] {
+/** `grossTotal`: `native` is the whole token supply, the same quantity as CoinGecko's `total_supply`. */
+type SuppliedRow = PublishedCoin & { grossTotal?: true };
+
+/** False when our figure leaves out reviewed stock or unread deployments, values shares, or covers only part of the coin. */
+function countsWholeSupply(id: string, supplySource: string | null | undefined): boolean {
+  const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[id];
+  return supplySource === "onchain-total-supply" && !isKinesisWrapperSupplyId(id) && !leavesOutReviewedStock(id)
+    && !plan?.excludedBalances && !plan?.unreadableDeployments?.length && !plan?.shareRates;
+}
+
+export function readPublishedCoins(data: unknown): SuppliedRow[] {
   if (!isRecord(data) || !Array.isArray(data.peggedAssets) || !isRecord(data._meta)) throw new Error("published-list-invalid");
   if (data._meta.status !== "fresh") throw new Error(`published-list-${String(data._meta.status)}`);
   const { id, supplySource, supplyRestored, supplyUnavailableReason, supplyObservedAt, circulating, circulatingNative } = StablecoinDataOutputSchema.shape;
@@ -134,6 +145,7 @@ export function readPublishedCoins(data: unknown): PublishedCoin[] {
       id: coin.id,
       usd: current ? getCirculatingRawOrNull(coin) : null,
       native: !current ? null : coin.supplySource?.startsWith("onchain-") ? coin.circulatingNative ?? null : undefined,
+      ...(countsWholeSupply(coin.id, coin.supplySource) && { grossTotal: true as const }),
       ...(coin.supplySource === "coingecko-fallback" && {
         listedNative: current && coin.supplyObservedAt != null && isCurrentObservation(coin.supplyObservedAt)
           ? coin.circulatingNative ?? null : null,
@@ -142,32 +154,50 @@ export function readPublishedCoins(data: unknown): PublishedCoin[] {
   });
 }
 
-export function compareSupply(coins: readonly RegistryCoin[], published: readonly PublishedCoin[], markets: unknown): Comparison {
+/**
+ * CoinGecko's circulating figure, or its total where it has no circulating one. A circulating figure above the total
+ * contradicts itself. The total then replaces it only against a published whole supply, and the note always says so.
+ */
+export function compareSupply(coins: readonly RegistryCoin[], published: readonly SuppliedRow[], markets: unknown): Comparison {
   if (!Array.isArray(markets)) throw new Error("coingecko-response-invalid");
   // CoinGecko sends zero or null for a figure it does not have.
   const positive = (value: unknown) => typeof value === "number" && Number.isFinite(value) && value > 0 ? value : null;
   const reported = indexRows(markets.filter(isRecord).map(({ id, circulating_supply, total_supply }) =>
-    ({ id, supply: positive(circulating_supply) ?? positive(total_supply) })));
+    ({ id, circulating: positive(circulating_supply), total: positive(total_supply) })));
   const nativeById = indexRows(published);
   const findings: Finding[] = [];
   const judged = new Set<string>();
+  const contradictions: string[] = [];
   let compared = 0;
   let missing = 0;
   for (const coin of coins) {
-    const native = nativeById.get(coin.id)?.native;
+    const row = nativeById.get(coin.id);
+    const native = row?.native;
     if (!isActive(coin) || !coin.geckoId || native === undefined) continue;
-    const other = reported.get(coin.geckoId)?.supply;
+    const { circulating = null, total = null } = reported.get(coin.geckoId) ?? {};
+    const contradictory = circulating !== null && total !== null && circulating > total;
+    const substituted = contradictory && row?.grossTotal === true;
+    const other = substituted ? total : circulating ?? total;
     if (native === null || !Number.isFinite(native) || native < 0 || other == null) {
       missing += 1;
       continue;
     }
     compared += 1;
-    judged.add(coin.id);
-    if (native === 0 || Math.abs(other / native - 1) > SUPPLY_BAND) {
-      findings.push({ key: coin.id, ...(native > 0 ? { ratio: other / native } : {}), text: `published ${amount(native)} tokens from chain, CoinGecko ${amount(other)}` });
+    if (contradictory) contradictions.push(`${coin.id} circulating ${amount(circulating)} above total ${amount(total)}, ${
+      substituted ? "compared with the total" : "total not used because our supply covers something else"}`);
+    const differs = (value: number) => native === 0 || Math.abs(value / native - 1) > SUPPLY_BAND;
+    // A substituted total never proves an earlier circulating-supply discrepancy is resolved while circulating still disagrees.
+    if (!substituted || !differs(circulating)) judged.add(coin.id);
+    if (differs(other)) {
+      findings.push({ key: coin.id, ...(native > 0 ? { ratio: other / native } : {}), text: `published ${amount(native)} tokens from chain, CoinGecko ${amount(other)}${
+        substituted ? ` total (circulating ${amount(circulating)} exceeds it)` : ""}` });
     }
   }
-  return { compared, note: missing ? `${missing} coins lack a comparable supply` : undefined, findings,
+  const notes = [
+    missing ? `${missing} coins lack a comparable supply` : "",
+    contradictions.length ? `CoinGecko contradicts itself on ${contradictions.length} coins: ${contradictions.join(", ")}` : "",
+  ].filter(Boolean);
+  return { compared, note: notes.join("; ") || undefined, findings,
     unread: (id) => !judged.has(id), mostlyUnread: belowComparisonFloor(compared, compared + missing) };
 }
 
@@ -264,6 +294,7 @@ export async function checkLinks(coins: readonly RegistryCoin[], probe: LinkProb
     findings: suspects.filter((url) => verdicts.get(url) === "dead")
       .map((url) => ({ key: url, text: `dead link on ${[...ownersByUrl.get(url)!].join(", ")}` })),
     unread: (url) => verdicts.get(url) === "unverified",
+    // This share stays at 75%. Refusals are unknown, so a run with more of them cannot end clean.
     mostlyUnread: belowComparisonFloor(count("live") + count("dead"), verdicts.size),
   };
 }
@@ -295,8 +326,8 @@ export async function runSection(
       const bound = row.ratio === undefined ? "" : ` at ${row.ratio} times ours`;
       return hidden(finding) ? [] : [{ ...finding, text: `${finding.text}; accepted until ${row.expiresAt}${bound}: ${inert(row.reason)}` }];
     });
-    const current = new Set(found.map(({ key }) => inert(key)));
-    const retained = kept(unread).filter(({ key }) => !current.has(key));
+    const emitted = new Set(findings.map(({ key }) => key));
+    const retained = kept(unread).filter(({ key }) => !emitted.has(key));
     return {
       check, compared, note, findings: [...findings, ...retained], accepted: found.length - findings.length,
       ...(!compared ? { unavailable: "no-complete-comparison" } : mostlyUnread ? { unavailable: "too-much-unread" } : {}),

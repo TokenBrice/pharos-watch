@@ -12,13 +12,16 @@ vi.mock("@shared/types/safety-score-v9-coverage", () => ({
 
 import { computeSafetyScoreV9 } from "../compute-safety-score-v9";
 import { createNativeSafetyScoreV9CohortInput, FULL_REGISTRY_CLOCK_SEC } from "../../lib/__tests__/fixtures/safety-score-v9-full-registry-input";
+import { handleV9Continuation, leaseLockedRetryDelaySec } from "../../handlers/v9-continuation";
+import type { HeavyEnv } from "../../lib/env";
+import { V9_MEMORY_LANE_LEASE_KEY } from "../../lib/v9-slot-window";
 import { runChunkedV9EvalStep } from "../../lib/safety-score-v9/chunked-eval-pipeline";
 import {
   finishV9Continuation, loadV9EvalRun, markV9EvalRunCompletedAndPrune, readV9EvalChunk,
   stopV9EvalRunAndPrune, V9_EVAL_CHUNK_MAX_JSON_BYTES,
 } from "../../lib/safety-score-v9/chunked-eval-store";
 import {
-  deliverV9Continuation, insertSyntheticV9Exec, insertSyntheticV9Run, makePublishableV9Input,
+  countRows, deliverV9Continuation, insertSyntheticV9Exec, insertSyntheticV9Run, makePublishableV9Input,
   prepareV9SeedPayload, seedPreparedV9Db, V9_QUEUE_TEST_WORKER_META, V9_QUEUE_TEST_WORKER_VERSION,
 } from "../../test-helpers/v9-queue-harness";
 
@@ -91,6 +94,67 @@ describe("Safety Score V9 queue lost-ack readbacks", () => {
     const faulty = createSqliteD1(sqlite, { rowsWritten: () => { writes++; throw new Error("Network connection lost"); } });
     expect(await finishV9Continuation(faulty, { ...first, deliveryId: "lost", owner: "prev-owner" } as never, "ok", null, {})).toBe(true);
     expect(writes).toBe(1);
+  });
+});
+
+describe("Safety Score V9 Queue lease-locked redelivery", () => {
+  it.each([
+    ["no blocker row", null, 60],
+    ["no blocker evidence", undefined, 60],
+    ["no expiry", {}, 60],
+    ["an unreadable expiry", { leaseUntil: Number.NaN }, 60],
+    ["an expiry long past", { leaseUntil: 1 }, 60],
+    ["an expiry this second", { leaseUntil: 1_000_000 }, 60],
+    ["the last floored expiry", { leaseUntil: 1_000_059 }, 60],
+    ["the first expiry above the floor", { leaseUntil: 1_000_060 }, 61],
+    ["a full 210 s lease", { leaseUntil: 1_000_210 }, 211],
+    ["a fractional expiry", { leaseUntil: 1_000_100.5 }, 102],
+    ["the last unclamped expiry", { leaseUntil: 1_086_399 }, 86_400],
+    ["a lease renewed far ahead", { leaseUntil: 9_000_000 }, 86_400],
+  ])("bounds the retry delay for %s", (_kind, blockedBy, expected) => {
+    expect(leaseLockedRetryDelaySec(blockedBy as { leaseUntil: number } | null | undefined, 1_000_000)).toBe(expected);
+  });
+
+  it("outlasts a dead consumer's lease, then runs the delivery once and acks its stale copy", async () => {
+    const { db, sqlite } = fixtures.open();
+    await seedDb(db);
+    const first = await seedRun(db);
+    const nowSec = Math.floor(Date.now() / 1000);
+    const lockLane = (leaseUntil: number) => sqlite.prepare(`INSERT OR REPLACE INTO cron_leases
+      (job, lease_owner, lease_until, heartbeat_at, updated_at) VALUES (?, 'dead-consumer', ?, ?, ?)`)
+      .run(V9_MEMORY_LANE_LEASE_KEY, leaseUntil, nowSec, nowSec);
+    const lockedDelivery = async (id: string, attempts: number) => {
+      const ack = vi.fn(), retry = vi.fn();
+      await handleV9Continuation({ delivery: { id, attempts, ack, retry } as unknown as Message<unknown>, message: first },
+        { DB: db } as unknown as HeavyEnv, { waitUntil: vi.fn() } as unknown as ExecutionContext, Date.now());
+      expect(ack).not.toHaveBeenCalled();
+      expect(retry).toHaveBeenCalledOnce();
+      return (retry.mock.calls[0]![0] as { delaySeconds: number }).delaySeconds;
+    };
+    const executions = () => countRows(db, "SELECT COUNT(*) AS c FROM v9_eval_queue_executions");
+    const at = (seconds: number) => vi.spyOn(Date, "now").mockReturnValue((nowSec + seconds) * 1000);
+
+    lockLane(nowSec + 210);
+    const before = await loadV9EvalRun(db, first.runId);
+    const delay = await lockedDelivery("locked", 1);
+    expect(delay).toBe(211);
+    // Acquisition is strict, so the expiry second itself is still locked and falls back to the floor.
+    at(delay - 1);
+    expect(await lockedDelivery("locked", 2)).toBe(60);
+    expect([await executions(), await loadV9EvalRun(db, first.runId)]).toEqual([0, before]);
+
+    at(delay);
+    const redelivered = await deliverV9Continuation(db, first, { deliveryId: "locked", attempts: 2 });
+    expect(redelivered).toMatchObject({ acked: true, retried: false, sent: [{ stage: "eval", chunkIndex: 1 }] });
+    expect(await executions()).toBe(1);
+
+    // A stale copy also waits behind the lock, but stays fenced once the lane is free.
+    lockLane(nowSec + delay + 90);
+    expect(await lockedDelivery("stale", 1)).toBe(91);
+    at(delay + 91);
+    expect(await deliverV9Continuation(db, first, { deliveryId: "stale", attempts: 2 }))
+      .toEqual({ acked: true, retried: false, sent: [] });
+    expect(await executions()).toBe(1);
   });
 });
 

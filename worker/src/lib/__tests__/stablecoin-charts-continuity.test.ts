@@ -10,6 +10,7 @@ import {
   chartQuarantinesForPublication,
   parseStablecoinChartsPerimeterRecord,
   REVIEWED_CHART_BUCKET_REBASELINES,
+  type ReviewedChartBucketRebaseline,
   STABLECOIN_CHART_CONTINUITY_THRESHOLDS,
   withholdQuarantinedChartBuckets,
 } from "../stablecoin-charts-continuity";
@@ -27,6 +28,16 @@ import {
 const currentPerimeter = { previousUniverse: CORE_STABLECOIN_AGGREGATE_UNIVERSE, nextUniverse: CORE_STABLECOIN_AGGREGATE_UNIVERSE };
 const DAY = 86_400;
 const NOW = 1_790_000_000;
+/** Retired December 2026 CAD review, kept as a fixture for a multi-day reviewed ramp. */
+const CAD_REVIEW: ReviewedChartBucketRebaseline = {
+  bucket: "peggedCAD", previousUsd: 7_565_234, baselineUsd: 22_023_779.99,
+  intervalRangeUsd: {
+    fromDate: Date.UTC(2026, 11, 9) / 1000, throughDate: Date.UTC(2026, 11, 12, 23, 59, 59) / 1000,
+    minUsd: 20_363_646, maxUsd: 22_464_256,
+  },
+  reviewedAt: Date.UTC(2026, 11, 12, 3, 2) / 1000, expiresAt: Date.UTC(2026, 11, 19, 3, 2) / 1000,
+  evidenceUrls: ["https://stablecoins.llama.fi/stablecoin/387"], reason: "fixture",
+};
 const assess = (previous: readonly StablecoinChartPoint[], next: readonly StablecoinChartPoint[]) =>
   checkContinuity(previous, next).blockingFindings;
 
@@ -158,8 +169,8 @@ describe("stablecoin chart continuity", () => {
   });
 
   it("accepts only the reviewed v2 bucket and value pair during its review window", () => {
-    const review = REVIEWED_CHART_BUCKET_REBASELINES[0]!;
-    const options = { ...currentPerimeter, nowSec: review.reviewedAt };
+    const review = CAD_REVIEW;
+    const options = { ...currentPerimeter, nowSec: review.reviewedAt, rebaselines: [review] };
     const previous = points(60, NOW - 60 * DAY, { peggedUSD: 100, peggedCAD: 7_565_234 });
     const next = points(61, NOW - 60 * DAY, { peggedUSD: 101, peggedCAD: 22_023_780 });
     const drift = { code: "bucket-value-drift", bucket: "peggedCAD", previous: 7_565_234, next: 22_023_780 };
@@ -227,7 +238,7 @@ describe("stablecoin chart continuity", () => {
   });
 
   it("releases a recovered interval, even after expiry, only while a later review of the same step holds", () => {
-    const review = { ...REVIEWED_CHART_BUCKET_REBASELINES[0]!, reviewedAt: NOW - 4 * DAY, expiresAt: NOW - 2 * DAY };
+    const review = { ...CAD_REVIEW, reviewedAt: NOW - 4 * DAY, expiresAt: NOW - 2 * DAY };
     const held = { bucket: review.bucket, previous: review.previousUsd, baselineDate: NOW - 4 * DAY, throughDate: NOW - DAY };
     const publish = (other: Partial<typeof review>, value: number | null = review.baselineUsd * 1.1) => chartQuarantinesForPublication(
       [held],
@@ -252,7 +263,7 @@ describe("stablecoin chart continuity", () => {
   });
 
   it("keeps an unrelated, out-of-tolerance, null, or omitted rejected excursion withheld even inside the reviewed band", () => {
-    const review = REVIEWED_CHART_BUCKET_REBASELINES[0]!;
+    const review = CAD_REVIEW;
     const baselineDate = review.reviewedAt - 3 * DAY;
     const held = { bucket: review.bucket, previous: review.previousUsd, baselineDate, throughDate: baselineDate + DAY };
     const at = (date: number, peggedCAD: number | null) => ({ date, totalCirculatingUSD: { peggedUSD: 1, peggedCAD } });
@@ -296,8 +307,8 @@ describe("stablecoin chart continuity", () => {
   });
 
   it("includes the exact 2% bounds for both chart re-baseline totals", () => {
-    const review = REVIEWED_CHART_BUCKET_REBASELINES[0]!;
-    const options = { ...currentPerimeter, nowSec: review.reviewedAt };
+    const review = CAD_REVIEW;
+    const options = { ...currentPerimeter, nowSec: review.reviewedAt, rebaselines: [review] };
     for (const [previousFactor, nextFactor, accepted] of [
       [0.98, 0.98, true],
       [1.02, 1.02, true],

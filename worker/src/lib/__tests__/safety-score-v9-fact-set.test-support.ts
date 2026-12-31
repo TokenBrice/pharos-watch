@@ -128,7 +128,7 @@ export function xautFactSetMeta(): V9ExtensionRegistryMeta {
 export function m0FactSetFixedInput(total: number | null = 100): FixedInput {
   return exactFixedInput({
     assetId: "m-m0",
-    clockSec: Date.parse("2026-12-23T22:30:22Z") / 1000,
+    clockSec: Date.parse("2026-12-30T22:30:22Z") / 1000,
     chainSupplyByChain: { Solana: supplyPoint(60), ethereum: supplyPoint(40) },
     aggregateCirculating: total === null ? {} : { peggedUSD: total },
   });

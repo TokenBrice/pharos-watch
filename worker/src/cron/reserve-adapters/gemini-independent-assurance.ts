@@ -3,9 +3,9 @@ import { bindAssuranceProfile } from "./independent-assurance";
 import type { IndependentAssuranceProfile, NewerUnreviewedReport } from "./independent-assurance-types";
 
 // Gemini's /dollar list uses the public gusdAttestation Contentful collection.
-// Its October 31 index key points to BPM's October 30 examination.
+// Its November 30 index key points to BPM's November 30 examination.
 const GEMINI_ATTESTATION_CONTENT_TYPE = "gusdAttestation";
-const GEMINI_REVIEWED_ENTRY_REPORT_DATE = "2026-10-31T05:00:00.000Z";
+const GEMINI_REVIEWED_ENTRY_REPORT_DATE = "2026-11-30T05:00:00.000Z";
 
 interface ContentfulEntry {
   sys?: { contentType?: { sys?: { id?: string } } };

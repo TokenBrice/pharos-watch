@@ -3,7 +3,8 @@ import { hasFxReferenceEvidence } from "@shared/lib/current-peg-observations";
 import { hasPublishedDeviation } from "@shared/lib/depeg-signals";
 import { loadStablecoinsCache } from "../lib/stablecoins-cache";
 import { aggregateChains } from "@shared/lib/chains/aggregator";
-import { CHAIN_META } from "@shared/types/chain-identity";
+import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
+import { isScrollPublicObservationUnavailable, SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC } from "@shared/lib/chains/public-observation-cutoff";
 import { WORKER_ACTIVE_IDS, WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC } from "@shared/lib/stablecoins/aggregate-universe";
 import {
@@ -215,6 +216,8 @@ export const handleChains = async (db: D1Database, url?: URL): Promise<Response>
   });
   let cacheValidUntil = reportCards.status === "fresh" && reportCards.updatedAt != null
     ? reportCards.updatedAt + SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC : now;
+  const scrollUnavailable = isScrollPublicObservationUnavailable(now);
+  if (!scrollUnavailable) cacheValidUntil = Math.min(cacheValidUntil, SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC);
   const response = aggregateChains({
     missingAssetIds: [...expectedAssetIds].filter((id) => !receivedIds.has(id)).sort(),
     peggedAssets: activePeggedAssets.map((asset) => {
@@ -236,12 +239,28 @@ export const handleChains = async (db: D1Database, url?: URL): Promise<Response>
           if (start > now) cacheValidUntil = start;
         }
       }
-      return { ...asset, currentPeg };
+      if (!scrollUnavailable || !asset.chainCirculating) return { ...asset, currentPeg };
+      // The provider may still return a successful but frozen Scroll value. Withhold only
+      // the current observation in this read projection, preserving the source cache,
+      // historical keys, aggregate supply and every other chain's observations.
+      const chainCirculating = Object.fromEntries(Object.entries(asset.chainCirculating).map(([key, row]) => {
+        const canonicalId = (typeof row.chainId === "string" ? resolveChainId(row.chainId) : null) ?? resolveChainId(key);
+        return [key, canonicalId === "scroll" ? { ...row, current: null } : row];
+      }));
+      return { ...asset, currentPeg, chainCirculating };
     }),
     safetyScores,
     updatedAt: stablecoinsResult.updatedAt,
     ...(detailChainId != null ? { detailChainId } : {}),
   });
+
+  // Even an omitted Scroll partition is no evidence of zero after the announced
+  // cutoff. The coverage count still describes received rows, never fabricated rows.
+  const unavailableChainIds = response.supplyCoverage?.chainIdsWithUnavailableObservations;
+  if (scrollUnavailable && unavailableChainIds && !unavailableChainIds.includes("scroll")) {
+    unavailableChainIds.push("scroll");
+    unavailableChainIds.sort();
+  }
 
   const freshness = buildChainsFreshnessMeta(
     stablecoinsResult.updatedAt, reportCards, safetyScoreIdentity, now, cacheValidUntil,

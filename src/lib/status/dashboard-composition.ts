@@ -10,12 +10,17 @@ import { getBlacklistGapStatus } from "@shared/lib/status-thresholds";
 import { getPublicHealthWarningPresentation, getPublicMintBurnStatus, resolvePublicProjection } from "@/lib/status/public-status";
 import {
   STATUS_DASHBOARD_FRESHNESS_POLICY,
+  buildCanaryTriageCauses,
   buildDashboardDecision,
   buildDashboardEvidence,
   buildPublicHealthStatusCauses,
   buildQuerySync,
   groupDashboardIssues,
+  isCanaryCause,
   normalizeStatusIssues,
+  summarizeCanaryTriage,
+  type CanaryTriageOptions,
+  type CanaryTriageSummary,
 } from "@/lib/status/issue-evidence-model";
 import {
   buildBrowserProbeSummary,
@@ -164,8 +169,9 @@ interface DashboardSectionPriority {
   count: number | null;
 }
 
-function buildSectionPriority({ data, healthData, browserProbeSummary, issueGroups, evidence, commsModel }: {
+function buildSectionPriority({ data, healthData, browserProbeSummary, canaryTriage, issueGroups, evidence, commsModel }: {
   data: StatusResponse;
+  canaryTriage: CanaryTriageSummary;
   healthData: HealthResponse | null | undefined;
   browserProbeSummary: BrowserProbeSummary | null;
   issueGroups: DashboardIssueGroups;
@@ -191,6 +197,7 @@ function buildSectionPriority({ data, healthData, browserProbeSummary, issueGrou
     healthData ? STATUS_PRIORITY[healthData.status] : 0,
     browserProbeSummary && browserProbeSummary.failCount > 0 ? 1 : 0,
     cachePriority,
+    canaryTriage.criticalCount > 0 ? STATUS_PRIORITY.stale : canaryTriage.findingCount > 0 ? STATUS_PRIORITY.degraded : 0,
   );
   const { availabilityImpactingConsecutiveCronErrors, availabilityImpactingCronErrors, availabilityImpactingUnhealthyCrons, degradedCrons, watchUnhealthyCrons } = data.summary;
   const cronEvidenceUnavailable = availabilityImpactingConsecutiveCronErrors == null || availabilityImpactingCronErrors == null
@@ -199,7 +206,9 @@ function buildSectionPriority({ data, healthData, browserProbeSummary, issueGrou
     : (availabilityImpactingCronErrors != null && availabilityImpactingCronErrors > 0) || (availabilityImpactingUnhealthyCrons != null && availabilityImpactingUnhealthyCrons > 0) ? 1
       : (degradedCrons != null && degradedCrons > 0) || (watchUnhealthyCrons != null && watchUnhealthyCrons > 0) ? 1 : 0;
   const commsStatus = commsModel.delivery.health === "failed" ? 2 : commsModel.delivery.health === "degraded" ? 1 : 0;
-  const pipelineIssues = [...issueGroups.impacting, ...issueGroups.warnings, ...issueGroups.maintenance].filter((issue) => issue.layer === "data-quality");
+  // Canary findings are data-quality causes owned by the Reliability card.
+  const pipelineIssues = [...issueGroups.impacting, ...issueGroups.warnings, ...issueGroups.maintenance]
+    .filter((issue) => issue.layer === "data-quality" && !isCanaryCause(issue));
   const quality = data.dataQuality;
   const pipelineEvidenceUnavailable = quality == null || quality.stablecoinsCacheStatus === "error"
     || quality.blacklistGapStatus === "failed" || quality.onchainSupplyQueryStatus !== "ok"
@@ -228,7 +237,7 @@ function buildSectionPriority({ data, healthData, browserProbeSummary, issueGrou
       publicImpact: cachePriority > 0 || data.availabilityStatus !== "healthy" || (healthData != null && healthData.status !== "healthy") || (browserProbeSummary?.failCount ?? 0) > 0 ? 1 : 0,
       evidenceRisk: Math.max(evidencePriority, cacheEvidenceRisk),
       persistence: 0,
-      count: availabilityImpactingCronErrors == null ? null : cacheIssueCount + (browserProbeSummary?.failCount ?? 0) + availabilityImpactingCronErrors,
+      count: availabilityImpactingCronErrors == null ? null : cacheIssueCount + (browserProbeSummary?.failCount ?? 0) + availabilityImpactingCronErrors + canaryTriage.findingCount,
     },
     comms: {
       active: commsModel.delivery.health !== "healthy",
@@ -267,8 +276,9 @@ function verdictValue(verdict: OperatorVerdict, count?: number): Pick<DashboardS
 
 const STATUS_VERDICT = { healthy: "ok", degraded: "watch", stale: "act" } as const satisfies Record<StatusResponse["overallStatus"], OperatorVerdict>;
 
-function buildDashboardSections({ data, browserProbeSummary, cronGroups, runningCrons, commsModel }: {
+function buildDashboardSections({ data, browserProbeSummary, canaryTriage, cronGroups, runningCrons, commsModel }: {
   data: StatusResponse;
+  canaryTriage: CanaryTriageSummary;
   browserProbeSummary: BrowserProbeSummary | null;
   cronGroups: DashboardCronGroup[];
   runningCrons: number;
@@ -277,6 +287,7 @@ function buildDashboardSections({ data, browserProbeSummary, cronGroups, running
   const impactingCrons = data.summary.availabilityImpactingUnhealthyCrons;
   const watchCrons = data.summary.watchUnhealthyCrons;
   const delivery = commsModel.delivery;
+  const reliabilityWatchCount = (browserProbeSummary?.failCount ?? 0) + canaryTriage.findingCount;
   const quality = data.dataQuality;
   const pipelineSummary = quality == null ? "Data-quality evidence unavailable" : [
     quality.stablecoinsCacheStatus === "error"
@@ -290,12 +301,14 @@ function buildDashboardSections({ data, browserProbeSummary, cronGroups, running
     { id: "pipeline", title: "Pipeline", ...verdictValue(STATUS_VERDICT[data.dataQualityStatus]), summary: pipelineSummary },
     {
       id: "reliability", title: "Reliability",
-      ...(browserProbeSummary == null
-        ? verdictValue("unavailable")
-        : browserProbeSummary.failCount > 0
-          ? verdictValue("watch", browserProbeSummary.failCount)
-          : verdictValue("ok")),
-      summary: `${data.summary.availabilityImpactingCronErrors ?? "unavailable"} impacting cron errors, ${browserProbeSummary ? `browser probes: ${browserProbeSummary.degradedCount} degraded, ${browserProbeSummary.staleCount} stale` : "browser probe result unknown"}, worst cache ${data.summary.worstCacheRatio == null ? "unavailable" : `${data.summary.worstCacheRatio.toFixed(2)}x`}`,
+      ...(canaryTriage.criticalCount > 0
+        ? verdictValue("act", canaryTriage.criticalCount)
+        : reliabilityWatchCount > 0
+          ? verdictValue("watch", reliabilityWatchCount)
+          : browserProbeSummary == null
+            ? verdictValue("unavailable")
+            : verdictValue("ok")),
+      summary: `${canaryTriage.label ? `Canaries: ${canaryTriage.label}; ` : ""}${data.summary.availabilityImpactingCronErrors ?? "unavailable"} impacting cron errors, ${browserProbeSummary ? `browser probes: ${browserProbeSummary.degradedCount} degraded, ${browserProbeSummary.staleCount} stale` : "browser probe result unknown"}, worst cache ${data.summary.worstCacheRatio == null ? "unavailable" : `${data.summary.worstCacheRatio.toFixed(2)}x`}`,
     },
     {
       id: "crons", title: "Crons",
@@ -355,7 +368,16 @@ export function buildStatusDashboardData({ data, healthData, probes, probeLabel 
   const coverage = healthData?.activePriceCoverage;
   const allMissingPricesReviewed = coverage != null && coverage.missingActiveIds.length > 0
     && coverage.missingActiveIds.every((id) => coverage.acknowledgedGapIds?.includes(id) || coverage.scheduledClosureGapIds?.includes(id));
-  const issueGroups = groupDashboardIssues(normalizeStatusIssues(data.causes, buildPublicHealthStatusCauses(healthData), allMissingPricesReviewed));
+  const canaryReadError = data.sectionErrors?.canaries;
+  const canaryOptions: CanaryTriageOptions = {
+    nowSec: data.timestamp,
+    readError: canaryReadError ? canaryReadError.message.trim() || canaryReadError.code : null,
+  };
+  const canaryCauses = buildCanaryTriageCauses(data.canaries, canaryOptions);
+  const canaryTriage = summarizeCanaryTriage(data.canaries, canaryCauses, canaryOptions);
+  const issueGroups = groupDashboardIssues(normalizeStatusIssues(
+    data.causes, [...buildPublicHealthStatusCauses(healthData), ...canaryCauses], allMissingPricesReviewed,
+  ));
   const decision = buildDashboardDecision({ data, healthData, evidence, issueGroups, recommendedActions });
   const overallTone = decision.systemState === "unknown" ? getStatusTone(data.overallStatus) : getStatusTone(decision.systemState);
   const notices = buildDashboardNotices({
@@ -367,8 +389,8 @@ export function buildStatusDashboardData({ data, healthData, probes, probeLabel 
     scheduledSlotEventMarkerQueryFailed: data.summary.scheduledSlotEventMarkerQueryFailed,
   });
   const commsModel = buildCommsWorkbenchModel({ telegramBot: data.telegramBot, dispatchCron: data.crons["dispatch-telegram-alerts"], sectionError: data.sectionErrors.telegramBot, nowSeconds: data.timestamp });
-  const sectionPriority = buildSectionPriority({ data, healthData, browserProbeSummary, issueGroups, evidence, commsModel });
-  const attentionSections = buildAttentionSections(buildDashboardSections({ data, browserProbeSummary, cronGroups, runningCrons, commsModel }), sectionPriority);
+  const sectionPriority = buildSectionPriority({ data, healthData, browserProbeSummary, canaryTriage, issueGroups, evidence, commsModel });
+  const attentionSections = buildAttentionSections(buildDashboardSections({ data, browserProbeSummary, canaryTriage, cronGroups, runningCrons, commsModel }), sectionPriority);
   return {
     attentionSections,
     browserProbeSummary,

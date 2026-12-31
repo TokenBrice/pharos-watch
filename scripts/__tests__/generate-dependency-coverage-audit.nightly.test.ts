@@ -401,15 +401,15 @@ describe("generate-dependency-coverage-audit", () => {
   });
 
   it.each(["suspended", "staged"] as const)("retains explicit %s provenance only for all-suspended authored bindings", (status) => {
-    const source = coin({ id: "legacy", liveReservesConfig: { ...liveConfig("sodax-sonic"), suspended: { reason: "Wrong liability identity", since: "2026-10-08" } } });
-    const review = adapterRev("sodax-sonic", { reviewedAt: "2026-10-08", rationale: "New-token census cannot attest legacy liabilities.", retainedBinding: { status, reason: "The only authored binding is suspended for wrong identity." } });
+    const source = coin({ id: "legacy", liveReservesConfig: { ...liveConfig("gho"), suspended: { reason: "Wrong liability identity", since: "2026-10-08" } } });
+    const review = adapterRev("gho", { reviewedAt: "2026-10-08", rationale: "New-token census cannot attest legacy liabilities.", retainedBinding: { status, reason: "The only authored binding is suspended for wrong identity." } });
     const audit = runAudit({ activeCoins: [], sourceCoins: [source], adapterMappingReviews: [review] });
     expect([audit.adapterMappingReviewGaps, evalStruct(audit, { requireAdapterMappingCoverage: true }), audit.dependencyEdges]).toEqual([[], [], []]);
     const { retainedBinding: _r, ...unmarked } = review as typeof review & { retainedBinding?: unknown };
     void _r;
     expect(runAudit({ activeCoins: [], sourceCoins: [source], adapterMappingReviews: [unmarked] }).adapterMappingReviewGaps)
-      .toEqual([expect.objectContaining({ adapter: "sodax-sonic", reason: "stale-review" })]);
-    const live = coin({ id: "new", liveReservesConfig: liveConfig("sodax-sonic") });
+      .toEqual([expect.objectContaining({ adapter: "gho", reason: "stale-review" })]);
+    const live = coin({ id: "new", liveReservesConfig: liveConfig("gho") });
     for (const [sourceCoins, reviews] of [
       [[], [review]], [[live], [review]], [[source, live], [review]],
       [[source], [{ ...review, retainedBinding: { status, reason: " " } }]],

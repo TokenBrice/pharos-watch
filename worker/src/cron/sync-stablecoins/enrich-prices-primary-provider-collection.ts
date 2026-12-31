@@ -596,6 +596,8 @@ function ammRejectionReason(reason: string): PricingProviderRejectionReason {
 
 export async function collectPrimaryProviderQuotes(params: {
   plan: PrimaryPricePlan;
+  syncStartSec?: number;
+  runDeadlineMs?: number;
   db: D1Database;
   signal?: AbortSignal;
   coingeckoApiKey?: string | null;
@@ -1153,8 +1155,10 @@ export async function collectPrimaryProviderQuotes(params: {
   const collectAmm = async () => {
     if (!chainRpcs?.size) return;
     const startedAtMs = Date.now();
+    // Only standalone callers lack a run clock. The plan clock starts after intake.
     const { quotes, summary, rejects, vetoedQuoteAssetIds } = await runPreConsensusAmmProbes(
-      { db, signal, chainRpcs, syncStartSec: nowSec }, plan.candidates, quoteMaps,
+      { db, signal, chainRpcs, syncStartSec: params.syncStartSec ?? nowSec, runDeadlineMs: params.runDeadlineMs },
+      plan.candidates, quoteMaps,
     );
     quoteMaps.vetoedQuoteAssetIds = vetoedQuoteAssetIds;
     quoteMaps.preConsensusAmmQuotesByCoinId = quotes;

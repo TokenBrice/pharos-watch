@@ -75,6 +75,7 @@ const TIER1_PRICING_CIRCUIT_SOURCES = [
 ] as const;
 
 const REVIEW_BATCH_EXPIRY_WARNING_THRESHOLD = 5;
+const MAX_REVIEW_LABEL_IDS = 6;
 
 function fxConditions(fx: CachedStatus | undefined): OperatorWatchCondition[] {
   if (!fx) return [];
@@ -166,6 +167,33 @@ async function tier1PricingCircuitConditions(
   });
 }
 
+/**
+ * Expiring and expired entries are separate conditions: a review that crosses
+ * its deadline must raise again instead of relabelling an already open reminder.
+ */
+function reviewExpiryConditions(
+  registry: "gap-reviews" | "market-hours-calendars",
+  noun: string,
+  expired: readonly string[],
+  expiring: readonly string[],
+): OperatorWatchCondition[] {
+  return ([["expired", "expired", expired], ["expiring", "expiring <48h", expiring]] as const).map(
+    ([state, wording, ids]): OperatorWatchCondition => {
+      const batch = ids.length >= REVIEW_BATCH_EXPIRY_WARNING_THRESHOLD ? "WARNING batch " : "";
+      const shown = `${ids.slice(0, MAX_REVIEW_LABEL_IDS).join(", ")}${ids.length > MAX_REVIEW_LABEL_IDS ? "…" : ""}`;
+      return {
+        section: "fx-rates",
+        id: `pricing-review-expiry:${registry}-${state}`,
+        active: ids.length > 0,
+        unknown: false,
+        label: ids.length > 0
+          ? `${noun}: ${batch}${ids.length} ${wording} (${shown})`
+          : `${noun}: none ${state}`,
+      };
+    },
+  );
+}
+
 function reviewRegistryConditions(nowSec: number): OperatorWatchCondition[] {
   const gapExpiring: string[] = [];
   const gapExpired: string[] = [];
@@ -183,37 +211,9 @@ function reviewRegistryConditions(nowSec: number): OperatorWatchCondition[] {
     if (remaining <= 0) calExpired.push(calendar.calendarId);
     else if (remaining <= STATUS_REVIEW_EXPIRY_REMINDER_WINDOW_SEC) calExpiring.push(calendar.calendarId);
   }
-  const gapParts: string[] = [];
-  if (gapExpired.length > 0) {
-    const sev = gapExpired.length >= REVIEW_BATCH_EXPIRY_WARNING_THRESHOLD ? "WARNING batch " : "";
-    gapParts.push(`${sev}${gapExpired.length} expired (${gapExpired.slice(0, 6).join(", ")}${gapExpired.length > 6 ? "…" : ""})`);
-  }
-  if (gapExpiring.length > 0) {
-    const sev = gapExpiring.length >= REVIEW_BATCH_EXPIRY_WARNING_THRESHOLD ? "WARNING batch " : "";
-    gapParts.push(`${sev}${gapExpiring.length} expiring <48h (${gapExpiring.slice(0, 6).join(", ")}${gapExpiring.length > 6 ? "…" : ""})`);
-  }
-  const calParts: string[] = [];
-  if (calExpired.length > 0) calParts.push(`${calExpired.length} expired (${calExpired.join(", ")})`);
-  if (calExpiring.length > 0) calParts.push(`${calExpiring.length} expiring <48h (${calExpiring.join(", ")})`);
   return [
-    {
-      section: "fx-rates",
-      id: "pricing-review-expiry:gap-reviews",
-      active: gapExpired.length > 0 || gapExpiring.length > 0,
-      unknown: false,
-      label: gapParts.length > 0
-        ? `price-gap reviews: ${gapParts.join("; ")}`
-        : "price-gap reviews current",
-    },
-    {
-      section: "fx-rates",
-      id: "pricing-review-expiry:market-hours-calendars",
-      active: calExpired.length > 0 || calExpiring.length > 0,
-      unknown: false,
-      label: calParts.length > 0
-        ? `market-hours calendars: ${calParts.join("; ")}`
-        : "market-hours calendars current",
-    },
+    ...reviewExpiryConditions("gap-reviews", "price-gap reviews", gapExpired, gapExpiring),
+    ...reviewExpiryConditions("market-hours-calendars", "market-hours calendars", calExpired, calExpiring),
   ];
 }
 

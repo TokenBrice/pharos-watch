@@ -1,4 +1,4 @@
 import type { CompilerProfile } from "./shared";
 import { straitsxProfile } from "./straitsx";
 
-export const PROFILE: CompilerProfile = straitsxProfile("XUSD", "USD", "34,270,267", "34,182,320");
+export const PROFILE: CompilerProfile = straitsxProfile("XUSD", "USD", "27,266,882", "27,182,310");

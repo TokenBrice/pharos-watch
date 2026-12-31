@@ -3,13 +3,13 @@
   "product": "RLUSD",
   "profile": "rlusd-v1",
   "officialIndexUrl": "https://ripple.com/products/stablecoin/transparency/",
-  "reportUrl": "https://cdn.sanity.io/files/ior4a5y3/production/cde668014d46ea16250f8eda81d4785b87f31105.pdf/RLUSD_Attestation_Report_-_October_2026%20Final.pdf",
-  "reportSha256": "68f1d59b65a2c3d93e6bcf8c1c5c3731451d3854d25588f09384be7bd6d9fcc3",
-  "reportByteLength": 662780,
-  "reportDate": "2026-10-30",
-  "reportAsOf": "2026-10-30T21:00:00Z",
-  "reportTimeZone": "America/New_York (5:00pm Eastern Time; EDT, UTC-04:00)",
-  "reportIssuedAt": "2026-11-23T00:00:00Z",
+  "reportUrl": "https://cdn.sanity.io/files/ior4a5y3/production/d64cae000667fdbce0e5777528cd99f7fde08cb4.pdf/RLUSD%20Attestation%20Report%20-%20Nov%2726_Final.pdf",
+  "reportSha256": "f87c64d55cbda2f8f6976e84bffbbad102ec04d4c04ab64b4f23d7419410281a",
+  "reportByteLength": 408115,
+  "reportDate": "2026-11-30",
+  "reportAsOf": "2026-11-30T22:00:00Z",
+  "reportTimeZone": "America/New_York (5:00pm Eastern Time; EST, UTC-05:00)",
+  "reportIssuedAt": "2026-12-18T00:00:00Z",
   "attestor": "Deloitte & Touche LLP",
   "engagement": "AICPA attestation standards examination providing reasonable assurance over management’s RLUSD Reserve Report assertion, including reserve market value by asset class and outstanding stablecoin units",
   "conclusion": "unmodified",
@@ -18,33 +18,42 @@
     {
       "code": "treasury-bills",
       "label": "U.S. Treasury bills",
-      "amount": "1791207637"
+      "amount": "1938368999"
     },
     {
       "code": "government-mmf",
       "label": "Government money-market funds",
-      "amount": "379268055"
+      "amount": "559637223"
     },
     {
       "code": "cash",
       "label": "Cash and deposit accounts",
-      "amount": "393335074"
+      "amount": "376464825"
     }
   ],
   "liabilities": [
     {
       "code": "outstanding-rlusd",
       "label": "Outstanding RLUSD across NYDFS-approved XRPL, Ethereum, Base, Unichain, Optimism, Ink, Robinhood and XRPL EVM Sidechain networks",
-      "amount": "2431297558"
+      "amount": "2723179293"
     }
   ],
-  "reportedAssetTotal": "2563810766",
-  "computedAssetTotal": "2563810766",
-  "reportedLiabilityTotal": "2431297558",
+  "adjustments": [
+    {
+      "code": "timing-adjustment",
+      "label": "Adjustments due to timing (November 30 image column)",
+      "amount": "-5000000",
+      "kind": "net-other-assets",
+      "treatment": "Deducted from gross holdings to reach the reported Market Value of the Reserve: RLUSD purchased but not yet minted and/or redeemed but not yet paid. Not a reserve asset."
+    }
+  ],
+  "reportedAssetTotal": "2874471047",
+  "computedAssetTotal": "2874471047",
+  "reportedLiabilityTotal": "2723179293",
   "extraction": {
-    "tool": "Poppler pdftotext -layout; rendered pages 3 and 6 checked visually, and the October 30 image column reconciled to the printed text-layer totals",
+    "tool": "Poppler pdftotext -layout; rendered pages 3 and 6 checked visually, and the November 30 image column, including its negative timing adjustment, reconciled to the printed text-layer totals",
     "parserVersion": "26.11.0",
-    "normalizedTextSha256": "0b58c2d0fd33e74785afb29aaaa42cf3a5a2e7aa327dcfa387de97c3bd9aba31",
+    "normalizedTextSha256": "a14310d2f2dcdd2690905d0169ed891574d8199639409b072128c5fda9563e92",
     "pageCount": 6
   },
   "assuranceTier": "independent-assurance"

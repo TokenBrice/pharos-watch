@@ -118,7 +118,6 @@ export const CORPUS_BACKLOG: Record<string, string> = {
   "kerne-signed-por": "Pre-launch kUSD adapter; the signed payload is synthetic test data rather than a committed wire capture, so replay remains owned by kerne-signed-por.test.ts.",
   "leverup-lvusd": "Six captured Monad state responses at block 111423307 replay through the real RPC/price network boundary in leverup-lvusd.test.ts, including the severe designated-reserve deficit. A score-grade happy-path corpus capture is unavailable: the real book is undercollateralized and the historical market quote has no retained timestamp/confidence.",
   "parallelizer-balances": "Live HyperEVM identity multicall fails on both public and archive RPCs as of 2026-12-25; behavioral coverage remains owned by xdai-bridge.test.ts.",
-  "sodax-sonic": "Live Sonic pool lists 45 reserves, exceeding MAX_RESERVES (40) as of 2026-12-25; behavioral coverage remains owned by leverup-lvusd.test.ts.",
 };
 
 const CORPUS_BUNDLE = readGzipJsonFixture<{

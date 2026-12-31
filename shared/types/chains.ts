@@ -173,7 +173,8 @@ export type ChainSummary = z.infer<typeof ChainSummarySchema>;
  * Unobserved supply excluded from the chain accounting: assets whose aggregate circulating buckets were
  * absent/empty/invalid (excluded from `globalTotalUsd`) and asset-chain rows whose current supply was
  * unobserved (excluded from that chain's `totalUsd`). Chain IDs include chains with no published row
- * because every observation on them was unavailable.
+ * because every observation on them was unavailable, or because public observations are known to be
+ * withheld by policy. The observation count includes only received asset-chain rows.
  */
 export const ChainsSupplyCoverageSchema = z.object({
   aggregateUnavailableAssetCount: z.number().int().nonnegative(),

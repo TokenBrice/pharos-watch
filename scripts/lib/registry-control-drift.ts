@@ -81,6 +81,8 @@ export interface ContractState {
   /** Undefined when the account is not a token mint, null when the authority is revoked. */
   mintAuthority?: string | null;
   freezeAuthority?: string | null;
+  /** Facts whose getter the operator showed not to exist. A revert or a malformed answer proves nothing and is never listed. */
+  absent?: ReadonlySet<ControlFact>;
 }
 const isRoleFact = (fact: ControlFact): fact is RoleFact => fact.startsWith("role-");
 /**
@@ -284,7 +286,7 @@ export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs
     // An empty "0x" is an answer to a call. Every queried storage slot, including an empty one, must encode an address.
     if (method === "eth_getStorageAt" && !/^0x0{24}[0-9a-f]{40}$/i.test(value)) return undefined;
     // Normalize the entire word so both 0x and 0X have the same empty-call and zero-role semantics.
-    return method === "eth_call" && value.length % 2 !== 0 ? undefined : value.toLowerCase();
+    return (method === "eth_call" || method === "eth_getCode") && value.length % 2 !== 0 ? undefined : value.toLowerCase();
   });
   const asWord = (word: string | null) => word && /^0x[0-9a-f]{64}$/i.test(word) ? word : null;
   const asAddress = (word: string | null, allowZero = false) => word && /^0x0{24}[0-9a-f]{40}$/i.test(word) ? canonicalEvmAddress(`0x${word.slice(-40)}`, { allowZero }) : null;
@@ -305,6 +307,7 @@ export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs
     const call = (to: string, selector: keyof typeof SELECTORS) => ask(to, SELECTORS[selector]);
     const slot = async (position: string) => asAddress(await rpc(url, "eth_getStorageAt", [address, position, "latest"]));
     const state: ContractState = {};
+    const absent = new Set<ControlFact>();
     if (facts.has("safe")) {
       const threshold = Number(asWord(await call(address, "getThreshold")) ?? NaN);
       const encoded = (await call(address, "getOwners"))?.slice(2) ?? "";
@@ -320,22 +323,46 @@ export function createControlReader(fetchImpl: typeof fetch = fetch, timeLimitMs
     }
     if (facts.has("admin") || facts.has("owner")) {
       state.admin = await slot(ADMIN_SLOTS[0]!) ?? await slot(ADMIN_SLOTS[1]!);
-      state.adminOwner = state.admin && asAddress(await call(state.admin, "owner"), true);
+      const adminOwner = state.admin && await call(state.admin, "owner");
+      state.adminOwner = adminOwner && asAddress(adminOwner, true);
+      // Two empty admin slots leave no proxy admin whose owner could be read. A recorded admin that reads empty stays unproven.
+      if (!state.admin || adminOwner === "0x") absent.add("admin-owner");
     }
-    if (facts.has("owner")) state.owner = asAddress(await call(address, "owner"), true);
+    if (facts.has("owner")) {
+      const owner = await call(address, "owner");
+      state.owner = asAddress(owner, true);
+      if (owner === "0x") absent.add("owner");
+    }
     if (facts.has("min-delay")) {
       const primary = await call(address, "getMinDelay");
-      const seconds = Number(asWord(primary == null || primary === "0x" ? await call(address, "delay") : primary) ?? NaN);
+      const answer = primary == null || primary === "0x" ? await call(address, "delay") : primary;
+      const seconds = Number(asWord(answer) ?? NaN);
       state.minDelay = Number.isSafeInteger(seconds) ? seconds : null;
+      if (primary === "0x" && answer === "0x") absent.add("min-delay");
     }
     for (const fact of [...facts].filter(isRoleFact)) {
       const [role, holder] = [fact.slice(5, -43), fact.slice(-40)];
       // The contract states its own role id. Hashing the name here would guess it.
-      const id = role === "DEFAULT_ADMIN_ROLE" ? zeroHash : asWord(await ask(address, toFunctionSelector(`${role}()`)));
+      const getter = role === "DEFAULT_ADMIN_ROLE" ? zeroHash : await ask(address, toFunctionSelector(`${role}()`));
+      if (getter === "0x") absent.add(fact);
+      const id = asWord(getter);
       // Only DEFAULT_ADMIN_ROLE is zero. A zero from another getter would ask about the admin instead.
       const held = id && (id !== zeroHash || role === "DEFAULT_ADMIN_ROLE") && asWord(await ask(address, `0x91d14854${id.slice(2)}${holder.padStart(64, "0")}`));
       (state.roles ??= {})[fact] = held && BigInt(held) <= 1n ? BigInt(held) === 1n : null;
     }
+    // An address without valid contract bytecode answers every call with "0x". That is a missing/non-contract, not a missing getter.
+    const isContractBytecode = (value: string | null): boolean =>
+      value !== null && value.length > 2 && value.length % 2 === 0 && /^0x[0-9a-f]+$/.test(value);
+    const needsSubjectCode = [...absent].some((fact) => fact !== "admin-owner" || !state.admin);
+    const subjectCode = needsSubjectCode ? await rpc(url, "eth_getCode", [address, "latest"]).catch(() => null) : null;
+    if (needsSubjectCode && !isContractBytecode(subjectCode)) {
+      for (const fact of [...absent]) if (fact !== "admin-owner" || !state.admin) absent.delete(fact);
+    }
+    if (absent.has("admin-owner") && state.admin) {
+      const adminCode = await rpc(url, "eth_getCode", [state.admin, "latest"]).catch(() => null);
+      if (!isContractBytecode(adminCode)) absent.delete("admin-owner");
+    }
+    if (absent.size) state.absent = absent;
     return state;
   };
 }
@@ -348,13 +375,15 @@ const claimOf = (findingKey: string) => findingKey.split("#")[0]!;
 const solanaValue = (authority: string | null | undefined) => authority === undefined ? "no mint" : authority;
 /** What the operator showed. Two values may both be in the record, so verdicts alone cannot confirm each other. */
 const observed = (fact: ControlFact, { safe, implementation, admin, adminOwner, owner, minDelay, roles, mintAuthority, freezeAuthority }: ContractState) => JSON.stringify(isRoleFact(fact) ? roles?.[fact] ?? null : {
-  safe: safe && [safe.threshold, ...safe.owners.toSorted()], implementation, admin: [admin, adminOwner], "admin-owner": adminOwner, owner,
+  safe: safe && [safe.threshold, ...safe.owners.toSorted()], implementation, admin: [admin, adminOwner], "admin-owner": [admin ?? null, adminOwner ?? null], owner,
   "min-delay": minDelay, "mint-authority": solanaValue(mintAuthority), "freeze-authority": solanaValue(freezeAuthority),
 }[fact] ?? null);
 
 /**
  * A match needs one operator, or two when the open issue lists the value. A difference or an unexpected empty value is
  * read again from a second one. Two different values, or an empty value that no second operator confirms, count as not read.
+ * Only a getter that two operators each show not to exist leaves the coverage floor. Reverts, malformed answers and values
+ * that should exist but read empty stay in it.
  */
 export async function compareControls(
   coins: readonly ControlledCoin[], earlier: readonly Finding[] = [], read: ControlReader = createControlReader(),
@@ -366,15 +395,15 @@ export async function compareControls(
   const unread = new Map<string, string>();
   /** Without two equal answers that show a value, a finding in the open issue stays. */
   const unsettled = new Set(inIssue);
-  let [compared, nothing, elsewhere] = [0, 0, 0];
+  let [compared, absent, unproven, elsewhere] = [0, 0, 0, 0];
   const judge = async (rows: readonly Claim[], operators: readonly string[]) => {
-    const answers = new Map(rows.map((row) => [row, [] as { verdict: ReturnType<Claim["judge"]>; value: string }[]]));
+    const answers = new Map(rows.map((row) => [row, [] as { verdict: ReturnType<Claim["judge"]>; value: string; absent: boolean }[]]));
     const facts = new Set(rows.map((row) => row.fact));
     let answered = 0;
     for (const url of operators) {
       const state = await read(url, rows[0]!.address, facts, rows[0]!.chain).catch(() => null);
       if (!state) continue;
-      for (const [row, seen] of answers) seen.push({ verdict: row.judge(state), value: observed(row.fact, state) });
+      for (const [row, seen] of answers) seen.push({ verdict: row.judge(state), value: observed(row.fact, state), absent: state.absent?.has(row.fact) === true });
       if (++answered === 2 || ![...answers].some(([{ key }, [first]]) => first?.verdict == null || typeof first.verdict === "string" || inIssue.has(key))) break;
     }
     for (const [row, [answer, second]] of answers) {
@@ -383,7 +412,8 @@ export async function compareControls(
       if (empty || second?.value !== answer?.value) unsettled.add(row.key);
       else unsettled.delete(row.key);
       if (first === undefined || (second === undefined ? empty : second.value !== answer?.value)) unread.set(row.key, row.chain);
-      else if (empty) nothing += 1;
+      else if (first === null && answer?.absent && second?.absent) absent += 1;
+      else if (empty) unproven += 1;
       else if (first === false) elsewhere += 1;
       else {
         compared += 1;
@@ -401,7 +431,8 @@ export async function compareControls(
   }));
   const notes = [
     unread.size ? `${unread.size} recorded values were not read (${[...new Set(unread.values())].sort().join(", ")})` : "",
-    nothing ? `${nothing} have nothing to compare on chain, for example no owner(), proxy admin or role getter` : "",
+    absent ? `${absent} have no such getter on chain, confirmed by two operators and left out of the coverage floor` : "",
+    unproven ? `${unproven} reverted, were malformed or read empty, which proves no absence and counts against the floor` : "",
     elsewhere ? `${elsewhere} owners or authorities are named only elsewhere in the record` : "",
     withoutOwner ? `${withoutOwner} contracts have no recorded owner on their chain` : "",
     ambiguous ? `${ambiguous} upgrade values have no unambiguous deployment` : "",
@@ -414,6 +445,6 @@ export async function compareControls(
   return {
     compared, note: notes.join("; ") || undefined, findings: findings.sort((a, b) => a.key.localeCompare(b.key)),
     unread: (key) => unsettled.has(claimOf(key)) && !findings.some((finding) => finding.key === key),
-    mostlyUnread: belowComparisonFloor(compared + elsewhere, claims.length + ambiguous),
+    mostlyUnread: belowComparisonFloor(compared + elsewhere, claims.length + ambiguous - absent),
   };
 }

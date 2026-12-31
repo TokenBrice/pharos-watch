@@ -3,11 +3,11 @@
   "product": "XUSD",
   "profile": "straitsx-v1",
   "officialIndexUrl": "https://www.straitsx.com/xusd",
-  "reportUrl": "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6b0d212df054333d8976760a_XUSD%20SCS%20Reserve%20Account%20Report%20(31%20Oct%202026).pdf",
-  "reportSha256": "aff27de50fcb6d09f0ad1e23f29cf141677a108ac1a02b07ba489bd1b2a16741",
-  "reportByteLength": 702687,
-  "reportDate": "2026-10-31",
-  "reportAsOf": "2026-10-31T23:59:00+08:00",
+  "reportUrl": "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6b3366a4fab3f0a39654d4c8_XUSD_SCS_Reserve_Account_Report_(30_Nov_2026).pdf",
+  "reportSha256": "d9ebdebeb7f8e1bf51896a27ce9ca315d32b7855f1f9189733e25f3f31234270",
+  "reportByteLength": 704129,
+  "reportDate": "2026-11-30",
+  "reportAsOf": "2026-11-30T23:59:00+08:00",
   "reportTimeZone": "Singapore Time (GMT+8)",
   "attestor": "KK Yap & Associates",
   "engagement": "Independent accountant's reasonable-assurance examination under SSAE 3000 (Revised)",
@@ -17,7 +17,7 @@
     {
       "code": "cash",
       "label": "Cash",
-      "amount": "34270267"
+      "amount": "27266882"
     },
     {
       "code": "fixed-deposits",
@@ -34,12 +34,12 @@
     {
       "code": "erc20",
       "label": "XUSD ERC20 circulation",
-      "amount": "12147961"
+      "amount": "2147961"
     },
     {
       "code": "bep20",
       "label": "XUSD BEP20 circulation",
-      "amount": "21983843"
+      "amount": "24983843"
     },
     {
       "code": "pos",
@@ -50,20 +50,15 @@
       "code": "sol",
       "label": "XUSD SOL circulation",
       "amount": "50505"
-    },
-    {
-      "code": "monad",
-      "label": "XUSD MONAD circulation",
-      "amount": "10"
     }
   ],
-  "reportedAssetTotal": "34270267",
-  "computedAssetTotal": "34270267",
-  "reportedLiabilityTotal": "34182320",
+  "reportedAssetTotal": "27266882",
+  "computedAssetTotal": "27266882",
+  "reportedLiabilityTotal": "27182310",
   "extraction": {
     "tool": "Poppler pdftotext -layout",
     "parserVersion": "26.11.0",
-    "normalizedTextSha256": "4f2346ff3234ba48ed29ef9904262a50fd4b2840f17e478151d2793b0f0acbde",
+    "normalizedTextSha256": "0d46e0f51adbb9144b13a85f34d6dd82248bc59c65a96666e3a93593855a12c4",
     "pageCount": 6
   },
   "assuranceTier": "independent-assurance"

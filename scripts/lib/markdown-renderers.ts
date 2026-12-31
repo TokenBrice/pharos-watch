@@ -42,6 +42,7 @@ import { MECHANISM_ARCHETYPE_VALUES, type MechanismArchetype } from "@shared/typ
 import { BLOG_POSTS } from "../../src/data/blog";
 import {
   getChainDirectoryEntries,
+  SCROLL_PUBLIC_ACCESS_NOTICE,
   getRelatedChainTaxonomyLinks,
   getTrackedDeploymentsForChain,
   rankChainDeployments,
@@ -300,6 +301,15 @@ export function renderStablecoinDetail(
       ...(retainedLaunchDate ? [`**Launched:** ${formatFuzzyDate(retainedLaunchDate)}`] : []),
     ].join("\n\n"),
   ];
+  // The Scroll transition is a holder-actionable exception to the static
+  // overview; share the exact curated dossier notice and its sources.
+  const scrollNotice = coin.notices?.find((notice) =>
+    notice.title === SCROLL_PUBLIC_ACCESS_NOTICE.title && !notice.chainPagesOnly);
+  if (scrollNotice) {
+    const sourceLinks = scrollNotice.sources?.map(({ label, url }) => mdLink(label, url)).join(", ");
+    parts.push(`## ${scrollNotice.title}\n\n${scrollNotice.message}\n\nUpdated ${scrollNotice.asOf} · Sources: ${sourceLinks}`);
+  }
+
   if (retainedLaunchDate && coin.milestones?.length) {
     const ordered = [...coin.milestones].sort((left, right) => dateScore(left.date) - dateScore(right.date));
     parts.push(`## Launch timeline\n\n${ordered.map((milestone) =>
@@ -1014,6 +1024,8 @@ export function renderChainMarkdown(chainId: string): string {
     (stablecoins.length > 0
       ? `${meta.name} is ${runtime}. The checked-in Pharos registry maps ${contractCount} contracts across ${stablecoins.length} tracked stablecoins to it.`
       : `${meta.name} is ${runtime}. The checked-in registry maps zero active tracked stablecoin contracts to this profile; that is a registry gap, not evidence of zero stablecoin activity.`) + fundClause,
+    chainId === "scroll" &&
+      `## ${SCROLL_PUBLIC_ACCESS_NOTICE.title}\n\n${SCROLL_PUBLIC_ACCESS_NOTICE.message}\n\nUpdated ${SCROLL_PUBLIC_ACCESS_NOTICE.asOf} · Sources: ${SCROLL_PUBLIC_ACCESS_NOTICE.sources.map(({ label, url }) => mdLink(label, url)).join(", ")}`,
     meta.explorerUrl && `Explorer: ${mdLink(new URL(meta.explorerUrl).hostname, meta.explorerUrl)}`,
     stablecoins.length > 0 && `## Tracked stablecoins (${stablecoins.length})\n\n${renderChainDeploymentTable("Stablecoin", stablecoins)}`,
     funds.length > 0 &&

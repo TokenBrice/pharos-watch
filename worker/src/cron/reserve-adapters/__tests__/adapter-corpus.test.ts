@@ -11,7 +11,7 @@ import {
 } from "./adapter-corpus.test-support";
 import { NUMERIC_CORPUS_FIXTURES, SATURN_SUSDAT_EXPECTED, SUPERSTATE_LIQUIDITY_URL, type NumericCorpusFixture } from "./fixtures/numeric-corpus-fixtures";
 import {
-  BALANCE_SHEET_ENDPOINT, KAVA_LCD_FIXTURES, MEGAUSD_URL, MONOLITH_LENDER_PIN, TOTAL_COLLATERAL_URL, TROVE_MANAGER,
+  BALANCE_SHEET_ENDPOINT, KAVA_LCD_FIXTURES, MONOLITH_LENDER_PIN, TOTAL_COLLATERAL_URL, TROVE_MANAGER,
 } from "./fixtures/numeric-corpus-fixtures";
 import type { AdapterResult } from "../types";
 import * as indexProbe from "../../../../../scripts/lib/reserve-index-probe.mjs";
@@ -23,7 +23,6 @@ import m0SolanaCapture from "./fixtures/m0-solana-local-2026-10-21.json";
 // Load Hylo before fake timers can drain ahead of its first 503 retry.
 import "../hylo-solana";
 // Keep numeric-contract source ownership explicit alongside registered replay.
-import "../custody-inventory";
 import "../liquity-v1";
 import "../kava-cdp";
 import "../frax";
@@ -163,25 +162,6 @@ const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
       },
       warnings: [{ code: "m0-local-wrapper-scope", effect: "info", severity: "info" }],
       absentMetadata: ["redemption"],
-    },
-  },
-  "megausd-custody": {
-    ...NUMERIC_CORPUS_FIXTURES["megausd-custody"],
-    expected: {
-      slices: [
-        { sourceKey: "megausd-custody:usdc", name: "USDC cash-equivalent reserves", pct: expect.closeTo(99.87667757992814, 8), risk: "low", coinId: "usdc-circle", depType: "collateral" },
-        { sourceKey: "megausd-custody:usdtb", name: "USDtb cash-equivalent reserves", pct: expect.closeTo(0.12332242007185923, 8), risk: "low", coinId: "usdtb-ethena", depType: "collateral" },
-      ],
-      metadata: {
-        sourceTimestamp: Math.floor(Date.parse("2026-09-09T15:55:59.000Z") / 1000),
-        freshnessMode: "verified",
-        totalReserveUsd: expect.closeTo(16_960_291.2657021, 3),
-        details: { lastUpdatedAt: "2026-09-09T15:55:59.000Z" },
-      },
-      warnings: [],
-      warningsUndefined: true,
-      absentMetadata: ["collateralizationRatio", "supplyUsd"],
-      requestUrls: [MEGAUSD_URL],
     },
   },
   // Synthetic same-run RPC and price values retained from liquity-v1.test.ts.

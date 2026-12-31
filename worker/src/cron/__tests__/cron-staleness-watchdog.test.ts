@@ -307,7 +307,7 @@ describe("cron staleness watchdog", () => {
     const db = fakeDb(failureRows); mockCacheStatus({});
     await runWatchdog(db); expectSentMessage(1, 0, "Detail cache write failures: usdt-tether (value-too-large)");
     failureRows.splice(0); vi.setSystemTime(new Date("2026-08-22T13:00:00Z"));
-    const recovery = await runWatchdog(db); expectSentMessage(2, 1, "Detail cache writes recovered: usdt-tether (value-too-large)");
+    const recovery = await runWatchdog(db); expectSentMessage(2, 1, "Detail cache writes recovered: usdt-tether (was: value-too-large)");
     expect(meta(recovery).alertTransitions).toMatchObject({ recovered: ["detail-write:usdt-tether"], sent: true });
   });
 
@@ -337,6 +337,31 @@ describe("cron staleness watchdog", () => {
     for (const s of states) s.last_succeeded_at = epochNow() - 60;
     const recovered = await runWatchdog(db); expectSends(2);
     expect(meta(recovered).alertTransitions).toMatchObject({ recovered: [`blacklist-config:${config.configKey}`], sent: true });
+  });
+
+  it("keeps a never-succeeded blacklist config raised while its next run is in flight or abandoned", async () => {
+    startClock(); mockCacheStatus({});
+    const config = CONTRACT_CONFIGS.find((c) => WORKER_ACTIVE_IDS.has(c.stablecoinId))!, key = `blacklist-config:${config.configKey}`;
+    const states = defaultBlacklistSyncState(epochNow());
+    const attempt = (outcome: string, attemptedAt: number) => {
+      for (const s of states) {
+        if (s.config_key === config.configKey) Object.assign(s, { last_succeeded_at: null, last_attempted_at: attemptedAt, last_outcome: outcome, consecutive_failures: 3 });
+        else s.last_succeeded_at = epochNow() - 60;
+      }
+    };
+    const db = fakeDb([], undefined, {}, states);
+    attempt("provider_error", epochNow() - 60);
+    expect(meta(await runWatchdog(db)).alertTransitions.stale).toEqual([key]); expectSends(1);
+    vi.setSystemTime(new Date("2026-08-22T14:09:00Z")); const claimedAt = epochNow() - 360;
+    attempt("running", claimedAt);
+    const inFlight = meta(await runWatchdog(db));
+    expect(inFlight.alertTransitions).toMatchObject({ stale: [], recovered: [] });
+    expect(inFlight.quality?.reasons ?? []).not.toContain("blacklist-config-stale");
+    vi.setSystemTime(new Date("2026-08-22T14:24:00Z")); attempt("running", claimedAt);
+    const abandoned = meta(await runWatchdog(db));
+    expect(abandoned.alertTransitions).toMatchObject({ stale: [], recovered: [] });
+    expect(abandoned.quality.reasons).toContain("blacklist-config-stale");
+    expectSends(1);
   });
 
   it("reports a stuck mint/burn config recovering once it advances again", async () => {
@@ -384,7 +409,7 @@ describe("cron staleness watchdog", () => {
     vi.setSystemTime(new Date("2026-08-22T13:00:00Z")); loadPublicationHealthMock.mockRejectedValue(new Error("read failed"));
     await runWatchdog(db); expectSends(1);
     vi.setSystemTime(new Date("2026-08-22T14:00:00Z")); loadPublicationHealthMock.mockResolvedValue({ status: "accepted", reasons: [] });
-    await runWatchdog(db); expectSentMessage(2, 1, "Safety Score publication released: v9 (coverage-below-floor)");
+    await runWatchdog(db); expectSentMessage(2, 1, "Safety Score publication released: v9 (was: coverage-below-floor)");
   });
 
   it("does not expect evidence from the retired Workflow observer", async () => {
@@ -444,7 +469,7 @@ describe("cron staleness watchdog", () => {
     expect(meta(recovered).alertTransitions.recovered)
       .toContain("psi-daily-coverage:daily");
     expect(sendToChatMock.mock.calls[1]?.[1] ?? "")
-      .toContain("Daily PSI sample coverage restored: daily PSI 10/48 samples (floor 39)");
+      .toContain("Daily PSI sample coverage restored: daily (was: PSI 10/48 samples (floor 39))");
   });
 
   it("retains assessed cache and cron generation clocks with the watchdog budgets", async () => {
@@ -1009,9 +1034,88 @@ describe("cron staleness watchdog", () => {
     await runCanary(db); expectSends(1);
     const recAt = now + 900 + COOLDOWN_SEC + 1;
     vi.setSystemTime(recAt * 1e3); watch.canaryRows = rows(null, recAt);
+    const firstClear = await runCanary(db); expectSends(1);
+    expect(meta(firstClear).alertTransitions.recovered).toEqual([]);
+    vi.setSystemTime((recAt + 900) * 1e3); watch.canaryRows = rows(null, recAt + 900);
     const rec = await runCanary(db); expectSends(2);
-    expect(String(sendToChatMock.mock.calls[1]?.[1] ?? "")).toContain("Canary findings recovered: Safety Score V9 stale");
+    expect(String(sendToChatMock.mock.calls[1]?.[1] ?? "")).toContain("Canary findings recovered: safety-score-v9-publication (was: Safety Score V9 stale");
     expect(meta(rec).alertTransitions).toMatchObject({ recovered: ["canary:safety-score-v9-publication"], sent: true });
+  });
+
+  const CANARY_ID = "pricing-provider-zero-yield";
+  type CanaryStatusAt = "ok" | "degraded" | "error" | "skipped";
+  const canaryRowsAt = (at: number, status: CanaryStatusAt, error: string | null = null) => ACTIVE_CANARY_CHECK_IDS.map((id) => ({
+    check_id: id, status: id === CANARY_ID ? status : "ok",
+    severity: id !== CANARY_ID || status === "ok" || status === "skipped" ? "info" : status === "error" ? "error" : "warning",
+    observed_at: at, duration_ms: 1, metadata_json: '{"executionStatus":"completed"}', error: id === CANARY_ID ? error : null,
+  }));
+  const canaryTimeline = (start: Date) => {
+    startClock(start); mockCacheStatus({});
+    const watch: FakeOperatorWatchRows = { canaryRows: [], probeRow: { created_at: epochNow(), details_json: '{"persistentProbeFailures":[]}' } };
+    const db = fakeDb([], undefined, watch);
+    return async (iso: string, status: CanaryStatusAt, error: string | null = null) => {
+      vi.setSystemTime(new Date(iso)); watch.canaryRows = canaryRowsAt(epochNow(), status, error);
+      return meta(await runCanary(db));
+    };
+  };
+  const sentText = (index: number) => String(sendToChatMock.mock.calls[index]?.[1] ?? "");
+
+  it("defers a degraded canary overnight as P2 but pages at once when it worsens to error", async () => {
+    const at = canaryTimeline(new Date("2026-12-22T00:00:00Z")); // 01:00 CET
+    await at("2026-12-22T00:00:00Z", "degraded", "kraken resolved 10/30");
+    expect((await at("2026-12-22T00:15:00Z", "degraded", "kraken resolved 10/30")).alertTransitions).toMatchObject({ stale: [`canary:${CANARY_ID}`], deferredQuietHours: true, sent: false });
+    expectSends(0);
+    expect((await at("2026-12-22T00:30:00Z", "error", "kraken cohort empty")).alertTransitions).toMatchObject({ stale: [`canary:${CANARY_ID}`], sent: true });
+    expectSends(1); expect(sentText(0)).toContain("[P1 · Integrity]"); expect(sentText(0)).toContain("kraken cohort empty");
+    // Easing and worsening again is the same episode, and the superseded P2 card is not flushed at 07:30.
+    await at("2026-12-22T01:15:00Z", "degraded", "kraken resolved 10/30");
+    await at("2026-12-22T02:00:00Z", "error", "kraken cohort empty");
+    expect((await at("2026-12-22T06:45:00Z", "degraded", "kraken resolved 10/30")).p2Flush).toMatchObject({ sent: 0, pending: 0 });
+    expectSends(1);
+    // The recovery follows the tier that paged, on the second clean observation, and reads as past.
+    await at("2026-12-22T22:00:00Z", "ok"); expectSends(1);
+    await at("2026-12-22T22:15:00Z", "ok"); expectSends(2);
+    expect(sentText(1)).toContain(`✅ <b>[Resolved · Integrity]`);
+    expect(sentText(1)).toContain(`${CANARY_ID} (was: kraken resolved 10/30`);
+  });
+
+  it("holds a confirmed canary through one good run without recovering or re-paging", async () => {
+    const at = canaryTimeline(new Date("2026-12-22T12:00:00Z"));
+    await at("2026-12-22T12:00:00Z", "degraded", "x"); await at("2026-12-22T12:15:00Z", "degraded", "x");
+    expectSends(1); expect(sentText(0)).toContain("[P2 · Integrity]");
+    for (const [iso, status] of [["12:45", "ok"], ["13:15", "degraded"], ["13:45", "ok"], ["14:15", "degraded"]] as const) {
+      expect((await at(`2026-12-22T${iso}:00Z`, status, status === "ok" ? null : "x")).alertTransitions).toMatchObject({ stale: [], recovered: [] });
+    }
+    expectSends(1);
+  });
+
+  it("holds a confirmed canary through skipped checks without announcing a recovery", async () => {
+    const at = canaryTimeline(new Date("2026-12-22T12:00:00Z"));
+    await at("2026-12-22T12:00:00Z", "degraded", "x"); await at("2026-12-22T12:15:00Z", "degraded", "x"); expectSends(1);
+    for (const time of ["12:45", "13:15", "13:45"])
+      expect((await at(`2026-12-22T${time}:00Z`, "skipped", "nothing to check")).alertTransitions).toMatchObject({ stale: [], recovered: [] });
+    expectSends(1);
+    await at("2026-12-22T14:15:00Z", "ok"); expectSends(1);
+    expect((await at("2026-12-22T14:45:00Z", "ok")).alertTransitions).toMatchObject({ recovered: [`canary:${CANARY_ID}`] }); expectSends(2);
+  });
+
+  it("does not lose a page to seconds of jitter between 15-minute ticks", async () => {
+    startClock(); const db = fakeDb(), start = Date.now();
+    mockCacheStatus({ stablecoins: 2_000 }); await runWatchdog(db);
+    vi.setSystemTime(start + (30 * 60 - 5) * 1_000);
+    mockCacheStatus({ stablecoins: 2_000, "dex-liquidity": 15_000 });
+    expect(meta(await runWatchdog(db)).alertTransitions).toMatchObject({ stale: ["sync-dex-liquidity"], cooldown: false, sent: true });
+  });
+
+  it("drops the retired review-expiry keys without announcing a recovery", async () => {
+    startClock(new Date("2026-08-22T12:00:00Z")); mockCacheStatus({});
+    const db = fakeDb();
+    const stale = { state: "stale", label: "price-gap reviews: 1 expiring <48h (x)", tier: "P1", paged: true, raisedAt: epochNow() - 3_600 };
+    await db.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").bind("cron-staleness-watchdog:producer-state:v1", JSON.stringify({
+      "fx-rates:pricing-review-expiry:gap-reviews": stale, "fx-rates:pricing-review-expiry:market-hours-calendars": stale,
+    }), 1).run();
+    expect(meta(await runWatchdog(db)).alertTransitions.recovered).toEqual([]);
+    expect(sendToChatMock.mock.calls.map((call) => String(call[1])).join("\n")).not.toContain("recovered");
   });
 
   it("defers P2 alerts during Paris quiet hours, flushes at 07:30, and retries failed 09:00 digest past 11:00", async () => {

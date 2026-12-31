@@ -7,7 +7,7 @@ import * as activeSafetyScoreSource from "../safety-score-active-source";
 import { loadCanaryStatus, normalizeWorkerCanaryMode, runAndPersistCanaryChecks, runCanaryChecks } from "../canary-checks";
 import { buildDewsStablecoinIdsDigest, writeDewsPublishedGeneration } from "../dews-publication-pointer";
 import { checkTapeClassLiveness } from "../canary-checks-tape";
-import { PRICING_CANARY_CHECKS, PRICING_PROVIDER_KNOWN_OUTAGES } from "../canary-checks-pricing";
+import { evaluateAdapterPresence, evaluateRollingDrop, PRICING_CANARY_CHECKS, PRICING_PROVIDER_KNOWN_OUTAGES, type AdapterPresenceBaseline, type RollingBaseline } from "../canary-checks-pricing";
 import { HISTORY_CANARY_CHECKS } from "../canary-checks-history";
 import { DEPEG_NO_PARITY_QUOTE_REVIEWS } from "../canary-checks-depeg";
 import { STABLECOIN_PRICE_GAP_REVIEWS, evaluateStablecoinActivePriceCoverage } from "../stablecoin-publication-coverage";
@@ -871,11 +871,55 @@ describe("pricing canaries", () => {
     expect(db.getHistory().some(h => h.sql.includes("INSERT INTO cache"))).toBe(confirmedNoWork);
   });
 
+  it("treats a zero of zero configured work as idle, unlatching it without counting it as a prior zero", async () => {
+    const key = "dexscreener-exact", check = pricingCheck("pricing-provider-zero-yield");
+    const idle = py(0, 0, { attempted: 1, status: "zero", errorClasses: ["circuit-open"] });
+    const run = (rows: Record<string, unknown>[], active: boolean) => {
+      const db = pricingDb(rows, undefined, matchCacheLookup([cacheRow("canary:pricing-provider-yield:v1", { version: 1, providers: { [key]: { baseline: 3, active } } })]));
+      return check.run(db, NOW, {}).then((outcome) => ({ outcome, write: db.getHistory().find((h) => h.sql.includes("INSERT INTO cache")) }));
+    };
+    const cleared = await run(two({ pricingYield: { providers: { [key]: idle } } }), true);
+    expect(cleared.outcome).toMatchObject({ status: "ok", metadata: { providers: { [key]: { noUnacknowledgedWork: true, errorClasses: ["circuit-open"] } } } });
+    expect(JSON.parse(String(cleared.write!.binds[1])).providers[key]).toEqual({ baseline: 3, active: false });
+    const row = (entry: unknown, startedAt: number) => stablecoinsRunRows({ startedAt, pricingYield: { providers: { [key]: entry } } })[0]!;
+    expect((await run([row(py(2, 0, { status: "zero" }), NOW - 60), row(idle, NOW - 960)], false)).outcome.status).toBe("ok");
+    // Block evidence, readable or not, contradicts "nothing to do", so the latch stays.
+    const blockEvidence = [
+      { blocked: true }, { status: "blocked" }, { blockedStatus: 403 }, { blockedStatus: "403" },
+      { blockedStatuses: [403] }, { blockedStatuses: [] }, { consecutiveBlocked: 3 },
+      { consecutiveBlocked: "3" }, { blockedAgeSec: 60 }, { blockedAgeSec: "60" },
+    ];
+    for (const entry of [...blockEvidence.map((extra) => ({ ...idle, ...extra })), { ...idle, resolved: "0" }, py(2, 0, { status: "zero" })])
+      expect((await run(two({ pricingYield: { providers: { [key]: entry } } }), true)).outcome.status, JSON.stringify(entry)).toBe("degraded");
+  });
+
+  it("expires an idle provider high-water mark after seven days but never an active latch", async () => {
+    const day = 86_400, check = pricingCheck("pricing-provider-zero-yield");
+    const run = async (kraken: Record<string, unknown>, resolved: number) => {
+      const db = pricingDb(two({ pricingYield: { providers: { kraken: py(30, resolved) } } }), undefined,
+        matchCacheLookup([cacheRow("canary:pricing-provider-yield:v1", { version: 1, providers: { kraken } })]));
+      const outcome = await check.run(db, NOW, {});
+      const write = db.getHistory().find((h) => h.sql.includes("INSERT INTO cache"));
+      return { outcome, saved: write ? JSON.parse(String(write.binds[1])).providers.kraken : null };
+    };
+    expect((await run({ baseline: 30, active: false, observedAt: NOW - 7 * day - 1 }, 20)).saved).toEqual({ baseline: 20, active: false, observedAt: NOW });
+    expect((await run({ baseline: 30, active: false, observedAt: NOW - 7 * day }, 20)).saved).toBeNull();
+    // Entries written before expiry existed start their clock now instead of expiring at once.
+    expect((await run({ baseline: 30, active: false }, 20)).saved).toEqual({ baseline: 30, active: false, observedAt: NOW });
+    expect(await run({ baseline: 30, active: true, observedAt: NOW - 30 * day }, 0)).toMatchObject({ outcome: { status: "degraded" }, saved: null });
+    for (const observedAt of [NOW + 60, -1, "1"])
+      expect((await run({ baseline: 30, active: false, observedAt }, 20)).outcome).toMatchObject({ executionFailureReason: "pricing-watermark-malformed" });
+  });
+
+  /** `values` oldest first, one per hour, ending an hour before `end`. */
+  const samples = (values: number[], end: number) => values.map((value, i) => ({ at: end - (values.length - i) * 3_600, value }));
+  const rolling = (values: number[], active = false, end = NOW - 7_200) => ({ active, samples: samples(values, end) });
+
   it("compares only distinct v2 DEX generations without masking aggregate or AMM drops", async () => {
     const check = pricingCheck("pricing-dex-promotion-yield");
-    const { dex } = YIELD_OK, key = "canary:pricing-dex-promotion-yield:v2";
+    const { dex } = YIELD_OK, key = "canary:pricing-dex-promotion-yield:v3";
     const bad = { ...dex, promotedAggregate: 0, promotedByProtocol: {}, priceChecksByProtocol: { ...dex.priceChecksByProtocol, "aerodrome-dex": 0 }, exclusionReasons: { outside_co_leg_budget: 12 } };
-    const wm = { version: 1, total: { baseline: 32, active: false }, adapters: { "aerodrome-dex": { baseline: 3, active: false } } };
+    const wm = { version: 1, total: rolling([32, 32, 32]), adapters: { "aerodrome-dex": rolling([3, 3, 3]) } };
     const pair = (d: unknown) => two({ pricingYield: { dex: d } }, NOW - 60, NOW - 3700);
     const run = (rows: ReturnType<typeof pair>, state?: unknown) => check.run(pricingDb(rows, undefined,
       state ? matchCacheLookup([cacheRow(key, state)]) : undefined), NOW, {});
@@ -892,22 +936,286 @@ describe("pricing canaries", () => {
     for (const [a, b] of [[1, 1], [null, null], [null, 1], [1, null]] as const) expect(await timed(a, b)).toMatchObject(noPrior);
     expect(await run(two({ pricingYield: { dex: bad } }), wm)).toMatchObject(noPrior);
     expect((await run(pair({ ...bad, promotedAggregate: 10 }))).status).toBe("ok");
-    expect((await run(pair({ ...dex, promotedAggregate: 0, priceChecksByProtocol: {}, ammCandidateCount: 39, ammResolvedCount: 20 }), { version: 1, total: { baseline: 60, active: false }, adapters: {} })).error).toContain("collapsed");
+    expect((await run(pair({ ...dex, promotedAggregate: 0, priceChecksByProtocol: {}, ammCandidateCount: 39, ammResolvedCount: 20 }), { version: 1, total: rolling([60, 60]), adapters: {} })).error).toContain("collapsed");
+  });
+
+  it("judges DEX yield against a bounded median that outliers, flaky adapters and old levels cannot poison", async () => {
+    const check = pricingCheck("pricing-dex-promotion-yield"), key = "canary:pricing-dex-promotion-yield:v3";
+    const at = (promotedAggregate: number, pancake: number, generation: number, exclusionReasons: Record<string, number> = {}) => ({ pricingYield: { dex: {
+      dexYieldVersion: 2, promotedAggregate, promotedByProtocol: {}, priceChecksByProtocol: { "pancakeswap-dex": pancake }, exclusionReasons, dexGenerationAt: generation } } });
+    const run = async (state: { total: unknown; adapters?: Record<string, unknown> }, cur: [number, number], prev: [number, number], reasons?: Record<string, number>) => {
+      const db = pricingDb([...stablecoinsRunRows({ startedAt: NOW - 60, ...at(...cur, NOW - 1_800, reasons) }), ...stablecoinsRunRows({ startedAt: NOW - 3_700, ...at(...prev, NOW - 5_400) })], undefined,
+        matchCacheLookup([cacheRow(key, { version: 1, adapters: {}, ...state })]));
+      const outcome = await check.run(db, NOW, {});
+      const write = db.getHistory().find((h) => h.sql.includes("INSERT INTO cache"));
+      return { outcome, saved: write ? JSON.parse(String(write.binds[1])) as { total: RollingBaseline; adapters: Record<string, RollingBaseline> } : null };
+    };
+    // A single 88 among 40s used to latch every later 40 as a collapse.
+    expect((await run({ total: rolling([40, 88, 40, 40]) }, [40, 0], [40, 0])).outcome).toMatchObject({ status: "ok", metadata: { totalBaseline: 40 } });
+    // Routinely empty (including an even split) is flaky; usually populated is an outage.
+    for (const [history, status] of [[[0, 2, 0, 0], "ok"], [[2, 0, 3, 0], "ok"], [[2, 3, 2, 0], "degraded"]] as const)
+      expect((await run({ total: rolling([40]), adapters: { "pancakeswap-dex": rolling([...history]) } }, [40, 0], [40, 0])).outcome.status, history.join()).toBe(status);
+    // An active loss keeps its frozen window however old; an idle one re-anchors after seven days.
+    const old = NOW - 9 * 86_400;
+    const latched = await run({ total: rolling([60, 60], true, old) }, [10, 1], [10, 1]);
+    expect(latched.outcome.error).toContain("(11 vs baseline 60)");
+    expect(latched.saved!.total).toEqual(rolling([60, 60], true, old));
+    expect((await run({ total: rolling([60, 60], false, old) }, [10, 1], [10, 1])).outcome).toMatchObject({ status: "ok", metadata: { totalBaseline: 11 } });
+    // The window averages intra-bucket healthy runs and keeps 28 six-hour buckets for seven days.
+    const bucketed = Array.from({ length: 29 }, (_, i) => ({ at: NOW - 1_800 - (28 - i) * 21_600, value: 40 }));
+    const full = await run({ total: { active: false, samples: bucketed.slice(0, 28) } }, [44, 1], [40, 1]);
+    expect(full.saved!.total.samples).toEqual([...bucketed.slice(1, 28), { at: NOW - 1_800, value: 45 }]);
+    expect((await run({ total: { active: false, samples: [bucketed[27], { at: NOW - 5_400, value: 41 }] } }, [44, 1], [40, 1])).saved!.total.samples)
+      .toEqual([bucketed[27], { at: NOW - 1_800, value: 43, sum: 86, count: 2 }]);
+    const seen = { active: false, samples: [{ at: NOW - 1_800, value: 40 }] };
+    expect((await run({ total: seen }, [44, 1], [40, 1])).saved!.total).toEqual(seen);
+    // Reject future DEX generation timestamps before evaluating or mutating baselines.
+    const futureDb = pricingDb(stablecoinsRunRows({ startedAt: NOW - 60, ...at(40, 0, NOW + 600) }), undefined,
+      matchCacheLookup([cacheRow(key, { version: 1, total: rolling([60, 60], true), adapters: {} })]));
+    expect(await check.run(futureDb, NOW, {})).toMatchObject({ executionFailureReason: "pricing-dex-generation-future-timestamp" });
+    expect(futureDb.getHistory().some((h) => h.sql.includes("INSERT INTO cache"))).toBe(false);
+    // Migrate an active legacy v2 baseline when v3 is absent so deploy never falsely clears an outage.
+    const legacyDb = pricingDb([...stablecoinsRunRows({ startedAt: NOW - 60, ...at(20, 0, NOW - 1_800) }), ...stablecoinsRunRows({ startedAt: NOW - 3_700, ...at(20, 0, NOW - 5_400) })], undefined,
+      matchCacheLookup([cacheRow("canary:pricing-dex-promotion-yield:v2", { version: 1, checkedAt: NOW - 900, total: { baseline: 80, active: true }, adapters: { "pancakeswap-dex": { baseline: 12, active: true } } })]));
+    expect(await check.run(legacyDb, NOW, {})).toMatchObject({ status: "degraded", error: expect.stringMatching(/20 vs baseline 80.*pancakeswap-dex resolved 0/) });
+    // Active zero-baseline legacy v2 total must stay degraded across polls even with a single zero generation.
+    const zeroGenRow = stablecoinsRunRows({ startedAt: NOW - 60, ...at(0, 0, NOW - 1_800) });
+    const legacyZeroDb1 = pricingDb(zeroGenRow, undefined,
+      matchCacheLookup([cacheRow("canary:pricing-dex-promotion-yield:v2", { version: 1, checkedAt: NOW - 900, total: { baseline: 0, active: true }, adapters: {} })]));
+    const legacyZero1 = await check.run(legacyZeroDb1, NOW, {});
+    expect(legacyZero1).toMatchObject({ status: "degraded", error: expect.stringContaining("collapsed (0 vs baseline 0)") });
+    const savedZeroV3 = JSON.parse(String(legacyZeroDb1.getHistory().find((h) => h.sql.includes("INSERT INTO cache"))!.binds[1])) as { total: RollingBaseline };
+    expect(savedZeroV3.total).toEqual({ samples: [], active: true });
+    const legacyZeroDb2 = pricingDb(zeroGenRow, undefined, matchCacheLookup([cacheRow(key, savedZeroV3)]));
+    expect(await check.run(legacyZeroDb2, NOW + 300, {})).toMatchObject({ status: "degraded", error: expect.stringContaining("collapsed (0 vs baseline 0)") });
+    const named = (reasons: Record<string, number>) => run({ total: rolling([60, 60]) }, [10, 1], [10, 1], reasons).then(({ outcome }) => outcome.metadata?.dominantExclusionReason);
+    expect(await named({ "unsupported-derivation": 900, timeout: 2, "primary-age": 5 })).toBe("primary-age(5)");
+    expect(await named({ "unsupported-derivation": 900, timeout: 0 })).toBe("unsupported-derivation(900)");
+    expect(await named({ "unsupported-derivation": 900, "runtime-deadline-exceeded": 1 })).toBe("runtime-deadline-exceeded(1)");
+  });
+
+  it("raises DEX losses that land on the first comparison or on a thin adapter window", async () => {
+    const check = pricingCheck("pricing-dex-promotion-yield"), key = "canary:pricing-dex-promotion-yield:v3", pancake = "pancakeswap-dex";
+    type State = { total: RollingBaseline; adapters: Record<string, RollingBaseline> };
+    /** One hourly run; each count is [promoted, pancake], for this DEX generation and the one before it. */
+    const run = async (at: number, state: State | null, cur: [number, number], prev: [number, number]) => {
+      const row = ([promotedAggregate, count]: [number, number], startedAt: number) => stablecoinsRunRows({ startedAt, pricingYield: { dex: {
+        dexYieldVersion: 2, promotedAggregate, promotedByProtocol: { [pancake]: count }, priceChecksByProtocol: {}, exclusionReasons: {}, dexGenerationAt: startedAt - 600 } } });
+      const db = pricingDb([...row(cur, at - 60), ...row(prev, at - 3_660)], undefined,
+        state ? matchCacheLookup([cacheRow(key, { version: 1, ...state })]) : undefined);
+      const outcome = await check.run(db, at, {});
+      const write = db.getHistory().find((h) => h.sql.includes("INSERT INTO cache"));
+      return { outcome, state: write ? JSON.parse(String(write.binds[1])) as State : state };
+    };
+    // 100 -> 40 -> 40 with no stored window.
+    const first = await run(NOW, null, [40, 0], [100, 0]);
+    expect(first.outcome).toMatchObject({ status: "ok", metadata: { totalBaseline: 100 } });
+    expect(first.state!.total).toEqual({ active: false, samples: [{ at: NOW - 4_260, value: 100 }] });
+    expect((await run(NOW + 3_600, first.state, [40, 0], [40, 0])).outcome).toMatchObject({ status: "degraded", error: expect.stringContaining("(40 vs baseline 100)") });
+    // A usually populated adapter that empties: the first zero must not talk the canary out of the second.
+    for (const history of [[3], [3, 3, 0]]) {
+      const adapters = { [pancake]: rolling(history) };
+      const zero = await run(NOW, { total: rolling([40]), adapters }, [40, 0], [40, 3]);
+      expect(zero.outcome.status, history.join()).toBe("ok");
+      expect(zero.state!.adapters[pancake]).toMatchObject({ active: false, pendingZeroBuckets: [{ at: NOW - 660, zeros: 1 }] });
+      const again = await run(NOW + 3_600, zero.state, [40, 0], [40, 0]);
+      expect(again.outcome, history.join()).toMatchObject({ status: "degraded", error: expect.stringContaining("pancakeswap-dex resolved 0 across 2 consecutive hourly generations") });
+      expect(again.state!.adapters[pancake]!.active).toBe(true);
+    }
+    // An intermittent adapter ([3,0,0], [2,0,0,0], diurnal 9h/15h, or multi-day 24h/48h)
+    // learns it is flaky once its unclipped zeros are recorded instead of re-paging every cycle.
+    const replayPresence = (sequence: readonly number[], offsetHour = 0) => {
+      let stored: AdapterPresenceBaseline | undefined;
+      const activeHours: number[] = [];
+      for (let h = 0; h < sequence.length; h++) {
+        const at = NOW + offsetHour * 3_600 - (sequence.length - h) * 3_600;
+        const curCount = sequence[h]!;
+        const prevCount = h > 0 ? sequence[h - 1]! : sequence[0]!;
+        const evaluated = evaluateAdapterPresence({
+          stored,
+          currentAt: at - 600,
+          curCount,
+          priorAt: at - 4_200,
+          prevCount,
+          nowSec: at,
+        });
+        stored = JSON.parse(JSON.stringify(evaluated.next)) as AdapterPresenceBaseline;
+        if (evaluated.active) activeHours.push(h);
+      }
+      return activeHours;
+    };
+    for (const pattern of [[3, 0, 0], [2, 0, 0, 0]]) {
+      const seq = Array.from({ length: 240 }, (_, h) => pattern[h % pattern.length]!);
+      for (let offset = 0; offset < 6; offset++) {
+        expect(replayPresence(seq, offset).length, `${pattern.join(",")} offset=${offset}h`).toBeLessThanOrEqual(2);
+      }
+    }
+    for (const [label, onHours, periodHours, totalHours, quietFromHour] of [
+      ["9h on / 15h off", 9, 24, 240, 48],
+      ["12h on / 36h off", 12, 48, 480, 48],
+      ["24h on / 48h off (60d)", 24, 72, 1_440, 144],
+    ] as const) {
+      const seq = Array.from({ length: totalHours }, (_, h) => (h % periodHours < onHours ? 3 : 0));
+      for (let offset = 0; offset < 6; offset++) {
+        expect(replayPresence(seq, offset).filter((h) => h >= quietFromHour), `${label} offset=${offset}h`).toEqual([]);
+      }
+    }
+    // Isolated long outage + recovery + relapse must detect the relapse at every 6h bucket alignment
+    // (including 84h, 142h, 143h, 144h outages with 3h recovery, and 168h outage with 96h recovery).
+    for (const [label, outageHours, recoveryHours] of [
+      ["7d outage + 96h recovery", 168, 96],
+      ["84h outage + 3h recovery", 84, 3],
+      ["142h outage + 3h recovery", 142, 3],
+      ["143h outage + 3h recovery", 143, 3],
+      ["144h outage + 3h recovery", 144, 3],
+    ] as const) {
+      const sequence = [
+        ...Array<number>(168).fill(3),
+        ...Array<number>(outageHours).fill(0),
+        ...Array<number>(recoveryHours).fill(3),
+        ...Array<number>(48).fill(0),
+      ];
+      const relapseStart = 168 + outageHours + recoveryHours;
+      for (let offsetHour = 0; offsetHour < 6; offsetHour++) {
+        const relapseDegraded = replayPresence(sequence, offsetHour).filter((h) => h >= relapseStart + 1);
+        expect(relapseDegraded.length, `${label} offset=${offsetHour}h`).toBe(47);
+      }
+    }
+    // Quarter-hourly (4 polls/hour) replay: a positive repeat poll on the final outage generation
+    // must not clear stored.active early or suppress relapse detection on the next distinct generation.
+    for (let offsetHour = 0; offsetHour < 6; offsetHour++) {
+      const sequence = [
+        ...Array<number>(168).fill(3),
+        ...Array<number>(84).fill(0),
+        ...Array<number>(3).fill(3),
+        ...Array<number>(48).fill(0),
+      ];
+      const finalOutageGen = 168 + 84 - 1;
+      const relapseStart = 168 + 84 + 3;
+      let stored: AdapterPresenceBaseline | undefined;
+      let relapseDegradedHours = 0;
+      for (let h = 0; h < sequence.length; h++) {
+        const genAt = NOW + offsetHour * 3_600 - (sequence.length - h) * 3_600 - 600;
+        const priorAt = genAt - 3_600;
+        let hourDegraded = false;
+        for (let poll = 0; poll < 4; poll++) {
+          const nowSec = genAt + 600 + poll * 900;
+          const curCount = h === finalOutageGen && poll >= 1 ? 3 : sequence[h]!;
+          const prevCount = h > 0 ? (h - 1 === finalOutageGen ? 3 : sequence[h - 1]!) : 3;
+          const evaluated = evaluateAdapterPresence({ stored, currentAt: genAt, curCount, priorAt, prevCount, nowSec });
+          stored = JSON.parse(JSON.stringify(evaluated.next)) as AdapterPresenceBaseline;
+          if (poll === 0 && evaluated.active) hourDegraded = true;
+        }
+        if (h >= relapseStart + 1 && hourDegraded) relapseDegradedHours++;
+      }
+      expect(relapseDegradedHours, `4-poll/h repeat-poll recovery offset=${offsetHour}h`).toBe(47);
+    }
+    // End-to-end canary check persistence for intermittent cycle + relapseWatchAt cache round-trip & malformed rejection.
+    {
+      let state: State | null = null;
+      let degradedRuns = 0;
+      for (let h = 0; h < 24; h++) {
+        const curCount = h % 3 === 0 ? 3 : 0;
+        const prevCount = h === 0 || (h - 1) % 3 === 0 ? 3 : 0;
+        const step = await run(NOW - (24 - h) * 3_600, state, [40, curCount], [40, prevCount]);
+        state = step.state;
+        if (step.outcome.status === "degraded") degradedRuns++;
+      }
+      expect(degradedRuns).toBeGreaterThan(0);
+      expect(degradedRuns).toBeLessThanOrEqual(2);
+      const watchState = {
+        total: rolling([40]),
+        adapters: {
+          [pancake]: {
+            buckets: [{ at: NOW - 7_200, seen: 100, populated: 10, outages: 1 }],
+            active: false,
+            relapseWatchAt: NOW - 3_600,
+            lastAt: NOW - 7_200,
+          },
+        },
+      };
+      const relapse = await run(NOW, watchState as unknown as State, [40, 0], [40, 0]);
+      expect(relapse.outcome).toMatchObject({ status: "degraded", error: expect.stringContaining("pancakeswap-dex resolved 0") });
+      for (const badAdapter of [
+        { buckets: [{ at: NOW - 7_200, seen: 10, populated: 10 }], active: true, relapseWatchAt: NOW + 60 },
+        { buckets: [{ at: NOW - 7_200, seen: 10, populated: 0, outages: 1 }], active: false },
+      ]) {
+        const bad = await run(NOW, { total: rolling([40]), adapters: { [pancake]: badAdapter } } as unknown as State, [40, 0], [40, 0]);
+        expect(bad.outcome).toMatchObject({ status: "error", executionFailureReason: "pricing-watermark-malformed" });
+      }
+    }
+  });
+
+  it("averages intra-bucket observations so a single cold-start peak cannot latch a false outage", () => {
+    const start = Date.UTC(2026, 10, 18, 12) / 1000;
+    const breached = (value: number, level: number) => value < level * 0.9;
+    let stored: RollingBaseline | undefined;
+    let previous: { at: number; value: number } | null = null;
+    for (const [offsetHours, value] of [[0, 100], [2, 100], [4, 115], [6, 100], [8, 100]] as const) {
+      const at = start + offsetHours * 3_600;
+      const result = evaluateRollingDrop({ stored, current: { at, value }, previous, breached, nowSec: at });
+      expect(result.active, `offset=${offsetHours}h value=${value}`).toBe(false);
+      stored = result.next;
+      previous = { at, value };
+    }
+  });
+
+  it.each([900, 3_600, 7_200])("catches a slide of one tenth per 2.5 hours at a %s-second cadence", (cadence) => {
+    const start = NOW - 7 * 86_400, breached = (value: number, level: number) => value < level * 0.85;
+    let stored: RollingBaseline | undefined, previous: { at: number; value: number } | null = null, raised: { at: number; baseline: number } | null = null;
+    // A flat day fills four or five buckets, so the median cannot follow the slide that starts after it.
+    for (let at = start; at < start + 2 * 86_400 && !raised; at += cadence) {
+      const value = Math.round(1_000 * (1 - 0.1 * Math.max(0, at - start - 86_400) / 9_000));
+      const { baseline, active, next } = evaluateRollingDrop({ stored, current: { at, value }, previous, breached, nowSec: at });
+      if (active) raised = { at, baseline };
+      stored = next; previous = { at, value };
+    }
+    expect(stored!.samples.length).toBeLessThanOrEqual(6);
+    expect(raised).toMatchObject({ baseline: 1_000 });
+    expect(raised!.at - start - 86_400).toBeLessThanOrEqual(13_500 + 2 * cadence);
+  });
+
+  it("bounds the window to seven days at every cadence and ignores samples ahead of the clock", () => {
+    const evaluate = (stored: RollingBaseline | undefined, at: number, value: number, nowSec = at, previous: { at: number; value: number } | null = null) =>
+      evaluateRollingDrop({ stored, current: { at, value }, previous, breached: (v, level) => v < level * 0.9, nowSec });
+    for (const cadence of [900, 3_600, 7_200]) {
+      let stored: RollingBaseline | undefined;
+      for (let at = NOW - 10 * 86_400; at <= NOW; at += cadence) stored = evaluate(stored, at, 100).next;
+      expect(stored!.samples.length, String(cadence)).toBe(28);
+      expect(NOW - stored!.samples[0]!.at).toBeGreaterThan(6 * 86_400);
+    }
+    const ahead = { at: NOW + 60, value: 500 };
+    expect(evaluate({ active: false, samples: [{ at: NOW - 86_400, value: 100 }, ahead] }, NOW - 60, 99, NOW))
+      .toEqual({ baseline: 100, active: false, next: { active: false, samples: [{ at: NOW - 86_400, value: 100 }, { at: NOW - 60, value: 99 }] } });
+    expect(evaluate(undefined, NOW - 60, 99, NOW, ahead)).toMatchObject({ baseline: 99, next: { samples: [{ at: NOW - 60, value: 99 }] } });
+    expect(evaluate(undefined, NOW + 60, 99, NOW).next.samples).toEqual([]);
   });
 
   it("keeps depth baselines by regime and fails closed on unreadable state", async () => {
     const wd = Date.UTC(2026, 10, 18, 12) / 1000, sat = Date.UTC(2026, 10, 21, 12) / 1000, drop = { ge3: 30, ge2: 95, exact1: 105, missing: 5, agreeingFamiliesGe2: 80 };
-    const base = (baseline: number) => ({ baseline, active: false });
-    const wmKey = "canary:pricing-source-depth:v1", wm = { version: 1, regimes: { weekday: { ge2: base(120), agreeingFamiliesGe2: base(100), ge3: base(40) } } };
-    const depth = async (at: number, cacheFix = matchCacheLookup([cacheRow(wmKey, wm)])) => {
-      const db = pricingDb(two({ nonNavSourceDepth: drop }, at - 60, at - 960), undefined, cacheFix);
+    const wmKey = "canary:pricing-source-depth:v2";
+    const wm = (ge2: number[], active = false, end = wd - 7_200) => ({ version: 1, regimes: { weekday: { ge2: rolling(ge2, active, end), agreeingFamiliesGe2: rolling([100, 100], false, end), ge3: rolling([40, 40], false, end) } } });
+    const depth = async (at: number, cacheFix = matchCacheLookup([cacheRow(wmKey, wm([120, 120, 120]))]), values: Record<string, number> = drop) => {
+      const db = pricingDb(two({ nonNavSourceDepth: values }, at - 60, at - 960), undefined, cacheFix);
       const check = await pricingCheck("pricing-source-depth-regression").run(db, at, {});
-      return { check, writes: db.getHistory().filter(h => h.sql.includes("INSERT INTO cache")).length };
+      const writes = db.getHistory().filter(h => h.sql.includes("INSERT INTO cache"));
+      return { check, writes: writes.length, saved: writes[0] ? JSON.parse(String(writes[0].binds[1])) as ReturnType<typeof wm> : null };
     };
-    expect((await depth(wd)).check).toMatchObject({ status: "degraded", metadata: { regime: "weekday" } });
+    const raised = await depth(wd);
+    expect(raised.check).toMatchObject({ status: "degraded", error: expect.stringContaining("dropped 120 -> 95 (-25, -20.8%) [weekday]"), metadata: { regime: "weekday" } });
+    expect(raised.saved!.regimes.weekday.ge2).toEqual(rolling([120, 120, 120], true, wd - 7_200));
     expect((await depth(sat)).check).toMatchObject({ status: "ok", metadata: { regime: "weekend" } });
+    const steady = { ...DEPTH_OK, ge2: 118 };
+    expect((await depth(wd, matchCacheLookup([cacheRow(wmKey, wm([120, 160, 118, 119]))]), steady)).check).toMatchObject({ status: "ok", metadata: { baselines: { ge2: 119.5 } } });
+    // Migrate an active legacy v1 source-depth baseline when v2 is absent so deploy never falsely recovers an ongoing drop.
+    const legacyDepth = await depth(wd, matchCacheLookup([cacheRow("canary:pricing-source-depth:v1", { version: 1, checkedAt: wd - 900, regimes: { weekday: { ge2: { baseline: 120, active: true }, agreeingFamiliesGe2: { baseline: 100, active: false }, ge3: { baseline: 40, active: false } } } })]), drop);
+    expect(legacyDepth.check).toMatchObject({ status: "degraded", error: expect.stringContaining("dropped 120 -> 95") });
+    expect((await depth(wd, matchCacheLookup([cacheRow(wmKey, wm([160, 160], true, wd - 9 * 86_400))]), steady)).check.error).toContain("dropped 160 -> 118");
+    expect((await depth(wd, matchCacheLookup([cacheRow(wmKey, wm([160, 160], false, wd - 9 * 86_400))]), steady)).check.status).toBe("ok");
     expect(await depth(wd, { match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [], throwError: new Error("d1") })).toMatchObject({ check: { status: "error", executionFailureReason: "pricing-watermark-read-failed" }, writes: 0 });
-    expect(await depth(wd, matchCacheLookup([cacheRow(wmKey, "{bad")]))).toMatchObject({ check: { status: "error", executionFailureReason: "pricing-watermark-malformed" }, writes: 0 });
+    // An active loss whose only level is ahead of the clock cannot be judged either.
+    for (const bad of ["{bad", { version: 1, regimes: { weekday: { ge2: { baseline: 120, active: false } } } }, wm([120, 120], true, wd + 86_400)])
+      expect(await depth(wd, matchCacheLookup([cacheRow(wmKey, bad)]))).toMatchObject({ check: { status: "error", executionFailureReason: "pricing-watermark-malformed" }, writes: 0 });
   });
 });
 

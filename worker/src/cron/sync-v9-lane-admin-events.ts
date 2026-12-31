@@ -29,13 +29,13 @@ import {
 } from "../lib/safety-score-v9/lane-incident-certificate-store";
 
 /**
- * Shadow producer for bridge-lane admin-event certificates (PLAN §4.7 IR-3c).
+ * Producer for bridge-lane admin-event certificates (PLAN §4.7 IR-3c).
  *
  * The job is a driver only: it selects due EVM lanes from a reviewed descriptor
  * catalog, screens them one at a time (one JSON-RPC connection in flight), and
- * hands admitted C3 certificates to the IR-3b store. Nothing here is admitted to
- * scoring; the certificates stay write-only until the v10.38 admission consumer
- * (`extension-incidents.ts`, IR-1c) reads them.
+ * hands admitted C3 certificates to the IR-3b store. Scoring never runs here: the
+ * V9 publication paths load current certificates from the store
+ * (`loadReviewedLaneCertificatesForClock`) and `extension-incidents.ts` admits them.
  *
  * Budget rules (six-connection operating assumption):
  * - one lane is screened at a time (`screenLaneAdminEvents` issues one batch and
@@ -349,7 +349,7 @@ function countDeferrals(deferred: readonly LaneScreeningDeferral[]): Record<stri
 }
 
 /**
- * Screen the due lanes in shadow. Certificates go to the IR-3b store; failures
+ * Screen the due lanes. Certificates go to the IR-3b store; failures
  * and last attempts go to this job's cache row family (no certificate is written
  * for a failed lane).
  */
@@ -430,15 +430,19 @@ export async function syncV9LaneAdminEvents(
   let pruned = 0;
   let deadlineExhausted = false;
 
+  const recordAttempt = async (attempt: LaneScreeningAttempt) => {
+    const key = attempt.subjectDeploymentKey;
+    await setCacheIfNewer(db, laneScreeningAttemptCacheKey(key), JSON.stringify(attempt), attempt.attemptedAtSec, signal);
+    attempts.set(key, attempt);
+  };
+
   const deferDeadline = async (key: string, window = { fromBlock: 0, toBlock: 0 }) => {
     deadlineExhausted = true;
     const deferredAtSec = options.observedAtSec ?? Math.floor(Date.now() / 1_000);
-    const attempt: LaneScreeningAttempt = {
+    await recordAttempt({
       subjectDeploymentKey: key, attemptedAtSec: deferredAtSec, ...window,
       outcome: "deferred", reason: "deadline", consecutiveFailures: 0,
-    };
-    await setCacheIfNewer(db, laneScreeningAttemptCacheKey(key), JSON.stringify(attempt), deferredAtSec, signal);
-    attempts.set(key, attempt);
+    });
     deferred.push({ subjectDeploymentKey: key, reason: "deadline" });
     outcomes.push({ subjectDeploymentKey: key, outcome: "deferred", reason: "deadline", ...window });
   };
@@ -478,7 +482,7 @@ export async function syncV9LaneAdminEvents(
     if (!finalizedHead) {
       attempted += 1;
       failed += 1;
-      const attempt: LaneScreeningAttempt = {
+      await recordAttempt({
         subjectDeploymentKey: key,
         attemptedAtSec: laneObservedAtSec,
         fromBlock: 0,
@@ -487,9 +491,7 @@ export async function syncV9LaneAdminEvents(
         failureReason: "rpc-unavailable",
         detail: "finalized-head",
         consecutiveFailures: nextConsecutiveFailures(attempts.get(key)),
-      };
-      await setCacheIfNewer(db, laneScreeningAttemptCacheKey(key), JSON.stringify(attempt), laneObservedAtSec, signal);
-      attempts.set(key, attempt);
+      });
       outcomes.push({ subjectDeploymentKey: key, outcome: "failed", reason: "rpc-unavailable", detail: "finalized-head" });
       continue;
     }
@@ -531,7 +533,7 @@ export async function syncV9LaneAdminEvents(
     }
     if (result.outcome === "failed") {
       failed += 1;
-      const attempt: LaneScreeningAttempt = {
+      await recordAttempt({
         subjectDeploymentKey: key,
         attemptedAtSec: laneObservedAtSec,
         fromBlock: window.fromBlock,
@@ -540,9 +542,7 @@ export async function syncV9LaneAdminEvents(
         failureReason: result.failureReason,
         ...(sanitizeDetail(result.detail) === undefined ? {} : { detail: sanitizeDetail(result.detail) }),
         consecutiveFailures: nextConsecutiveFailures(attempts.get(key)),
-      };
-      await setCacheIfNewer(db, laneScreeningAttemptCacheKey(key), JSON.stringify(attempt), laneObservedAtSec, signal);
-      attempts.set(key, attempt);
+      });
       outcomes.push({
         subjectDeploymentKey: key,
         outcome: "failed",
@@ -563,7 +563,7 @@ export async function syncV9LaneAdminEvents(
       pruned += persisted.pruned;
     } catch {
       failed += 1;
-      const attempt: LaneScreeningAttempt = {
+      await recordAttempt({
         subjectDeploymentKey: key,
         attemptedAtSec: laneObservedAtSec,
         fromBlock: window.fromBlock,
@@ -571,9 +571,7 @@ export async function syncV9LaneAdminEvents(
         outcome: "store-error",
         detail: "certificate-store-write-failed",
         consecutiveFailures: nextConsecutiveFailures(attempts.get(key)),
-      };
-      await setCacheIfNewer(db, laneScreeningAttemptCacheKey(key), JSON.stringify(attempt), laneObservedAtSec, signal);
-      attempts.set(key, attempt);
+      });
       outcomes.push({
         subjectDeploymentKey: key,
         outcome: "failed",
@@ -585,7 +583,7 @@ export async function syncV9LaneAdminEvents(
       break;
     }
     admitted += 1;
-    const attempt: LaneScreeningAttempt = {
+    await recordAttempt({
       subjectDeploymentKey: key,
       attemptedAtSec: laneObservedAtSec,
       fromBlock: window.fromBlock,
@@ -593,9 +591,7 @@ export async function syncV9LaneAdminEvents(
       outcome: "admitted",
       certificateId: certificate.certificateId,
       consecutiveFailures: 0,
-    };
-    await setCacheIfNewer(db, laneScreeningAttemptCacheKey(key), JSON.stringify(attempt), laneObservedAtSec, signal);
-    attempts.set(key, attempt);
+    });
     outcomes.push({
       subjectDeploymentKey: key,
       outcome: "admitted",

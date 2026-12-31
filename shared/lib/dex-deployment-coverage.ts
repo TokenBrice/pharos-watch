@@ -354,6 +354,8 @@ export const DEX_DISCOVERY_PROVIDER_OUTAGE_REASON =
   "All attempted token-pool provider queries failed";
 export const DEX_DISCOVERY_NON_EXHAUSTIVE_CENSUS_REASON =
   "Provider census is not exhaustive for this chain";
+export const DEX_DISCOVERY_SCROLL_PUBLIC_CUTOFF_REASON =
+  "Scroll public observation is unavailable after the announced cutoff";
 export const DEX_DISCOVERY_UNSUPPORTED_SCOPE_REASON =
   "No registered token-pool provider supports this chain";
 
@@ -372,7 +374,7 @@ export function decodeDexCensusAttemptResult(
   if (reason === DEX_DISCOVERY_BOUNDED_CRAWL_REASON || reason === DEX_DISCOVERY_FAILED_CRAWL_REASON) {
     return { attemptResult: "bounded_pending", legacyReason: reason };
   }
-  if (reason === DEX_DISCOVERY_NON_EXHAUSTIVE_CENSUS_REASON) {
+  if (reason === DEX_DISCOVERY_NON_EXHAUSTIVE_CENSUS_REASON || reason === DEX_DISCOVERY_SCROLL_PUBLIC_CUTOFF_REASON) {
     return { attemptResult: "provider_non_exhaustive", legacyReason: reason };
   }
   if (reason === DEX_DISCOVERY_UNSUPPORTED_SCOPE_REASON) {

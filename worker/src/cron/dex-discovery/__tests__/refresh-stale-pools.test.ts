@@ -1,3 +1,4 @@
+import { SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC } from "@shared/lib/chains/public-observation-cutoff";
 import { encodeAbiParameters, numberToHex, parseAbiParameters } from "viem/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -54,6 +55,20 @@ it.each([false, true])("does not back off locally rejected ids (mixed=%s)", asyn
 const { sqlite, db } = fixtures.open(), good = addr("aa", 1), bad = "bad/id"; await seed(db, ["bad-id", ...(mixed ? [good] : [])].map((id) => ({ poolId: `ethereum:${id}`, refreshedAt: NOW - 48 * HOUR })));
 sqlite.prepare("UPDATE dex_pool_registry SET pool_id = ? WHERE pool_id = ?").run(`ethereum:${bad}`, "ethereum:bad-id"); const previous = JSON.stringify({ [`ethereum:${bad}`]: { misses: 1, at: NOW - 24 * HOUR, reason: "notReturned" } }); setKv(sqlite, BACKOFF_KEY, previous); const deps = makeDeps(async () => ok(mixed ? [usdcPool("ethereum", good)] : [], { rejectedAddresses: [bad] }));
 const summary = await refreshFixturePools(db, deps); expect(summary).toMatchObject({ requests: Number(mixed), refreshed: Number(mixed), failures: { unaddressableId: 1, invalidRow: 0 } }); expect(deps.recordOutcome).toHaveBeenCalledTimes(Number(mixed)); expect(getKv(sqlite, BACKOFF_KEY)).toBe(previous);
+});
+it("does not refresh Scroll registry rows after the public cutoff, without deleting history or penalizing the provider", async () => {
+  const { sqlite, db } = fixtures.open(), scrollPool = addr("aa", 1), ethPool = addr("aa", 2), nowSec = SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC;
+  const previous = nowSec - 30 * HOUR;
+  await seed(db, [
+    { poolId: `scroll:${scrollPool}`, chain: "scroll", refreshedAt: previous },
+    { poolId: `ethereum:${ethPool}`, refreshedAt: previous },
+  ]);
+  const stablecoins = [{ id: "usdc-circle", contracts: [{ chain: "ethereum", address: USDC.ethereum }, { chain: "scroll", address: addr("ab", 3) }] }];
+  const deps = makeDeps(async () => ok([usdcPool("ethereum", ethPool)]));
+  await refreshStaleRegistryPools({ db, cgApiKey: "key", stablecoins, nowSec, deadlineMs: Date.now() + 60_000, dependencies: deps });
+  expect(deps.fetchCgPoolsByAddressesWithStatus.mock.calls.map(([network, addresses]) => [network, addresses])).toEqual([["eth", [ethPool]]]);
+  expect(deps.recordOutcome).toHaveBeenCalledTimes(1);
+  expect(registryRows(sqlite)).toContainEqual(expect.objectContaining({ pool_id: `scroll:${scrollPool}`, refreshed_at: previous }));
 });
 it("spends no CoinGecko request on a retired DL-only registry row", async () => {
   const { db } = fixtures.open();

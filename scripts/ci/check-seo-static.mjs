@@ -162,6 +162,8 @@ export function partitionFilesByByteSize(files, workerCount) {
 function runPageRecordWorker(files, outDir, structuredDataRouteMatrix) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL(import.meta.url), {
+      // Workers skip the parent's tsx registration, yet still import .ts modules.
+      execArgv: ["--import", "tsx"],
       workerData: {
         kind: "pharos-seo-page-records",
         coinInventory: checkedInInventory(),

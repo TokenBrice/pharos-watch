@@ -9,7 +9,7 @@
     "pegCurrency": "GBP",
     "governance": "centralized"
   },
-  "collateral": "GBP cash held by VNX Global Ltd. in a designated reserve account at Bermuda Commercial Bank, separately maintained from operating accounts; Apex's August 2026 attestation reconciles GBP 126,596.33 of cash to GBP 126,595.48 of VGBP liabilities on Solana, Celo, and Base",
+  "collateral": "GBP cash held by VNX Global Ltd. in a designated reserve account at Bermuda Commercial Bank, separately maintained from operating accounts; Apex's November 2026 attestation reconciles GBP 126,596.33 of cash to GBP 126,595.48 of VGBP liabilities on Solana, Celo, and Base",
   "pegMechanism": "VNX Global Ltd. mints VGBP against GBP funding and offers at-par redemption to verified institutional customers. The published minimum transaction threshold is GBP 100,000; fiat settlement averages approximately one business day through direct cancellation against reserves or issuer buyback, subject to eligibility, compliance, liquidity conditions, and the VNX Global Terms",
   "mechanismArchetype": "fiat-cash",
   "llamaId": "292",
@@ -88,24 +88,24 @@
   },
   "proofOfReserves": {
     "type": "attestation",
-    "url": "https://vnx.io/reports/vnx-attestation-report-2026-09-30.pdf",
+    "url": "https://vnx.io/reports/vnx-attestation-report-2026-11-30.pdf",
     "provider": "Apex Fund Services Ltd. (ISAE 3000 reasonable-assurance examination of VNX Global Ltd.'s currency-matched cash reserves and covered stablecoin liabilities)",
     "attestorTier": "niche",
     "cadence": "monthly",
     "attestorJurisdiction": "Bermuda",
     "latestReport": {
-      "periodEnd": "2026-09-30",
-      "publishedAt": "2026-10-07",
+      "periodEnd": "2026-11-30",
+      "publishedAt": "2026-12-07",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "D02 evidence renewal 2026-10-27 (September Apex report read; SHA-256 f4cecb937517065b212902dbef6bcb432eae0a059b4d430d11a18446f5c4c813)",
+      "reviewer": "Pharos evidence renewal 2026-12-30 (#945); November Apex report read, SHA-256 ac7d4a7d47052973cc9fa77795a056f6c68409a020d621fa2c2105f0fb0485a4",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Apex VNX Global reserve attestation as of September 30, 2026 (signed October 7, 2026)",
-          "url": "https://vnx.io/reports/vnx-attestation-report-2026-09-30.pdf"
+          "label": "Apex VNX Global reserve attestation as of November 30, 2026 (signed December 7, 2026)",
+          "url": "https://vnx.io/reports/vnx-attestation-report-2026-11-30.pdf"
         },
         {
           "label": "VNX Global monthly independent attestation reports",

@@ -491,15 +491,57 @@ function datedFields(value, id) {
       : datedFields(child, `${id}.${key}`));
 }
 
-function scoreRegistry(source, registry, ownerSkill = "safety-score-curation") {
+/**
+ * Entries of one review file. Execution reviews name their coin in `identity.assetId`, the others in `assetId`. A review
+ * without either covers a whole model and always stays, and so does one whose coin the registry does not know.
+ */
+export function scoreReviewEntries(reviews, isInactive) {
+  return reviews
+    .filter((row) => !isInactive(row.assetId) && !isInactive(row.identity?.assetId))
+    .flatMap((row) => datedFields(row, row.assetId ?? [row.identity?.assetId, row.modelId].filter(Boolean).join(":")));
+}
+
+function scoreRegistry(source, registry, ownerSkill, isInactive) {
   const { reviews } = readJson(new URL(`../../${source}`, import.meta.url));
-  return {
-    source, registry, ownerSkill,
-    entries: reviews.flatMap((row) => datedFields(row, row.assetId ?? row.modelId)),
-  };
+  return { source, registry, ownerSkill, entries: scoreReviewEntries(reviews, isInactive) };
+}
+
+/** What a renewal must recalculate besides its date. */
+const REDEMPTION_TERM_NOTES = {
+  "busd0-usual": "recalculate settlementDelaySec as the time left from the new review to maturity (Usd0PP getEndTime() 1844335800, " +
+    "2028-06-11T11:30Z); if maturity moved or passed, review the post-maturity route instead",
+};
+
+/**
+ * The route's own review and its reviewed terms lapse separately. V9 admits both through the exact second at which they
+ * reach the age limit (worker/src/lib/safety-score-v9/fact-set-exit.ts), so they expire one second later.
+ */
+export function buildRedemptionReviewRegistries(configs, isInactive) {
+  const entriesOf = (reviewedAtOf, notes = {}) => Object.entries(configs).flatMap(([id, config]) => {
+    const reviewedAt = reviewedAtOf(config);
+    if (!reviewedAt || isInactive(id)) return [];
+    const expiresAt = parseIsoDateOrUtcInstantSec(reviewedAt) + SAME_NOTIONAL_EXIT_OBSERVATION_FRESHNESS_POLICY.documentedTermsMaxAgeSec + 1;
+    return [{ id, expiresAt, ...(notes[id] && { note: notes[id] }) }];
+  });
+  return [
+    {
+      registry: "Redemption route reviews (RedemptionBackstopConfig.reviewedAt)",
+      ownerSkill: "safety-score-curation",
+      entries: entriesOf((config) => config.reviewedAt),
+    },
+    {
+      registry: "Redemption route terms (v9RouteReviewTerms.reviewedAt)",
+      ownerSkill: "safety-score-curation",
+      entries: entriesOf((config) => config.v9RouteReviewTerms?.reviewedAt, REDEMPTION_TERM_NOTES),
+    },
+  ];
 }
 
 export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins = readJson(COINS_FILE)) {
+  // Only an active coin is scored, so its evidence reviews are the only ones to renew. Listing reviews keep every status.
+  const activeCoins = coins.filter((coin) => status(coin) === "active");
+  const inactiveIds = new Set(coins.filter((coin) => status(coin) !== "active").map(({ id }) => id));
+  const isInactive = (id) => inactiveIds.has(id);
   const venueReviews = [];
   const dependencyReviews = [];
   for (const { protocol, reviewedAt } of findStaleVenueRiskScores(horizonMs)) {
@@ -582,7 +624,7 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
       registry: "Commodity redemption reviews (physicalToUsd.reviewExpiresAt)",
       ownerSkill: "safety-score-curation",
       entries: Object.entries(REDEMPTION_BACKSTOP_CONFIGS).flatMap(([id, { physicalToUsd }]) => {
-        if (!physicalToUsd) return [];
+        if (!physicalToUsd || isInactive(id)) return [];
         // The V9 queue and scorer admit the controlling second inclusively.
         const lastAdmitted = Math.min(
           parseIsoDateOrUtcInstantSec(physicalToUsd.reviewExpiresAt),
@@ -591,14 +633,7 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
         return [{ id, expiresAt: lastAdmitted + 1 }];
       }),
     },
-    {
-      registry: "Redemption route terms (v9RouteReviewTerms.reviewedAt)",
-      ownerSkill: "safety-score-curation",
-      entries: Object.entries(REDEMPTION_BACKSTOP_CONFIGS).flatMap(([id, { v9RouteReviewTerms: terms }]) => terms?.reviewedAt
-        // The scorer admits the last second of the age limit.
-        ? [{ id, expiresAt: parseIsoDateOrUtcInstantSec(terms.reviewedAt) + SAME_NOTIONAL_EXIT_OBSERVATION_FRESHNESS_POLICY.documentedTermsMaxAgeSec + 1 }]
-        : []),
-    },
+    ...buildRedemptionReviewRegistries(REDEMPTION_BACKSTOP_CONFIGS, isInactive),
     {
       coinField: "liveReservesConfig.suspended",
       registry: "Suspended reserve feeds (liveReservesConfig.suspended.reviewBy)",
@@ -668,13 +703,13 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
       registry: "Mint authority reviews",
       ownerSkill: "mint-authority-research",
       coinField: "mintAuthority",
-      entries: coins.flatMap((coin) => datedFields(coin.mintAuthority, coin.id)),
+      entries: activeCoins.flatMap((coin) => datedFields(coin.mintAuthority, coin.id)),
     },
     {
       registry: "Bridge route risk reviews",
       ownerSkill: "safety-score-curation",
       coinField: "bridgeRouteRisk",
-      entries: coins.flatMap((coin) => datedFields(coin.bridgeRouteRisk, coin.id)),
+      entries: activeCoins.flatMap((coin) => datedFields(coin.bridgeRouteRisk, coin.id)),
     },
     {
       registry: "Staged live-reserve adapters (LIVE_RESERVE_ADAPTER_METADATA)",
@@ -709,13 +744,13 @@ export function buildDatedReviewRegistries(horizonMs, nowMs = Date.now(), coins 
     },
     ...V9_REVIEW_REGISTRY_DISPOSITIONS.map(({ source, registryLabel, ownerSkill, disposition }) =>
       disposition === "active"
-        ? scoreRegistry(source, registryLabel, ownerSkill)
+        ? scoreRegistry(source, registryLabel, ownerSkill, isInactive)
         : { source, registry: registryLabel, ownerSkill, disposition, entries: [] }),
   ];
 }
 
 /**
- * @param {readonly { registry: string; ownerSkill?: string; entries: readonly { id: string; expiresAt: string | number | null | undefined; missingDateLabel?: string }[] }[]} registries
+ * @param {readonly { registry: string; ownerSkill?: string; entries: readonly { id: string; expiresAt: string | number | null | undefined; missingDateLabel?: string; note?: string }[] }[]} registries
  * @param {number} [nowMs]
  * @param {number} [lookaheadDays]
  */
@@ -771,6 +806,7 @@ export function analyzeDatedReviewExpiries(registries, nowMs = Date.now(), looka
         expired,
         invalid: false,
         daysDelta,
+        ...(entry.note && { note: entry.note }),
       });
     }
     if (items.length === 0) continue;
@@ -834,7 +870,7 @@ export function renderDatedReviewExpiries(report) {
           : item.expired
             ? (item.daysDelta === 0 ? "expired today" : `expired ${item.daysDelta}d ago`)
             : `in ${item.daysDelta}d`;
-      lines.push(`- ${item.id} — ${item.expiryDate} (${statusTag})`);
+      lines.push(`- ${item.id} — ${item.expiryDate} (${statusTag})${item.note ? ` — ${item.note}` : ""}`);
     }
     lines.push("");
   }

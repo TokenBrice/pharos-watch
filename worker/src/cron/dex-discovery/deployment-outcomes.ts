@@ -2,6 +2,7 @@ import {
   DEX_DISCOVERY_EMPTY_CENSUS_GATES,
   DEX_DISCOVERY_PAGINATED_PROVIDERS,
   DEX_DISCOVERY_PROVIDER_EXHAUSTIVENESS,
+  DEX_DISCOVERY_SCROLL_PUBLIC_CUTOFF_REASON,
   getActiveDexCoverageWaiver,
   getDexDiscoveryProviders,
   getGeckoTerminalDiscoveryTarget,
@@ -14,6 +15,7 @@ import {
   canonicalExitRouteChain,
   canonicalExitRouteScopedId,
 } from "@shared/types/exit-route-identity";
+import { isScrollPublicObservationUnavailable } from "@shared/lib/chains/public-observation-cutoff";
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import { isCgPoolRetirement } from "./coingecko-pool-value";
@@ -141,6 +143,19 @@ function hasExhaustiveCensusAuthority(check: DexDeploymentProviderCheck): boolea
     : DEX_DISCOVERY_PROVIDER_EXHAUSTIVENESS[check.provider];
 }
 
+function scrollCutoffOutcome(stablecoinId: string, deployment: ContractDeployment, nowSec: number): DexDeploymentOutcomeWrite | null {
+  if (!isScrollPublicObservationUnavailable(nowSec) || canonicalExitRouteChain(deployment.chain) !== "scroll") return null;
+  return {
+    stablecoinId,
+    chain: deployment.chain,
+    address: deployment.address,
+    ...legacyCensusColumns("provider_non_exhaustive", DEX_DISCOVERY_SCROLL_PUBLIC_CUTOFF_REASON),
+    providers: getDexDiscoveryProviders(deployment.chain, deployment.address),
+    observedPoolCount: 0, // unavailable census, not a certified empty deployment
+    observedAt: nowSec,
+  };
+}
+
 export function classifyDexDeploymentOutcomes(params: {
   stablecoinId: string;
   deployments: ContractDeployment[];
@@ -183,6 +198,8 @@ export function classifyDexDeploymentOutcomes(params: {
   );
 
   return params.deployments.map((deployment) => {
+    const retired = scrollCutoffOutcome(params.stablecoinId, deployment, params.nowSec);
+    if (retired) return retired;
     const providers = getDexDiscoveryProviders(deployment.chain, deployment.address);
     const key = deploymentKey(deployment.chain, deployment.address);
     const certifyingProviders = [...new Set(exhaustiveSuccessfulChecks
@@ -227,8 +244,8 @@ export function classifyDexDeploymentOutcomes(params: {
 export function buildStaticInaccessibleDeploymentOutcomes(nowSec: number): DexDeploymentOutcomeWrite[] {
   return WORKER_ACTIVE_STABLECOINS.flatMap((meta) =>
     [...(meta.contracts ?? []), ...(meta.tradedContracts ?? [])]
-      .filter((deployment) => getDexDiscoveryProviders(deployment.chain, deployment.address).length === 0)
-      .map((deployment) => ({
+      .filter((deployment) => scrollCutoffOutcome(meta.id, deployment, nowSec) != null || getDexDiscoveryProviders(deployment.chain, deployment.address).length === 0)
+      .map((deployment) => scrollCutoffOutcome(meta.id, deployment, nowSec) ?? ({
         stablecoinId: meta.id,
         chain: deployment.chain,
         address: deployment.address,
@@ -253,6 +270,8 @@ export function buildFailedCrawlDeploymentOutcomes(params: {
   nowSec: number;
 }): DexDeploymentOutcomeWrite[] {
   return params.deployments.map((deployment) => {
+    const retired = scrollCutoffOutcome(params.stablecoinId, deployment, params.nowSec);
+    if (retired) return retired;
     const providers = getDexDiscoveryProviders(deployment.chain, deployment.address);
     const attempt = resolveDexCensusAttempt({
       observedPoolCount: 0,

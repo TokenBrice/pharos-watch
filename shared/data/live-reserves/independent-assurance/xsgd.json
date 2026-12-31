@@ -3,11 +3,11 @@
   "product": "XSGD",
   "profile": "straitsx-v1",
   "officialIndexUrl": "https://www.straitsx.com/xsgd",
-  "reportUrl": "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6b0d2069d02f528fd6cc2caf_XSGD%20SCS%20Reserve%20Account%20Report%20(31%20October%202026).pdf",
-  "reportSha256": "c53bb30099a1517138da93d6617e6b417de92f75fbb4b14880c9c390508a2602",
-  "reportByteLength": 775716,
-  "reportDate": "2026-10-31",
-  "reportAsOf": "2026-10-31T23:59:00+08:00",
+  "reportUrl": "https://cdn.prod.website-files.com/6119d1f2b05f8e65b1739721/6b336632776418ddf9b21d00_XSGD_SCS_Reserve_Account_Report_(30_November_2026).pdf",
+  "reportSha256": "2cc854cd16a0b4c0ad6ca624e65b3c7f7db0167c1d19e123930be04b9ac36821",
+  "reportByteLength": 777654,
+  "reportDate": "2026-11-30",
+  "reportAsOf": "2026-11-30T23:59:00+08:00",
   "reportTimeZone": "Singapore Time (GMT+8)",
   "attestor": "KK Yap & Associates",
   "engagement": "Independent accountant's reasonable-assurance examination under SSAE 3000 (Revised)",
@@ -17,19 +17,19 @@
     {
       "code": "cash",
       "label": "Cash",
-      "amount": "10737139"
+      "amount": "10413929"
     },
     {
       "code": "short-dated-government-or-repo",
       "label": "Bonds or notes denominated in SGD with no more than three months residual maturity or eligible overnight reverse repos",
-      "amount": "9891709"
+      "amount": "9991975"
     }
   ],
   "liabilities": [
     {
       "code": "erc20",
       "label": "XSGD ERC20 circulation",
-      "amount": "11408494"
+      "amount": "11571494"
     },
     {
       "code": "zrc2",
@@ -39,7 +39,7 @@
     {
       "code": "pos",
       "label": "XSGD POS circulation",
-      "amount": "1880639"
+      "amount": "1912839"
     },
     {
       "code": "hts",
@@ -49,12 +49,12 @@
     {
       "code": "avax",
       "label": "XSGD AVAX circulation",
-      "amount": "1618704"
+      "amount": "1512270"
     },
     {
       "code": "arb",
       "label": "XSGD ARB circulation",
-      "amount": "21673"
+      "amount": "31673"
     },
     {
       "code": "xrp",
@@ -69,31 +69,26 @@
     {
       "code": "base",
       "label": "XSGD BASE circulation",
-      "amount": "4255490"
+      "amount": "3982802"
     },
     {
       "code": "sol",
       "label": "XSGD SOL circulation",
-      "amount": "94709"
+      "amount": "44709"
     },
     {
       "code": "xlayer",
       "label": "XSGD XLAYER circulation",
       "amount": "5"
-    },
-    {
-      "code": "monad",
-      "label": "XSGD MONAD circulation",
-      "amount": "10"
     }
   ],
-  "reportedAssetTotal": "20628848",
-  "computedAssetTotal": "20628848",
-  "reportedLiabilityTotal": "20618070",
+  "reportedAssetTotal": "20405904",
+  "computedAssetTotal": "20405904",
+  "reportedLiabilityTotal": "20394138",
   "extraction": {
     "tool": "Poppler pdftotext -layout",
     "parserVersion": "26.11.0",
-    "normalizedTextSha256": "a85ea987a406fb94576d198f1369cd19eb4de94a31d159580b2846d2337d30b7",
+    "normalizedTextSha256": "c8d7c449a6b707934c8bd5038c774a5a996ccb260316ec70b4721e5ee88bc71e",
     "pageCount": 6
   },
   "assuranceTier": "independent-assurance"

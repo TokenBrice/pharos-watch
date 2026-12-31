@@ -41,6 +41,7 @@ export interface CompletePricesContext {
   assets: PeggedAsset[];
   db: D1Database;
   syncStartSec: number;
+  runDeadlineMs?: number;
   signal?: AbortSignal;
   reportProgress?: CronProgressReporter;
   fxFallbackRates?: Record<string, number>;
@@ -152,6 +153,7 @@ export async function completePrices(
     assets: ctx.assets,
     db: ctx.db,
     syncStartSec: ctx.syncStartSec,
+    runDeadlineMs: ctx.runDeadlineMs,
     signal: ctx.signal,
     fxFallbackRates: ctx.fxFallbackRates,
     validationReferences: ctx.validationReferences,

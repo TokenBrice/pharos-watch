@@ -7,7 +7,7 @@
     "backing": "rwa-backed",
     "governance": "centralized"
   },
-  "collateral": "The October 30, 2026 BPM examination identifies cash deposits at State Street and Western Alliance Bank in segregated accounts for GUSD holders. Permitted reserve assets also include short U.S. Treasury bills and government money market funds; those eligible categories are not holdings reported at that snapshot.",
+  "collateral": "The November 30, 2026 BPM examination identifies cash deposits at State Street and Western Alliance Bank in segregated accounts for GUSD holders. Permitted reserve assets also include short U.S. Treasury bills and government money market funds; those eligible categories are not holdings reported at that snapshot.",
   "pegMechanism": "Direct 1:1 redemption through Gemini",
   "mechanismArchetype": "fiat-cash",
   "llamaId": "19",
@@ -23,18 +23,18 @@
     "attestorJurisdiction": "United States",
     "attestorLicense": "PCAOB-registered",
     "latestReport": {
-      "periodEnd": "2026-10-30",
-      "publishedAt": "2026-11-25",
+      "periodEnd": "2026-11-30",
+      "publishedAt": "2026-12-18",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Independent assurance report renewal 2026-11-28",
+      "reviewer": "Pharos November assurance renewal 2026-12-30 (#2869)",
       "confidence": "verified",
       "sources": [
         {
-          "label": "BPM GUSD reserves examination - October 30, 2026, signed November 25, 2026",
-          "url": "https://assets.ctfassets.net/jg6lo9a2ukvr/3dewKBV2Jzi4MW4FLVoGO8/1e5bf557578970a9aa7ca5f9a1023046/Gemini_Trust_Company__LLC-_GUSD_RR_-_October_2026_-_Issued.pdf"
+          "label": "BPM GUSD reserves examination - November 30, 2026, signed December 18, 2026",
+          "url": "https://assets.ctfassets.net/jg6lo9a2ukvr/5oPozLW1EEW8f6MS9e9UCj/6906c41dc33271aa7aae910e8088a7eb/GUSD_Reserves_Report__November_2026.pdf"
         }
       ]
     }

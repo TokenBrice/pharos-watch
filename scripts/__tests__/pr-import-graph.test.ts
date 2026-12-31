@@ -294,6 +294,19 @@ describe("static import-graph PR test selection", () => {
     expect(selectImportGraphTests(graph, [`${root}/helper.ts`])).toEqual([suite("keyed"), suite("registry")]);
     expect(selectImportGraphTests(graph, [`${root}/b.ts`])).toEqual([suite("direct"), suite("registry")]);
     expect(selectImportGraphTests(graph, [`${root}/shared.ts`])).toEqual([suite("inspection"), suite("registry")]);
+    // Parity restores the lazy edges Vitest follows. Keyed callers without an
+    // import are planner-only, and the default selection stays narrowed.
+    const options = { cwd: CWD, fs: fixtureFs(files), testFiles: testFilesOf(files) };
+    const lazyGraph = buildPrImportGraph({ ...options, includeLazyAdapters: true });
+    expect(selectImportGraphTests(lazyGraph, [`${root}/helper.ts`])).toEqual([suite("inspection"), suite("keyed"), suite("registry")]);
+    expect(selectImportGraphTests(lazyGraph, [`${root}/b.ts`])).toEqual([suite("direct"), suite("inspection"), suite("registry")]);
+    expect(buildPrImportGraph({ ...options, includeLazyAdapters: false }).dependencies).toEqual(graph.dependencies);
+    expect(planPrTestSelection([`${root}/b.ts`], { graph }).files).toEqual([suite("direct"), suite("registry")]);
+    expect(compareCommitSelections(
+      planPrTestSelection([`${root}/b.ts`], { graph }),
+      [suite("direct"), suite("inspection"), suite("registry")], 0,
+      selectImportGraphTests(lazyGraph, [`${root}/b.ts`]),
+    )).toMatchObject({ missing: [], lazySkipped: 1, comparable: true, vacuous: false });
     expect(buildFixtureGraph({ ...files, [`${root}/index.ts`]: 'const table = { bad: lazyAdapter(() => import("./missing")) };' })
       .unresolved.join()).toContain("./missing");
   });
@@ -515,6 +528,32 @@ describe("static import-graph PR test selection", () => {
     expect(summarizeParityFailures([empty, dataOnly]).join("\n")).toContain("compared no non-vacuous selection across 2 commit(s)");
     // A single real comparison keeps an otherwise empty window valid.
     expect(summarizeParityFailures([empty, dataOnly, compared])).toEqual([]);
+  });
+
+  it("reports lazy-adapter skips apart from misses and never as comparison evidence", () => {
+    const [selected] = closure.files;
+    const lazy = "scripts/lazy.test.ts";
+    const direct = "scripts/direct.test.ts";
+    const run = (...args: Parameters<typeof compareCommitSelections>) => {
+      const comparison = compareCommitSelections(...args);
+      return { comparison, failures: summarizeParityFailures([{ commit: "e".repeat(40), parent: "f".repeat(40), changed: 1, ...comparison }]).join("\n") };
+    };
+    const passing = run(closure, [selected!, lazy], 0, [selected!, lazy]);
+    expect(passing.comparison).toMatchObject({ viteCount: 2, missing: [], lazySkipped: 1, comparable: true, vacuous: false });
+    expect(passing.failures).toBe("");
+
+    const mixed = run(closure, [selected!, direct, lazy], 0, [selected!, lazy]);
+    expect(mixed.comparison).toMatchObject({ missing: [direct], lazySkipped: 1 });
+    expect(mixed.failures).toContain("missed 1 Vitest-selected file(s)");
+
+    // Skips alone leave nothing compared, whatever the planner selected.
+    const skipsOnly = run(closure, [lazy], 0, [lazy]);
+    expect(skipsOnly.comparison).toMatchObject({ missing: [], lazySkipped: 1, vacuous: true });
+    expect(skipsOnly.failures).toContain("Vitest selected nothing");
+    const noSelection = run(emptySelection, [lazy], 0, [lazy]);
+    expect(noSelection.comparison).toMatchObject({ lazySkipped: 1, vacuous: false, comparable: false, unproven: false });
+    expect(noSelection.failures).toContain("compared no non-vacuous selection");
+    expect(run(emptySelection, [lazy], 1, [lazy]).comparison.unproven).toBe(true);
   });
 
   it("reports a commit the current planner cannot plan as not comparable", () => {

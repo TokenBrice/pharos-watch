@@ -1,6 +1,6 @@
 # Runbook: Cron Slot Abandonment
 
-> **Agent navigation** — Start with [First checks](#first-checks). Grep the matching heading for Symptom · Remediation · Safety Score accepted projection recovery · Prevention · Related instead of reading wholesale.
+> **Agent navigation** — Start with [First checks](#first-checks). Grep the matching heading for Symptom · Remediation · Safety Score accepted projection recovery · Safety Score V9 dead-letter queue · Prevention · Related instead of reading wholesale.
 
 Triggered by synthetic `cron_runs` rows written by `worker/src/lib/scheduled-slot-reconciliation.ts`:
 
@@ -180,6 +180,26 @@ UPDATE cache SET value = json_replace(value, '$.baseline.verifiedEmptyExitByAsse
 ```
 
 It keeps proven-empty Exits and drops weak ones (`scoreCeiling`), which older code would read as 0.
+
+## Safety Score V9 dead-letter queue
+
+**Symptom:** the `dead-letter-queue-depth` incident lists `pharos-v9-continuation-dlq`. A continuation used its first delivery and three retries without an ack. Publication does not depend on that message: `:52` resumes or replaces the run and `:38` retries pending materialization.
+
+1. **Keep the messages.** They are diagnostic evidence for 14 days. Do not purge, pull with acknowledgement or replay them. A body is a wakeup hint; the D1 run state and fences decide whether work may run.
+2. **Match the message to its run.** Take `runId`, `stage`, `chunkIndex` and `executionGeneration` from the body, then read D1:
+
+   ```sql
+   SELECT run_id, stage, state, next_chunk_index, execution_generation, worker_version, updated_at
+     FROM v9_eval_runs WHERE run_id = '<runId>';
+   SELECT delivery_id, stage, chunk_index, state, result_status, worker_version, started_at, finished_at
+     FROM v9_eval_queue_executions WHERE run_id = '<runId>' ORDER BY started_at LIMIT 50;
+   SELECT lease_owner, lease_until, heartbeat_at FROM cron_leases
+    WHERE job = 'worker-memory-lane:safety-score-v9';
+   ```
+
+3. **Read a missing execution row with care.** The memory-lane lease is taken before the ledger row is written, so a delivery that was locked out on every attempt leaves no row. No row does not prove that the message was never delivered. Check Workers Logs for the delivery and for the consumer that held the lease. A finished row with `result_status = 'error'`, or one still `running` past its deadline, points to the stage itself.
+4. **Lease-locked retries.** `leaseLockedRetryDelaySec()` in `worker/src/handlers/v9-continuation.ts` redelivers one second after the observed expiry, from 60 seconds to one day. One dead consumer therefore no longer uses up the retries. Repeated lockouts mean that a live holder kept renewing or that new holders took the lane. Find that holder; do not clear the lease.
+5. **Confirm recovery from output.** Require a later accepted publication and its materialization, not an empty queue. If the run is `completed`, `failed` or `superseded`, the message is stale and needs no action beyond the diagnosis.
 
 ## Prevention
 

@@ -347,7 +347,7 @@ Current owner: [Safety Scores](../report-cards.md) and `shared/lib/safety-score-
 
 ### ctUSD
 
-The retained implementation review identifies ctUSD as a pure fixed-unit M wrapper from independently verified deployed implementation. Parent, bridge, permissioned swap-out, intervention and upgrade risks remain. The source paragraph did not record the implementation review date; this is not a new review or a renewal of any separate legal/reserve evidence.
+ctUSD is not an M wrapper. Its December 10, 2026 upgrade moved all M out of the token, which held 0 M at Citrea block 17277331. `DEC-20261230-9` removes the M link and keeps the `fiat-cash` classification. The earlier pure-wrapper implementation review (block 13418584) describes the replaced implementation and is retired. Reserves remain unconfirmed because MoonPay restricts its attestations to approved counterparties.
 
 ### USDK and XO — 2026-10-02
 

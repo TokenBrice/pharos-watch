@@ -407,42 +407,71 @@ function compareCohortRowOrder(left: MeasuredCohortRow, right: MeasuredCohortRow
   return left.part - right.part;
 }
 
-async function fetchCohortPartBatch(
+async function fetchCohortPartBatchWithMetrics(
   db: D1Database,
-  sql: string,
+  kind: "target" | "quote",
   parts: readonly MeasuredCohortPartRef[],
   signal?: AbortSignal,
   retryOptions?: OverloadRetryOptions,
-): Promise<MeasuredCohortRow[]> {
-  if (parts.length === 0) return [];
+): Promise<{ rows: MeasuredCohortRow[]; sqlDurationMs: number | null }> {
+  if (parts.length === 0) return { rows: [], sqlDurationMs: null };
+  const sql = kind === "target" ? SELECT_TARGET_COHORT_PARTS_SQL : SELECT_QUOTE_COHORT_PARTS_SQL;
   const tuplesJson = JSON.stringify(parts.map((part) => [part.generationId, part.stablecoinId, part.part]));
+  let retried = false;
   const result = await runWithOverloadRetry(
     () => db.prepare(sql).bind(tuplesJson).all<MeasuredCohortRow>(),
     3,
     signal,
-    retryOptions,
+    {
+      ...retryOptions,
+      onRetryWait(delayMs, info) {
+        retried = true;
+        retryOptions?.onRetryWait?.(delayMs, info);
+      },
+    },
   );
   const rows = (result.results ?? []).slice();
   rows.sort(compareCohortRowOrder);
-  return rows;
+  // Only the final attempt reports SQL time. After a refusal, pace by the whole batch instead.
+  if (retried) return { rows, sqlDurationMs: null };
+  const duration = [result.meta?.timings?.sql_duration_ms, result.meta?.duration].find(
+    (ms) => typeof ms === "number" && Number.isFinite(ms) && ms >= 0,
+  );
+  return { rows, sqlDurationMs: duration ?? null };
 }
 
-export function fetchTargetCohortPartBatch(
+export async function fetchTargetCohortPartBatch(
   db: D1Database,
   parts: readonly MeasuredCohortPartRef[],
   signal?: AbortSignal,
   retryOptions?: OverloadRetryOptions,
 ): Promise<MeasuredCohortRow[]> {
-  return fetchCohortPartBatch(db, SELECT_TARGET_COHORT_PARTS_SQL, parts, signal, retryOptions);
+  return (await fetchCohortPartBatchWithMetrics(db, "target", parts, signal, retryOptions)).rows;
 }
 
-export function fetchQuoteCohortPartBatch(
+export async function fetchQuoteCohortPartBatch(
   db: D1Database,
   parts: readonly MeasuredCohortPartRef[],
   signal?: AbortSignal,
   retryOptions?: OverloadRetryOptions,
 ): Promise<MeasuredCohortRow[]> {
-  return fetchCohortPartBatch(db, SELECT_QUOTE_COHORT_PARTS_SQL, parts, signal, retryOptions);
+  return (await fetchCohortPartBatchWithMetrics(db, "quote", parts, signal, retryOptions)).rows;
+}
+
+export async function fetchCohortStreamBatch(
+  db: D1Database,
+  kind: "target" | "quote",
+  parts: readonly MeasuredCohortPartRef[],
+  signal?: AbortSignal,
+) {
+  const batchStartedAtMs = Date.now();
+  const { rows, sqlDurationMs } = await fetchCohortPartBatchWithMetrics(db, kind, parts, signal, {
+    waitOutResourceWindow: true,
+  });
+  // Pace SQL work independently of binding latency when D1 reports execution time.
+  const batchElapsedMs = Math.max(0, Date.now() - batchStartedAtMs);
+  const idleMs = Math.min(D1_RESOURCE_WINDOW_MS, (sqlDurationMs ?? batchElapsedMs) * D1_HEAVY_STATEMENT_IDLE_RATIO);
+  return { rows, idleMs };
 }
 
 export async function streamTargetCohortRows(input: {
@@ -503,18 +532,12 @@ export async function streamTargetCohortRows(input: {
   let position = 0;
   for (let batchIndex = 0; batchIndex < partBatches.length; batchIndex++) {
     const partBatch = partBatches[batchIndex]!;
-    const batchStartedAtMs = Date.now();
-    const page: Array<MeasuredCohortRow | undefined> = await fetchTargetCohortPartBatch(
-      input.db,
-      partBatch,
-      input.signal,
-      { waitOutResourceWindow: true },
-    );
-    const batchElapsedMs = Math.max(0, Date.now() - batchStartedAtMs);
-    if (page.length !== partBatch.length) {
+    const { rows, idleMs } = await fetchCohortStreamBatch(input.db, "target", partBatch, input.signal);
+    if (rows.length !== partBatch.length) {
       throw new Error(`${input.label} target cohort generation ${input.generationId} is incomplete`);
     }
-    assertSequentialCohortParts(page as MeasuredCohortRow[], input.label, nextPartByCoin);
+    assertSequentialCohortParts(rows, input.label, nextPartByCoin);
+    const page: Array<MeasuredCohortRow | undefined> = rows;
     for (let index = 0; index < page.length; index++) {
       const row = page[index];
       page[index] = undefined;
@@ -526,11 +549,8 @@ export async function streamTargetCohortRows(input: {
       input.onRow(row);
     }
     page.length = 0;
-    if (batchIndex + 1 < partBatches.length && batchElapsedMs > 0) {
-      await sleepWithSignal(
-        Math.min(D1_RESOURCE_WINDOW_MS, batchElapsedMs * D1_HEAVY_STATEMENT_IDLE_RATIO),
-        input.signal,
-      );
+    if (batchIndex + 1 < partBatches.length && idleMs > 0) {
+      await sleepWithSignal(idleMs, input.signal);
     }
   }
 }

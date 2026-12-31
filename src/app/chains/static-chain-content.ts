@@ -1,4 +1,5 @@
 import { getActiveChainIds } from "@shared/lib/chains";
+import { SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC } from "@shared/lib/chains/public-observation-cutoff";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { BACKING_LABELS_SHORT, GOVERNANCE_LABELS_SHORT, PEG_LABELS_SHORT } from "@shared/lib/classification";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
@@ -48,6 +49,33 @@ export interface ChainFeatureLink {
   title: string;
   description: string;
 }
+
+/** Source-backed chain-wide notice shared by the HTML profile and its Markdown twin. */
+const scrollCutoff = new Date(SCROLL_PUBLIC_OBSERVATION_CUTOFF_SEC * 1000);
+const scrollCutoffDate = new Intl.DateTimeFormat("en-US", {
+  year: "numeric", month: "long", day: "numeric", timeZone: "UTC",
+}).format(scrollCutoff);
+const scrollCutoffTime = scrollCutoff.toISOString().slice(11, 16);
+
+export const SCROLL_PUBLIC_ACCESS_NOTICE = {
+  title: "Scroll public network transition",
+  message: `Scroll advised DeFi users to close positions and move assets before January 1, 2027. Public data access is scheduled to end on ${scrollCutoffDate} at ${scrollCutoffTime} UTC. After that cutoff, previously observed data may remain accessible without being current. Bridge availability is asset-specific.`,
+  asOf: "2026-12-30",
+  sources: [
+    {
+      label: "Scroll: approved proposal",
+      url: "https://gov.scroll.io/proposals/90097104780413001128752993492709906833045081283593428807507400957199009605274",
+    },
+    {
+      label: "CoinGecko: data cutoff",
+      url: "https://docs.coingecko.com/changelog#upcoming-change-notice-scroll-data-will-stop-updating",
+    },
+    {
+      label: "Ankr: RPC cutoff",
+      url: "https://www.ankr.com/docs/changelog/scroll-end-of-support/",
+    },
+  ],
+} as const;
 
 const RELATED_TAXONOMY_LIMIT = 12;
 

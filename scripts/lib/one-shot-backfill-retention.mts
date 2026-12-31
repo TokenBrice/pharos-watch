@@ -59,6 +59,10 @@ export const ONE_SHOT_BACKFILL_RETENTION = {
     retention: "reusable",
     rationale: "Reusable blacklist current-balance snapshot rebuild for new configs.",
   },
+  "repair-depeg-onset": {
+    retention: { retireBy: "2027-01-31", issue: 2669 },
+    rationale: "Single reviewed hyUSD onset repair (DEC-20261230-10); retire once production readback is recorded.",
+  },
 } as const satisfies Record<string, OneShotBackfillRetentionEntry>;
 
 export type OneShotBackfillJobName = keyof typeof ONE_SHOT_BACKFILL_RETENTION;

@@ -4,7 +4,7 @@
     {
       "sourceKey": "usdgo-transparency:usdgo:stbxx",
       "name": "Goldman Sachs STBXX (CUSIP 38151N205)",
-      "pct": 7.912087,
+      "pct": 9.560095,
       "risk": "low",
       "assetClass": "money-market-fund",
       "issuerOrObligor": "Goldman Sachs Stablecoin Reserves Fund",
@@ -20,7 +20,7 @@
     {
       "sourceKey": "usdgo-transparency:usdgo:jltxx",
       "name": "JPMorgan JLTXX (CUSIP 46655R119)",
-      "pct": 58.435412,
+      "pct": 71.065966,
       "risk": "low",
       "coinId": "jltxx-jpmorgan",
       "depType": "collateral",
@@ -38,7 +38,7 @@
     {
       "sourceKey": "usdgo-transparency:usdgo:buidl",
       "name": "BUIDL (BlackRock USD Institutional Digital Liquidity Fund)",
-      "pct": 29.697435,
+      "pct": 12.174686,
       "risk": "low",
       "coinId": "buidl-blackrock",
       "depType": "collateral",
@@ -55,7 +55,7 @@
     {
       "sourceKey": "usdgo-transparency:usdgo:cash",
       "name": "Cash at FDIC-insured depository institutions",
-      "pct": 3.955066,
+      "pct": 6.214366,
       "risk": "very-low",
       "assetClass": "bank-deposit",
       "issuerOrObligor": "Undisclosed major commercial banks",
@@ -65,16 +65,31 @@
         "concentration"
       ],
       "liquidityHorizon": "immediate"
+    },
+    {
+      "sourceKey": "usdgo-transparency:usdgo:treasury-bills",
+      "name": "U.S. Treasury bills",
+      "pct": 0.984887,
+      "risk": "very-low",
+      "assetClass": "treasury-bill",
+      "issuerOrObligor": "United States Treasury",
+      "riskFactors": [
+        "duration",
+        "liquidity",
+        "custody"
+      ],
+      "liquidityHorizon": "seven-days",
+      "maturityDaysMax": 66
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-12-28",
-    "reviewer": "Pharos reserve review 2026-12-28 (USDGO October attestation, DEC-20261228-7)",
+    "reviewedAt": "2026-12-30",
+    "reviewer": "Pharos November assurance renewal 2026-12-30 (#2869)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Anchorage USDGO Reserve Report - October 31, 2026",
-        "url": "https://learn.anchorage.com/10.31.26_USDGO-Stablecoin-Attestation-Report.pdf"
+        "label": "Anchorage USDGO Reserve Report - November 30, 2026",
+        "url": "https://learn.anchorage.com/11.30.26_USDGO-Stablecoin-Attestation-Report.pdf"
       },
       {
         "label": "Anchorage USDGO reserve attestations",
@@ -93,9 +108,9 @@
         "url": "https://www.usdgo.com/en/transparency"
       }
     ],
-    "rationale": "The October 31 USDGO Reserve Report discloses $100,303,709 STBXX, $740,801,833 JLTXX, $376,482,566 BUIDL and $50,139,464 cash, totaling $1,267,727,572. These dated balances normalize to the curated percentages, rounded to six decimals. The issuer's December 23 dashboard snapshot is newer but has no corresponding independent examination in the issuer's report index. It lists no BUIDL balance and adds $333.06M of BlackRock Daily Reinvestment Stablecoin Reserve Vehicle (BRSRV) shares and a $10.05M U.S. Bank Treasuries account. This curated composition remains aligned to the October 31 examination.",
-    "compositionBasis": "Deloitte examination of the USDGO Reserve Report as of October 31, 2026; Schedule II balances normalized by $1,267,727,572 total reserve assets.",
-    "compositionAsOf": "2026-10-31",
+    "rationale": "The November 30 USDGO Reserve Report, signed December 18, 2026, discloses $678,016,963 JLTXX, $116,154,667 BUIDL, $91,209,713 STBXX, $59,289,221 cash and $9,396,485 U.S. Treasury bills, totaling $954,067,049 against 949,516,613 redeemable USDGO (Solana 931,881,944, Morph 17,582,363 and Ethereum 52,306). These dated balances normalize to the curated percentages, rounded to six decimals. The Treasury bills are a new category since the October report: three CUSIPs maturing December 8, 2026, January 5, 2027 and February 4, 2027, the last 66 days after the report date. The issuer's December 23 dashboard snapshot is newer but has no corresponding independent examination in the issuer's report index. It lists no BUIDL balance and adds $333.06M of BlackRock Daily Reinvestment Stablecoin Reserve Vehicle (BRSRV) shares. This curated composition remains aligned to the November 30 examination.",
+    "compositionBasis": "Deloitte examination of the USDGO Reserve Report as of November 30, 2026; Schedule II balances normalized by $954,067,049 total reserve assets.",
+    "compositionAsOf": "2026-11-30",
     "scope": "full-composition",
     "knownUnknownExposure": "The report discloses the two money market fund CUSIPs; their names are verified against the fund managers' product pages. Underlying fund portfolios and account-level custodians remain outside the report's disclosed scope.",
     "knownUnknownExposurePct": 0
@@ -111,13 +126,13 @@
     "segregation": "segregated",
     "bankruptcyRemoteness": "structured",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-12-28",
-    "reviewer": "Pharos reserve review 2026-12-28 (USDGO October attestation, DEC-20261228-7)",
+    "reviewedAt": "2026-12-30",
+    "reviewer": "Pharos November assurance renewal 2026-12-30 (#2869)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Anchorage USDGO Reserve Report - October 31, 2026",
-        "url": "https://learn.anchorage.com/10.31.26_USDGO-Stablecoin-Attestation-Report.pdf"
+        "label": "Anchorage USDGO Reserve Report - November 30, 2026",
+        "url": "https://learn.anchorage.com/11.30.26_USDGO-Stablecoin-Attestation-Report.pdf"
       },
       {
         "label": "USDGO transparency page (names reserve fund issuers, accessed 2026-12-28)",
@@ -132,6 +147,6 @@
         "url": "https://am.jpmorgan.com/us/en/asset-management/adv/products/jpmorgan-onchain-liquidity-token-money-market-fund-token-class-46655r119"
       }
     ],
-    "uncertainty": "The October report confirms segregated, unencumbered fiduciary trust accounts for token holders and Anchorage's self-custody of $376,482,566 BUIDL on Solana. It identifies 9yGxs2pSFFBZhJVrwRAgbKHaLQnuHa7BpmCRsHuzG968, but does not name the banks holding $50,139,464 cash or the money market funds' account-level custodians. Anchorage's provider share is not disclosed; no 100% custody allocation is assumed. A standing rehypothecation policy and report-time wallet balances remain unverified."
+    "uncertainty": "The November report confirms segregated, unencumbered fiduciary trust accounts for token holders and Anchorage's self-custody of $116,154,667 BUIDL on Solana. It identifies 9yGxs2pSFFBZhJVrwRAgbKHaLQnuHa7BpmCRsHuzG968, but does not name the banks holding $59,289,221 cash or the money market funds' account-level custodians. Anchorage's provider share is not disclosed; no 100% custody allocation is assumed. A standing rehypothecation policy and report-time wallet balances remain unverified."
   }
 }
