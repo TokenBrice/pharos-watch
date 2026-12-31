@@ -31,7 +31,7 @@ const psi = PSI_HISTORICAL_PRICE_GAP_REVIEWS as StablecoinPriceGapReview[];
 const gaps = STABLECOIN_PRICE_GAP_REVIEWS as StablecoinPriceGapReview[];
 const gapCount = gaps.length;
 const authored = psi.slice();
-const [review] = DEPEG_BLIND_EVENT_REVIEWS; // USD: no reference-market hold
+const review = DEPEG_BLIND_EVENT_REVIEWS.find(({ stablecoinId }) => stablecoinId === "usda-alpha-partner")!; // USD: no reference-market hold
 const structural = { ...review, durability: "structural", expiresAt: review.reviewedAt + 60 * 86400 };
 const susdReview = DEPEG_NO_PARITY_QUOTE_REVIEWS.find(({ stablecoinId }) => stablecoinId === "susd-solayer")!;
 const susdReviewExpiry = susdReview.expiresAt;
@@ -163,7 +163,7 @@ describe("depeg canary checks", () => {
     ["reopened", false, gap, 0, {}, 1],
   ] as const)("grades actionable census gaps: %s", async (kind, nominal, reason, reviewClock, overrides, actionable) => {
     const review = kind === "psi" ? psi[0] : gaps[0];
-    if (kind === "psi") expect([review?.reviewedAt, review?.expiresAt]).toEqual([Date.UTC(2026, 11, 24, 11, 47) / 1000, Date.UTC(2027, 0, 8, 11, 47) / 1000]);
+    if (kind === "psi") expect([review?.reviewedAt, review?.expiresAt]).toEqual([Date.UTC(2026, 11, 31, 16, 34) / 1000, Date.UTC(2027, 0, 14, 16, 34) / 1000]);
     if (kind !== "psi") psi.length = 0;
     const reopen = Date.UTC(2026, 10, 8, 23) / 1000;
     const market = ["closure", "reopening wait", "reopened"].includes(kind);
@@ -220,7 +220,7 @@ describe("depeg canary checks", () => {
   });
 
   it("limits the authored sUSD review to seven days", () => {
-    expect(susdReview.reviewedAt).toBe(Date.UTC(2026, 11, 30, 18, 55) / 1000);
+    expect(susdReview.reviewedAt).toBe(Date.UTC(2026, 11, 31, 16, 29) / 1000);
     expect(susdReview.expiresAt - susdReview.reviewedAt).toBeLessThanOrEqual(7 * 86_400);
   });
 
@@ -449,11 +449,11 @@ describe("depeg canary checks", () => {
   });
 
   it("validates the blind review registry and rejects duplicates", () => {
-    const at = Date.UTC(2026, 11, 30, 17, 25) / 1000;
+    const at = Date.UTC(2026, 11, 31, 16, 29) / 1000;
     for (const entry of DEPEG_BLIND_EVENT_REVIEWS) {
       expect([DepegBlindEventReviewSchema.safeParse(entry).success, entry.expiresAt - entry.reviewedAt]).toEqual([true, 14 * 86400]);
     }
-    expect([...resolveDepegBlindEventReviews(at).keys()]).toEqual([91042, 90793, 90804, 91037, 90807, 90773, 90738, 91062, 91061, 91067, 91068, 91069]);
+    expect([...resolveDepegBlindEventReviews(at).keys()]).toEqual([90793, 90807, 90773, 90738, 91062, 91061, 91067, 91068, 91069]);
     // A later-cohort review is future at this clock and outlives the cohort.
     const later = { ...review, eventId: 1, reviewedAt: at + 7 * 86400, expiresAt: at + 21 * 86400 };
     expect(resolveDepegBlindEventReviews(at, [later]).size).toBe(0);
