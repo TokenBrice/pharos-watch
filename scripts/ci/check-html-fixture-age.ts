@@ -14,9 +14,10 @@
  * The weekly gate owns calendar age and future-clock checks. PRs select
  * `--metadata-only` for commit-stable stamp and refresh-inventory validation.
  *
- * Fixtures carrying an `<!-- archived: reason -->` header are deliberately
- * frozen regression inputs and are exempt from the staleness bound, but their
- * capture metadata still has to be parsable and non-future.
+ * HTML fixtures carrying an `<!-- archived: reason -->` header, and JSON or txt
+ * fixtures listed in `NON_HTML_FIXTURE_EXEMPTIONS`, are deliberately frozen
+ * regression inputs and are exempt from the staleness bound, but any capture
+ * stamp they carry still has to be parsable and non-future.
  */
 
 import { readdirSync } from "node:fs";
@@ -47,12 +48,13 @@ const CAPTURED_AT_HEADER_RE = /<!--\s*captured-at:\s*([^>]*?)\s*-->/;
 
 /**
  * JSON and txt fixtures are parsed by `JSON.parse`/`readFileSync` directly in
- * the adapter tests, so they cannot carry the HTML-comment `captured-at` header
- * the refresh tooling writes into `.html` captures, and their capture date was
- * never recorded as a machine stamp. Re-stamping now would fabricate a date, so
- * each legacy fixture is exempted here with the reason it cannot age. A new
- * `.json`/`.txt` fixture without a stamp and without an entry here fails the
- * gate, forcing its provenance to be recorded explicitly.
+ * the adapter tests, so they cannot carry the HTML-comment headers the refresh
+ * tooling writes into `.html` captures. Two kinds of fixture are exempted here,
+ * each with the reason it cannot age: legacy captures whose date was never
+ * recorded as a machine stamp (re-stamping would fabricate one), and frozen
+ * regression inputs that do carry a real stamp in a JSON string, which stays in
+ * place and stays validated. A new `.json`/`.txt` fixture without a stamp and
+ * without an entry here fails the gate, forcing its provenance to be recorded.
  */
 const NON_HTML_FIXTURE_EXEMPTIONS: Readonly<Record<string, string>> = {
   "myrc-index-2026-10-07.json":
@@ -124,6 +126,26 @@ const NON_HTML_FIXTURE_EXEMPTIONS: Readonly<Record<string, string>> = {
     "Immutable Ethereum block 26699898 (2026-12-24T11:20:23Z) RPC capture accessed 2026-12-24T11:24:32.208Z; freezes the ONyc offer identities and executable-quote words for behavioral replay, not refreshable current capacity.",
   "corpus-wire-captures.json":
     "Immutable corpus replay bundle: 42 live wire captures recorded 2026-12-25T19:08:00Z across multi-chain RPCs/APIs (with pinned block/bytecode state), 7 committed historical adapter fixtures, and historical trimmed payloads migrated from adapter tests; no automated refresh target in refresh-reserve-html-fixtures.ts (recapture manually against live endpoints when updating pinned adapter schemas).",
+  "accountable-tori-2026-09-30.json":
+    "Frozen trimmed https://cache.accountable.capital/dashboard/tori capture; accountable.test.ts pins its USDC and USDT shares, unverified Base dust leaf and nested on-chain split, which the moving live book does not preserve.",
+  "avant-metrics-2026-09-30.json":
+    "Frozen https://app.avantprotocol.com/api/metrics/avusd capture; river-protocol-info.test.ts pins its USDe gross long and net NAV and derives the unreconciled perpetual-long mutations from this book.",
+  "coinbase-oned-por.json":
+    "Frozen ONED proof-of-reserves capture; kerne-signed-por.test.ts and the adapter corpus pin its October 3 source clock, stock and reserve totals and five-wallet census, so the replay clock and payload must stay paired.",
+  "dola-fixed-markets-2026-09-29.json":
+    "Frozen trimmed https://www.inverse.finance/api/f2/fixed-markets capture; dola-inverse.test.ts pins its LP shares and sub-display-precision DAI and LP debts against that day's DOLA supply.",
+  "flying-tulip-ftusd-dashboard-2026-09-30.json":
+    "Frozen trimmed ftUSD dashboard capture; ethena.test.ts replays its zero crvUSD and USDG slots and omitted FDUSD row, a state the live book has left (both slots were funded when checked 2026-12-31).",
+  "infinifi-precision-2026-09-29.json":
+    "Frozen trimmed https://eth-api.infinifi.xyz/api/protocol/data capture; infinifi.test.ts replays its two dust-sized Sentora PYUSD farms, both absent from the live book when checked 2026-12-31. The midnight stamp is the review date because the exact capture time was not recorded.",
+  "mento-reserve-2026-09-30.json":
+    "Frozen https://mento-analytics-api-12390052758.us-central1.run.app/api/v2/reserve capture; mento.test.ts pins its bridged EURC, USDT and USDC shares separately from the native USDC holding.",
+  "onre-holdings-2026-09-30.json":
+    "Frozen OnRe holdings CSV capture; attestation-pdf-index.test.ts pins its USDv holding, schedule total and the USD 1,007,314.51 shortfall below NAV that must keep degrading.",
+  "reservoir-2026-09-30.json":
+    "Frozen Reservoir reserves capture; reservoir.test.ts replays its Morpho Sentora PRIME vault as a PYUSD claim, a position absent from the live book when checked 2026-12-31.",
+  "sky-makercore-capture-derived.json":
+    "Capture-derived reconstruction rather than a raw payload (see its reconstructionNote); sky-makercore.test.ts pins the paired group debts, measured USDC balance and 39.4% share, so no live response can replace it.",
   "corpus-synthetic-payloads.json":
     "Synthetic happy-path payloads (totals 100/400) migrated from reserve-adapter tests (ethena, sky, falcon, jupusd, usdtb, whitelabel, reservoir); not live upstream captures and cannot age.",
 };
@@ -131,8 +153,9 @@ const NON_HTML_FIXTURE_EXEMPTIONS: Readonly<Record<string, string>> = {
 /**
  * Reads capture metadata for plain and gzip JSON and text fixtures, mapping
  * each onto the same `HtmlFixtureCapture` contract the age gate already checks.
- * A stamped fixture is gated normally; an unstamped fixture that is not
- * exempted reads as a missing header and fails the gate.
+ * An exempted fixture reads as archived and keeps any stamp it carries. Any
+ * other stamped fixture is gated normally, and an unstamped one reads as a
+ * missing header and fails the gate.
  */
 export function readNonHtmlFixtureCaptures(dir: string): HtmlFixtureCapture[] {
   return readdirSync(dir)
@@ -142,12 +165,11 @@ export function readNonHtmlFixtureCaptures(dir: string): HtmlFixtureCapture[] {
       const path = join(dir, fixture);
       const header = readFixtureHeader(path, "chars");
       const capturedAt = header.match(CAPTURED_AT_HEADER_RE)?.[1] ?? null;
-      const exemptReason = NON_HTML_FIXTURE_EXEMPTIONS[logicalFixtureName(fixture)] ?? null;
       return {
         fixture,
         path,
         capturedAt,
-        archivedReason: capturedAt === null ? exemptReason : null,
+        archivedReason: NON_HTML_FIXTURE_EXEMPTIONS[logicalFixtureName(fixture)] ?? null,
         trimmedReason: null,
         refreshed: false,
       };
@@ -343,7 +365,8 @@ export function runHtmlFixtureAgeCheck({
     violations: report.violations,
     hint:
       "Recapture with `npm run refresh:html-fixtures` and commit the diff, or " +
-      "freeze the capture with an `<!-- archived: why it is frozen -->` header.",
+      "freeze the capture with an `<!-- archived: why it is frozen -->` header (HTML) " +
+      "or a NON_HTML_FIXTURE_EXEMPTIONS entry (JSON and txt).",
     scannedCount: report.checkedCount,
     stdout,
     stderr,

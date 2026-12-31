@@ -1,13 +1,13 @@
 {
-  "_capture": "<!-- captured-at: 2026-10-02T07:43:01Z -->",
+  "_capture": "<!-- captured-at: 2026-12-31T16:29:09Z -->",
   "status": "available",
-  "fetchedAt": "2026-10-02T07:43:01.335Z",
-  "sourceAt": "2026-10-02T07:43:01.483Z",
+  "fetchedAt": "2026-12-31T16:24:38.872Z",
+  "sourceAt": "2026-12-31T16:24:39.785Z",
   "data": {
     "mint": "USDvUSpnhCr9yBgj3UyVrD239HRUv4RsHwH2FxsWuMk",
     "reserveAuthority": "8anxfyoftY9hPwxdvReet2beFS2HXjcXraPEamo4nGyB",
-    "asOf": "2026-10-02T07:43:01.483Z",
-    "totalUsd": "7359399.9394",
+    "asOf": "2026-12-31T16:24:39.785Z",
+    "totalUsd": "10068869.756729",
     "valuation": "Known stablecoins valued at USD 1 per token",
     "holdings": [
       {
@@ -15,18 +15,18 @@
         "symbol": "USDG",
         "vaultAddress": "6gXnsjMkrgC7zKsniUFPasEnPRVSecH3AwoKWjUTdXHg",
         "decimals": 6,
-        "amount": "7008499.81",
-        "amountRaw": "7008499810000",
-        "amountUsd": "7008499.81"
+        "amount": "9389639.81",
+        "amountRaw": "9389639810000",
+        "amountUsd": "9389639.81"
       },
       {
         "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
         "symbol": "USDC",
         "vaultAddress": "DsqFVh7MTDpj5P7pv95zyBMihVhctUh7o76E46M3bsr2",
         "decimals": 6,
-        "amount": "350900.1294",
-        "amountRaw": "350900129400",
-        "amountUsd": "350900.1294"
+        "amount": "679229.946729",
+        "amountRaw": "679229946729",
+        "amountUsd": "679229.946729"
       },
       {
         "mint": "2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo",
