@@ -344,29 +344,34 @@ describe("DEX census provider drift input admission", () => {
     expect(report.drift[0]?.liveProviders).not.toContain("horizon");
   });
 
-  it.each([["fraxtal", '["curve"]'], ["ton", '["dexscreener"]']])("allows only the reviewed %s additions", (chain, providers) => {
+  it.each([
+    ["fraxtal", '["curve"]', "2026-12-29T11:00:00Z"],
+    ["ton", '["dexscreener"]', "2026-12-29T11:00:00Z"],
+    ["monad", '["coingecko","geckoterminal","dexscreener"]', "2026-11-28T00:12:49Z"],
+    ["plasma", '["coingecko","geckoterminal","dexscreener"]', "2026-12-21T23:01:17Z"],
+  ])("allows only the reviewed %s additions until expiry", (chain, providers, observedAt) => {
     const tracked = new Set([`usdc-circle|${chain}:${censusRow.contract_address}`]);
-    const row = { ...censusRow, chain, provider_set_json: providers, observed_at: Date.parse("2026-12-29T11:00:00Z") / 1000 };
+    const row = { ...censusRow, chain, observed_at: Date.parse(observedAt) / 1000 };
     const report = (provider_set_json: string, now: string) => findDexCensusProviderDrift(
       extractCensusRows([{ ...row, provider_set_json }]), tracked, Date.parse(now));
     expect(report(providers, "2026-12-30").pending).toHaveLength(1);
-    expect(report(providers, "2027-01-11").drift).toHaveLength(1);
+    expect(report(providers, "2027-01-11").pending).toHaveLength(1);
+    expect(report(providers, "2027-01-24T23:59:59Z").pending).toHaveLength(1);
+    expect(report(providers, "2027-01-25T00:00:00Z").drift).toHaveLength(1);
     expect(report("[]", "2026-12-30").drift).toHaveLength(1);
   });
 
-  it("allows only rows older than a reviewed provider addition, until its date", () => {
-    const tracked = new Set(["monad", "plasma"].map((chain) => `usdc-circle|${chain}:${censusRow.contract_address}`));
+  it("allows only valid provider sets observed before a reviewed provider addition", () => {
+    const tracked = new Set([`usdc-circle|plasma:${censusRow.contract_address}`]);
     const addedAt = Date.parse("2026-12-21T23:01:18Z") / 1000;
     const row = { ...censusRow, chain: "plasma", outcome: "verified_no_pools", observed_at: addedAt - 1,
       provider_set_json: '["coingecko","geckoterminal","dexscreener"]' };
-    const isPending = (overrides: Record<string, unknown> = {}, now = "2027-01-10T23:59:59Z") => {
-      const report = findDexCensusProviderDrift(extractCensusRows([{ ...row, ...overrides }]), tracked, Date.parse(now));
+    const isPending = (overrides: Record<string, unknown> = {}) => {
+      const report = findDexCensusProviderDrift(extractCensusRows([{ ...row, ...overrides }]), tracked, Date.parse("2027-01-11"));
       expect(report.drift.length + report.pending.length).toBe(1);
       return report.pending.length === 1;
     };
     expect(isPending()).toBe(true);
-    expect(isPending({ chain: "monad", observed_at: Date.parse("2026-11-28T00:12:49Z") / 1000 })).toBe(true);
-    expect(isPending({}, "2027-01-11T00:00:00Z")).toBe(false);
     for (const observed_at of [addedAt, addedAt - 0.5, 0, -1, null]) expect(isPending({ observed_at })).toBe(false);
     for (const providers of [[], ["coingecko", "coingecko", "geckoterminal", "dexscreener"], ["coingecko", "geckoterminal", "dexscreener", "horizon"]]) {
       expect(isPending({ provider_set_json: JSON.stringify(providers) })).toBe(false);
