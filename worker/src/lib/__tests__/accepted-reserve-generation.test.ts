@@ -456,7 +456,7 @@ const reviewedHttp: Record<string, string> = {
   ...Object.fromEntries(["xsgd", "xusd"].map((product) => [
     `${product}-straitsx`, `primary:http-html: HTTP 403 for https://www.straitsx.com/${product}`,
   ])),
-  "apxusd-apyx": "primary:http-json: HTTP 530 for https://api.accountable.apyx.fi/dashboard",
+  "apxusd-apyx": "primary:http-json: HTTP 530 for https://api.accountable.apyx.fi/dashboard; cause: HTTP 530 for https://api.accountable.apyx.fi/dashboard",
 };
 // The Worker-side Cloudflare block of the xgld dashboard answers HTTP 200 with a JSON `err` envelope (#2353).
 const reviewedXgld = `${accountable}dashboard returned an invalid response: non-ok res status (err) (HTTP 200, JSON)`;
@@ -488,7 +488,7 @@ const structural: Review = { ...review, durability: "structural", expiresAt: rev
 
 describe("reserve feed review policy", () => {
   it("binds #2353 to its reviewed failures and leaves recovered or visibly failing feeds unreviewed", async () => {
-    const [xsgd, xusd, xgld] = RESERVE_FEED_REVIEWS;
+    const [xsgd, xusd, xgld, apxusd] = RESERVE_FEED_REVIEWS;
     const cohort = ["xsgd-straitsx", "xusd-straitsx", "xgld-unitas", "apxusd-apyx"];
     const { activeById, expiredIds, invalidIds } = resolveReviews(xsgd.reviewedAt, RESERVE_FEED_REVIEWS);
     expect([expiredIds, invalidIds, [...activeById.keys()]]).toEqual([[], [], cohort]);
@@ -503,6 +503,14 @@ describe("reserve feed review policy", () => {
     await check(state(xsgd, { lastError: reviewedHttp["xusd-straitsx"] }), xsgd, null);
     await check(state(xusd, { lastError: reviewedHttp["xsgd-straitsx"] }), xusd, null);
     await check(state(xsgd, { lastError: reviewedHttp["xsgd-straitsx"].replace("403", "429") }), xsgd, null);
+    // Repeated identical `; cause:` suffixes match; mismatched cause status, URL, or mixed fallbacks fail closed.
+    await check(state(apxusd), apxusd);
+    await check(state(apxusd, { lastError: "primary:http-json: HTTP 530 for https://api.accountable.apyx.fi/dashboard" }), apxusd);
+    for (const lastError of [
+      "primary:http-json: HTTP 530 for https://api.accountable.apyx.fi/dashboard; cause: HTTP 502 for https://api.accountable.apyx.fi/dashboard",
+      "primary:http-json: HTTP 530 for https://api.accountable.apyx.fi/dashboard; cause: HTTP 530 for https://other.example/dashboard",
+      "primary:http-json: HTTP 530 for https://api.accountable.apyx.fi/dashboard; fallback:http-json: HTTP 500 for https://api.accountable.apyx.fi/dashboard",
+    ]) await check(state(apxusd, { lastError }), apxusd, null);
     // The xgld acknowledgement is bound to the exact Cloudflare `err` envelope, not the HTTP 200 class or any other status text.
     expect(xgld.errorPrefix).toBe(reviewedXgld);
     expect(xgld.sources.map((s) => s.url)).toEqual(["https://api-accountable.unitas.so/v1/dashboard?type=xgld", "https://accountable.unitas.so/"]);
