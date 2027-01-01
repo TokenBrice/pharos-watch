@@ -120,7 +120,7 @@ jobs:
         run: |
           git worktree add --detach "${EVALUATOR_DIR}" "${COMMIT_SHA}"
           test "$(git -C "${EVALUATOR_DIR}" rev-parse HEAD)" = "${COMMIT_SHA}"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ steps.source.outputs.needs_worktree == 'true' }}
         with:
           node-version-file: ${{ env.EVALUATOR_DIR }}/.nvmrc
@@ -154,7 +154,7 @@ jobs:
             --mode compute --out-dir "${out}/historical" \
             --input "${out}/historical/capture.json" --publication "${out}/publication.json"
           cp "${out}/historical/artifact.json" "${out}/historical/artifact.verified.sha256" "${out}/"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: ${{ steps.source.outputs.needs_worktree == 'true' }}
         with:
           node-version-file: .nvmrc
