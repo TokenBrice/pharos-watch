@@ -15,7 +15,7 @@ import { useSortedPaginatedTable } from "@/hooks/use-sorted-paginated-table";
 import { createDepegTrackerComparator, type DepegTableSortKey } from "@/components/depeg/depeg-table-logic";
 import { buildTablePaginationProps } from "@/components/stablecoin-directory/data-table-helpers";
 import { readTrackerDeviation, type DepegTrackerRow } from "@/lib/depeg-sort";
-import { readUnroundedPublishedDeviation } from "@/lib/current-peg";
+import { hasObservedDisplayPrice, readUnroundedPublishedDeviation } from "@/lib/current-peg";
 import type { CsvColumn } from "@/lib/exports/csv";
 import { cn } from "@/lib/utils";
 import { deviationColorClass, pegScoreColor } from "@/lib/severity-colors";
@@ -39,7 +39,7 @@ import {
   THREAT_BAND_ORDER,
   isThreatBand,
 } from "@shared/lib/classification";
-import { formatCompactUsdShort, formatCurrency, formatElapsedSeconds, formatTrackingSpanDays } from "@shared/lib/format";
+import { formatCompactUsdShort, formatCurrency, formatElapsedSeconds, formatTrackingSpanDays, formatUsdPriceAdaptive } from "@shared/lib/format";
 import { formatPegOccupancy } from "@shared/lib/peg-format";
 import type { ThreatBand } from "@shared/lib/classification";
 
@@ -135,7 +135,7 @@ const DEPEG_SORT_KEYS: readonly DepegTableSortKey[] = [
 
 const METRIC_HELP = {
   attention: "Priority order: active depegs (material off-peg and recent or escalating ahead of quiet >30d or near-par), awaiting confirmations, DEWS stress band, and current deviation magnitude.",
-  deviation: "Current deviation from the peg in basis points. 100 bps equals 1%.",
+  deviation: "Current deviation from the peg in basis points. 100 bps equals 1%. The price in parentheses is in USD.",
   dews: "DEWS is the Depeg Early Warning Score, a 0-100 stress score. Higher is more stressed.",
   pegHealth: "Peg Health shows Peg Score, where 100 is best, alongside a recorded-window peg occupancy estimate. Tracking closure can leave unobserved time, so occupancy is not proof of recovery or continuous observation.",
   events: "Confirmed depeg event count for the asset, over the span Pharos has tracked it.",
@@ -329,6 +329,9 @@ function InstrumentTableRow({
           <span className={cn(deviationClass)}>
             {referenceNote ?? (deviationBps != null ? `${deviationBps > 0 ? "+" : ""}${deviationBps} bps` : "—")}
           </span>
+          {deviationBps != null && hasObservedDisplayPrice(coin) ? (
+            <span className="text-xs font-medium text-muted-foreground"> (${formatUsdPriceAdaptive(coin.price)})</span>
+          ) : null}
         </div>
         <div className="mt-1.5">
           <DeviationBar bps={deviationBps} />

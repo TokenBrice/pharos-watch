@@ -17,7 +17,9 @@ type CurrentPriceRow = StablecoinData | StablecoinLiveSummary;
 type PriceClockRow = { priceObservedAt?: number | null; priceUpdatedAt?: number | null };
 
 /** Observed low/fallback quotes still have a deviation; confidence describes its evidence. */
-export function hasObservedDisplayPrice(row: Pick<CurrentPriceRow, "price" | "priceSource" | "priceObservedAtMode">): boolean {
+export function hasObservedDisplayPrice(
+  row: Pick<CurrentPriceRow | PegSummaryCoin, "price" | "priceSource" | "priceObservedAtMode">,
+): boolean {
   return isObservedPrice(row) && typeof row.price === "number" && Number.isFinite(row.price) && row.price > 0;
 }
 
