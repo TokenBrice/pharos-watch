@@ -208,6 +208,7 @@ A readable payload with missing, ambiguous, blind, expired or future evidence re
 bps never classify the band, the page minute clock expires the readings, and the census
 stays `summary.activeDepegCount`, never the capped event detail. A threshold crossing awaiting confirmation reads `awaiting`. Default `__attention` ordering uses the lexicographic comparator in `src/lib/depeg-sort.ts` (active incident → two-tier materiality → recent/escalating before quiet `>30d` → pending crossing → DEWS band → `|deviationBps|` → id), and CSV/NDJSON/Markdown exports include an `Incident Horizon` column (`recent` | `escalating` | `long_running` | `null`).
 Each row's meta line adds the coin's market cap (`cap unavailable` without an observed supply), a label rather than a sort key.
+The Deviation cell pairs current bps with the same peg-summary row’s observed USD price in parentheses, including for non-USD pegs. The price is omitted when the deviation is withheld or the quote is missing or nominal. Sorting and exports still use bps.
 
 An absent live deviation or DEWS reading yields a neutral `unknown` status, never green `clear`;
 the status pill and the export `Status` column read the board's assessment clock, so a reference

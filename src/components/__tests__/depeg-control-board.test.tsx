@@ -34,6 +34,27 @@ describe("DepegControlBoard", () => {
     expect(screen.getAllByText(String(pegScore)).some((el) => el.className.includes(QUALITY_TIER_3_CLASSES[tier].text))).toBe(true);
   });
 
+  it("pairs the live deviation with the observed USD quote, not the peg or the DEX price", () => {
+    renderBoard([
+      makeRow({ currentDeviationBps: -2000, price: 0.8 }),
+      makeRow({
+        id: "tiny", symbol: "TINY", pegCurrency: "IDR", currentDeviationBps: 0,
+        pegReference: { valueUsd: 0.0000553, source: "fx", contributorCount: 0, asOf: 1_700_000_000 },
+        price: 0.0000553,
+      }),
+    ]);
+    expect(within(getRowFor()).getByText("-2000 bps").parentElement?.textContent).toBe("-2000 bps ($0.8000)");
+    expect(within(getRowFor("TINY")).getByText("0 bps").parentElement?.textContent).toBe("0 bps ($0.0000553)");
+  });
+
+  it.each([
+    {}, { price: null }, { price: 0 }, { price: 1, priceSource: "protocol-par" },
+    { price: 0.8, currentPriceUnavailable: true }, { price: 0.8, currentDeviationBps: null },
+  ])("omits a price without both a usable quote and a published deviation: %j", (overrides) => {
+    renderBoard([makeRow(overrides)]);
+    expect(getRowFor().textContent).not.toContain("($");
+  });
+
   it("renders an unavailable peg score as NR with its price reason", () => {
     renderBoard([makeRow({ pegScore: null, currentPriceUnavailable: true })]);
     expect(screen.getAllByTitle("No usable price")[0].textContent).toBe("NR, no usable price");
